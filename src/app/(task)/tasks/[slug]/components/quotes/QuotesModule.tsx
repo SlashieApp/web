@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useMemo, useState } from 'react'
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react'
 
 import { HStack, Stack, Text, chakra } from '@chakra-ui/react'
 import { QuoteStatus } from '@codegen/schema'
@@ -19,6 +19,7 @@ import { sdlStaggerChildrenCss } from '@/theme/styles'
 import { priceToPence } from '@/utils/price'
 import { isAcceptedQuoteStatus } from '@/utils/taskJobSchedule'
 import { formatTimeSlotLabel, isTimeSlotPast } from '@/utils/timeSlots'
+import { useReorderTravel } from '@/utils/useReorderTravel'
 import { Badge, Card, Select } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
@@ -242,6 +243,27 @@ function rowStatus(status: QuoteStatus | string): QuoteRowStatus | null {
 }
 
 /**
+ * The quote cards. They arrive one after another (motion group D), once, and
+ * a new sort moves each card to its place (FE-623).
+ */
+function QuoteRowsStack({
+  order,
+  children,
+}: {
+  /** Changes when the cards' order does. */
+  order: string
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement | null>(null)
+  useReorderTravel(ref, order)
+  return (
+    <Stack ref={ref} gap={3} css={sdlStaggerChildrenCss}>
+      {children}
+    </Stack>
+  )
+}
+
+/**
  * Overview Quotes section (FE-258): every quote as a row, replacing the old
  * Quotes tab. Owners sort and accept a pending quote while the task is open;
  * once someone is booked the others stay PENDING but can't be accepted
@@ -387,9 +409,9 @@ export function QuotesModule({ slotsCap = 1 }: QuotesModuleProps) {
       ) : null}
       {rows.length > 0 ? (
         // The quote cards arrive one after another (motion group D), once.
-        <Stack gap={3} css={sdlStaggerChildrenCss}>
+        <QuoteRowsStack order={rows.map((quote) => quote.id).join(' ')}>
           {rows.map(quoteRow)}
-        </Stack>
+        </QuoteRowsStack>
       ) : (
         <Text fontSize="sm" color="text.muted">
           {q.subtitles.C1}

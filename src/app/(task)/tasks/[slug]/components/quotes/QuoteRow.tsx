@@ -95,7 +95,15 @@ export function QuoteRow({
   const statusLabel = status
     ? { accepted: card.accepted, closed: card.closed }[status]
     : null
-  const meta = [availabilityLabel, respondedLabel].filter(Boolean).join(' · ')
+  // Each time, and the "Responded" note, stays whole (FE-623): the spaces
+  // inside one are non-breaking, so the line breaks between them, never
+  // inside one, and a narrow card does not leave "ago" alone on a line.
+  const meta = [availabilityLabel, respondedLabel]
+    .filter(Boolean)
+    .join(' · ')
+    .split(' · ')
+    .map((part) => part.replaceAll(' ', '\u00A0'))
+    .join(' · ')
   // Never who sent another worker's quote, whatever is passed in.
   const profileHref = anonymous ? undefined : workerProfileHref
   const verified = !anonymous && showVerified
@@ -243,15 +251,11 @@ export function QuoteRow({
   )
 }
 
-function avatarGradient(seed: string): string {
-  let h = 0
-  for (let i = 0; i < seed.length; i += 1)
-    h = (h * 31 + seed.charCodeAt(i)) >>> 0
-  const hue = h % 360
-  return `linear-gradient(135deg, hsl(${hue} 55% 42%) 0%, hsl(${(hue + 40) % 360} 60% 36%) 100%)`
-}
-
-/** Photo, or initials on a name-seeded gradient when there is none. */
+/**
+ * Photo, or initials on the neutral disc when there is none: the same disc as
+ * `ui/Avatar` everywhere else (Ryan, 30 Nov; FE-623). It was a name-seeded
+ * colour gradient, the only coloured avatar in the product.
+ */
 export function QuoteAvatar({
   name,
   avatarLabel,
@@ -272,11 +276,11 @@ export function QuoteAvatar({
       flexShrink={0}
       boxSize={size}
       borderRadius="full"
-      bg={avatarGradient(name + avatarLabel)}
+      bg="bg.subtle"
       display="flex"
       alignItems="center"
       justifyContent="center"
-      color="white"
+      color="text.muted"
       fontWeight={500}
       fontSize="sm"
       letterSpacing="0.02em"
