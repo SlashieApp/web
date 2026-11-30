@@ -5,6 +5,19 @@ import { COMPANY_SITE_HREF } from './src/content/legal/company'
 /** First-party PostHog reverse-proxy host (same Vercel project as www). */
 const POSTHOG_PROXY_HOST = 'e.slashie.app'
 
+/**
+ * Local development only (FE-619): task photos served by a local S3 on this
+ * machine, as the wiki's Tech-Stack page sets up. Production and preview
+ * builds keep the list below and never fetch a local address.
+ */
+const isDevelopment = process.env.NODE_ENV === 'development'
+const LOCAL_IMAGE_HOSTS = isDevelopment
+  ? (['127.0.0.1', 'localhost'] as const).map((hostname) => ({
+      protocol: 'http' as const,
+      hostname,
+    }))
+  : []
+
 const nextConfig: NextConfig = {
   // PostHog capture paths use trailing slashes (e.g. /e/); do not 308-strip them.
   skipTrailingSlashRedirect: true,
@@ -231,7 +244,9 @@ const nextConfig: NextConfig = {
     ]
   },
   images: {
+    dangerouslyAllowLocalIP: isDevelopment,
     remotePatterns: [
+      ...LOCAL_IMAGE_HOSTS,
       {
         protocol: 'https',
         hostname: 'cdn.slashie.app',
