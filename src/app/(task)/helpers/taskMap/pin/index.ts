@@ -47,9 +47,11 @@ export function tasksMarkerSig(tasks: TaskMapTask[]): string {
 
 /**
  * Viewer's search-reference / current-location marker: brand dot with a "You"
- * pill floating above it. The pill is absolutely positioned so the root's
- * layout box stays the 18px dot — the Mapbox `center` anchor keeps the dot
- * exactly on the coordinate.
+ * pill hanging below it. Task price pills and cluster counts sit above or on
+ * their dots, so below is the side where "You" does not cover a task at the
+ * same spot (FE-622). The pill is absolutely positioned so the root's layout
+ * box stays the 18px dot — the Mapbox `center` anchor keeps the dot exactly
+ * on the coordinate.
  */
 export function referenceMarkerElement(): HTMLDivElement {
   const root = document.createElement('div')
@@ -78,7 +80,7 @@ export function referenceMarkerElement(): HTMLDivElement {
   pill.textContent = 'You'
   Object.assign(pill.style, {
     position: 'absolute',
-    bottom: 'calc(100% + 6px)',
+    top: 'calc(100% + 6px)',
     left: '50%',
     transform: 'translateX(-50%)',
     padding: '4px 10px',

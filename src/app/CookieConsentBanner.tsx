@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { sdlMotion } from '@/theme/styles'
 import {
   type CookieConsentValue,
   getCookieConsent,
@@ -52,6 +53,8 @@ export function CookieConsentBanner() {
   const [settingsOpens, setSettingsOpens] = useState(0)
   const sectionRef = useRef<HTMLElement | null>(null)
   const currentChoiceId = useId()
+  // After a choice the banner slides away before it unmounts (FE-622).
+  const [leaving, setLeaving] = useState(false)
 
   // The banner mounts only while it is open, so the ref callback's setup is
   // "open" and its cleanup is "closed".
@@ -80,6 +83,7 @@ export function CookieConsentBanner() {
     return onCookieSettingsOpen(() => {
       const stored = getCookieConsent()
       setCurrent(stored === 'unset' ? null : stored)
+      setLeaving(false)
       setVisible(true)
       setSettingsOpens((n) => n + 1)
     })
@@ -95,8 +99,17 @@ export function CookieConsentBanner() {
 
   const [policyBefore, policyAfter = ''] = t.body.split('{link}')
 
+  // The choice is stored at once; only the banner's leaving takes time.
   const decide = (value: CookieConsentValue) => {
     setCookieConsent(value)
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    if (reduced) setVisible(false)
+    else setLeaving(true)
+  }
+  const finishLeaving = () => {
+    setLeaving(false)
     setVisible(false)
   }
 
@@ -115,6 +128,20 @@ export function CookieConsentBanner() {
       bg="bg.canvas"
       py={{ base: 3, md: 5 }}
       boxShadow="e3"
+      data-leaving={leaving || undefined}
+      pointerEvents={leaving ? 'none' : undefined}
+      onAnimationEnd={(e) => {
+        if (leaving && e.target === e.currentTarget) finishLeaving()
+      }}
+      css={{
+        '&[data-leaving]': {
+          animation: `cookie-banner-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
+        },
+        '@keyframes cookie-banner-out': {
+          from: { opacity: 1, transform: 'translateY(0)' },
+          to: { opacity: 0, transform: 'translateY(100%)' },
+        },
+      }}
     >
       <Stack
         direction={{ base: 'column', md: 'row' }}

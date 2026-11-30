@@ -49,7 +49,8 @@ const thinTag = {
   minH: '18px',
   px: 1.5,
   py: 0,
-  fontSize: '10px',
+  // 11px is the smallest UI text (FE-622); the tag keeps its 18px height.
+  fontSize: '11px',
   lineHeight: '16px',
 } as const
 
@@ -603,25 +604,34 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
           </HStack>
         </Box>
 
+        {/* The details arrow (FE-622). It sits in the 48px the words already
+            leave free on the right for the ⋮ button, so the title is as wide
+            selected as at rest: nothing is cut short when a card is picked.
+            The ⋮ button is on top of it; the arrow sits below that. It fades
+            in, sliding 8px from the right; it never takes width. */}
         <Box
-          flexShrink={0}
-          alignSelf="stretch"
+          data-task-card-details
+          position="absolute"
+          top={0}
+          right={0}
+          bottom={0}
+          zIndex={1}
           display="flex"
-          justifyContent="flex-end"
           overflow="hidden"
           borderLeftRadius={0}
-          borderRightRadius="lg"
-          w={showDetailsCta ? '48px' : '0px'}
-          minW={showDetailsCta ? '48px' : '0px'}
+          borderRightRadius={PHOTO_RADIUS}
+          w="48px"
           opacity={showDetailsCta ? 1 : 0}
+          transform={showDetailsCta ? 'translateX(0)' : 'translateX(8px)'}
           pointerEvents={showDetailsCta ? 'auto' : 'none'}
           aria-hidden={!showDetailsCta}
-          transitionProperty="width, min-width, opacity"
-          transitionDuration={sdlMotion.duration.slow}
+          transitionProperty="opacity, transform"
+          transitionDuration={sdlMotion.duration.moderate}
           transitionTimingFunction={sdlMotion.easing.decelerate}
           css={{
             '@media (prefers-reduced-motion: reduce)': {
               transition: 'none',
+              transform: 'none',
             },
           }}
           onClick={(e) => e.stopPropagation()}
@@ -639,8 +649,10 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
             w="48px"
             minW="48px"
             h="full"
+            // Clear of the ⋮ button above it (a 44px control, 4px from the top).
+            pt="44px"
             borderLeftRadius={0}
-            borderRightRadius="lg"
+            borderRightRadius={PHOTO_RADIUS}
             bg="status.success.soft"
             color="status.success.fg"
             _hover={{
