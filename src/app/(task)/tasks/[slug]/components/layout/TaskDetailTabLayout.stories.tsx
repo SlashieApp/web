@@ -116,7 +116,7 @@ export const WithRailAndMainCta: Story = {
   },
 }
 
-/** Desktop: a lone button only takes its own width, beside the title, 16 above the line. */
+/** Desktop: a lone button only takes its own width, beside the title, centred on its last line. */
 export const WithButtonOnlyMainCta: Story = {
   args: {
     rail,
@@ -129,12 +129,14 @@ export const WithButtonOnlyMainCta: Story = {
       name: 'Preview',
     })
     const { heading, line } = await titleAndLine(canvasElement)
-    await expect(Math.round(rect(line).top - rect(button).bottom)).toBe(16)
+    await expect(Math.round(rect(line).top - rect(button).bottom)).toBe(9)
     await expect(rect(heading).right).toBeLessThanOrEqual(rect(button).left)
-    // Level with the title's foot, in the row the chips used to hold.
-    await expect(Math.round(rect(button).bottom)).toBe(
-      Math.round(rect(heading).bottom),
-    )
+    // Centred on the title's line (Ryan, 30 Nov; FE-623), so the two labels
+    // read as one row. Their bottoms were level before.
+    const centre = (r: DOMRect) => r.top + r.height / 2
+    await expect(
+      Math.abs(centre(rect(button)) - centre(rect(heading))),
+    ).toBeLessThanOrEqual(1)
   },
 }
 

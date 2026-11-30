@@ -55,6 +55,15 @@ const TITLE_TO_LINE = { base: 3, md: 4 } as const
 const CTA_ABOVE_LINE = 4
 
 /**
+ * A lone button (not a card) is centred on the title's last line (Ryan,
+ * 30 Nov; FE-623), so the two labels read as one row. Before, their bottoms
+ * were level (22 Nov), which left the button's label about 7px above the
+ * title's. The title's last line is 30px tall and ends 16 above the line;
+ * the button is 44px tall: 16 - (44 - 30) / 2 = 9.
+ */
+const BUTTON_ABOVE_LINE = '9px'
+
+/**
  * Web main CTA: half the row (wider than the 1/3 rail cards), capped at the
  * floating nav width.
  */
@@ -206,7 +215,7 @@ export function TaskDetailTabLayout({
               display={{ base: 'none', lg: 'block' }}
               position="absolute"
               right={0}
-              bottom={CTA_ABOVE_LINE}
+              bottom={cardCta ? CTA_ABOVE_LINE : BUTTON_ABOVE_LINE}
               w={cardCta ? WEB_MAIN_CTA_W : undefined}
               zIndex={6}
             >

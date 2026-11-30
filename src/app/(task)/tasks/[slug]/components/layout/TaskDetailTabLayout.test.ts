@@ -57,7 +57,9 @@ describe('TaskDetailTabLayout slots', () => {
     expect(src.indexOf('data-task-title-line')).toBeLessThan(
       src.indexOf('<Grid'),
     )
-    expect(src).toContain('bottom={CTA_ABOVE_LINE}')
+    expect(src).toContain(
+      'bottom={cardCta ? CTA_ABOVE_LINE : BUTTON_ABOVE_LINE}',
+    )
     expect(src).not.toContain('syncIntroMinHeight')
     expect(src).not.toContain('ctaObserverRef')
     expect(src).not.toContain('intro.style.minHeight')
