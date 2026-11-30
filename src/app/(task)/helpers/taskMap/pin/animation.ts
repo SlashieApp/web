@@ -1,6 +1,11 @@
-/** Shared motion tokens for map pins (see slashie-design skill). */
-export const PIN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
-export const PIN_ANIM_MS = 240
+import { sdlMotion } from '@/theme/styles'
+
+/**
+ * Map pins move on the shared SDL tokens (FE-620): a pin answering a hover
+ * or a selection is everyday feedback, so it decelerates in 200ms.
+ */
+export const PIN_EASE = sdlMotion.easing.decelerate
+export const PIN_ANIM_MS = Number.parseInt(sdlMotion.duration.moderate, 10)
 export const PIN_ANIM = `${PIN_ANIM_MS}ms ${PIN_EASE}`
 
 /** Gap between pill and dot when the pill is visible. */

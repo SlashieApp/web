@@ -31,7 +31,18 @@ export const sdlFonts = {
   mono: 'var(--font-geist-mono), "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace',
 } as const
 
-/** SDL motion. Animate transform/opacity only; honor prefers-reduced-motion. */
+/**
+ * SDL motion. Animate transform/opacity only; honor prefers-reduced-motion.
+ *
+ * Two speeds (Ryan, 30 Nov 2026; FE-620). Everyday feedback (press, hover,
+ * selection, a toggle, a reveal, a menu) uses `instant` to `slow` and stays
+ * under 300ms. Only something arriving or travelling may take longer, each on
+ * the curve of the same name:
+ * - `push`: a surface answering a tap (a dialog, a sheet, a pushed screen on
+ *   a phone). Most of the move is over in the first 150ms; the rest settles.
+ * - `arrive`: something arriving from nowhere (a toast, a new card).
+ * - `travel`: something moving from one place to another (a list re-ordering).
+ */
 export const sdlMotion = {
   duration: {
     instant: '75ms',
@@ -40,6 +51,9 @@ export const sdlMotion = {
     moderate: '200ms',
     slow: '300ms',
     map: '500ms',
+    travel: '400ms',
+    push: '500ms',
+    arrive: '800ms',
   },
   easing: {
     standard: 'cubic-bezier(0.2, 0, 0, 1)',
@@ -47,6 +61,65 @@ export const sdlMotion = {
     accelerate: 'cubic-bezier(0.3, 0, 1, 1)',
     /** Confirmation moments only (quote accepted, job closed). */
     emphasis: 'cubic-bezier(0.2, 0, 0, 1.2)',
+    travel: 'cubic-bezier(0.45, 0, 0.1, 1)',
+    push: 'cubic-bezier(0.3, 0.75, 0.1, 1)',
+    arrive: 'cubic-bezier(0.25, 0.8, 0.25, 1)',
+  },
+} as const
+
+/**
+ * How a dialog's panel arrives and leaves (`ui/Modal`, `ui/ImagePreview`).
+ * It answers a tap, so it comes in on `push`: an 8px rise that is nearly
+ * opaque within 100ms, so the panel reads as solid while it moves. It leaves
+ * quickly and stays mounted until the exit ends. Reduced motion: a plain
+ * fade, nothing moves. Use with Chakra's `motionPreset="none"`.
+ *
+ * The entrance ends in the panel's own resting look, so it has no fill: once
+ * it ends, `getAnimations()` is empty, which is how stories know the dialog
+ * has settled. Only the exit holds its last frame, until the panel unmounts.
+ */
+export const sdlDialogMotion = {
+  '&[data-state=open]': {
+    animation: `sdl-dialog-in ${sdlMotion.duration.push} ${sdlMotion.easing.push}`,
+  },
+  // A leaving dialog takes no clicks, so a tap during the exit reaches the page.
+  '&[data-state=closed]': {
+    animation: `sdl-dialog-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
+    pointerEvents: 'none',
+  },
+  '@keyframes sdl-dialog-in': {
+    from: { opacity: 0, transform: 'translateY(8px) scale(0.98)' },
+    '20%': { opacity: 1 },
+    to: { opacity: 1, transform: 'translateY(0) scale(1)' },
+  },
+  '@keyframes sdl-dialog-out': {
+    from: { opacity: 1, transform: 'translateY(0) scale(1)' },
+    to: { opacity: 0, transform: 'translateY(4px) scale(0.99)' },
+  },
+  '@media (prefers-reduced-motion: reduce)': {
+    '&[data-state=open]': {
+      animation: `fade-in ${sdlMotion.duration.base} linear`,
+    },
+    '&[data-state=closed]': {
+      animation: `fade-out ${sdlMotion.duration.base} linear forwards`,
+    },
+  },
+} as const
+
+/** The scrim behind a dialog fades with it, on the tokens (not `ease`). */
+export const sdlScrimMotion = {
+  '&[data-state=open]': {
+    animation: `fade-in ${sdlMotion.duration.slow} ${sdlMotion.easing.standard}`,
+  },
+  '&[data-state=closed]': {
+    animation: `fade-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
+    pointerEvents: 'none',
+  },
+  '@media (prefers-reduced-motion: reduce)': {
+    '&[data-state=open], &[data-state=closed]': {
+      animationDuration: sdlMotion.duration.base,
+      animationTimingFunction: 'linear',
+    },
   },
 } as const
 

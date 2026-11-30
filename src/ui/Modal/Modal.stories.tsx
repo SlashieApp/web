@@ -269,7 +269,7 @@ async function openFrame(canvasElement: HTMLElement, name: string) {
   const page = within(canvasElement.ownerDocument.body)
   const dialog = await page.findByRole('dialog', { name }, { timeout: 3000 })
   await waitFor(() => expect(dialog).toBeVisible(), { timeout: 3000 })
-  // The dialog scales in: measure once it has settled.
+  // The dialog rises in: measure once it has settled.
   await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0), {
     timeout: 3000,
   })

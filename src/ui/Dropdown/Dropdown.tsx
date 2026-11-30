@@ -37,7 +37,7 @@ import {
  */
 const sdlPanelMotion = {
   transformOrigin: 'top',
-  animation: `sdl-dropdown-in ${sdlMotion.duration.fast} ${sdlMotion.easing.decelerate}`,
+  animation: `sdl-dropdown-in ${sdlMotion.duration.moderate} ${sdlMotion.easing.decelerate}`,
   '@keyframes sdl-dropdown-in': {
     from: { opacity: 0, transform: 'translateY(-4px) scale(0.98)' },
     to: { opacity: 1, transform: 'translateY(0) scale(1)' },

@@ -33,7 +33,12 @@ import {
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { APP_OVERLAY_Z_INDEX, sdlMotion } from '@/theme/styles'
+import {
+  APP_OVERLAY_Z_INDEX,
+  sdlDialogMotion,
+  sdlMotion,
+  sdlScrimMotion,
+} from '@/theme/styles'
 import { useIsBrowser } from '@/utils/useIsBrowser'
 
 import { IconButton } from '../IconButton/IconButton'
@@ -484,12 +489,19 @@ export function ImagePreview({
       <DialogBackdrop
         bg="bg.invertedSurface/85"
         backdropFilter="blur(12px)"
+        css={sdlScrimMotion}
         position="fixed"
         inset="0"
         zIndex={APP_OVERLAY_Z_INDEX}
       />
       <DialogPositioner position="fixed" inset="0" zIndex={APP_OVERLAY_Z_INDEX}>
-        <DialogContent bg="transparent" boxShadow="none" w="100dvw" h="100dvh">
+        <DialogContent
+          bg="transparent"
+          boxShadow="none"
+          w="100dvw"
+          h="100dvh"
+          css={sdlDialogMotion}
+        >
           {shown != null && items[shown] ? (
             <PreviewBody
               items={items}
@@ -509,7 +521,7 @@ export function ImagePreview({
         if (!details.open) onClose()
       }}
       size="full"
-      motionPreset="scale"
+      motionPreset="none"
       lazyMount
       unmountOnExit
     >

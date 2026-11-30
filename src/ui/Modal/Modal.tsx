@@ -24,7 +24,9 @@ import { useI11n } from '@/i18n/useI11n'
 import {
   APP_OVERLAY_Z_INDEX,
   overlayDescriptionStyle,
+  sdlDialogMotion,
   sdlMotion,
+  sdlScrimMotion,
 } from '@/theme/styles'
 import { useIsBrowser } from '@/utils/useIsBrowser'
 
@@ -366,6 +368,7 @@ export function Modal({
         position="fixed"
         inset="0"
         zIndex={APP_OVERLAY_Z_INDEX}
+        css={sdlScrimMotion}
       />
       <DialogPositioner
         ref={positionerRef}
@@ -390,14 +393,9 @@ export function Modal({
           transitionProperty="opacity, transform"
           transitionDuration={sdlMotion.duration.moderate}
           transitionTimingFunction={sdlMotion.easing.standard}
-          // Reduced motion: it fades, and nothing grows or shrinks (motion
-          // group D; the scale preset ran regardless).
-          css={{
-            '@media (prefers-reduced-motion: reduce)': {
-              '&[data-state=open]': { animationName: 'fade-in' },
-              '&[data-state=closed]': { animationName: 'fade-out' },
-            },
-          }}
+          // The panel arrives on `push` and leaves quickly (FE-620). Reduced
+          // motion: it fades, and nothing grows or shrinks.
+          css={sdlDialogMotion}
         >
           <DialogHeader ref={headerRef} px={modalPaddingX} pt={5} pb={0}>
             {/* As in `Drawer`: the 44px close button is taller than the title,
@@ -461,7 +459,7 @@ export function Modal({
       ids={describedBy ? { description: descriptionId } : undefined}
       onOpenChange={(details: { open: boolean }) => onOpenChange(details.open)}
       placement="center"
-      motionPreset="scale"
+      motionPreset="none"
       scrollBehavior="inside"
     >
       {isBrowser ? createPortal(overlay, document.body) : overlay}
