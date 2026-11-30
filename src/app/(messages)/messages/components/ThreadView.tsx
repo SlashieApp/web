@@ -44,6 +44,7 @@ import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetail
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { sdlMotion } from '@/theme/styles'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
 import { Button, Link, Textarea } from '@ui'
@@ -215,6 +216,53 @@ const SKELETON_BUBBLES = [
 
 /** Within this many pixels of the end counts as reading the newest item. */
 const AT_END_PX = 24
+
+/**
+ * A thread arriving in the pane (FE-621). The list and the pane's frame stay
+ * where they are; what changed moves. The conversation settles in with an 8px
+ * rise in 200ms, and the header only fades, so the name and the menu hold
+ * their places.
+ *
+ * Neither starts invisible: a thread you open shows at once (the wiki's "show
+ * it at once" rule), so there is no blank frame between two threads, and a
+ * story can read the conversation as soon as it mounts. There is no fill:
+ * once it ends nothing is animating. Reduced motion: the fade only.
+ */
+const threadArriveCss = {
+  header: {
+    flexShrink: 0,
+    animation: `thread-header-in ${sdlMotion.duration.moderate} ${sdlMotion.easing.decelerate}`,
+    '@keyframes thread-header-in': {
+      from: { opacity: 0.3 },
+      to: { opacity: 1 },
+    },
+    '@media (prefers-reduced-motion: reduce)': {
+      animationDuration: sdlMotion.duration.base,
+    },
+  },
+  body: {
+    animation: `thread-body-in ${sdlMotion.duration.moderate} ${sdlMotion.easing.decelerate}`,
+    '@keyframes thread-body-in': {
+      from: { opacity: 0.3, transform: 'translateY(8px)' },
+      to: { opacity: 1, transform: 'translateY(0)' },
+    },
+    '@media (prefers-reduced-motion: reduce)': {
+      animationName: 'thread-header-in',
+      animationDuration: sdlMotion.duration.base,
+    },
+  },
+} as const
+
+/**
+ * The conversation fades out over its top 12px, so the edge under the header
+ * and the pin never slices a line of text as it scrolls. The fade sits inside
+ * the timeline's own 16px top padding: at the start of a thread nothing is
+ * under it.
+ */
+const TIMELINE_TOP_FADE = {
+  maskImage: 'linear-gradient(to bottom, transparent, #000 12px)',
+  WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 12px)',
+} as const
 
 /** First load: the header bar and a few bubbles. */
 function ThreadSkeleton({ label }: { label: string }) {
@@ -535,10 +583,16 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
   const conversation = (
     <>
       {pins ? <ThreadAttentionRefresh key={thread.task?.id} /> : null}
-      <ThreadHeader thread={thread} onToggleBlock={() => void toggleBlock()} />
+      <Box css={threadArriveCss.header}>
+        <ThreadHeader
+          thread={thread}
+          onToggleBlock={() => void toggleBlock()}
+        />
+      </Box>
 
       <Box
         ref={timelineRef}
+        css={TIMELINE_TOP_FADE}
         onScroll={(e) => {
           const el = e.currentTarget
           atEndRef.current =
@@ -550,7 +604,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
         px={{ base: 3, lg: 6 }}
         py={4}
       >
-        <Stack gap={3}>
+        <Stack gap={3} css={threadArriveCss.body}>
           {items.length >= THREAD_PAGE_SIZE && !exhausted ? (
             <Button
               alignSelf="center"

@@ -1,6 +1,7 @@
 import { getRequestLocale } from '@/i18n/getRequestLocale'
 import { loadPageI11n, metadataFromI11n } from '@/i18n/loadPageI11n'
 
+import { MessagesRoute } from './components/MessagesRoute'
 import { InboxSearchProvider } from './context/InboxSearchProvider'
 import bag from './i11n.json'
 
@@ -13,11 +14,17 @@ export async function generateMetadata() {
 }
 
 /**
- * Holds the inbox's search text and filter (FE-362): this layout stays put
- * as a conversation opens, where the page, and the list in it, would remount.
+ * Holds the inbox's search text and filter (FE-362) and the Messages screen
+ * itself (FE-621): this layout stays put as a conversation opens, where a
+ * page, and the list in it, would remount. The pages render nothing.
  */
 export default function Layout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <InboxSearchProvider>{children}</InboxSearchProvider>
+  return (
+    <InboxSearchProvider>
+      <MessagesRoute />
+      {children}
+    </InboxSearchProvider>
+  )
 }

@@ -1,10 +1,7 @@
-'use client'
-
-import { useParams } from 'next/navigation'
-
-import { MessagesScreen } from '../components/MessagesScreen'
-
+/**
+ * `/messages/[threadId]`: one thread. The screen is rendered by the route's
+ * layout (`MessagesRoute`), which reads the thread from the URL.
+ */
 export default function MessageThreadPage() {
-  const params = useParams<{ threadId: string }>()
-  return <MessagesScreen threadId={params.threadId ?? null} />
+  return null
 }

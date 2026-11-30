@@ -13,7 +13,7 @@ import {
 } from '@chakra-ui/react'
 import { ThreadItemType, ThreadKind } from '@codegen/schema'
 import type { ThreadFieldsFragment } from '@codegen/schema'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { LuSearch, LuSlidersHorizontal, LuX } from 'react-icons/lu'
 
 import { useUserStore } from '@/app/(auth)/store/user'
@@ -41,14 +41,26 @@ import { INBOX_VIEWS, getInboxView } from '../views'
 
 type Copy = (typeof bag)['en']
 
+/**
+ * A row's fill (FE-621): rounded, and inset from the row's edges, so the
+ * words keep 10px inside it. Hover and press draw it on the row itself. The
+ * selected row's fill is one shape that slides between rows
+ * (`SelectedRowFill`); a row draws its own only until that shape is placed.
+ */
+const ROW_FILL_INSET_X = 6
+const ROW_FILL_INSET_Y = 4
+
 function ThreadRow({
   thread,
   selected,
+  ownFill,
   locale,
   t,
 }: {
   thread: ThreadFieldsFragment
   selected: boolean
+  /** Draw the selected fill on the row (before the sliding fill is placed). */
+  ownFill: boolean
   locale: string
   t: Copy
 }) {
@@ -62,21 +74,32 @@ function ThreadRow({
     <Link
       href={`/messages/${thread.id}`}
       aria-current={selected ? 'page' : undefined}
+      data-thread-row=""
       display="flex"
       gap={3}
       px={4}
       py={3}
-      bg={selected ? 'bg.subtle' : 'transparent'}
+      position="relative"
+      isolation="isolate"
       borderBottomWidth="1px"
       borderColor="border.default"
       color="text.default"
-      _hover={{ textDecoration: 'none', bg: 'bg.subtle' }}
+      _before={{
+        content: '""',
+        position: 'absolute',
+        insetInline: `${ROW_FILL_INSET_X}px`,
+        insetBlock: `${ROW_FILL_INSET_Y}px`,
+        zIndex: -1,
+        borderRadius: 'md',
+        bg: ownFill ? 'bg.subtle' : 'transparent',
+        transitionProperty: 'background-color',
+        transitionDuration: sdlMotion.duration.fast,
+        transitionTimingFunction: sdlMotion.easing.standard,
+      }}
+      _hover={{ textDecoration: 'none', _before: { bg: 'bg.subtle' } }}
       // A press answers at once (motion group B), as the app's row does: a
       // finger never sees the hover fill. A full-width row does not scale.
-      _active={{ bg: 'bg.subtle' }}
-      transitionProperty="background-color"
-      transitionDuration={sdlMotion.duration.fast}
-      transitionTimingFunction={sdlMotion.easing.standard}
+      _active={{ _before: { bg: 'bg.subtle' } }}
     >
       <Avatar
         name={system ? t.slashie : (thread.otherParty?.name ?? thread.title)}
@@ -125,6 +148,83 @@ function ThreadRow({
         </HStack>
       </Stack>
     </Link>
+  )
+}
+
+/**
+ * The selected row's fill: one shape that slides to the selected row and
+ * keeps its momentum when the selection moves again mid-slide (a CSS
+ * transition retargets from where it is). It is placed without a slide when
+ * it first appears. Reduced motion: it is placed, never slid.
+ */
+function SelectedRowFill({
+  nav,
+  selectedId,
+  rowsKey,
+  onPlaced,
+}: {
+  /** The rows' container, once it is in the page. */
+  nav: HTMLElement | null
+  selectedId: string | null
+  /** Changes when the rows change, so the fill is measured again. */
+  rowsKey: string
+  onPlaced: (placed: boolean) => void
+}) {
+  const [box, setBox] = useState<{ top: number; height: number } | null>(null)
+  // The first placement, and any placement after the fill was hidden, has
+  // nowhere to slide from.
+  const slideRef = useRef(false)
+
+  // `selectedId` and `rowsKey` are read from the DOM, not the closure.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measure again when the selection or the rows change
+  useLayoutEffect(() => {
+    if (!nav) return
+    const measure = () => {
+      const row = nav.querySelector<HTMLElement>(
+        '[data-thread-row][aria-current="page"]',
+      )
+      setBox((prev) => {
+        if (!row) return null
+        const next = { top: row.offsetTop, height: row.offsetHeight }
+        return prev && prev.top === next.top && prev.height === next.height
+          ? prev
+          : next
+      })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [nav, selectedId, rowsKey])
+
+  const placed = box != null
+  useEffect(() => {
+    onPlaced(placed)
+    slideRef.current = placed
+  }, [placed, onPlaced])
+
+  if (!box) return null
+  return (
+    <Box
+      aria-hidden
+      data-selected-row-fill=""
+      position="absolute"
+      top={0}
+      insetInline={`${ROW_FILL_INSET_X}px`}
+      h={`${box.height - ROW_FILL_INSET_Y * 2 - 1}px`}
+      borderRadius="md"
+      bg="bg.subtle"
+      pointerEvents="none"
+      style={{
+        transform: `translateY(${box.top + ROW_FILL_INSET_Y}px)`,
+      }}
+      transitionProperty="transform, height"
+      transitionDuration={slideRef.current ? sdlMotion.duration.moderate : '0s'}
+      transitionTimingFunction={sdlMotion.easing.standard}
+      css={{
+        '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+      }}
+    />
   )
 }
 
@@ -274,6 +374,10 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
     () => filterThreads(threads, { searchText, filter, meId }),
     [threads, searchText, filter, meId],
   )
+  // State, not a ref: the fill measures once the container is in the page.
+  const [nav, setNav] = useState<HTMLElement | null>(null)
+  const [fillPlaced, setFillPlaced] = useState(false)
+  const rowsKey = matches.map((thread) => thread.id).join(' ')
   const { body, search } =
     INBOX_VIEWS[
       getInboxView({
@@ -332,17 +436,24 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
             </Button>
           </Stack>
         ) : (
-          <nav aria-label={t.title}>
+          <Box as="nav" ref={setNav} aria-label={t.title} position="relative">
+            <SelectedRowFill
+              nav={nav}
+              selectedId={selectedId}
+              rowsKey={rowsKey}
+              onPlaced={setFillPlaced}
+            />
             {matches.map((thread) => (
               <ThreadRow
                 key={thread.id}
                 thread={thread}
                 selected={thread.id === selectedId}
+                ownFill={thread.id === selectedId && !fillPlaced}
                 locale={locale}
                 t={t}
               />
             ))}
-          </nav>
+          </Box>
         )}
       </Box>
     </>
