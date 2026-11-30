@@ -1,12 +1,12 @@
 'use client'
 
 import { Box, HStack, Image, Stack, Text } from '@chakra-ui/react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LuBadgeCheck, LuMessageCircle } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure } from '@/theme/styles'
+import { sdlFigure, sdlMotion } from '@/theme/styles'
 import { Avatar, Badge, Button, IconButton, Link } from '@ui'
 
 import bag from '../../i11n.json'
@@ -177,11 +177,7 @@ export function QuoteRow({
                 {title}
               </Badge>
             ) : null}
-            {isBestMatch ? (
-              <Badge variant="success" size="sm" shape="pill">
-                {card.bestMatch}
-              </Badge>
-            ) : null}
+            <BestMatchBadge show={isBestMatch} label={card.bestMatch} />
             {statusLabel && status ? (
               <Badge variant={STATUS_VARIANT[status]} size="sm" shape="pill">
                 {statusLabel}
@@ -248,6 +244,62 @@ export function QuoteRow({
         </HStack>
       ) : null}
     </Stack>
+  )
+}
+
+const BEST_MATCH_FADE_MS = Number.parseInt(sdlMotion.duration.base, 10)
+
+/**
+ * "Best match" fades in and out (FE-628): a new sort no longer makes it
+ * vanish in one frame. It stays mounted for its 150ms fade-out, then goes,
+ * so it holds no space once it has gone, and fades in when it comes back.
+ * Reduced motion: it switches at once.
+ */
+function BestMatchBadge({ show, label }: { show: boolean; label: string }) {
+  const [mounted, setMounted] = useState(show)
+  // A badge that is there when the card first shows does not fade in: only
+  // one that comes back after a sort does.
+  const returning = useRef(false)
+  if (show && !mounted) {
+    returning.current = true
+    setMounted(true)
+  }
+  useEffect(() => {
+    if (show || !mounted) return
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    if (reduced) {
+      setMounted(false)
+      return
+    }
+    const timer = setTimeout(() => setMounted(false), BEST_MATCH_FADE_MS)
+    return () => clearTimeout(timer)
+  }, [show, mounted])
+
+  if (!mounted) return null
+  return (
+    <Badge
+      variant="success"
+      size="sm"
+      shape="pill"
+      data-best-match={show ? 'in' : 'out'}
+      aria-hidden={show ? undefined : true}
+      css={{
+        opacity: show ? 1 : 0,
+        transition: `opacity ${sdlMotion.duration.base} ${sdlMotion.easing.standard}`,
+        // `step-in-fade` is the theme's plain fade-in.
+        animation: returning.current
+          ? `step-in-fade ${sdlMotion.duration.base} ${sdlMotion.easing.standard}`
+          : undefined,
+        '@media (prefers-reduced-motion: reduce)': {
+          transition: 'none',
+          animation: 'none',
+        },
+      }}
+    >
+      {label}
+    </Badge>
   )
 }
 

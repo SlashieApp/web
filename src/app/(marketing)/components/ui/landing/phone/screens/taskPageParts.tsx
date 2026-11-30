@@ -22,16 +22,7 @@ import type { PhoneCopy } from '../phoneCopy'
 
 export type DemoQuote = PhoneCopy['quotes']['items'][number]
 
-/** The task page's name-seeded gradient (`QuoteAvatar`): the same name wears the same colours. */
-function avatarGradient(seed: string): string {
-  let h = 0
-  for (let i = 0; i < seed.length; i += 1)
-    h = (h * 31 + seed.charCodeAt(i)) >>> 0
-  const hue = h % 360
-  return `linear-gradient(135deg, hsl(${hue} 55% 42%) 0%, hsl(${(hue + 40) % 360} 60% 36%) 100%)`
-}
-
-/** A worker with no photo: their first letter on their gradient, as the task page shows it. */
+/** A worker with no photo: their first letter on the neutral disc, as the task page shows it (FE-628). */
 export function QuoteDisc({
   name,
   size = 40,
@@ -42,8 +33,8 @@ export function QuoteDisc({
       h={`${size}px`}
       flexShrink={0}
       borderRadius="full"
-      style={{ background: avatarGradient(name) }}
-      color="white"
+      bg="bg.subtle"
+      color="text.muted"
       display="flex"
       alignItems="center"
       justifyContent="center"
