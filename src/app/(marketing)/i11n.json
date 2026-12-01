@@ -254,9 +254,9 @@
             "submit": "Post task",
             "steps": {
               "details": {
-                "label": "Details",
+                "label": "Task",
                 "title": "What needs doing?",
-                "description": "A clear title and a few lines help workers quote."
+                "description": "A clear title and categories help workers quote."
               },
               "timing": {
                 "label": "Timing",
@@ -744,9 +744,9 @@
             "submit": "發佈任務",
             "steps": {
               "details": {
-                "label": "詳情",
+                "label": "任務",
                 "title": "需要做甚麼？",
-                "description": "清楚的標題和幾句說明，有助工作者報價。"
+                "description": "清楚的標題和類別，有助工作者報價。"
               },
               "timing": {
                 "label": "時間",

@@ -119,7 +119,9 @@ describe('sections and fields', () => {
   it('edit task: the groups are FormSections in a section stack, with no rules', () => {
     const edit = SURFACES.EditTaskScreen
     expect(edit).toContain('<FormStack gap="section">')
-    expect(edit.match(/<FormSection /g)).toHaveLength(6)
+    // Task, timing, location, budget and details. Contact left the form
+    // with the 24 Nov redesign.
+    expect(edit.match(/<FormSection /g)).toHaveLength(5)
     expect(edit).not.toContain('borderTopWidth')
     expect(edit).not.toContain('EditTaskGroup')
   })
@@ -144,15 +146,16 @@ describe('sections and fields', () => {
   })
 
   it('composite fields: pieces 8 apart, the add row 12 apart and 48 tall', () => {
-    for (const name of [
-      'CreateTaskCategoriesInput',
-      'WorkerSetupChipsField',
-    ] as const) {
-      const source = SURFACES[name]
-      expect(source, name).toContain('gap="form.labelToControl"')
-      expect(source, name).toContain('gap="form.inlineGap"')
-      expect(source, name).toContain('size="form"')
-    }
+    const chips = SURFACES.WorkerSetupChipsField
+    expect(chips).toContain('gap="form.labelToControl"')
+    expect(chips).toContain('gap="form.inlineGap"')
+    expect(chips).toContain('size="form"')
+    // Task categories are pins with an Others pin that opens the field
+    // (24 Nov redesign): pins 8 apart, the field 8 below them, no add row.
+    const categories = SURFACES.CreateTaskCategoriesInput
+    expect(categories).toContain('<Wrap gap="form.alternativesGap">')
+    expect(categories).toContain('spaceAbove="form.labelToControl"')
+    expect(categories).not.toContain('<Button')
     expect(SURFACES.WorkerSetupBioComposer).toContain(
       'gap="form.labelToControl"',
     )

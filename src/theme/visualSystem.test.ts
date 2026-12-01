@@ -675,7 +675,8 @@ describe('neutral hover and press tints (FE-469 D3)', () => {
     'src/ui/MobileBottomNav/MobileBottomNav.tsx',
     'src/ui/FeedbackDialog/StarRatingInput.tsx',
     'src/app/(marketing)/components/layout/MarketingHeader.tsx',
-    'src/app/(stepflow)/tasks/create/components/ui/sections/CreateTaskCategoriesInput.tsx',
+    // Task categories and the budget choices are this pin.
+    'src/ui/ChoiceChip/ChoiceChip.tsx',
     'src/app/(stepflow)/worker/setup/components/ui/inputs/WorkerSetupChipsField.tsx',
     'src/app/(stepflow)/worker/setup/components/ui/inputs/WorkerSetupBioComposer.tsx',
   ]
