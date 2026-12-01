@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { storyTaskDetail } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
@@ -112,6 +113,76 @@ export const ThreadLoadFailed: Story = {
     await expect(
       await within(canvasElement).findByRole('button', { name: 'Try again' }),
     ).toBeVisible()
+  },
+}
+
+const longInbox = {
+  threads: Array.from({ length: 30 }, (_, index) => ({
+    ...sampleThreads[index % sampleThreads.length],
+    id: `long-${index}`,
+  })),
+  unreadCount: 0,
+}
+
+/**
+ * Stands in for the route: the layout keeps the screen mounted and only the
+ * thread in the URL changes. A click on a row's link sets it here.
+ */
+function ScreenWithRoute() {
+  const [threadId, setThreadId] = useState<string | null>(null)
+  return (
+    <div
+      style={{ height: '100%' }}
+      onClickCapture={(event) => {
+        const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(
+          'a[href^="/messages/"]',
+        )
+        const id = link?.getAttribute('href')?.split('/')[2]
+        if (id) setThreadId(id)
+      }}
+    >
+      <MessagesScreen threadId={threadId} />
+    </div>
+  )
+}
+
+/**
+ * Desktop, a long list scrolled down: opening a conversation, then another,
+ * leaves the list where it was (FE-376).
+ */
+export const LongListKeepsItsPlace: Story = {
+  decorators: messagesStory({
+    viewer: 'owner',
+    inbox: longInbox,
+    threadRequest: 'loading',
+    ...FRAME,
+  }),
+  render: () => <ScreenWithRoute />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const nav = await canvas.findByRole('navigation', { name: 'Messages' })
+    const scroller = nav.parentElement as HTMLElement
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    scroller.scrollTop = 600
+    const place = scroller.scrollTop
+    await expect(place).toBeGreaterThan(0)
+
+    // Rows fully in view, so the click itself has no reason to scroll.
+    const box = scroller.getBoundingClientRect()
+    const inView = Array.from(
+      nav.querySelectorAll<HTMLAnchorElement>('a[href^="/messages/"]'),
+    ).filter((row) => {
+      const rect = row.getBoundingClientRect()
+      return rect.top >= box.top && rect.bottom <= box.bottom
+    })
+    await expect(inView.length).toBeGreaterThan(1)
+
+    for (const row of inView.slice(0, 2)) {
+      await userEvent.click(row)
+      await waitFor(() => expect(row).toHaveAttribute('aria-current', 'page'))
+      await expect(nav.isConnected).toBe(true)
+      await expect(scroller.scrollTop).toBe(place)
+    }
   },
 }
 
