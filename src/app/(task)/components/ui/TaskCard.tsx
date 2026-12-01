@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, HStack, Skeleton, Stack, Text } from '@chakra-ui/react'
+import { Box, HStack, Skeleton, Stack, Text, chakra } from '@chakra-ui/react'
 import type { MouseEvent, ReactNode } from 'react'
 import { Fragment } from 'react'
 import { LuBookmark, LuChevronRight } from 'react-icons/lu'
@@ -297,6 +297,29 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
       }
     : undefined
 
+  // The whole card is one button (select on the map, or open the task): a
+  // real <button> stretched over the card, under the card's other controls.
+  const stretchedActivate =
+    handleActivate && activateMode === 'button' ? (
+      <chakra.button
+        type="button"
+        data-task-card-activate=""
+        aria-current={isActive ? 'true' : undefined}
+        aria-label={activateAriaLabel}
+        onClick={handleActivate}
+        position="absolute"
+        inset={0}
+        zIndex={1}
+        m={0}
+        p={0}
+        border="none"
+        borderRadius="lg"
+        bg="transparent"
+        cursor={activateCursor}
+        _focusVisible={sdlFocusRing}
+      />
+    ) : null
+
   const shell = (
     <Card
       isActive={isActive}
@@ -551,6 +574,9 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
           {props.action ? (
             <Box
               pt={3}
+              // Above the card's stretched button, so it takes its own taps.
+              position="relative"
+              zIndex={2}
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
@@ -565,7 +591,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
             top={1}
             right={1}
             gap={0}
-            zIndex={2}
+            zIndex={3}
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
@@ -615,7 +641,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
           top={0}
           right={0}
           bottom={0}
-          zIndex={1}
+          zIndex={2}
           display="flex"
           overflow="hidden"
           borderLeftRadius={0}
@@ -670,6 +696,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
           </Link>
         </Box>
       </HStack>
+      {stretchedActivate}
     </Card>
   )
 
@@ -692,34 +719,11 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
       )
     }
 
+    // A plain container (FE-375). The card's one action is the stretched
+    // button inside it; the details link, the bookmark and the ⋮ menu are
+    // its siblings, not controls nested in a `role="button"`.
     return (
-      <Box
-        as="div"
-        role="button"
-        tabIndex={0}
-        aria-current={isActive ? 'true' : undefined}
-        aria-label={activateAriaLabel}
-        onClick={handleActivate}
-        onKeyDown={(e) => {
-          // Only card-level keypresses activate; inner controls (bookmark,
-          // details CTA) handle their own Enter/Space.
-          if (e.target !== e.currentTarget) return
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            handleActivate?.()
-          }
-        }}
-        w="full"
-        m={0}
-        p={0}
-        border="none"
-        borderRadius="lg"
-        textAlign="left"
-        bg="transparent"
-        cursor={activateCursor}
-        style={{ font: 'inherit' }}
-        _focusVisible={sdlFocusRing}
-      >
+      <Box w="full" m={0} p={0} borderRadius="lg" textAlign="left">
         {shell}
       </Box>
     )
