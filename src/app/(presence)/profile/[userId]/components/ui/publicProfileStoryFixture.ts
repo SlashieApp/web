@@ -199,6 +199,11 @@ export function sampleReviews(count: number): PublicProfileReview[] {
     createdLabel: `${12 - index} Mar 2026`,
     from: index === 2 ? 'worker' : 'customer',
     authorName: REVIEW_AUTHORS[index % REVIEW_AUTHORS.length] ?? null,
+    // The first author has a last initial; the rest show one letter.
+    authorInitials:
+      index === 0
+        ? `${(REVIEW_AUTHORS[0] ?? 'T').slice(0, 1)}C`.toUpperCase()
+        : null,
     authorAvatarUrl: null,
     jobTitle: REVIEW_JOBS[index % REVIEW_JOBS.length] ?? null,
   }))

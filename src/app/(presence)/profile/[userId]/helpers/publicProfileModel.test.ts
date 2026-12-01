@@ -67,6 +67,7 @@ function record(
         createdAt: '2026-03-12T10:00:00.000Z',
         authorRole: ReviewPartyRole.Worker,
         authorFirstName: ' Sam ',
+        authorLastInitial: 'C',
         authorAvatarUrl: null,
         jobTitle: 'Help moving a sofa',
       },
@@ -97,6 +98,7 @@ describe('toPublicProfileModel', () => {
     expect(toPublicProfileModel(record(), 'en').reviews[0]).toMatchObject({
       comment: 'On time.',
       from: 'worker',
+      authorInitials: 'SC',
       authorName: 'Sam',
       authorAvatarUrl: null,
       jobTitle: 'Help moving a sofa',
@@ -114,6 +116,7 @@ describe('toPublicProfileModel', () => {
             createdAt: '2026-03-12T10:00:00.000Z',
             authorRole: ReviewPartyRole.Customer,
             authorFirstName: null,
+            authorLastInitial: null,
             authorAvatarUrl: null,
             jobTitle: null,
           },
@@ -121,7 +124,11 @@ describe('toPublicProfileModel', () => {
       }),
       'en',
     ).reviews
-    expect(review).toMatchObject({ authorName: null, jobTitle: null })
+    expect(review).toMatchObject({
+      authorName: null,
+      authorInitials: null,
+      jobTitle: null,
+    })
   })
 
   it('counts every completed job, not just the rows loaded', () => {

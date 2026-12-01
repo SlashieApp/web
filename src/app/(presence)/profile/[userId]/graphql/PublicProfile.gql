@@ -45,6 +45,7 @@ query PublicProfile($userId: ID!, $excludeTaskId: ID) {
       createdAt
       authorRole
       authorFirstName
+      authorLastInitial
       authorAvatarUrl
       jobTitle
     }

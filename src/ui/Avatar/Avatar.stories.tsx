@@ -177,6 +177,19 @@ export const FirstNameOnlyInitial: Story = {
   },
 }
 
+/**
+ * A first name with a separate last initial (a review's author, FE-636):
+ * the given letters show, not the name's own.
+ */
+export const GivenInitials: Story = {
+  args: { name: 'Test', fallback: 'initial', initials: 'TC', size: 'lg' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('span[aria-hidden]'),
+    ).toHaveTextContent(/^TC$/)
+  },
+}
+
 /** Presence online: green dot plus a visually-hidden "Online" label. */
 export const StatusOnline: Story = {
   args: { name: 'Jordan Lee', src: workerSrc, size: 'lg', status: 'online' },

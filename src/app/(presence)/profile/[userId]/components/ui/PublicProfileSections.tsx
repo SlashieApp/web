@@ -292,7 +292,9 @@ function ProfileReviewsSection({ model }: { model: PublicProfileModel }) {
                   size="sm"
                   name={review.authorName ?? t.anonymousAuthor}
                   src={review.authorAvatarUrl ?? undefined}
-                  // The API gives a review's author as a first name only.
+                  // The API gives a first name and, when the name has one, a
+                  // last initial (FE-636). Without it, one letter.
+                  initials={review.authorInitials ?? undefined}
                   fallback={review.authorName ? 'initial' : 'icon'}
                 />
                 <Stack gap={0} flex="1" minW={0}>

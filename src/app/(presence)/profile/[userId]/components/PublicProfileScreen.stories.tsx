@@ -413,6 +413,10 @@ export const ReviewAuthors: Story = {
     await expect(await canvas.findByText('Priya')).toBeVisible()
     await expect(canvas.getByText('For Assemble a wardrobe')).toBeVisible()
     await expect(canvas.getAllByText('A Slashie user')[0]).toBeVisible()
+    // No photo: two letters when the API sends a last initial, else one
+    // (FE-636).
+    await expect(canvas.getByText('PC')).toBeVisible()
+    await expect(canvas.getByText('T')).toBeVisible()
   },
 }
 

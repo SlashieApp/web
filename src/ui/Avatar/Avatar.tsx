@@ -52,6 +52,11 @@ export type AvatarProps = {
   srcCandidates?: readonly string[]
   /** Fallback when every URL fails or none are provided. Default: initials. */
   fallback?: UiAvatarFallback
+  /**
+   * The exact letters for the fallback, when `name` alone can't give them
+   * (a first name with a separate last initial). Not used by `icon`.
+   */
+  initials?: string
   /** When set, shown beside the image in the row; omit for image-only. */
   label?: string
   labelProps?: TextProps
@@ -151,10 +156,12 @@ function AvatarFallback({
   name,
   sdlSize,
   fallback,
+  letters,
 }: {
   name: string
   sdlSize: SdlSize
   fallback: UiAvatarFallback
+  letters?: string
 }) {
   if (fallback === 'icon') {
     return (
@@ -172,7 +179,7 @@ function AvatarFallback({
       lineHeight="1"
       userSelect="none"
     >
-      {initials(name, fallback === 'initial')}
+      {letters || initials(name, fallback === 'initial')}
     </Text>
   )
 }
@@ -183,6 +190,7 @@ export function Avatar({
   src,
   srcCandidates,
   fallback = 'initials',
+  initials: letters,
   label,
   labelProps,
   size = 'md',
@@ -247,7 +255,12 @@ export function Avatar({
           onError={() => setFailedCount((n) => n + 1)}
         />
       ) : (
-        <AvatarFallback name={name} sdlSize={sdlSize} fallback={fallback} />
+        <AvatarFallback
+          name={name}
+          sdlSize={sdlSize}
+          fallback={fallback}
+          letters={letters}
+        />
       )}
     </Box>
   )

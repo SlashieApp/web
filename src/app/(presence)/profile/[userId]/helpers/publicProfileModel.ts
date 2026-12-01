@@ -67,6 +67,11 @@ export type PublicProfileReview = {
   from: 'customer' | 'worker'
   /** Author's first name; null when deleted or unnamed (renderers fall back). */
   authorName: string | null
+  /**
+   * Two letters for the avatar when there is no photo ("TC"). Null when the
+   * API sends no last initial: the avatar then shows one letter (FE-636).
+   */
+  authorInitials: string | null
   authorAvatarUrl: string | null
   /** The job it is about; null when the order had no title or category. */
   jobTitle: string | null
@@ -387,6 +392,10 @@ export function toPublicProfileModel(
       from:
         review.authorRole === ReviewPartyRole.Worker ? 'worker' : 'customer',
       authorName: review.authorFirstName?.trim() || null,
+      authorInitials: reviewAuthorInitials(
+        review.authorFirstName,
+        review.authorLastInitial,
+      ),
       authorAvatarUrl: review.authorAvatarUrl?.trim() || null,
       jobTitle: review.jobTitle?.trim() || null,
     })),
@@ -409,4 +418,15 @@ export function toPublicProfileModel(
     achievements,
     workHistory,
   }
+}
+
+/** First letter of the first name plus the API's last initial, or null. */
+export function reviewAuthorInitials(
+  firstName: string | null | undefined,
+  lastInitial: string | null | undefined,
+): string | null {
+  const first = Array.from(firstName?.trim() ?? '')[0]
+  const last = Array.from(lastInitial?.trim() ?? '')[0]
+  if (!first || !last) return null
+  return (first + last).toUpperCase()
 }
