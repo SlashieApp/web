@@ -58,6 +58,28 @@ export const Desktop: Story = {
   },
 }
 
+/**
+ * Desktop, inside the search screen's wrapper, which takes no pointer events
+ * so the map under it stays live (FE-411): the card takes them back, so a
+ * mouse click on a row opens its task.
+ */
+export const DesktopInsideSearchWrapper: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ pointerEvents: 'none' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const row = await canvas.findByRole('button', { name: /Mount a 55" TV/ })
+    await expect(getComputedStyle(row).pointerEvents).toBe('auto')
+    await userEvent.click(row)
+    await expect(args.onSelect).toHaveBeenCalledWith('t2')
+  },
+}
+
 /** Desktop, cluster near the top of the map: the card opens below it. */
 export const DesktopBelowCluster: Story = {
   args: { stack: { taskIds: ['t1', 't2', 't3'], x: 420, y: 140 } },

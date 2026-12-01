@@ -170,6 +170,10 @@ function StackCard({
       borderRadius="xl"
       boxShadow="e3"
       zIndex="popover"
+      // The search screen's wrapper takes no pointer events, so the map
+      // under it stays live. This card must take them back, or a click on a
+      // row lands on the map and closes the card (FE-411).
+      pointerEvents="auto"
     >
       <Text px={3} pt={1} pb={2} fontSize="sm" fontWeight={500}>
         {title}
