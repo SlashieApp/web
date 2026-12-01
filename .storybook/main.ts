@@ -20,6 +20,20 @@ export const STORYBOOK_API_URL = 'http://127.0.0.1:9'
 process.env.NEXT_PUBLIC_GRAPHQL_URL = STORYBOOK_API_URL
 process.env.NEXT_PUBLIC_STORYBOOK = 'true'
 
+/**
+ * Sign-in stories draw the Google and Apple buttons and the security check
+ * (FE-610). The screens hide each one when its public id is unset, so the
+ * stories used to pass only on a machine whose `.env` had them. These are
+ * placeholders, not real ids. The auth story decorator stands in for the
+ * Turnstile and Apple scripts; Google's own script draws nothing for this
+ * id, and the stories only measure its container. Set before `.env` is read,
+ * so every machine gets the same values; one set in the shell is left alone.
+ */
+process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||=
+  'storybook.apps.googleusercontent.com'
+process.env.NEXT_PUBLIC_APPLE_CLIENT_ID ||= 'app.slashie.storybook'
+process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||= 'storybook-site-key'
+
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const schemaPath = resolve(rootDir, '.codegen/schema.ts')
 
