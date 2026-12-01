@@ -21,8 +21,8 @@ import type { TaskListItem } from '@/graphql/tasks-query.types'
  * `threadInvitation.ts` reads the same.
  */
 /**
- * The worker an "Asked to quote" item names (BE-151). The API does not send
- * this yet, so it stays off the query and is optional on an item.
+ * The worker an "Asked to quote" item names (BE-151). The query asks for it
+ * again (FE-624); it stays optional here for items cached without it.
  */
 export type InvitedWorker = {
   userId: string
@@ -33,7 +33,7 @@ export type InvitedWorker = {
   hasPro?: boolean | null
 }
 
-/** A thread item, plus the invitation card when the API starts sending it. */
+/** A thread item, plus the invitation card's worker. */
 export type ThreadItemWithInvite = ThreadItemFieldsFragment & {
   invitedWorker?: InvitedWorker | null
 }
