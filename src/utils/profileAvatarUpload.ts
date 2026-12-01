@@ -8,7 +8,8 @@ import FinalizeAvatarUpload from '@/app/(dashboard)/profile/graphql/FinalizeAvat
 import { isHeicFile } from '@/utils/heicPhoto'
 import { uploadImageBytes } from '@/utils/imageUpload'
 
-export const AVATAR_MAX_BYTES = 5 * 1024 * 1024
+// The API's limit (apollo `MAX_UPLOAD_BYTES`, FE-425): the copy says 15 MB too.
+export const AVATAR_MAX_BYTES = 15 * 1024 * 1024
 /** Long edge, in px, of a stored profile photo (the API's size). */
 export const AVATAR_MAX_EDGE = 1024
 export const AVATAR_ACCEPTED_TYPES = [

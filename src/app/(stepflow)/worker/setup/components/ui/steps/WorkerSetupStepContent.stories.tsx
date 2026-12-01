@@ -146,13 +146,13 @@ export const PhotoBrowserCamera: Story = {
     )
     await pick(
       canvasElement,
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'selfie.jpg', {
+      new File([new Uint8Array(15 * 1024 * 1024 + 1)], 'selfie.jpg', {
         type: 'image/jpeg',
       }),
       'input[capture]',
     )
     await expect(
-      await within(canvasElement).findByText('Use a photo under 5 MB.'),
+      await within(canvasElement).findByText('Use a photo under 15 MB.'),
     ).toBeVisible()
   },
 }
@@ -210,18 +210,18 @@ export const PhotoWrongType: Story = {
   },
 }
 
-/** A photo over 5 MB is turned away on pick. */
+/** A photo over 15 MB is turned away on pick. */
 export const PhotoTooLarge: Story = {
   ...onScreen('about'),
   play: async ({ canvasElement }) => {
     await pick(
       canvasElement,
-      new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.jpg', {
+      new File([new Uint8Array(15 * 1024 * 1024 + 1)], 'huge.jpg', {
         type: 'image/jpeg',
       }),
     )
     await expect(
-      await within(canvasElement).findByText('Use a photo under 5 MB.'),
+      await within(canvasElement).findByText('Use a photo under 15 MB.'),
     ).toBeVisible()
   },
 }

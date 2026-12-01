@@ -407,7 +407,7 @@ async function expectPhotoDrawer(canvasElement: HTMLElement) {
   await expect(
     gapBelow(
       replace,
-      within(dialog).getByText('JPG, PNG, WebP, HEIC, or AVIF. Up to 5MB.'),
+      within(dialog).getByText('JPG, PNG, WebP, HEIC, or AVIF. Up to 15 MB.'),
     ),
   ).toBe(formSpace.controlToHelper)
 }

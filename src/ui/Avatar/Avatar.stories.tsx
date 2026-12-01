@@ -150,6 +150,33 @@ export const FallbackChain: Story = {
   },
 }
 
+/**
+ * One photo, and it fails to load (FE-625): the initials show, not the
+ * browser's broken image.
+ */
+export const BrokenPhotoShowsInitials: Story = {
+  args: { name: 'Alex Morgan', src: brokenSrc, size: 'lg' },
+  play: async ({ canvasElement }) => {
+    await waitFor(
+      () => {
+        expect(canvasElement.querySelector('img')).toBeNull()
+        expect(canvasElement).toHaveTextContent('AM')
+      },
+      { timeout: 3000 },
+    )
+  },
+}
+
+/** A first name only (a review's author): one letter, not two (FE-328). */
+export const FirstNameOnlyInitial: Story = {
+  args: { name: 'Test', fallback: 'initial', size: 'lg' },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector('span[aria-hidden]'),
+    ).toHaveTextContent(/^T$/)
+  },
+}
+
 /** Presence online: green dot plus a visually-hidden "Online" label. */
 export const StatusOnline: Story = {
   args: { name: 'Jordan Lee', src: workerSrc, size: 'lg', status: 'online' },

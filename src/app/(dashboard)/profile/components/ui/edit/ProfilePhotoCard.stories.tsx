@@ -114,13 +114,13 @@ export const TouchBrowserCamera: Story = {
     )
     pickFile(
       canvasElement,
-      new File([new ArrayBuffer(5 * 1024 * 1024 + 1)], 'selfie.jpg', {
+      new File([new ArrayBuffer(15 * 1024 * 1024 + 1)], 'selfie.jpg', {
         type: 'image/jpeg',
       }),
       'input[capture]',
     )
     await expect(
-      await within(canvasElement).findByText('Image must be 5MB or smaller.'),
+      await within(canvasElement).findByText('Image must be 15 MB or smaller.'),
     ).toBeVisible()
   },
 }
@@ -159,19 +159,19 @@ export const WrongFileType: Story = {
   },
 }
 
-/** An image over 5MB is refused before any upload. */
+/** An image over 15 MB is refused before any upload. */
 export const FileTooLarge: Story = {
   decorators: [withSession({ me: storyMe() })],
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('button', { name: 'Upload photo' })
     pickFile(
       canvasElement,
-      new File([new ArrayBuffer(5 * 1024 * 1024 + 1)], 'huge.png', {
+      new File([new ArrayBuffer(15 * 1024 * 1024 + 1)], 'huge.png', {
         type: 'image/png',
       }),
     )
     await expect(
-      await within(canvasElement).findByText('Image must be 5MB or smaller.'),
+      await within(canvasElement).findByText('Image must be 15 MB or smaller.'),
     ).toBeVisible()
   },
 }
@@ -195,7 +195,7 @@ async function expectCard(canvasElement: HTMLElement, button: string) {
   )
   await expect(gapBelow(header, field)).toBe(formSpace.headerToBody)
   await expect(heightOf(upload)).toBe(formSpace.controlHeight)
-  const hint = canvas.getByText('JPG, PNG, WebP, HEIC, or AVIF. Up to 5MB.')
+  const hint = canvas.getByText('JPG, PNG, WebP, HEIC, or AVIF. Up to 15 MB.')
   await expect(gapBelow(upload, hint)).toBe(formSpace.controlToHelper)
   return { card, field }
 }
@@ -232,12 +232,12 @@ export const ErrorSpacing: Story = {
     const { field } = await expectCard(canvasElement, 'Upload photo')
     pickFile(
       canvasElement,
-      new File([new ArrayBuffer(5 * 1024 * 1024 + 1)], 'huge.png', {
+      new File([new ArrayBuffer(15 * 1024 * 1024 + 1)], 'huge.png', {
         type: 'image/png',
       }),
     )
     const reason = await within(canvasElement).findByText(
-      'Image must be 5MB or smaller.',
+      'Image must be 15 MB or smaller.',
     )
     await expect(reason.parentElement).toBe(field)
     await expect(gapBelow(field.firstElementChild as Element, reason)).toBe(
@@ -271,16 +271,16 @@ export const Bare: Story = {
       ),
     ).toBeNull()
     await expect(heightOf(replace)).toBe(formSpace.controlHeight)
-    const hint = canvas.getByText('JPG, PNG, WebP, HEIC, or AVIF. Up to 5MB.')
+    const hint = canvas.getByText('JPG, PNG, WebP, HEIC, or AVIF. Up to 15 MB.')
     await expect(gapBelow(replace, hint)).toBe(formSpace.controlToHelper)
 
     pickFile(
       canvasElement,
-      new File([new ArrayBuffer(5 * 1024 * 1024 + 1)], 'huge.png', {
+      new File([new ArrayBuffer(15 * 1024 * 1024 + 1)], 'huge.png', {
         type: 'image/png',
       }),
     )
-    const reason = await canvas.findByText('Image must be 5MB or smaller.')
+    const reason = await canvas.findByText('Image must be 15 MB or smaller.')
     // The reason is in the editor, after the photo row, 4 under it.
     const row = reason.parentElement?.firstElementChild as Element
     await expect(row).toContainElement(replace)

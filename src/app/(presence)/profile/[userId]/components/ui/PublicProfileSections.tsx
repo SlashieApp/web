@@ -292,7 +292,8 @@ function ProfileReviewsSection({ model }: { model: PublicProfileModel }) {
                   size="sm"
                   name={review.authorName ?? t.anonymousAuthor}
                   src={review.authorAvatarUrl ?? undefined}
-                  fallback={review.authorName ? 'initials' : 'icon'}
+                  // The API gives a review's author as a first name only.
+                  fallback={review.authorName ? 'initial' : 'icon'}
                 />
                 <Stack gap={0} flex="1" minW={0}>
                   <Text fontSize="sm" fontWeight={500} color="text.default">

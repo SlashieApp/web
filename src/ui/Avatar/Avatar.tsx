@@ -35,8 +35,11 @@ type SdlSize = 'sm' | 'md' | 'lg' | 'xl'
 /** Presence/status families — always rendered as dot + accessible label. */
 export type UiAvatarStatus = 'online' | 'away' | 'busy' | 'offline'
 
-/** What to show when no image URL loads. */
-export type UiAvatarFallback = 'initials' | 'icon'
+/**
+ * What to show when no image URL loads. `initial` is one letter, for a label
+ * that is a first name only (a review's author).
+ */
+export type UiAvatarFallback = 'initials' | 'initial' | 'icon'
 
 export type AvatarProps = {
   /** Display name / alt text for the image; also drives the initials fallback. */
@@ -113,9 +116,12 @@ const statusMeta: Record<UiAvatarStatus, { dot: string; label: string }> = {
 }
 
 /** Initials from a display name (max two glyphs). */
-function initials(name: string): string {
+function initials(name: string, firstNameOnly = false): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return ''
+  // A first name on its own gives one letter: two would read as the
+  // person's initials, and differ from them everywhere else (FE-328).
+  if (firstNameOnly) return parts[0].slice(0, 1).toUpperCase()
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
 }
@@ -166,7 +172,7 @@ function AvatarFallback({
       lineHeight="1"
       userSelect="none"
     >
-      {initials(name)}
+      {initials(name, fallback === 'initial')}
     </Text>
   )
 }
@@ -236,6 +242,9 @@ export function Avatar({
           fill
           sizes={avatarImageSizes[sdlSize]}
           style={{ objectFit: 'cover' }}
+          // A photo that will not load (a deleted or moved file) falls back
+          // to the initials, not the browser's broken image (FE-625).
+          onError={() => setFailedCount((n) => n + 1)}
         />
       ) : (
         <AvatarFallback name={name} sdlSize={sdlSize} fallback={fallback} />
