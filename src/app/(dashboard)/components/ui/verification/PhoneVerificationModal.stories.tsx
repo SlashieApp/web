@@ -468,9 +468,9 @@ async function expectBoxesFit(dialog: HTMLElement, width?: number) {
   for (const cell of cells) {
     await expect(cell.left).toBeGreaterThanOrEqual(frame.left)
     await expect(cell.right).toBeLessThanOrEqual(frame.right)
-    await expect(Math.round(cell.width * 100)).toBe(
-      Math.round(cells[0].width * 100),
-    )
+    // Equal shares of a width that does not divide by six land on the
+    // browser's 1/64px grid, so two boxes can differ by one step (FE-605).
+    await expect(Math.abs(cell.width - cells[0].width)).toBeLessThan(1 / 32)
     await expect(cell.width).toBeLessThanOrEqual(44)
     if (width !== undefined) await expect(cell.width).toBe(width)
   }
