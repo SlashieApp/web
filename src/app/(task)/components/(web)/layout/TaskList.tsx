@@ -72,8 +72,21 @@ export function TaskList({
       const slotHeight = firstCard?.offsetHeight ?? 0
       const positionTwoOffset = slotHeight > 0 ? slotHeight + gapPx : 140
 
-      const targetTop = Math.max(0, el.offsetTop - positionTwoOffset)
-      scroller.scrollTo({ top: targetTop, behavior: 'smooth' })
+      // The card's place in the scrolled content (FE-421). `offsetTop` is
+      // measured against the card's own `position: relative` wrapper, so it
+      // was always 0 and every pick scrolled the list to the top.
+      const cardTop =
+        el.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop
+      const targetTop = Math.max(0, cardTop - positionTwoOffset)
+      const reduced = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      ).matches
+      scroller.scrollTo({
+        top: targetTop,
+        behavior: reduced ? 'auto' : 'smooth',
+      })
     },
     [filteredSorted],
   )
