@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { LuPencil } from 'react-icons/lu'
 
 import {
   type TaskMoment,
@@ -17,13 +18,23 @@ import {
 } from '@/app/(task)/helpers/postedMoment/postedMoment'
 
 import { taskBudgetCustomUnit } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { taskPaymentMethods } from '@/app/(task)/helpers/taskPayment/taskPayment'
 import { useI11n } from '@/i18n/useI11n'
 import { TASK_ORDER_SECTION_ID } from '@/utils/orderHelpers'
 import { formatBudgetAmount } from '@/utils/price'
-import { Card, SuccessTick, momentSettleCss } from '@ui'
+import {
+  Card,
+  IconButton,
+  Link,
+  SuccessTick,
+  Timeline,
+  TimelineGroup,
+  momentSettleCss,
+} from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
 import { TASK_DETAIL_SECTION_CARD } from '../../helpers/taskDetailLayout'
+import { taskDetailCategoryChips } from '../../helpers/taskDetailMetaTags'
 import { orderCounterpart } from '../../helpers/taskDetailUtils'
 import bag from '../../i11n.json'
 import {
@@ -58,6 +69,13 @@ import {
   PreferredTimeFact,
   useDateLocale,
 } from './facts/TaskFacts'
+import {
+  SUMMARY_EDITABLE_GROUPS,
+  type TaskSummaryFactState,
+  type TaskSummaryGroupKey,
+  summaryFactShown,
+  taskSummaryLayout,
+} from './summaryGroups'
 
 const SUMMARY_FACTS: Record<TaskSummaryFact, ComponentType> = {
   budget: BudgetFact,
@@ -77,17 +95,82 @@ const SUMMARY_FACTS: Record<TaskSummaryFact, ComponentType> = {
   reviews: ReviewsFact,
 }
 
+type Copy = (typeof bag)['en']
+
+/** Each group's heading. The people group is named for the other side. */
+function groupHeading(
+  key: TaskSummaryGroupKey,
+  t: Copy,
+  isOwner: boolean,
+): string {
+  switch (key) {
+    case 'location':
+      return t.details.location
+    case 'task':
+      return t.details.task
+    case 'postedBy':
+      return t.details.postedBy
+    case 'otherParty':
+      return isOwner ? t.booking.yourWorker : t.cta.yourCustomer
+    case 'when':
+      return t.details.when
+    case 'schedule':
+      return t.booking.schedule
+    case 'budget':
+      return t.details.budget
+    case 'payment':
+      return t.details.payment
+    case 'quote':
+      return t.cta.yourQuote
+    case 'price':
+      return t.quotes.agreedPrice
+    case 'record':
+      return t.order.timeline
+    case 'reviews':
+      return t.reviews.heading
+  }
+}
+
+/** What each fact has to show, read once for the whole card (`summaryFactShown`). */
+function useSummaryFactState(): TaskSummaryFactState {
+  const { task, seed, myOrder, myQuote, permissions } = useTaskDetail()
+  return {
+    loaded: Boolean(task),
+    hasOrder: Boolean(myOrder),
+    hasMyQuote: Boolean(task && myQuote?.price),
+    hasPayment: taskPaymentMethods(task).length > 0,
+    hasCategories: task ? taskDetailCategoryChips(task).length > 0 : false,
+    hasDescription: Boolean((task ?? seed)?.description?.trim()),
+    hasPhotos: task
+      ? task.images.some((src) => Boolean(src?.trim()))
+      : Boolean(seed?.thumbnailSrc?.trim()),
+    hasPoster: Boolean(task?.poster?.id?.trim() && !permissions.isOwner),
+  }
+}
+
 /**
- * Hairline between facts; a fact with nothing to show renders nothing.
- * Photos sit straight under the description, as one block.
+ * The pencil at a group's heading: the poster's way into Edit task, while the
+ * task can be edited (open and not suspended). 44 to tap; it overhangs the
+ * 24px heading row, and its icon ends on the card's edge.
  */
-const FACT_DIVIDERS = {
-  '& > * + *': { borderTopWidth: '1px', borderTopColor: 'border.default' },
-  '& > [data-fact=description] + [data-fact=photos]': {
-    borderTopWidth: 0,
-    paddingTop: 0,
-  },
-} as const
+function EditGroupLink({ taskId, label }: { taskId: string; label: string }) {
+  return (
+    <IconButton
+      asChild
+      aria-label={label}
+      variant="ghost"
+      size="sm"
+      color="text.muted"
+      my="-10px"
+      mr="-14px"
+      data-edit-group
+    >
+      <Link href={`/tasks/${taskId}/edit`}>
+        <LuPencil size={16} aria-hidden />
+      </Link>
+    </IconButton>
+  )
+}
 
 /**
  * The view's headline and sub-line, with counts, names and dates filled in.
@@ -160,10 +243,18 @@ function useTaskMoment(
 
 /**
  * Task summary (FE-274): a headline, one sub-line saying what to do next,
- * then the facts that matter in the order the view lists them. (The status
- * badge was its eyebrow until 22 Nov: it follows the page's title now.) The view is worked out by `getTaskDetailView`; this only renders its
- * config. A card on web; flush on phones and tablets. The main button and
- * Help & actions sit outside it.
+ * then the facts that matter. (The status badge was its eyebrow until 22 Nov:
+ * it follows the page's title now.) The view is worked out by
+ * `getTaskDetailView`; this only renders its config. A card on web; flush on
+ * phones and tablets. The main button and Help & actions sit outside it.
+ *
+ * The facts are headed groups down a left line (FE-638, Ryan 2 Dec):
+ * Location, Task, Posted by, When, Budget on an open task; Your worker or Your
+ * customer, Schedule and Agreed price once booked. `taskSummaryLayout` sorts
+ * the view's facts into them, in the view's order, and leaves out a group with
+ * nothing to show. A pending request stays under the headline. The poster
+ * gets a pencil on the groups Edit task changes, while the task can be
+ * edited.
  *
  * After posting the task, sending a quote, accepting one or leaving a review
  * (Ryan 22 Nov), the block plays the moment once: it settles in and a tick
@@ -173,10 +264,20 @@ function useTaskMoment(
  * there is no pop-up as well; later visits read as usual.
  */
 export function TaskSummary() {
-  const { view, jobActionError, task } = useTaskDetail()
+  const { view, jobActionError, task, permissions } = useTaskDetail()
   const config = TASK_DETAIL_VIEWS[view]
   const lines = useSummaryLines(config)
   const t = useI11n(bag)
+  const factState = useSummaryFactState()
+  const layout = taskSummaryLayout(config.facts, (fact) =>
+    summaryFactShown(fact, factState),
+  )
+  const editLabels: Partial<Record<TaskSummaryGroupKey, string>> = {
+    location: t.details.editLocation,
+    task: t.details.editTask,
+    when: t.details.editWhen,
+    budget: t.details.editBudget,
+  }
   const moment = useTaskMoment(task?.id, view)
   // A sent or accepted quote: the block already says it ("Quote sent",
   // "Worker booked"), so only the tick and the settle are added.
@@ -241,12 +342,38 @@ export function TaskSummary() {
           {jobActionError}
         </Text>
       ) : null}
-      <Stack gap={0} css={FACT_DIVIDERS}>
-        {config.facts.map((fact) => {
-          const Fact = SUMMARY_FACTS[fact]
-          return <Fact key={fact} />
+      {layout.lead.map((fact) => {
+        const Fact = SUMMARY_FACTS[fact]
+        return <Fact key={fact} />
+      })}
+      <Timeline>
+        {layout.groups.map((group) => {
+          const editLabel =
+            task &&
+            permissions.canEditTask &&
+            SUMMARY_EDITABLE_GROUPS.includes(group.key)
+              ? editLabels[group.key]
+              : undefined
+          return (
+            <TimelineGroup
+              key={group.key}
+              heading={groupHeading(group.key, t, permissions.isOwner)}
+              action={
+                task && editLabel ? (
+                  <EditGroupLink taskId={task.id} label={editLabel} />
+                ) : undefined
+              }
+            >
+              <Stack gap={2} pt={1} data-group={group.key}>
+                {group.facts.map((fact) => {
+                  const Fact = SUMMARY_FACTS[fact]
+                  return <Fact key={fact} />
+                })}
+              </Stack>
+            </TimelineGroup>
+          )
         })}
-      </Stack>
+      </Timeline>
     </Card>
   )
 }

@@ -7,6 +7,7 @@ import {
   LuTag,
   LuWrench,
 } from 'react-icons/lu'
+import { expect } from 'storybook/test'
 
 import { Badge } from '../Badge/Badge'
 import { Card } from '../Card/Card'
@@ -37,6 +38,20 @@ export const WithSubLine: Story = {
     label: 'When',
     children: 'Flexible',
     subLine: 'Preferred timing',
+  },
+}
+
+/**
+ * Under a heading that already names the row (a `TimelineGroup`): no label,
+ * and `compact`, so the stack the row sits in sets the gap.
+ */
+export const UnderAHeading: Story = {
+  args: { label: undefined, compact: true, children: 'Near Westminster' },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector('.chakra-stack') as HTMLElement
+    // Icon and value only, 26 tall: the first line's height and no padding.
+    await expect(row.getBoundingClientRect().height).toBe(26)
+    await expect(row.children).toHaveLength(2)
   },
 }
 

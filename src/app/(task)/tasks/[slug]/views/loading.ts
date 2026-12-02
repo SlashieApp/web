@@ -9,12 +9,12 @@ export const loading: TaskDetailViewConfig = {
   headline: null,
   subline: null,
   facts: [
-    'budget',
-    'preferredTime',
     'location',
     'categories',
     'description',
     'photos',
+    'preferredTime',
+    'budget',
   ],
   primaryAction: null,
 }

@@ -2,7 +2,7 @@
 
 import {
   Box,
-  Grid,
+  HStack,
   Image,
   Skeleton,
   Stack,
@@ -11,7 +11,12 @@ import {
   chakra,
 } from '@chakra-ui/react'
 import { TaskPaymentMethod } from '@codegen/schema'
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import {
+  type ReactNode,
+  useCallback,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import type { IconType } from 'react-icons'
 import {
   LuBanknote,
@@ -22,7 +27,6 @@ import {
   LuLandmark,
   LuMapPin,
   LuTag,
-  LuUser,
 } from 'react-icons/lu'
 
 import {
@@ -38,7 +42,7 @@ import { publicProfilePath } from '@/app/helpers/publicProfilePath'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlEyebrow, sdlFigure, sdlFocusRing } from '@/theme/styles'
+import { sdlFigure, sdlFocusRing } from '@/theme/styles'
 import { RichTextView } from '@/ui/RichText'
 import { mapsDirectionsUrl } from '@/utils/mapsDirectionsUrl'
 import { orderBookedDatetime } from '@/utils/orderHelpers'
@@ -121,41 +125,49 @@ function TimeBadges({
   )
 }
 
-/** One side of the budget-vs-quote comparison. */
-function PriceColumn({
+/**
+ * A label with its amount at the end of the row, as a totals line reads
+ * (FE-638): the budget, the agreed total, each side of a quote. `strong` is
+ * the one amount the group is about.
+ */
+export function AmountRow({
   label,
-  value,
+  amount,
   detail,
   detailColor = 'text.muted',
-  highlight = false,
+  strong = false,
 }: {
   label: string
-  value: string
-  detail?: string
+  /** Left out when the label is the whole line ("Open budget"). */
+  amount?: string
+  detail?: ReactNode
   detailColor?: string
-  highlight?: boolean
+  strong?: boolean
 }) {
   return (
-    <Stack
-      gap={1}
-      minW={0}
-      p={4}
-      justify="center"
-      textAlign="center"
-      borderRadius="lg"
-      borderWidth="1px"
-      borderColor={highlight ? 'accent.active' : 'border.default'}
-      bg={highlight ? 'bg.surface' : 'bg.subtle'}
-    >
-      <Text {...sdlEyebrow}>{label}</Text>
-      <Text
-        fontSize="xl"
-        {...sdlFigure}
-        color="text.default"
-        lineHeight="short"
-      >
-        {value}
-      </Text>
+    <Stack gap={0.5} data-amount-row>
+      <HStack justify="space-between" align="baseline" gap={3}>
+        <Text
+          fontSize="sm"
+          fontWeight={500}
+          color="text.default"
+          lineHeight="short"
+          minW={0}
+        >
+          {label}
+        </Text>
+        {amount ? (
+          <Text
+            fontSize={strong ? 'lg' : 'sm'}
+            {...sdlFigure}
+            color="text.default"
+            lineHeight="short"
+            flexShrink={0}
+          >
+            {amount}
+          </Text>
+        ) : null}
+      </HStack>
       {detail ? (
         <Box fontSize="sm" color={detailColor} lineHeight="short">
           {detail}
@@ -232,44 +244,31 @@ function Description({ text }: { text: string }) {
 }
 
 /**
- * The posted budget, big, with its unit and payment method; "Open budget"
- * with no unit when there is none (FE-584).
+ * The posted budget as a totals line: what the amount is for, then the
+ * amount. "Open budget" alone when there is none (FE-584). Under it, every
+ * payment method the poster accepts, one pill each (FE-599).
  */
 export function BudgetFact() {
   const { task, seed } = useTaskDetail()
-  const t = useI11n(bag)
   const budgetCopy = useI11n(taskBudgetBag)
   const line = task
     ? taskBudgetDisplayLine(task, 'visitor', budgetCopy.open)
     : seed?.priceLabel
   const kind = taskBudgetUnitLabel(task?.budget, budgetCopy)
   const paymentCopy = useI11n(taskPaymentBag)
-  // Every method the poster accepts (FE-599), one pill each.
   const methods = taskPaymentMethods(task)
 
   return (
-    <Stack gap={2} py={3}>
-      <Text {...sdlEyebrow}>{t.details.budget}</Text>
-      {line ? (
-        <Text
-          fontSize={{ base: '4xl', lg: '5xl' }}
-          {...sdlFigure}
-          lineHeight="1"
-          letterSpacing={{ base: '-0.03em', lg: '-0.035em' }}
-          color="text.default"
-        >
-          {line}
-        </Text>
+    <Stack gap={2} data-fact="budget">
+      {!line ? (
+        <LineSkeleton width="42%" />
+      ) : kind ? (
+        <AmountRow label={kind} amount={line} strong />
       ) : (
-        <Skeleton h="40px" w="42%" borderRadius="md" />
+        <AmountRow label={line} />
       )}
-      {kind || methods.length > 0 ? (
+      {methods.length > 0 ? (
         <Wrap gap={1.5} data-payment-methods={methods.join(' ')}>
-          {kind ? (
-            <Badge variant="neutral" shape="pill">
-              {kind}
-            </Badge>
-          ) : null}
           {methods.map((method) => {
             const Icon = PAYMENT_ICON[method]
             return (
@@ -288,11 +287,10 @@ export function BudgetFact() {
 /** Payment method alone, when the headline already gives the amount. */
 export function PaymentFact() {
   const { task } = useTaskDetail()
-  const t = useI11n(bag)
   const payment = paymentMethodsLine(task, useI11n(taskPaymentBag))
   if (!payment) return null
   return (
-    <DetailRow icon={<LuCreditCard />} label={t.details.payment}>
+    <DetailRow icon={<LuCreditCard />} compact>
       {payment}
     </DetailRow>
   )
@@ -335,28 +333,30 @@ export function MyQuoteFact() {
         : null
 
   return (
-    <Stack gap={0} pt={3}>
-      <Grid templateColumns="repeat(2, minmax(0, 1fr))" gap={3}>
-        <PriceColumn
-          label={t.cta.clientBudget}
-          value={taskBudgetDisplayLine(task, 'visitor', budgetCopy.open)}
-          detail={[
-            taskBudgetUnitLabel(task.budget, budgetCopy),
-            paymentMethodsLine(task, paymentCopy),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        />
-        <PriceColumn
-          label={t.cta.askingPrice}
-          value={formatPrice(myQuote.price)}
-          detail={versus?.text}
-          detailColor={versus?.color}
-          highlight
-        />
-      </Grid>
+    <Stack gap={2} data-fact="myQuote">
+      <AmountRow
+        label={t.cta.clientBudget}
+        amount={taskBudgetDisplayLine(task, 'visitor', budgetCopy.open)}
+        detail={[
+          taskBudgetUnitLabel(task.budget, budgetCopy),
+          paymentMethodsLine(task, paymentCopy),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      />
+      <AmountRow
+        label={t.cta.askingPrice}
+        amount={formatPrice(myQuote.price)}
+        detail={versus?.text}
+        detailColor={versus?.color}
+        strong
+      />
       {myQuote.proposedSlots.length > 0 ? (
-        <DetailRow icon={<LuCalendarClock />} label={t.quotes.proposedTimes}>
+        <DetailRow
+          icon={<LuCalendarClock />}
+          label={t.quotes.proposedTimes}
+          compact
+        >
           <Stack gap={1}>
             {myQuote.proposedSlots.map((slot) => {
               const past = isTimeSlotPast(slot)
@@ -385,7 +385,7 @@ export function PreferredTimeFact() {
   const chip = task ? taskDetailTimeChip(task, t.meta, now, locale) : null
 
   return (
-    <DetailRow icon={<LuCalendar />} label={t.details.when}>
+    <DetailRow icon={<LuCalendar />} compact>
       {chip ? (
         <TimeBadges chip={chip} label={chip.label} minute={minute} />
       ) : (
@@ -411,7 +411,7 @@ export function BookedTimeFact() {
   )
 
   return (
-    <DetailRow icon={<LuCalendarCheck />} label={t.booking.schedule}>
+    <DetailRow icon={<LuCalendarCheck />} compact>
       <TimeBadges
         chip={chip}
         label={formatTimeSlotLabel(
@@ -451,7 +451,7 @@ export function LocationFact() {
       : undefined
 
   return (
-    <DetailRow icon={<LuMapPin />} label={t.details.location} subLine={note}>
+    <DetailRow icon={<LuMapPin />} subLine={note} compact>
       {!label ? (
         <LineSkeleton width="55%" />
       ) : exact ? (
@@ -481,12 +481,11 @@ export function LocationFact() {
 
 export function CategoriesFact() {
   const { task } = useTaskDetail()
-  const t = useI11n(bag)
   const categories = task ? taskDetailCategoryChips(task) : null
   if (categories?.length === 0) return null
 
   return (
-    <DetailRow icon={<LuTag />} label={t.details.categories}>
+    <DetailRow icon={<LuTag />} compact>
       {categories ? (
         <Wrap gap={1.5}>
           {categories.map((category) => (
@@ -511,27 +510,30 @@ export function PostedByFact() {
   if (!task || !posterId || permissions.isOwner) return null
   const name = task.poster?.profile?.name?.trim() || t.details.ownerFallback
 
+  // The avatar is the row's icon: the group's heading says "Posted by".
   return (
-    <DetailRow icon={<LuUser />} label={t.details.postedBy}>
-      <Link
-        href={publicProfilePath(posterId, { excludeTaskId: task.id })}
-        aria-label={formatMessage(t.details.viewProfile, { name })}
-        display="inline-flex"
-        alignItems="center"
-        gap={2}
-        minW={0}
-        maxW="full"
-      >
-        <Avatar
-          size="xs"
-          name={name}
-          src={task.poster?.profile?.avatarUrl?.trim() || undefined}
-        />
-        <Text as="span" truncate>
-          {name}
-        </Text>
-      </Link>
-    </DetailRow>
+    <Link
+      href={publicProfilePath(posterId, { excludeTaskId: task.id })}
+      aria-label={formatMessage(t.details.viewProfile, { name })}
+      display="inline-flex"
+      alignItems="center"
+      alignSelf="flex-start"
+      gap={3}
+      minW={0}
+      maxW="full"
+      fontSize="sm"
+      fontWeight={500}
+      data-fact="postedBy"
+    >
+      <Avatar
+        size="xs"
+        name={name}
+        src={task.poster?.profile?.avatarUrl?.trim() || undefined}
+      />
+      <Text as="span" truncate>
+        {name}
+      </Text>
+    </Link>
   )
 }
 
@@ -541,7 +543,7 @@ export function DescriptionFact() {
   if (task && !text) return null
 
   return (
-    <Box py={3} data-fact="description">
+    <Box data-fact="description">
       {text ? (
         <Description text={text} />
       ) : (
@@ -573,7 +575,7 @@ export function PhotosFact() {
   }))
 
   return (
-    <Wrap gap={2} py={3} data-fact="photos">
+    <Wrap gap={2} data-fact="photos">
       {photos.map((photo, index) => (
         <PhotoButton
           key={photo.src}

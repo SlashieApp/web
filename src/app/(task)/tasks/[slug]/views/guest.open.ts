@@ -17,13 +17,13 @@ export const guestOpen: TaskDetailViewConfig = {
   },
   subline: 'guestSubline',
   facts: [
-    'payment',
-    'preferredTime',
     'location',
     'categories',
-    'postedBy',
     'description',
     'photos',
+    'postedBy',
+    'preferredTime',
+    'payment',
   ],
   primaryAction: 'signInToQuote',
 }

@@ -17,13 +17,13 @@ export const customerOpen: TaskDetailViewConfig = {
   },
   subline: 'customerSubline',
   facts: [
-    'payment',
-    'preferredTime',
     'location',
     'categories',
-    'postedBy',
     'description',
     'photos',
+    'postedBy',
+    'preferredTime',
+    'payment',
   ],
   primaryAction: 'becomeWorker',
 }

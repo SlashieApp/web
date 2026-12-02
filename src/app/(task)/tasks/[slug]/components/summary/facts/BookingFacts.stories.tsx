@@ -7,7 +7,7 @@ import {
 } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import type { ComponentType } from 'react'
-import { within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
 import { Card } from '@ui'
 
@@ -30,15 +30,11 @@ import {
   ReviewsFact,
 } from './BookingFacts'
 
-/** Hairline between facts, as in the Task summary. */
-const FACT_DIVIDERS = {
-  '& > * + *': { borderTopWidth: '1px', borderTopColor: 'border.default' },
-} as const
-
+/** The facts as a group of the Task summary stacks them, without its heading. */
 function FactsCard({ facts }: { facts: ComponentType[] }) {
   return (
     <Card layout="section" framed maxW="560px">
-      <Stack gap={0} css={FACT_DIVIDERS}>
+      <Stack gap={2}>
         {facts.map((Fact) => (
           <Fact key={Fact.name} />
         ))}
@@ -50,7 +46,9 @@ function FactsCard({ facts }: { facts: ComponentType[] }) {
 /**
  * The booking facts in the Task summary: the other person, the agreed price,
  * the order record and the reviews. The Task summary stories show them in
- * context; these cover the variations inside each fact.
+ * context, each under its group's heading ("Your worker", "Agreed price",
+ * "Timeline", "Reviews": FE-638); these cover the variations inside each
+ * fact.
  */
 const meta = {
   title: 'Task detail/Summary/BookingFacts',
@@ -106,8 +104,10 @@ export const OtherPartyWorkerWithPhone: Story = {
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('Your worker')
+    await canvas.findByText('Jordan Lee')
     await canvas.findByText('+44 7700 900456')
+    // "Your worker" is the group's heading in the summary, not the fact's.
+    await expect(canvas.queryByText('Your worker')).toBeNull()
   },
 }
 
@@ -120,7 +120,7 @@ export const OtherPartyCustomer: Story = {
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('Your customer')
+    await canvas.findByText('Alex Chen')
     await canvas.findByText(/alex@example.com/)
   },
 }

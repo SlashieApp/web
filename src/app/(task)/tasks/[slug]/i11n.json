@@ -235,7 +235,11 @@
       "postedBy": "Posted by",
       "nearTown": "Near {town}",
       "showMore": "Show more",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "editLocation": "Edit location",
+      "editTask": "Edit task details",
+      "editWhen": "Edit timing",
+      "editBudget": "Edit budget"
     },
     "analytics": {
       "heading": "Analytics",
@@ -756,7 +760,11 @@
       "postedBy": "發佈者",
       "nearTown": "{town}附近",
       "showMore": "顯示更多",
-      "showLess": "顯示較少"
+      "showLess": "顯示較少",
+      "editLocation": "編輯地點",
+      "editTask": "編輯任務內容",
+      "editWhen": "編輯時間",
+      "editBudget": "編輯預算"
     },
     "analytics": {
       "heading": "數據分析",

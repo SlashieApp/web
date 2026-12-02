@@ -1,8 +1,8 @@
 'use client'
 
-import { Box, Flex, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
-import { LuReceipt, LuUser } from 'react-icons/lu'
+import { LuCheck, LuCircle } from 'react-icons/lu'
 
 import {
   paymentMethodsLine,
@@ -17,13 +17,17 @@ import {
   formatOrderAgreedPrice,
   orderTimelineSteps,
 } from '@/utils/orderHelpers'
-import { Avatar, Button, DetailRow, Link, RatingStars } from '@ui'
+import { Avatar, Button, Link, RatingStars } from '@ui'
 
 import { useTaskDetail } from '../../../context/TaskDetailProvider'
 import { orderCounterpart } from '../../../helpers/taskDetailUtils'
 import bag from '../../../i11n.json'
+import { AmountRow } from './TaskFacts'
 
-/** Your worker / Your customer: name, phone, and email. */
+/**
+ * Your worker / Your customer: name, phone, and email. The group's heading
+ * says which; the avatar is the row's icon.
+ */
 export function OtherPartyFact() {
   const { task, myOrder, permissions } = useTaskDetail()
   const t = useI11n(bag)
@@ -32,19 +36,12 @@ export function OtherPartyFact() {
   const contact = [party.phone, party.email].filter(Boolean).join(' · ')
 
   return (
-    <DetailRow
-      icon={<LuUser />}
-      label={permissions.isOwner ? t.booking.yourWorker : t.cta.yourCustomer}
-    >
-      <Stack gap={1}>
-        <HStack gap={2} align="center">
-          <Avatar
-            size="xs"
-            name={party.name}
-            src={party.avatarUrl ?? undefined}
-          />
-          <Text as="span">{party.name}</Text>
-        </HStack>
+    <HStack gap={3} align="flex-start" data-fact="otherParty">
+      <Avatar size="xs" name={party.name} src={party.avatarUrl ?? undefined} />
+      <Stack gap={0.5} minW={0}>
+        <Text fontSize="sm" fontWeight={500} color="text.default">
+          {party.name}
+        </Text>
         {contact ? (
           <Text
             fontSize="sm"
@@ -56,7 +53,7 @@ export function OtherPartyFact() {
           </Text>
         ) : null}
       </Stack>
-    </DetailRow>
+    </HStack>
   )
 }
 
@@ -70,206 +67,74 @@ export function AgreedPriceFact() {
   const payment = paymentMethodsLine(myOrder.snapshot, paymentCopy)
 
   return (
-    <DetailRow
-      icon={<LuReceipt />}
-      label={t.order.agreedTotal}
-      subLine={payment ?? undefined}
-    >
-      {formatOrderAgreedPrice(myOrder)}
-    </DetailRow>
+    <Box data-fact="agreedPrice">
+      <AmountRow
+        label={t.order.agreedTotal}
+        amount={formatOrderAgreedPrice(myOrder)}
+        detail={payment ?? undefined}
+        strong
+      />
+    </Box>
   )
 }
 
-function IconRailCheck() {
+/**
+ * The booking record: created, booked, then completed or cancelled, each with
+ * its date at the end of the row. Plain rows: the card's own line already
+ * runs down the left (FE-638), so the record draws no rail of its own.
+ */
+function OrderRecordSteps({ steps }: { steps: OrderTimelineStep[] }) {
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <title>Complete</title>
-      <path
-        d="M20 6 9 17l-5-5"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-function IconLock() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <title>Order closed</title>
-      <rect
-        x="5"
-        y="11"
-        width="14"
-        height="10"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path
-        d="M8 11V8a4 4 0 1 1 8 0v3"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function IconDocument() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <title>Order created</title>
-      <path
-        d="M8 4h8l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M16 4v4h4M10 13h6M10 17h4"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-    </svg>
-  )
-}
-
-function IconWrench() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <title>Tools</title>
-      <path
-        d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
-const TIMELINE_STEP_ICONS: Record<string, () => ReactNode> = {
-  created: IconDocument,
-  booked: IconWrench,
-  closed: IconLock,
-  cancelled: IconLock,
-}
-
-const RAIL_COLUMN_W = 28
-const RAIL_DOT_SIZE = 20
-
-function OrderRecordTimeline({ steps }: { steps: OrderTimelineStep[] }) {
-  return (
-    <Stack gap={0}>
-      {steps.map((step, index) => {
-        const StepIcon = TIMELINE_STEP_ICONS[step.key] ?? IconDocument
-        const isFirst = index === 0
-        const isLast = index === steps.length - 1
-
-        return (
-          <HStack
-            key={step.key}
-            align="center"
-            gap={3}
-            minH="3.75rem"
-            position="relative"
+    <Stack as="ol" gap={2} m={0} p={0} listStyleType="none">
+      {steps.map((step) => (
+        <HStack
+          as="li"
+          key={step.key}
+          gap={3}
+          align="center"
+          data-step={step.key}
+          data-done={step.done ? '' : undefined}
+        >
+          <Box
+            aria-hidden
+            display="inline-flex"
+            alignItems="center"
+            justifyContent="center"
+            flexShrink={0}
+            w="20px"
+            color={step.done ? 'text.default' : 'text.subtle'}
           >
-            <Box
-              w={`${RAIL_COLUMN_W}px`}
-              flexShrink={0}
-              alignSelf="stretch"
-              position="relative"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-            >
-              {!isFirst ? (
-                <Box
-                  position="absolute"
-                  top={0}
-                  left="50%"
-                  transform="translateX(-50%)"
-                  w="2px"
-                  h="50%"
-                  bg="border.default"
-                  aria-hidden
-                />
-              ) : null}
-              {!isLast ? (
-                <Box
-                  position="absolute"
-                  bottom={0}
-                  left="50%"
-                  transform="translateX(-50%)"
-                  w="2px"
-                  h="50%"
-                  bg="border.default"
-                  aria-hidden
-                />
-              ) : null}
-              <Flex
-                w={`${RAIL_DOT_SIZE}px`}
-                h={`${RAIL_DOT_SIZE}px`}
-                align="center"
-                justify="center"
-                borderRadius="full"
-                bg={step.done ? 'action.primary' : 'bg.surface'}
-                borderWidth="2px"
-                borderColor={step.done ? 'action.primary' : 'border.default'}
-                color="text.onGreen"
-                flexShrink={0}
-                zIndex={1}
-                lineHeight={0}
-              >
-                {step.done ? <IconRailCheck /> : null}
-              </Flex>
-            </Box>
-            <Flex
-              w="10"
-              h="10"
-              align="center"
-              justify="center"
-              borderRadius="full"
-              bg="bg.subtle"
-              color="text.muted"
-              flexShrink={0}
-            >
-              <StepIcon />
-            </Flex>
-            <Stack gap={0.5} flex={1} minW={0}>
-              <Text fontSize="sm" fontWeight={500} color="text.default">
-                {step.label}
-              </Text>
-              {step.at ? (
-                <Text fontSize="xs" color="text.muted">
-                  {formatDate(step.at)}
-                </Text>
-              ) : null}
-            </Stack>
-          </HStack>
-        )
-      })}
+            {step.done ? <LuCheck /> : <LuCircle />}
+          </Box>
+          <Text
+            flex="1"
+            minW={0}
+            fontSize="sm"
+            fontWeight={500}
+            color={step.done ? 'text.default' : 'text.muted'}
+          >
+            {step.label}
+          </Text>
+          {step.at ? (
+            <Text fontSize="sm" color="text.muted" flexShrink={0}>
+              {formatDate(step.at)}
+            </Text>
+          ) : null}
+        </HStack>
+      ))}
     </Stack>
   )
 }
 
-/** The booking record: created, booked, then completed or cancelled, with dates. */
+/** The booking record, under the group's "Timeline" heading. */
 export function RecordFact() {
   const { myOrder } = useTaskDetail()
-  const t = useI11n(bag)
   if (!myOrder) return null
 
   return (
-    <Stack gap={1} py={3}>
-      <Text fontSize="sm" fontWeight={500} color="text.muted">
-        {t.order.timeline}
-      </Text>
-      <OrderRecordTimeline steps={orderTimelineSteps(myOrder)} />
-    </Stack>
+    <Box data-fact="record">
+      <OrderRecordSteps steps={orderTimelineSteps(myOrder)} />
+    </Box>
   )
 }
 
@@ -313,10 +178,7 @@ export function ReviewsFact() {
   const { viewerReview, counterpartyReview } = orderReview
 
   return (
-    <Stack gap={4} py={3}>
-      <Text fontSize="sm" fontWeight={500} color="text.muted">
-        {r.heading}
-      </Text>
+    <Stack gap={4} data-fact="reviews">
       {viewerReview ? (
         <ReviewBlock
           label={r.yours}

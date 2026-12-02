@@ -7,17 +7,24 @@ import type { ReactNode } from 'react'
  * SDL DetailRow — a labelled metadata row: leading icon, label, value, and an
  * optional muted sub-line. Used in the task-detail "Task details" card and
  * anywhere icon + label + value rows are needed. References SDL roles only.
+ *
+ * Under a heading that already names the row (a `TimelineGroup`, FE-638) the
+ * label is left out and the row is `compact`: icon and value only, with no
+ * space above or below (the stack it sits in sets the gap).
  */
 export type DetailRowProps = {
   /** Leading glyph (icon node). Rendered in a muted pod, decorative. */
   icon: ReactNode
-  label: string
+  /** Left out when a heading above the row already says it. */
+  label?: string
   /** Primary value — string or rich node (e.g. value + trailing badge). */
   children: ReactNode
   /** Muted secondary line under the value. */
   subLine?: string
   /** Hairline divider below the row (for stacked lists). */
   withDivider?: boolean
+  /** No space above or below: the stack the row sits in sets the gap. */
+  compact?: boolean
 }
 
 /**
@@ -34,12 +41,13 @@ export function DetailRow({
   children,
   subLine,
   withDivider = false,
+  compact = false,
 }: DetailRowProps) {
   return (
     <HStack
       align="flex-start"
       gap={3}
-      py={3}
+      py={compact ? 0 : 3}
       borderBottomWidth={withDivider ? '1px' : '0'}
       borderColor="border.default"
     >
@@ -55,17 +63,19 @@ export function DetailRow({
       >
         {icon}
       </Box>
-      <Box
-        minW="84px"
-        flexShrink={0}
-        minH={FIRST_LINE_H}
-        display="flex"
-        alignItems="center"
-      >
-        <Text fontSize="sm" color="text.muted" fontWeight={500}>
-          {label}
-        </Text>
-      </Box>
+      {label ? (
+        <Box
+          minW="84px"
+          flexShrink={0}
+          minH={FIRST_LINE_H}
+          display="flex"
+          alignItems="center"
+        >
+          <Text fontSize="sm" color="text.muted" fontWeight={500}>
+            {label}
+          </Text>
+        </Box>
+      ) : null}
       <Stack gap={0.5} flex="1" minW={0}>
         {/* The value keeps its own inline flow inside the centred line. */}
         <Box

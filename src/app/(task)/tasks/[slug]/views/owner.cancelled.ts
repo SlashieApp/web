@@ -6,12 +6,12 @@ export const ownerCancelled: TaskDetailViewConfig = {
   headline: 'cancelledHeadline',
   subline: 'cancelledOwnerSubline',
   facts: [
-    'budget',
-    'preferredTime',
     'location',
     'categories',
     'description',
     'photos',
+    'preferredTime',
+    'budget',
   ],
   primaryAction: 'reopen',
 }

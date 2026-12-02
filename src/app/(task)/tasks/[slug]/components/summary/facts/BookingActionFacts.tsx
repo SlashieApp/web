@@ -41,7 +41,7 @@ export function RequestFact() {
 
   if (request.kind === 'RESCHEDULE') {
     return (
-      <Stack gap={2} py={3}>
+      <Stack gap={2} data-fact="request">
         <Text fontSize="sm" fontWeight={500} color="text.muted">
           {t.quotes.proposedTimes}
         </Text>
@@ -118,7 +118,7 @@ export function RequestFact() {
   if (!canAnswer && !lapse) return null
 
   return (
-    <Stack gap={2} py={3}>
+    <Stack gap={2} data-fact="request">
       {lapse ? (
         <Text fontSize="sm" color="text.muted">
           {r.lapseNote}

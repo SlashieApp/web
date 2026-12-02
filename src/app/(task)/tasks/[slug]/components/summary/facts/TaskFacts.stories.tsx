@@ -36,15 +36,11 @@ import {
   PreferredTimeFact,
 } from './TaskFacts'
 
-/** Hairline between facts, as in the Task summary. */
-const FACT_DIVIDERS = {
-  '& > * + *': { borderTopWidth: '1px', borderTopColor: 'border.default' },
-} as const
-
+/** The facts as a group of the Task summary stacks them, without its heading. */
 function FactsCard({ facts }: { facts: ComponentType[] }) {
   return (
     <Card layout="section" framed maxW="560px">
-      <Stack gap={0} css={FACT_DIVIDERS}>
+      <Stack gap={2}>
         {facts.map((Fact) => (
           <Fact key={Fact.name} />
         ))}
@@ -55,8 +51,10 @@ function FactsCard({ facts }: { facts: ComponentType[] }) {
 
 /**
  * The summary's fact rows, one situation each. The Task summary stories show
- * them in the 43 views; these cover the variations inside a fact (budget
- * kinds, quote against budget, schedule chips, address privacy, long text).
+ * them in the 43 views, each under its group's heading (FE-638: the heading
+ * says "Location", "When" or "Budget", so a row carries no label of its
+ * own); these cover the variations inside a fact (budget kinds, quote
+ * against budget, schedule chips, address privacy, long text).
  */
 const meta = {
   title: 'Task detail/Summary/TaskFacts',
@@ -106,7 +104,7 @@ const visitor = { viewer: 'visitor' } as const
 
 // ---------------------------------------------------------------- budget
 
-/** Fixed price paid in cash: the figure, "Fixed price" and "Cash". */
+/** Fixed price paid in cash: "Fixed price" with the figure at the row's end, then "Cash". */
 export const BudgetFixed: Story = fact(BudgetFact, {
   ...visitor,
   task: storyTaskDetail({ budget: fixedBudget }),
@@ -261,7 +259,7 @@ export const PaymentNone: Story = {
 
 // -------------------------------------------------------------- my quote
 
-/** A worker's pending quote, with the budget beside it. */
+/** A worker's pending quote: the budget, then their price, as two totals lines. */
 function quoteStory(amount: number | null, extra = {}): Story {
   return fact(MyQuoteFact, {
     viewer: 'worker',

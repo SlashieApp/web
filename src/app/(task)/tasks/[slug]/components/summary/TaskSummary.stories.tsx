@@ -204,6 +204,30 @@ function view(config: Partial<TaskDetailStoryConfig>): Story {
   return { decorators: [withTaskDetailStory(config, { maxWidth: '1200px' })] }
 }
 
+/**
+ * The summary's groups by heading, top to bottom (FE-638), and none of them
+ * a heading over nothing.
+ */
+async function expectGroups(canvasElement: HTMLElement, headings: string[]) {
+  await within(canvasElement).findByRole('heading', {
+    level: 3,
+    name: headings[0],
+  })
+  const groups = [
+    ...canvasElement.querySelectorAll<HTMLElement>('[data-timeline-group]'),
+  ]
+  await expect(
+    groups.map((group) => group.querySelector('h3')?.textContent),
+  ).toEqual(headings)
+  for (const group of groups) {
+    const body = group.querySelector('[data-group]')
+    await expect(body?.childElementCount ?? 0).toBeGreaterThan(0)
+  }
+}
+
+/** The pencils: the poster's, on the groups Edit task changes, while it can be edited. */
+const EDIT_LINKS = /^Edit (location|task details|timing|budget)$/
+
 function owner(
   o: OrderItem,
   task: TaskDetailStoryConfig['task'] = bookedTask,
@@ -220,10 +244,12 @@ export const Loading = view({ viewer: 'owner', task: undefined })
 
 // Owner
 /** Owner of an open task with no quotes: live headline and share nudge. */
-export const OwnerOpenNoQuotes = view({
-  viewer: 'owner',
-  task: storyTaskDetail({ quotes: [] }),
-})
+export const OwnerOpenNoQuotes: Story = {
+  ...view({ viewer: 'owner', task: storyTaskDetail({ quotes: [] }) }),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, ['Location', 'Task', 'When', 'Budget'])
+  },
+}
 /**
  * Landing from Post a task: the same block plays the moment once. It settles
  * in with the emphasis curve and a tick draws, and the headline stays "Your
@@ -409,9 +435,56 @@ export const MomentOnTheWrongView: Story = {
 }
 
 /** Owner with pending quotes: compare and accept. */
-export const OwnerOpenQuotes = view({ viewer: 'owner', task: openTask })
+/**
+ * The facts are headed groups down a left line (FE-638): Location, Task,
+ * When, Budget. The poster gets a pencil on each, and each opens Edit task.
+ */
+export const OwnerOpenQuotes: Story = {
+  ...view({ viewer: 'owner', task: openTask }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectGroups(canvasElement, ['Location', 'Task', 'When', 'Budget'])
+    const pencils = canvas.getAllByRole('link', { name: EDIT_LINKS })
+    await expect(
+      pencils.map((pencil) => pencil.getAttribute('aria-label')),
+    ).toEqual([
+      'Edit location',
+      'Edit task details',
+      'Edit timing',
+      'Edit budget',
+    ])
+    for (const pencil of pencils) {
+      await expect(pencil).toHaveAttribute(
+        'href',
+        expect.stringMatching(new RegExp(`/tasks/${openTask.id}/edit$`)),
+      )
+      const box = pencil.getBoundingClientRect()
+      await expect(box.width).toBeGreaterThanOrEqual(44)
+      await expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+    // The budget is a totals line: what it is for, then the amount.
+    const budget = canvasElement.querySelector(
+      '[data-group=budget] [data-amount-row]',
+    )
+    await expect(budget?.textContent).toBe('Fixed price£120')
+  },
+}
 /** Owner, booked, before the start: coordinate, reschedule or cancel. */
-export const OwnerBookedBeforeStart = owner(ownerOrders.beforeStart)
+/** Booked: the people and price groups swap in, in the order the state lists. No pencils. */
+export const OwnerBookedBeforeStart: Story = {
+  ...owner(ownerOrders.beforeStart),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, [
+      'Schedule',
+      'Your worker',
+      'Agreed price',
+      'Task',
+    ])
+    await expect(
+      within(canvasElement).queryByRole('link', { name: EDIT_LINKS }),
+    ).toBeNull()
+  },
+}
 /** Owner, booked time has started: mark it Done or report a problem. */
 export const OwnerBookedReady = owner(ownerOrders.ready)
 /** Owner marked it Done and waits for the worker. */
@@ -425,7 +498,26 @@ export const OwnerBookedTheyMarkedFailed = owner(ownerOrders.theyMarkedFailed)
 /** Owner asked to move the booking and waits for the worker. */
 export const OwnerBookedRescheduleByMe = owner(ownerOrders.rescheduleByMe)
 /** Worker wants to move the booking: pick one of their times, or propose others. */
-export const OwnerBookedRescheduleByThem = owner(ownerOrders.rescheduleByThem)
+/** A pending request stays under the headline, above the line of groups. */
+export const OwnerBookedRescheduleByThem: Story = {
+  ...owner(ownerOrders.rescheduleByThem),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, [
+      'Schedule',
+      'Your worker',
+      'Agreed price',
+      'Task',
+    ])
+    const request = await within(canvasElement).findByRole('button', {
+      name: 'Use this time',
+    })
+    const line = canvasElement.querySelector('[data-timeline]') as HTMLElement
+    await expect(line.contains(request)).toBe(false)
+    await expect(
+      request.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  },
+}
 /** Owner asked to cancel and waits for the worker. */
 export const OwnerBookedCancelByMe = owner(ownerOrders.cancelByMe)
 /** Worker asked to cancel: accept or keep the booking. */
@@ -435,7 +527,23 @@ export const OwnerConflictIMarkedDone = owner(ownerOrders.conflictDone)
 /** Conflict: the owner marked Failed, the worker marked Done. */
 export const OwnerConflictIMarkedFailed = owner(ownerOrders.conflictFailed)
 /** Finished job, owner side: the record, reviews and receipt. */
-export const OwnerCompleted = owner(ownerOrders.completed)
+/** A closed booking: its record and the reviews are groups too. */
+export const OwnerCompleted: Story = {
+  ...owner(ownerOrders.completed),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, [
+      'Timeline',
+      'Your worker',
+      'Agreed price',
+      'Schedule',
+      'Reviews',
+      'Task',
+    ])
+    // The record is plain rows: the card's line is the only rail.
+    const steps = canvasElement.querySelectorAll('[data-group=record] li')
+    await expect(steps).toHaveLength(3)
+  },
+}
 /**
  * A cancel request was accepted: booking cancelled. The API says the owner
  * can reopen the task (BE-113), so Reopen task is the main button, the
@@ -540,7 +648,18 @@ export const OwnerCancelled: Story = {
 /** Booked worker before the start: coordinate, reschedule or cancel. */
 export const WorkerBookedBeforeStart = worker(workerOrders.beforeStart)
 /** Booked worker, time has started: mark it Done or report a problem. */
-export const WorkerBookedReady = worker(workerOrders.ready)
+export const WorkerBookedReady: Story = {
+  ...worker(workerOrders.ready),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, [
+      'Location',
+      'Your customer',
+      'Agreed price',
+      'Schedule',
+      'Task',
+    ])
+  },
+}
 /** Booked worker marked it Done and waits for the owner. */
 export const WorkerBookedIMarkedDone = worker(workerOrders.iMarkedDone)
 /** Owner marked it Done: the worker marks it Done too. */
@@ -574,12 +693,45 @@ export const WorkerBookingFailed = worker(workerOrders.failed)
 
 // Worker not on the booking
 /** Worker who has not quoted on an open task: send a quote. */
-export const WorkerOpenNotQuoted = view({
-  viewer: 'worker',
-  task: storyTaskDetail({ quotes: quotes(null, QuoteStatus.Pending) }),
-})
-/** Worker whose quote is pending: their price against the budget. */
-export const WorkerOpenQuoted = view({ viewer: 'worker', task: openTask })
+export const WorkerOpenNotQuoted: Story = {
+  ...view({
+    viewer: 'worker',
+    task: storyTaskDetail({ quotes: quotes(null, QuoteStatus.Pending) }),
+  }),
+  play: async ({ canvasElement }) => {
+    // Posted by is a group of its own, after Task. Nobody but the poster edits.
+    await expectGroups(canvasElement, [
+      'Location',
+      'Task',
+      'Posted by',
+      'When',
+      'Budget',
+    ])
+    await expect(
+      within(canvasElement).queryByRole('link', { name: EDIT_LINKS }),
+    ).toBeNull()
+  },
+}
+/** Worker whose quote is pending: their price against the budget, where Budget was. */
+export const WorkerOpenQuoted: Story = {
+  ...view({ viewer: 'worker', task: openTask }),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, [
+      'Location',
+      'Task',
+      'Posted by',
+      'When',
+      'Your quote',
+    ])
+    const rows = [
+      ...canvasElement.querySelectorAll('[data-group=quote] [data-amount-row]'),
+    ].map((row) => row.textContent)
+    await expect(rows).toEqual([
+      'Client budget£120Fixed price · Cash',
+      'Your asking price£85£35 under budget',
+    ])
+  },
+}
 /**
  * Worker whose quote closed (the booking ended and the task is open again,
  * BE-113): it says so, and they can send a new one.
@@ -667,8 +819,22 @@ export const WorkerCompletedByOther: Story = {
 // Everyone else
 /** Signed in without a worker profile: become a worker to quote. */
 export const CustomerOpen = view({ viewer: 'nonWorker', task: openTask })
-/** Signed out on an open task: sign in as a worker to quote. */
-export const GuestOpen = view({ viewer: 'visitor', task: openTask })
+/**
+ * Signed out on an open task: sign in as a worker to quote. The headline
+ * gives the amount, so the money group is Payment.
+ */
+export const GuestOpen: Story = {
+  ...view({ viewer: 'visitor', task: openTask }),
+  play: async ({ canvasElement }) => {
+    await expectGroups(canvasElement, [
+      'Location',
+      'Task',
+      'Posted by',
+      'When',
+      'Payment',
+    ])
+  },
+}
 /** Anyone not on the booking, task booked (BE-113): read-only, never who. */
 export const VisitorAwarded: Story = {
   ...view({ viewer: 'visitor', task: bookedTask }),

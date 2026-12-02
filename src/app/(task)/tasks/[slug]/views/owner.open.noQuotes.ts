@@ -6,12 +6,12 @@ export const ownerOpenNoQuotes: TaskDetailViewConfig = {
   headline: 'ownerLiveHeadline',
   subline: 'ownerLiveSubline',
   facts: [
-    'budget',
-    'preferredTime',
     'location',
     'categories',
     'description',
     'photos',
+    'preferredTime',
+    'budget',
   ],
   primaryAction: 'preview',
 }

@@ -9,6 +9,33 @@ booking actions it adds to Help & actions, and the primary action.
 `index.ts` maps names to configs. `components/summary/TaskSummary.tsx` only
 renders the config, and `TaskSummary.stories.tsx` has one story per view.
 
+The facts are drawn as headed groups down a left line, a dot per group
+(FE-638, Ryan 2 Dec 2026). `components/summary/summaryGroups.ts` sorts a
+view's facts into them:
+
+| Group (heading) | Facts |
+|---|---|
+| Location | location |
+| Task | categories, description, photos |
+| Posted by | postedBy |
+| Your worker / Your customer | otherParty |
+| When | preferredTime |
+| Schedule | bookedTime |
+| Budget | budget |
+| Payment | payment |
+| Your quote | myQuote |
+| Agreed price | agreedPrice |
+| Timeline | record |
+| Reviews | reviews |
+
+- A group sits where the view lists its first fact, so the order of a view's
+  facts is the order of its groups. An open task reads Location, Task, Posted
+  by, When, then the money group. A booking keeps the order its state lists.
+- A group with nothing to show is left out (`summaryFactShown`).
+- `request` is not a group: it stays under the headline, above the line.
+- The poster gets a pencil on Location, Task, When and Budget while the task
+  can be edited (`permissions.canEditTask`). Each opens Edit task.
+
 The summary is a card on web and flush on phones and tablets. The main
 button sits outside it (top right on web, pinned on phones). Help & actions
 is the desktop rail card and the title's menu on phones; the view's booking
@@ -23,9 +50,9 @@ live (PENDING) quotes only. `{name}` is the other person on the booking.
 
 | View | Who / when | Badge | Headline | Sub-line | Facts (in order) | Help & actions | Primary action |
 |---|---|---|---|---|---|---|---|
-| `loading` | Viewer-scoped task (and order) still loading. | (skeleton) | (skeleton) | (skeleton) | budget, preferredTime, location, categories, description, photos | - | none |
-| `owner.open.noQuotes` | Owner, task OPEN, no pending quotes yet. | Open | Your task is live - reaching workers | Nearby workers can see your task. Share it to get quotes faster. | budget, preferredTime, location, categories, description, photos | - | Preview |
-| `owner.open.quotes` | Owner, task OPEN, one or more pending (live) quotes. | Open | {count} quote - compare and accept / {count} quotes - compare and accept | Review each quote and accept the worker you want. | budget, preferredTime, location, categories, description, photos | - | Preview |
+| `loading` | Viewer-scoped task (and order) still loading. | (skeleton) | (skeleton) | (skeleton) | location, categories, description, photos, preferredTime, budget | - | none |
+| `owner.open.noQuotes` | Owner, task OPEN, no pending quotes yet. | Open | Your task is live - reaching workers | Nearby workers can see your task. Share it to get quotes faster. | location, categories, description, photos, preferredTime, budget | - | Preview |
+| `owner.open.quotes` | Owner, task OPEN, one or more pending (live) quotes. | Open | {count} quote - compare and accept / {count} quotes - compare and accept | Review each quote and accept the worker you want. | location, categories, description, photos, preferredTime, budget | - | Preview |
 | `owner.booked.beforeStart` | Owner, booking ACTIVE, before the booked start. | Awarded | Worker booked | Coordinate the job and pay them directly. When it is done, you both mark it Done here. | bookedTime, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | Message |
 | `owner.booked.ready` | Owner, booking ACTIVE, start time passed, nobody has marked it yet. | Awarded | Job time has started | Mark it Done once the work is finished and paid for, or tell us if something went wrong. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
 | `owner.booked.iMarkedDone` | Owner marked it Done; waiting for the worker (auto-completes after 7 days). | Awarded | You marked it Done | Waiting for {name}. If there's no reply, it completes automatically on {date}. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong? | Message |
@@ -41,7 +68,7 @@ live (PENDING) quotes only. `{name}` is the other person on the booking.
 | `owner.completed` | Owner, booking COMPLETED (both marked Done, or the 7-day auto-Done). | Completed | Job complete | The details below are your record of the work. | record, otherParty, agreedPrice, bookedTime, reviews, description, photos | - | Review, then Get receipt |
 | `owner.bookingCancelled` | Owner, booking CANCELLED (a cancel request was accepted). The task stays AWARDED. | Cancelled | Booking cancelled | When Reopen task is the main button (`canReopen`): The booking with {name} was cancelled. Reopen the task to take quotes again. Otherwise (Repost is): The booking with {name} was cancelled. Post the task again if you still need help. | record, otherParty, agreedPrice | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions), else Repost this task |
 | `owner.bookingFailed` | Owner, booking CANCELLED because both sides marked it Failed. The task stays AWARDED. | Cancelled | Booking didn't go ahead | When Reopen task is the main button (`canReopen`): You and {name} both marked it Failed. Reopen the task to take quotes again. Otherwise (Repost is): You and {name} both marked it Failed. Post the task again if you still need help. | record, otherParty, agreedPrice | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions), else Repost this task |
-| `owner.cancelled` | Owner, task CANCELLED. | Cancelled | Task cancelled | Post it again if you still need help. | budget, preferredTime, location, categories, description, photos | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions) |
+| `owner.cancelled` | Owner, task CANCELLED. | Cancelled | Task cancelled | Post it again if you still need help. | location, categories, description, photos, preferredTime, budget | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions) |
 | `worker.booked.beforeStart` | Booked worker, booking ACTIVE, before the booked start. | Awarded | You are booked for this job | Coordinate the job and get paid directly. When it is done, you both mark it Done here. | bookedTime, otherParty, agreedPrice, location, description, photos | Reschedule, Cancel booking | Message |
 | `worker.booked.ready` | Booked worker, start time passed, nobody has marked it yet. | Awarded | Job time has started | Mark it Done once the work is finished and paid for, or tell us if something went wrong. | location, otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
 | `worker.booked.iMarkedDone` | Booked worker marked it Done; waiting for the owner (auto-completes after 7 days). | Awarded | You marked it Done | Waiting for {name}. If there's no reply, it completes automatically on {date}. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong? | Message |
@@ -57,14 +84,14 @@ live (PENDING) quotes only. `{name}` is the other person on the booking.
 | `worker.completed` | Booked worker, booking COMPLETED. | Completed | Job complete | The details below are your record of the work. | record, otherParty, agreedPrice, bookedTime, reviews, description, photos | - | Review, then Get receipt |
 | `worker.bookingCancelled` | Booked worker, booking CANCELLED (a cancel request was accepted). | Cancelled | Booking cancelled | The booking with {name} was cancelled. Browse other tasks nearby. | record, otherParty, agreedPrice | - | Browse other tasks |
 | `worker.bookingFailed` | Booked worker, booking CANCELLED because both sides marked it Failed. | Cancelled | Booking didn't go ahead | You and {name} both marked it Failed. Browse other tasks nearby. | record, otherParty, agreedPrice | - | Browse other tasks |
-| `worker.open.notQuoted` | Worker (profile set up), task OPEN, no live quote from them (a withdrawn quote reads the same: they can quote again; a closed one is `worker.open.closed`). | Open | Open for quotes / Open for quotes - {count} so far | Send your price and availability to win this job. | budget, preferredTime, location, categories, postedBy, description, photos | - | Send quote |
-| `worker.open.quoted` | Worker, task OPEN, their quote is PENDING. | Open | Quote sent | The customer has your quote. We will notify you of any response. | myQuote, preferredTime, location, categories, postedBy, description, photos | - | Edit quote |
-| `worker.open.closed` | Worker, task OPEN, their quote is CLOSED: the booking it won ended early and the owner reopened the task (BE-113). It never comes back; they can send a new one. | Open | Quote closed | Your booking ended. You can send a new quote. | budget, preferredTime, location, categories, postedBy, description, photos | - | Send quote |
+| `worker.open.notQuoted` | Worker (profile set up), task OPEN, no live quote from them (a withdrawn quote reads the same: they can quote again; a closed one is `worker.open.closed`). | Open | Open for quotes / Open for quotes - {count} so far | Send your price and availability to win this job. | location, categories, description, photos, postedBy, preferredTime, budget | - | Send quote |
+| `worker.open.quoted` | Worker, task OPEN, their quote is PENDING. | Open | Quote sent | The customer has your quote. We will notify you of any response. | location, categories, description, photos, postedBy, preferredTime, myQuote | - | Edit quote |
+| `worker.open.closed` | Worker, task OPEN, their quote is CLOSED: the booking it won ended early and the owner reopened the task (BE-113). It never comes back; they can send a new one. | Open | Quote closed | Your booking ended. You can send a new quote. | location, categories, description, photos, postedBy, preferredTime, budget | - | Send quote |
 | `worker.bookedByOther` | Worker whose own quote is still PENDING, task AWARDED, `bookingStatus` BOOKED (BE-113). Status only: nobody told them, and they never learn who. | Awarded | Booked by someone else | Browse other tasks nearby. | myQuote, location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
 | `worker.completedByOther` | The same, `bookingStatus` COMPLETED. | Completed | Task completed | Browse other tasks nearby. | location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
 | `worker.otherBookingEnded` | The same, `bookingStatus` NONE: the booking was cancelled (or both marked it Failed) and the owner hasn't reopened the task (BE-116). Their quote still counts if it is. | Cancelled | Booking cancelled | The owner may reopen this task. Your quote still counts. | myQuote, location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
-| `customer.open` | Signed in without a worker profile, task OPEN. | Open | You can earn {amount} (an hour / a day; no budget: Open for quotes) | Become a worker to quote on this task. | payment, preferredTime, location, categories, postedBy, description, photos | - | Become a worker |
-| `guest.open` | Signed out, task OPEN. | Open | You can earn {amount} (an hour / a day; no budget: Open for quotes) | Sign in as a worker to send a quote. | payment, preferredTime, location, categories, postedBy, description, photos | - | Sign in to quote |
+| `customer.open` | Signed in without a worker profile, task OPEN. | Open | You can earn {amount} (an hour / a day; no budget: Open for quotes) | Become a worker to quote on this task. | location, categories, description, photos, postedBy, preferredTime, payment | - | Become a worker |
+| `guest.open` | Signed out, task OPEN. | Open | You can earn {amount} (an hour / a day; no budget: Open for quotes) | Sign in as a worker to send a quote. | location, categories, description, photos, postedBy, preferredTime, payment | - | Sign in to quote |
 | `visitor.awarded` | Anyone not on the booking (guest, customer, a worker without a live quote) on a booked task: AWARDED with `bookingStatus` BOOKED, or one this build doesn't expect. | Awarded | Worker booked | This task has been awarded to a worker. | location, categories, postedBy, description, photos | - | none |
 | `visitor.completed` | The same, `bookingStatus` COMPLETED. | Completed | Task completed | This task is no longer taking quotes. | location, categories, postedBy, description, photos | - | none |
 | `visitor.cancelled` | Anyone except the owner on a CANCELLED task. | Cancelled | Task cancelled | This task is no longer active. | location, categories, postedBy, description, photos | - | none |

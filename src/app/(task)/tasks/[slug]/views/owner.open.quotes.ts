@@ -12,12 +12,12 @@ export const ownerOpenQuotes: TaskDetailViewConfig = {
   },
   subline: 'ownerQuotesSubline',
   facts: [
-    'budget',
-    'preferredTime',
     'location',
     'categories',
     'description',
     'photos',
+    'preferredTime',
+    'budget',
   ],
   primaryAction: 'preview',
 }

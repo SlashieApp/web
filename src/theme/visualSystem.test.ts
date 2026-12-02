@@ -621,8 +621,9 @@ describe('green 400 is a fill, never a thin line (FE-469 D5)', () => {
     'src/ui/RadioButton/RadioButton.tsx',
     'src/app/(stepflow)/worker/setup/components/ui/inputs/WorkerSetupCategoryTiles.tsx',
     'src/app/(task)/components/ui/TaskCardWorkerQuote.tsx',
-    'src/app/(task)/tasks/[slug]/components/summary/facts/TaskFacts.tsx',
   ]
+  // The task page's quote comparison was a highlighted box until FE-638: it
+  // is two totals lines now, with no border to colour.
 
   it('draws those lines in accent.active', () => {
     for (const file of LINES) {

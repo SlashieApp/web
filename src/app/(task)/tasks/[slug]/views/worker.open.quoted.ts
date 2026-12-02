@@ -6,13 +6,13 @@ export const workerOpenQuoted: TaskDetailViewConfig = {
   headline: 'quoteSentHeadline',
   subline: 'quoteSentSubline',
   facts: [
-    'myQuote',
-    'preferredTime',
     'location',
     'categories',
-    'postedBy',
     'description',
     'photos',
+    'postedBy',
+    'preferredTime',
+    'myQuote',
   ],
   primaryAction: 'editQuote',
 }

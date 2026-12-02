@@ -10,13 +10,13 @@ export const workerOpenClosed: TaskDetailViewConfig = {
   headline: 'quoteClosedHeadline',
   subline: 'quoteClosedSubline',
   facts: [
-    'budget',
-    'preferredTime',
     'location',
     'categories',
-    'postedBy',
     'description',
     'photos',
+    'postedBy',
+    'preferredTime',
+    'budget',
   ],
   primaryAction: 'sendQuote',
 }
