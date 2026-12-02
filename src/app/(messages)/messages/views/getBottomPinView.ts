@@ -26,17 +26,24 @@ const BOTTOM_PIN_BY_ASK: Partial<
     views: ['owner.booked.cancelByThem', 'worker.booked.cancelByThem'],
     pin: 'bottomPin.cancel',
   },
-  [ThreadAttentionKind.MarkDone]: {
-    views: ['owner.booked.ready', 'worker.booked.ready'],
-    pin: 'bottomPin.markDone',
+  // The invoice (BE-155, FE-641). The worker sends it from the booked start,
+  // then marks it paid; a dispute sends them back to it. The customer is
+  // told there is an invoice to pay.
+  [ThreadAttentionKind.SendInvoice]: {
+    views: ['worker.booked.ready'],
+    pin: 'bottomPin.sendInvoice',
   },
-  [ThreadAttentionKind.ConfirmDone]: {
-    views: ['owner.booked.theyMarkedDone', 'worker.booked.theyMarkedDone'],
-    pin: 'bottomPin.confirmDone',
+  [ThreadAttentionKind.MarkInvoicePaid]: {
+    views: ['worker.booked.invoiceSent'],
+    pin: 'bottomPin.markPaid',
   },
-  [ThreadAttentionKind.AnswerFailed]: {
-    views: ['owner.booked.theyMarkedFailed', 'worker.booked.theyMarkedFailed'],
-    pin: 'bottomPin.answerFailed',
+  [ThreadAttentionKind.InvoiceDisputed]: {
+    views: ['worker.booked.invoiceDisputed'],
+    pin: 'bottomPin.invoiceDisputed',
+  },
+  [ThreadAttentionKind.PayInvoice]: {
+    views: ['owner.booked.invoiceSent'],
+    pin: 'bottomPin.payInvoice',
   },
   // A customer asked this worker to quote (BE-123, FE-507): only while task
   // detail is the open, not-quoted view, so a quote sent, Not for me or a
@@ -44,15 +51,6 @@ const BOTTOM_PIN_BY_ASK: Partial<
   [ThreadAttentionKind.QuoteInvitation]: {
     views: ['worker.open.notQuoted'],
     pin: 'bottomPin.quoteInvitation',
-  },
-  [ThreadAttentionKind.Conflict]: {
-    views: [
-      'owner.conflict.iMarkedDone',
-      'owner.conflict.iMarkedFailed',
-      'worker.conflict.iMarkedDone',
-      'worker.conflict.iMarkedFailed',
-    ],
-    pin: 'bottomPin.conflict',
   },
 }
 

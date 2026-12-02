@@ -2,7 +2,7 @@
 
 import { useApolloClient, useMutation } from '@apollo/client/react'
 import { Text } from '@chakra-ui/react'
-import { WorkerPublishState } from '@codegen/schema'
+import { type TaskPaymentMethod, WorkerPublishState } from '@codegen/schema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -24,11 +24,25 @@ import {
 import { workerSetupErrorMessage } from '@/app/(stepflow)/worker/setup/helpers/workerSetupErrors'
 import { HEADLINE_MAX_CHARS } from '@/app/(stepflow)/worker/setup/helpers/workerSetupValidation'
 import setupBag from '@/app/(stepflow)/worker/setup/i11n.json'
+import {
+  TASK_PAYMENT_METHODS,
+  orderedPaymentMethods,
+  taskPaymentBag,
+} from '@/app/(task)/helpers/taskPayment/taskPayment'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
-import { Button, DrawerBar, FormField, FormRow, FormStack, Input } from '@ui'
+import {
+  Button,
+  CheckButtonGroup,
+  DrawerBar,
+  FormField,
+  FormRow,
+  FormStack,
+  Input,
+} from '@ui'
 
+import SetWorkerPaymentMethods from '../../../graphql/SetWorkerPaymentMethods.gql'
 import SetWorkerTitle from '../../../graphql/SetWorkerTitle.gql'
 import {
   WorkerProfileSaveError,
@@ -44,6 +58,9 @@ import { WorkerTitleField } from './WorkerTitleField'
 
 /** The title didn't save (the profile, if changed, did). */
 class WorkerTitleSaveError extends Error {}
+
+/** The payment methods didn't save (what came before them did). */
+class WorkerPaymentSaveError extends Error {}
 
 /**
  * Edit a finished worker profile (the Profile drawer). Unfinished workers
@@ -75,6 +92,17 @@ export function ProfileWorkerForm({
   const titleDirty = title !== savedTitle
   const titleLocked = !me?.membership?.hasPro
   const [setWorkerTitle] = useMutation(SetWorkerTitle)
+  // BE-155: how the worker prefers to be paid, saved on its own like the
+  // title. Each new invoice starts with these; only the worker sees them.
+  const paymentCopy = useI11n(taskPaymentBag)
+  const savedPayment = useMemo(
+    () => orderedPaymentMethods(me?.worker?.preferredPaymentMethods),
+    [me?.worker?.preferredPaymentMethods],
+  )
+  const [payment, setPayment] = useState<TaskPaymentMethod[]>(savedPayment)
+  useEffect(() => setPayment(savedPayment), [savedPayment])
+  const paymentDirty = payment.join() !== savedPayment.join()
+  const [setWorkerPaymentMethods] = useMutation(SetWorkerPaymentMethods)
   const schema = useMemo(() => createWorkerFormSchema(t.errors), [t.errors])
 
   const formValues = useMemo(
@@ -115,6 +143,13 @@ export function ProfileWorkerForm({
           throw new WorkerTitleSaveError()
         }
       }
+      if (paymentDirty) {
+        try {
+          await setWorkerPaymentMethods({ variables: { methods: payment } })
+        } catch {
+          throw new WorkerPaymentSaveError()
+        }
+      }
       await getUser()
       trackFlowSucceeded(EVENTS.profile_update_success, {
         section: 'worker',
@@ -137,16 +172,18 @@ export function ProfileWorkerForm({
       const message =
         error instanceof WorkerTitleSaveError
           ? t.title.saveFailed
-          : error instanceof WorkerProfileSaveError
-            ? setup.serverErrors[error.code]
-            : workerSetupErrorMessage(error, {
-                ...setup,
-                saveFailed: t.saveFailed,
-                serverErrors: {
-                  ...setup.serverErrors,
-                  WORKER_SETUP_INCOMPLETE: t.setupIncomplete,
-                },
-              })
+          : error instanceof WorkerPaymentSaveError
+            ? t.payment.saveFailed
+            : error instanceof WorkerProfileSaveError
+              ? setup.serverErrors[error.code]
+              : workerSetupErrorMessage(error, {
+                  ...setup,
+                  saveFailed: t.saveFailed,
+                  serverErrors: {
+                    ...setup.serverErrors,
+                    WORKER_SETUP_INCOMPLETE: t.setupIncomplete,
+                  },
+                })
       setSubmitError(message)
       showAppToast({ title: message, type: 'error' })
     } finally {
@@ -288,6 +325,17 @@ export function ProfileWorkerForm({
           />
         </FormField>
 
+        <CheckButtonGroup
+          label={t.payment.label}
+          helperText={t.payment.help}
+          values={payment}
+          options={TASK_PAYMENT_METHODS.map((method) => ({
+            value: method,
+            label: paymentCopy.method[method],
+          }))}
+          onChange={(methods) => setPayment(methods as TaskPaymentMethod[])}
+        />
+
         <WorkerSetupPortfolioInput
           errorText={errors.portfolioUrls?.message}
           onUploadingChange={setPhotosUploading}
@@ -308,6 +356,7 @@ export function ProfileWorkerForm({
             onClick={() => {
               reset(formValues)
               setTitle(savedTitle)
+              setPayment(savedPayment)
               onCancel?.()
             }}
             disabled={saving}
@@ -319,7 +368,9 @@ export function ProfileWorkerForm({
             variant="primary"
             size="form"
             loading={saving || isSubmitting || photosUploading}
-            disabled={!isDirty && !titleDirty && !photosUploading}
+            disabled={
+              !isDirty && !titleDirty && !paymentDirty && !photosUploading
+            }
           >
             {editor.save}
           </Button>

@@ -33,6 +33,7 @@ import {
 } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
+import { orderReviewsOpen } from '../../helpers/reviewEligibility'
 import { TASK_DETAIL_SECTION_CARD } from '../../helpers/taskDetailLayout'
 import { taskDetailCategoryChips } from '../../helpers/taskDetailMetaTags'
 import { orderCounterpart } from '../../helpers/taskDetailUtils'
@@ -44,7 +45,6 @@ import {
   liveQuoteCount,
 } from '../../views'
 import {
-  frozenSubline,
   reopenSubline,
   resolveSummaryCopy,
   summaryBudgetType,
@@ -56,6 +56,7 @@ import {
   RecordFact,
   ReviewsFact,
 } from './facts/BookingFacts'
+import { InvoiceFact } from './facts/InvoiceFact'
 import {
   BookedTimeFact,
   BudgetFact,
@@ -88,6 +89,7 @@ const SUMMARY_FACTS: Record<TaskSummaryFact, ComponentType> = {
   postedBy: PostedByFact,
   otherParty: OtherPartyFact,
   agreedPrice: AgreedPriceFact,
+  invoice: InvoiceFact,
   description: DescriptionFact,
   photos: PhotosFact,
   request: RequestFact,
@@ -124,6 +126,8 @@ function groupHeading(
       return t.cta.yourQuote
     case 'price':
       return t.quotes.agreedPrice
+    case 'invoice':
+      return t.invoice.heading
     case 'record':
       return t.order.timeline
     case 'reviews':
@@ -137,6 +141,8 @@ function useSummaryFactState(): TaskSummaryFactState {
   return {
     loaded: Boolean(task),
     hasOrder: Boolean(myOrder),
+    hasInvoice: Boolean(myOrder?.invoice),
+    reviewsOpen: orderReviewsOpen(myOrder),
     hasMyQuote: Boolean(task && myQuote?.price),
     hasPayment: taskPaymentMethods(task).length > 0,
     hasCategories: task ? taskDetailCategoryChips(task).length > 0 : false,
@@ -173,15 +179,13 @@ function EditGroupLink({ taskId, label }: { taskId: string; label: string }) {
 }
 
 /**
- * The view's headline and sub-line, with counts, names and dates filled in.
- * While the task or booking is frozen (BE-108) the sub-line leaves out the
- * auto-Done date, which waits too; and when the owner can reopen the task
- * (BE-113) it points at Reopen task, not Repost. Messages' pins read the same.
+ * The view's headline and sub-line, with counts and names filled in. When the
+ * owner can reopen the task (BE-113) the sub-line points at Reopen task, not
+ * Repost. Messages' pins read the same.
  */
 export function useSummaryLines(config: TaskDetailViewConfig) {
-  const { task, myOrder, orderClose, permissions } = useTaskDetail()
+  const { task, myOrder, permissions } = useTaskDetail()
   const t = useI11n(bag)
-  const locale = useDateLocale()
   if (!task) return { headline: null, subline: null }
 
   const amount = task.budget ? formatBudgetAmount(task.budget, '') : ''
@@ -193,17 +197,8 @@ export function useSummaryLines(config: TaskDetailViewConfig) {
     name: myOrder
       ? orderCounterpart(task, myOrder, permissions.isOwner, t).name
       : '',
-    date:
-      orderClose?.autoDoneAt?.toLocaleDateString(locale, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      }) ?? '',
   }
-  const subline = reopenSubline(
-    permissions.isFrozen ? frozenSubline(config.subline) : config.subline,
-    permissions.canReopen,
-  )
+  const subline = reopenSubline(config.subline, permissions.canReopen)
   return {
     headline: resolveSummaryCopy(config.headline, params, t.summary),
     subline: resolveSummaryCopy(subline, params, t.summary),

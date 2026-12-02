@@ -24,15 +24,17 @@ import {
   paymentMethodsLine,
   taskPaymentBag,
 } from '@/app/(task)/helpers/taskPayment/taskPayment'
-import { OrderDoneSlide } from '@/app/(task)/tasks/[slug]/components/overview/OrderCloseCard'
+import { InvoiceActions } from '@/app/(task)/tasks/[slug]/components/invoice/InvoiceActions'
 import {
   OrderCancelDialog,
   OrderRescheduleDialog,
   useOrderRequestOptions,
 } from '@/app/(task)/tasks/[slug]/components/overview/OrderRequestDialogs'
+import { InvoiceFact } from '@/app/(task)/tasks/[slug]/components/summary/facts/InvoiceFact'
 import { useDateLocale } from '@/app/(task)/tasks/[slug]/components/summary/facts/TaskFacts'
 import { TaskStatusPill } from '@/app/(task)/tasks/[slug]/components/ui/TaskStatusPill'
 import { useTaskDetail } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
+import { invoiceActions } from '@/app/(task)/tasks/[slug]/helpers/invoiceActions'
 import { orderCounterpart } from '@/app/(task)/tasks/[slug]/helpers/taskDetailUtils'
 import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { TASK_DETAIL_VIEWS } from '@/app/(task)/tasks/[slug]/views'
@@ -155,7 +157,7 @@ const PIN_BAND_BUTTON = {
  * status pill and when the job is, then, when something needs the viewer, a
  * "Needs you" line with what it is. Nothing the header or the thread already
  * shows (who, the price). The whole band opens the booking in the thread's
- * sheet: what needs them, Mark done, Reschedule and Cancel booking. The pin
+ * sheet: what needs them, the invoice, Reschedule and Cancel booking. The pin
  * draws the band and its padding; this is the row inside it.
  */
 export function ThreadBookingPin({
@@ -257,11 +259,13 @@ export function ThreadNeedsButton({
 
 /**
  * The booking drawer (FE-543; laid out like the quote drawer since FE-569):
- * the other person, the status and the agreed price, then When and Payment,
- * what needs the viewer if anything, and every action at the foot at full
- * width: the main one first (the answer to their request, or Slide to mark
- * Done), then Reschedule and Cancel booking. No Message: the drawer is over
- * the conversation already.
+ * the other person, the status and the agreed price, then When, Payment and
+ * the invoice once there is one (FE-641), what needs the viewer if anything,
+ * and every action at the foot at full width: the main one first (the answer
+ * to their request, or the invoice's: Send invoice, Mark as paid, Dispute
+ * invoice), then Reschedule and Cancel booking, which reads "Ask to cancel"
+ * once the booked time has started. No Message: the drawer is over the
+ * conversation already.
  */
 function BookingSheetBody({
   attention,
@@ -271,8 +275,14 @@ function BookingSheetBody({
   onClose: () => void
 }) {
   const taskCopy = useI11n(taskBag)
-  const { orderActionPending, jobActionError, orderClose, permissions, view } =
-    useTaskDetail()
+  const {
+    orderActionPending,
+    jobActionError,
+    orderClose,
+    permissions,
+    view,
+    myOrder,
+  } = useTaskDetail()
   const need = useThreadNeed(attention)
   const summary = useBookingSummary()
   const options = useOrderRequestOptions()
@@ -288,16 +298,17 @@ function BookingSheetBody({
   }, [orderActionPending, jobActionError, onClose])
 
   if (!summary) return null
-  const closeInNeed = need
-    ? BOTTOM_PIN_VIEWS[need.name].controls === 'close'
+  // The invoice's buttons sit with what needs the viewer when that is the
+  // invoice; otherwise they lead the booking's own actions.
+  const invoiceInNeed = need
+    ? BOTTOM_PIN_VIEWS[need.name].controls === 'invoice'
     : false
-  const showClose =
-    !closeInNeed &&
-    Boolean(orderClose?.canClose && permissions.showOrderActions)
+  const showInvoiceActions =
+    !invoiceInNeed && invoiceActions(myOrder, !permissions.isFrozen).length > 0
 
   const bookingActions = (
     <>
-      {showClose ? <OrderDoneSlide /> : null}
+      {showInvoiceActions ? <InvoiceActions full /> : null}
       {options?.canReschedule ? (
         <Button
           type="button"
@@ -318,7 +329,9 @@ function BookingSheetBody({
           color="status.danger.fg"
           onClick={() => setCancelOpen(true)}
         >
-          {taskCopy.requests.cancelBooking}
+          {orderClose?.started
+            ? taskCopy.requests.askToCancel
+            : taskCopy.requests.cancelBooking}
         </Button>
       ) : null}
     </>
@@ -362,6 +375,11 @@ function BookingSheetBody({
       {summary.payment ? (
         <SheetSection label={taskCopy.details.payment}>
           <Text fontSize="sm">{summary.payment}</Text>
+        </SheetSection>
+      ) : null}
+      {myOrder?.invoice ? (
+        <SheetSection label={taskCopy.invoice.heading}>
+          <InvoiceFact actions={false} />
         </SheetSection>
       ) : null}
       {need ? (

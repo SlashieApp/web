@@ -119,6 +119,7 @@
       "needsTitle": "Needs you",
       "openNeeds": "Needs you: {need}. Open it.",
       "openRequest": "Open the request",
+      "openInvoice": "Invoice, {total}, {state}. Open it.",
       "answerInvitation": "Answer"
     },
     "invitation": {
@@ -250,6 +251,7 @@
       "needsTitle": "需要你處理",
       "openNeeds": "需要你處理：{need}。打開。",
       "openRequest": "打開請求",
+      "openInvoice": "發票，{total}，{state}。打開。",
       "answerInvitation": "回覆"
     },
     "invitation": {

@@ -23,8 +23,9 @@ import { ConfirmDialog } from './TaskConfirmDialogs'
  * - `cancelOnOwn`: either party may end the booking on their own until 24
  *   hours before the booked start (`oneSidedCancelUntil`, BE-125), even with
  *   a request pending.
- * - `canCancel`: that, or (inside the last 24 hours, or in CONFLICT) ask the
- *   other party to cancel, with no request pending and before the start.
+ * - `canCancel`: that, or ask the other party to cancel, with no request
+ *   pending: inside the last 24 hours, and after the booked start too
+ *   (FE-641), where it closes a job that did not happen.
  * - `canReschedule`: propose new times, with no request pending and before
  *   the start.
  * - `canCounterPropose`: they asked to move it: propose other times, which
@@ -56,7 +57,11 @@ export function useOrderRequestOptions(): {
     : false
   const canReschedule =
     myOrder.status === OrderStatus.Active && beforeStart && !pending
-  const inConflict = myOrder.status === OrderStatus.Conflict && !pending
+  // A booking still stored in the retired CONFLICT can be asked to cancel too.
+  const canAsk =
+    !pending &&
+    (myOrder.status === OrderStatus.Active ||
+      myOrder.status === OrderStatus.Conflict)
   const cancelOnOwn = myOrder.oneSidedCancelUntil
     ? new Date(myOrder.oneSidedCancelUntil).getTime() > now
     : false
@@ -68,7 +73,7 @@ export function useOrderRequestOptions(): {
   return {
     counterpartName,
     canReschedule,
-    canCancel: canReschedule || inConflict || cancelOnOwn,
+    canCancel: canAsk || cancelOnOwn,
     cancelOnOwn,
     canCounterPropose,
   }
@@ -143,8 +148,8 @@ export function OrderRescheduleDialog({
 /**
  * Cancel the booking. Until 24 hours before the booked start either party
  * ends it on their own (BE-125), behind a warning that it ends the booking
- * for both and cannot be undone. After that (or in CONFLICT) they ask the
- * other party, who accepts or keeps the booking.
+ * for both and cannot be undone. After that, and after the booked start, they
+ * ask the other party, who accepts or keeps the booking.
  */
 export function OrderCancelDialog({
   open,

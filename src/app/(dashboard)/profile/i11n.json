@@ -157,6 +157,11 @@
         "lockedKept": "Hidden while you're not on Slashie Pro. It shows again when you are.",
         "seePlans": "See plans",
         "saveFailed": "Couldn't save your title. Try again."
+      },
+      "payment": {
+        "label": "How you prefer to be paid",
+        "help": "Each new invoice starts with these. You can change them on any invoice. Slashie stores no bank details.",
+        "saveFailed": "Couldn't save how you prefer to be paid. Try again."
       }
     }
   },
@@ -318,6 +323,11 @@
         "lockedKept": "你未訂閱 Slashie Pro 期間，職稱會被隱藏，重新訂閱後會再次顯示。",
         "seePlans": "查看方案",
         "saveFailed": "未能儲存職稱，請再試一次。"
+      },
+      "payment": {
+        "label": "你偏好的收款方式",
+        "help": "每張新發票會預設這些方式，你可以在每張發票上更改。Slashie 不會儲存銀行資料。",
+        "saveFailed": "未能儲存你偏好的收款方式，請再試一次。"
       }
     }
   }

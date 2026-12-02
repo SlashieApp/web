@@ -201,15 +201,20 @@ export const RecordCancelled: Story = {
   },
 }
 
-/** In conflict: the record ends on "Needs resolving". */
-export const RecordConflict: Story = {
+/**
+ * A booking still stored in the retired "conflict" status reads as a live
+ * booking: Booked is the current step, with no "Needs resolving".
+ */
+export const RecordLegacyConflict: Story = {
   ...booking(RecordFact, {
     viewer: 'owner',
     task: bookedTask(),
     order: storyTaskOrder({ status: OrderStatus.Conflict }),
   }),
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Needs resolving')
+    const canvas = within(canvasElement)
+    await canvas.findByText('Booked')
+    await expect(canvas.queryByText('Needs resolving')).toBeNull()
   },
 }
 

@@ -107,7 +107,7 @@ answers FORBIDDEN (`extensions.code`, or nothing) for a conversation you're not 
 | `thread.suspended` | The task or booking is frozen by a suspension (task detail's `permissions.isFrozen`, BE-108) | Same | Messaging is paused while this account or task is suspended. |
 | `thread.bookedByOther` | The viewer's quote is still PENDING while someone else is booked (task detail's `worker.bookedByOther`, BE-113) | Same | Booked by someone else. You can't message here. |
 | `thread.completedByOther` | The same, once that booking is complete (`worker.completedByOther`) | Same | Task completed. You can't message here. |
-| `thread.otherBookingEnded` | The viewer's quote is still PENDING after the booking was cancelled (or both marked it Failed) and the owner hasn't reopened the task (`worker.otherBookingEnded`, BE-116) | Same | Booking cancelled. You can't message here for now. |
+| `thread.otherBookingEnded` | The viewer's quote is still PENDING after the booking was cancelled and the owner hasn't reopened the task (`worker.otherBookingEnded`, BE-116) | Same | Booking cancelled. You can't message here for now. |
 | `thread.locked` | Before a quote is accepted | Same | You can message here once a quote is accepted |
 
 Precedence: nothing picked, the query, Slashie threads, then why you can or
@@ -167,9 +167,9 @@ is in the header, not here.
 |---|---|---|
 | `pin.quotes` | `owner.open.quotes` | Open · "Live quotes · cheapest {price}", then up to three live (PENDING) quotes, cheapest first: worker, price, status; "+N more" after three |
 | `pin.myQuote` | `worker.open.quoted` | "Your quote", price, its status (Awaiting reply), the times offered |
-| `pin.booking` | `*.booked.*`, `*.conflict.*` | The booking card (FE-543, the Home "Hire and pay directly" language): the other person, the agreed price and the booked time, with a chevron; a "Needs you" line with what it is when something needs the viewer. The whole card opens the booking in the sheet |
+| `pin.booking` | `*.booked.*` | The booking card (FE-543, the Home "Hire and pay directly" language): the other person, the agreed price and the booked time, with a chevron; a "Needs you" line with what it is when something needs the viewer. The whole card opens the booking in the sheet |
 | `pin.status` | `worker.open.closed` | The pill and headline |
-| `pin.closed` | `*.completed`, `*.bookingCancelled`, `*.bookingFailed`, `owner.cancelled`, `worker.bookedByOther`, `worker.completedByOther`, `worker.otherBookingEnded`, `visitor.*` | The status: pill and headline ("Booked by someone else", "Task completed", "Booking cancelled" for a worker whose quote is still pending) |
+| `pin.closed` | `*.completed`, `*.bookingCancelled`, `owner.cancelled`, `worker.bookedByOther`, `worker.completedByOther`, `worker.otherBookingEnded`, `visitor.*` | The status: pill and headline ("Booked by someone else", "Task completed", "Booking cancelled" for a worker whose quote is still pending) |
 
 A placeholder row while the task loads; no pin for `customer.open` and
 `guest.open` (they can't be in a task thread) or on Slashie threads.
@@ -204,8 +204,10 @@ sheet with task detail's own controls (`useThreadNeed`, `ThreadNeedsYou`).
 The view names keep their `bottomPin.` prefix. The booking's sheet then has
 Message {name} (closes the sheet and hands the composer focus), Reschedule
 and Cancel booking (one-sided until 24 hours before the start, BE-125, behind
-its warning), and the Done card when the booking can be closed. The sheet
-closes once an action goes through.
+its warning; "Ask to cancel booking" once the booked time has started), the
+invoice once there is one (`InvoiceFact`) and the invoice's buttons
+(`InvoiceActions`: Send invoice, Mark as paid, Change invoice, Dispute
+invoice). The sheet closes once an action goes through.
 
 The one thing that needs the viewer now, with task detail's own controls. Shown only when the API's `thread.attention` and task
 detail's view agree, so it hides as soon as the viewer answers (task detail
@@ -218,20 +220,22 @@ detail's headline first.
 |---|---|---|---|---|
 | `bottomPin.reschedule` | ANSWER_RESCHEDULE | `*.booked.rescheduleByThem` | no | Their times with Use this time, and Propose other times (`RequestFact`; no rejecting a reschedule since BE-125) |
 | `bottomPin.cancel` | ANSWER_CANCEL | `*.booked.cancelByThem` | no | Accept cancellation, Keep booking (`RequestFact`) |
-| `bottomPin.markDone` | MARK_DONE | `*.booked.ready` | no | The Done card: status, date and a compact slide to mark Done (`OrderCloseCard`) |
-| `bottomPin.confirmDone` | CONFIRM_DONE | `*.booked.theyMarkedDone` | yes (auto-complete date) | The Done card |
-| `bottomPin.answerFailed` | ANSWER_FAILED | `*.booked.theyMarkedFailed` | yes | The Done card |
-| `bottomPin.conflict` | CONFLICT | `*.conflict.*` | yes | Open task |
+| `bottomPin.sendInvoice` | SEND_INVOICE | `worker.booked.ready` | yes | Send invoice (`InvoiceActions`, FE-641) |
+| `bottomPin.markPaid` | MARK_INVOICE_PAID | `worker.booked.invoiceSent` | yes | Mark as paid, Change invoice |
+| `bottomPin.invoiceDisputed` | INVOICE_DISPUTED | `worker.booked.invoiceDisputed` | yes | Send corrected invoice, Mark as paid |
+| `bottomPin.payInvoice` | PAY_INVOICE | `owner.booked.invoiceSent` | yes | Dispute invoice. Slashie takes no payment, so there is no Pay button |
 | `bottomPin.quoteInvitation` | QUOTE_INVITATION | `worker.open.notQuoted` | no | "{customer} asked you to quote" (`task.viewerQuoteInvitation.customerName`) with Send a quote (`/tasks/{id}/quote`) and Not for me (`dismissQuoteInvitation`, silent: no toast, the customer is not told; then the task and the inbox are read again, and the pin goes at once). Hidden once dismissed (FE-507) |
 
-Something went wrong is not in the pin: it is the first entry of the
-thread menu (`ThreadHeader`) while the booking can be closed, as it is the
-first entry of Help & actions on task detail.
+The retired asks (MARK_DONE, CONFIRM_DONE, ANSWER_FAILED, CONFLICT; BE-155)
+show nothing. The newest "Invoice sent" line in the conversation carries the
+booking's invoice as a card (`ThreadInvoice`: total, Sent / Disputed / Paid,
+how to pay); it opens the booking's sheet. Earlier "Invoice sent" lines stay
+lines, since a new invoice replaced theirs.
 
 While frozen by a suspension the API sends no `attention`, so nothing reads
 "Needs you", the header menu keeps only Report and Block
-(`threadMenuActions({ frozen })`), and the pins' sub-lines leave out the
-auto-Done date as task detail does.
+(`threadMenuActions({ frozen })`), and the invoice shows without its
+buttons, as on task detail.
 
 The sheet is the `@ui` Drawer placed in the conversation's column
 (`container`): it rises from the column's foot, over the composer, on phones

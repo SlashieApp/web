@@ -46,10 +46,11 @@ describe('availableActions', () => {
     expect(availableActions('owner.booked.beforeStart', booking)).toEqual(
       TASK_DETAIL_VIEWS['owner.booked.beforeStart'].actions,
     )
-    expect(availableActions('worker.conflict.iMarkedDone', booking)).toContain(
+    expect(availableActions('owner.booked.invoiceSent', booking)).toEqual([
+      'cancelBooking',
       'reportOtherParty',
-    )
-    expect(availableActions('worker.conflict.iMarkedDone', none)).toEqual([
+    ])
+    expect(availableActions('owner.booked.invoiceSent', none)).toEqual([
       'reportOtherParty',
     ])
     expect(availableActions('owner.booked.beforeStart', none)).toEqual([])
@@ -60,25 +61,29 @@ describe('availableActions', () => {
     expect(availableActions('loading', booking)).toEqual([])
   })
 
-  it('offers Something went wrong first, only while the Done card shows', () => {
+  // FE-641: Done and Failed are gone. After the booked time either side can
+  // ask to cancel, and the customer can always report the worker.
+  it('lets both sides ask to cancel once the booked time has started', () => {
     for (const view of [
       'owner.booked.ready',
-      'owner.booked.theyMarkedDone',
-      'owner.booked.theyMarkedFailed',
+      'owner.booked.invoiceSent',
+      'owner.booked.invoiceDisputed',
       'worker.booked.ready',
-      'worker.booked.theyMarkedDone',
-      'worker.booked.theyMarkedFailed',
+      'worker.booked.invoiceSent',
+      'worker.booked.invoiceDisputed',
     ] as const) {
-      expect(availableActions(view, booking, true), view).toEqual([
-        'markFailed',
-      ])
-      // Before the booked time, or on a frozen booking: no Done card.
-      expect(availableActions(view, booking, false), view).toEqual([])
-      expect(availableActions(view, none, true), view).toEqual([])
+      expect(availableActions(view, booking), view).toContain('cancelBooking')
+      expect(availableActions(view, none), view).not.toContain('cancelBooking')
     }
-    // After acting, the view offers the switch, never both.
-    expect(availableActions('owner.booked.iMarkedDone', booking, true)).toEqual(
-      ['switchToFailed'],
-    )
+  })
+
+  it('always lets the customer report the worker once there can be an invoice', () => {
+    for (const view of [
+      'owner.booked.ready',
+      'owner.booked.invoiceSent',
+      'owner.booked.invoiceDisputed',
+    ] as const) {
+      expect(availableActions(view, none), view).toEqual(['reportOtherParty'])
+    }
   })
 })

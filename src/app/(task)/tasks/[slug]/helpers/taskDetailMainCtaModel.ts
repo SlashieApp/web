@@ -1,9 +1,14 @@
+import { OrderStatus } from '@codegen/schema'
+
 import { workerSetupHref } from '@/app/(stepflow)/worker/setup/helpers/workerSetupHref'
 import { formatMessage } from '@/i18n/loadPageI11n'
-import { type OrderItem, formatOrderAgreedPrice } from '@/utils/orderHelpers'
+import {
+  type OrderItem,
+  formatOrderAgreedPrice,
+  formatOrderInvoiceTotal,
+} from '@/utils/orderHelpers'
 import { formatPrice } from '@/utils/price'
 import { repostTaskHref } from '@/utils/taskHandoff'
-import { formatDoneCardDate } from '@/utils/taskJobSchedule'
 
 import {
   type TaskBudgetCopy,
@@ -29,16 +34,21 @@ export type TaskDetailMainCtaContent = {
   note?: string
 }
 
-/**
- * `button`: the action alone. `quoted`: text joined to the action. `close`:
- * slide Done plus "something went wrong".
- */
+/** `button`: the action alone. `quoted`: text joined to the action. */
 export type TaskDetailMainCtaModel = {
   action: TaskDetailPrimaryAction
-  presentation: 'button' | 'quoted' | 'close'
+  presentation: 'button' | 'quoted'
   buttonLabel: string
-  /** Where it goes. None for Reopen task, which asks first in a dialog. */
+  /**
+   * Where it goes. None for Reopen task, which asks first in a dialog, and
+   * for the invoice actions (`dialog`).
+   */
   href?: string
+  /**
+   * The invoice dialog the button opens (FE-641): the form to send or change
+   * the invoice, or the confirm before it is marked paid.
+   */
+  dialog?: 'sendInvoice' | 'markPaid'
   /** Download the receipt in place (completed job, once reviewed). */
   receipt?: boolean
   content?: TaskDetailMainCtaContent
@@ -180,17 +190,40 @@ export function buildTaskDetailMainCta(input: {
             },
         `${taskPath}/quote`,
       )
-    case 'markDone':
+    // FE-641: the worker's invoice. The total is the agreed price until they
+    // send one; a disputed invoice asks for a corrected one.
+    case 'sendInvoice': {
+      if (!order) return null
+      const disputed = Boolean(order.invoice?.dispute)
       return {
         action,
-        presentation: 'close',
-        buttonLabel: copy.close.slideDone,
+        presentation: 'quoted',
+        buttonLabel: disputed ? copy.invoice.sendCorrected : copy.invoice.send,
+        dialog: 'sendInvoice',
+        content: disputed
+          ? {
+              eyebrow: copy.invoice.ctaDisputedEyebrow,
+              value: formatOrderInvoiceTotal(order),
+              meta: party?.name,
+            }
+          : {
+              eyebrow: copy.invoice.ctaEyebrow,
+              value: formatOrderAgreedPrice(order),
+              meta: party?.name,
+            },
+      }
+    }
+    case 'markPaid':
+      if (!order?.invoice) return null
+      return {
+        action,
+        presentation: 'quoted',
+        buttonLabel: copy.invoice.markPaid,
+        dialog: 'markPaid',
         content: {
-          eyebrow: copy.close.eyebrowReady,
-          value:
-            (order &&
-              formatDoneCardDate(order.bookedStart, input.dateLocale)) ||
-            copy.cta.flexibleWhen,
+          eyebrow: copy.invoice.ctaSentEyebrow,
+          value: formatOrderInvoiceTotal(order),
+          meta: party?.name,
         },
       }
     // FE-271: the other party's contact details; the button opens Messages.
@@ -208,16 +241,40 @@ export function buildTaskDetailMainCta(input: {
     // for the other party).
     case 'review': {
       if (!order) return null
+      // Reviews also open on a dispute, on a booking that is not completed.
+      const completed = order.status === OrderStatus.Completed
       const content = {
-        eyebrow: copy.cta.completed,
-        value: isOwner && party ? party.name : formatOrderAgreedPrice(order),
+        eyebrow: completed
+          ? copy.cta.completed
+          : copy.invoice.ctaDisputedEyebrow,
+        value:
+          isOwner && party
+            ? party.name
+            : completed
+              ? formatOrderAgreedPrice(order)
+              : formatOrderInvoiceTotal(order) || formatOrderAgreedPrice(order),
       }
-      return input.viewerHasSubmittedReview
+      if (!input.viewerHasSubmittedReview) {
+        return quoted(
+          copy.cta.review,
+          content,
+          `${taskPath}/review?orderId=${encodeURIComponent(order.id)}`,
+        )
+      }
+      // The receipt is for a completed job. After reviewing a disputed,
+      // unpaid invoice the way on is Messages.
+      return completed
         ? quoted(copy.cta.getReceipt, content)
         : quoted(
-            copy.cta.review,
-            content,
-            `${taskPath}/review?orderId=${encodeURIComponent(order.id)}`,
+            copy.cta.message,
+            {
+              eyebrow: isOwner
+                ? copy.booking.yourWorker
+                : copy.cta.yourCustomer,
+              value: party?.name ?? '',
+              meta: contactLine(party?.phone, party?.email),
+            },
+            input.messageHref,
           )
     }
   }

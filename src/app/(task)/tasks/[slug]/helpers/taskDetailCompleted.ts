@@ -1,6 +1,6 @@
 import { normHubStatus } from '@/app/(task)/tasks/helpers/myTasksHub'
 
-/** The only successful terminal order status (mutual Done or 7-day auto-Done). */
+/** The only successful terminal order status: the worker marked their invoice paid (BE-155). */
 export const ORDER_STATUS_COMPLETED = 'COMPLETED'
 
 export function isOrderCompletedStatus(

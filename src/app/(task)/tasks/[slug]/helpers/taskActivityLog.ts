@@ -240,6 +240,8 @@ const EVENT_LINES: Partial<Record<Type, EventLine>> = {
     kind: 'booking',
     text: (_, __, c) => c.events.ORDER_CANCELLED,
   },
+  // Done, Failed and "conflict" are retired (BE-155). Their lines stay for
+  // the history of bookings made before the invoice.
   [Type.OrderMarkedDone]: {
     kind: 'booking',
     text: (e, _, c) => byActor(c.events.ORDER_MARKED_DONE, e, c),
@@ -255,6 +257,21 @@ const EVENT_LINES: Partial<Record<Type, EventLine>> = {
   [Type.OrderCompleted]: {
     kind: 'booking',
     text: (_, __, c) => c.events.ORDER_COMPLETED,
+  },
+  // The worker's invoice (BE-155, FE-641): sent (again for a corrected one),
+  // disputed by the customer, marked paid by the worker. Paid is what
+  // completes the booking, so "Job completed" follows it.
+  [Type.InvoiceSent]: {
+    kind: 'booking',
+    text: (e, _, c) => byActor(c.events.INVOICE_SENT, e, c),
+  },
+  [Type.InvoiceDisputed]: {
+    kind: 'booking',
+    text: (e, _, c) => byActor(c.events.INVOICE_DISPUTED, e, c),
+  },
+  [Type.InvoicePaid]: {
+    kind: 'booking',
+    text: (e, _, c) => byActor(c.events.INVOICE_PAID, e, c),
   },
   [Type.ReviewLeft]: {
     kind: 'review',

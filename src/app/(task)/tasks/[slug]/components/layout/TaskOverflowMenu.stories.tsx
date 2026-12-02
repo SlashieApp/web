@@ -28,7 +28,6 @@ import {
   storyTaskOrder,
   storyTaskQuote,
 } from '../../helpers/taskDetailStoryFixtures'
-import { OrderCloseCard } from '../overview/OrderCloseCard'
 import {
   TaskHelpOverflowTrigger,
   TaskOverflowActions,
@@ -291,27 +290,20 @@ export const OwnRequestPending: Story = {
   },
 }
 
-/** A conflict (one Done, one Failed): Ask to cancel and Report profile. */
-export const Conflict: Story = {
+/**
+ * A booking still stored in the retired "conflict" status reads like any
+ * booking past its start: Ask to cancel booking and Report profile.
+ */
+export const LegacyConflict: Story = {
   ...desktop,
   ...menu({
     viewer: 'owner',
     task: bookedTask,
-    order: storyTaskOrder({
-      status: OrderStatus.Conflict,
-      myCloseAction: {
-        kind: OrderCloseKind.Done,
-        at: '2026-10-15T10:00:00.000Z',
-      },
-      counterpartyCloseAction: {
-        kind: OrderCloseKind.Failed,
-        at: '2026-10-15T10:00:00.000Z',
-      },
-    }),
+    order: storyTaskOrder({ status: OrderStatus.Conflict }),
   }),
   play: async ({ canvasElement }) => {
     const panel = await openMenu(canvasElement)
-    await panel.findByRole('button', { name: 'Ask to cancel' })
+    await panel.findByRole('button', { name: 'Ask to cancel booking' })
     await panel.findByRole('button', { name: 'Report profile' })
   },
 }
@@ -521,61 +513,30 @@ export const PhoneRescheduleOpensDialog: Story = {
 }
 
 /**
- * Phone, the Done card showing: "Something went wrong" is the first row of the
- * sheet, and opens the reasons dialog after the sheet closes.
+ * Phone, once the booked time has started (FE-641): the sheet's first row is
+ * Ask to cancel booking, and it opens the confirm after the sheet closes. No
+ * "Something went wrong": Done and Failed are retired.
  */
-export const PhoneSomethingWrongFirst: Story = {
+export const PhoneAskToCancelFirst: Story = {
   ...phone,
   ...menu({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
   play: async ({ canvasElement }) => {
     const sheet = await openMenu(canvasElement, true)
     const first = await sheet.findByRole('button', {
-      name: 'Something went wrong',
+      name: 'Ask to cancel booking',
     })
     const rows = [...sheet.getByRole('dialog').querySelectorAll('a, button')]
     await expect(
       rows.filter((row) => row.getAttribute('aria-label') !== 'Close')[0],
     ).toBe(first)
+    await expect(
+      sheet.queryByRole('button', { name: 'Something went wrong' }),
+    ).toBeNull()
     await userEvent.click(first)
     await waitFor(() =>
       expect(
-        sheet.getByRole('dialog', { name: 'What went wrong?' }),
+        sheet.getByRole('dialog', { name: 'Ask to cancel this booking?' }),
       ).toBeVisible(),
-    )
-  },
-}
-
-/**
- * While an order action runs (the Done slide was confirmed and the answer has
- * not come), "Something went wrong" is off, as the old Done card button was:
- * no second, conflicting action can start from Help & actions.
- */
-export const SomethingWrongOffWhileActing: Story = {
-  ...desktop,
-  ...menu({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
-  render: () => (
-    <>
-      <OrderCloseCard />
-      <TaskOverflowActions onOpenDialog={() => {}} />
-    </>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const wrong = await canvas.findByRole('button', {
-      name: 'Something went wrong',
-    })
-    await expect(wrong).toBeEnabled()
-    const thumb = await canvas.findByRole('button', {
-      name: 'Slide to mark Done',
-    })
-    thumb.focus()
-    // Enter arms, a second Enter confirms; the story's network never answers.
-    await userEvent.keyboard('{Enter}')
-    await userEvent.keyboard('{Enter}')
-    await waitFor(() =>
-      expect(
-        canvas.getByRole('button', { name: 'Something went wrong' }),
-      ).toBeDisabled(),
     )
   },
 }

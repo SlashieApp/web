@@ -8,7 +8,7 @@ import {
   storyWorkerMe,
 } from '@/app/(auth)/helpers/authStoryFixtures'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
-import { WorkerPrimaryCategory } from '@codegen/schema'
+import { TaskPaymentMethod, WorkerPrimaryCategory } from '@codegen/schema'
 
 import { ProfileWorkerForm } from './ProfileWorkerForm'
 
@@ -194,6 +194,87 @@ export const TitleSaveFails: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       "Couldn't save your title. Try again.",
+    )
+  },
+}
+
+/**
+ * How you prefer to be paid (BE-155): nothing saved yet, so nothing is
+ * ticked; ticking one turns Save on for it alone. Each new invoice starts
+ * with these, and no bank details are stored.
+ */
+export const PaymentMethods: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const group = await canvas.findByRole('group', {
+      name: 'How you prefer to be paid',
+    })
+    const boxes = within(group).getAllByRole('checkbox')
+    await expect(boxes.map((box) => box.textContent)).toEqual([
+      'Cash',
+      'Bank transfer',
+      'Pay by card',
+    ])
+    for (const box of boxes) await expect(box).not.toBeChecked()
+    await expect(
+      canvas.getByText(
+        'Each new invoice starts with these. You can change them on any invoice. Slashie stores no bank details.',
+      ),
+    ).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.click(boxes[1])
+    await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled()
+  },
+}
+
+/** The saved methods are ticked when the form opens. */
+export const PaymentMethodsSaved: Story = {
+  parameters: {
+    session: withSession({
+      me: storyWorkerMe({
+        worker: storyWorker({
+          preferredPaymentMethods: [
+            TaskPaymentMethod.Cash,
+            TaskPaymentMethod.BankTransfer,
+          ],
+        }),
+      }),
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const group = await within(canvasElement).findByRole('group', {
+      name: 'How you prefer to be paid',
+    })
+    const [cash, bank, card] = within(group).getAllByRole('checkbox')
+    await expect(cash).toBeChecked()
+    await expect(bank).toBeChecked()
+    await expect(card).not.toBeChecked()
+  },
+}
+
+/** Only the payment methods changed and they don't save: their own message. */
+export const PaymentMethodsSaveFails: Story = {
+  parameters: {
+    session: withSession({
+      me: storyWorkerMe(),
+      responses: {
+        SetWorkerPaymentMethods: {
+          kind: 'graphqlError',
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'FORBIDDEN',
+        },
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const group = await canvas.findByRole('group', {
+      name: 'How you prefer to be paid',
+    })
+    await userEvent.click(within(group).getAllByRole('checkbox')[0])
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      "Couldn't save how you prefer to be paid. Try again.",
     )
   },
 }

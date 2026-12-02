@@ -20,7 +20,8 @@ describe('availablePrimaryAction', () => {
     'becomeWorker',
     'signInToQuote',
     'message',
-    'markDone',
+    'sendInvoice',
+    'markPaid',
     'review',
     'repost',
     'reopen',
@@ -35,8 +36,9 @@ describe('availablePrimaryAction', () => {
     expect(availablePrimaryAction(null, free)).toBeNull()
   })
 
-  it('drops what a frozen booking refuses: Mark Done and an unsent review', () => {
-    expect(availablePrimaryAction('markDone', frozenBooking)).toBeNull()
+  it('drops what a frozen booking refuses: the invoice actions and an unsent review', () => {
+    expect(availablePrimaryAction('sendInvoice', frozenBooking)).toBeNull()
+    expect(availablePrimaryAction('markPaid', frozenBooking)).toBeNull()
     expect(availablePrimaryAction('review', frozenBooking)).toBeNull()
     // Once reviewed it is Get receipt, which still works.
     expect(
@@ -53,7 +55,8 @@ describe('availablePrimaryAction', () => {
     for (const action of [
       'sendQuote',
       'editQuote',
-      'markDone',
+      'sendInvoice',
+      'markPaid',
       'review',
     ] as const) {
       expect(availablePrimaryAction(action, suspended)).toBeNull()
@@ -101,8 +104,7 @@ describe('taskReopenFrom', () => {
     ).toBe('booking')
   })
 
-  it('is bookingEnded once the booking was cancelled, or both marked it Failed', () => {
-    // A failed booking is a CANCELLED order too (there is no FAILED status).
+  it('is bookingEnded once the booking was cancelled', () => {
     expect(
       taskReopenFrom({
         taskStatus: 'AWARDED',

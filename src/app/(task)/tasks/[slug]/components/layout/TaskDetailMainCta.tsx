@@ -26,7 +26,6 @@ import type { TaskDetailMainCtaModel } from '../../helpers/taskDetailMainCtaMode
 import { usePinHeightVar } from '../../helpers/usePinHeightVar'
 import bag from '../../i11n.json'
 import type { TaskDetailPrimaryAction } from '../../views'
-import { OrderCloseCard } from '../overview/OrderCloseCard'
 import { ReopenTaskDialog } from '../overview/ReopenTaskDialog'
 import { TaskDetailSplitCta } from '../ui/TaskDetailSplitCta'
 import { Reveal } from './Reveal'
@@ -83,10 +82,7 @@ const BUTTON_ICONS: Partial<Record<TaskDetailPrimaryAction, IconType>> = {
 
 /** The action renders as a lone button (no eyebrow and value card). */
 export function isButtonOnlyMainCta(model: TaskDetailMainCtaModel): boolean {
-  return (
-    model.presentation !== 'close' &&
-    (model.presentation === 'button' || !model.content)
-  )
+  return model.presentation === 'button' || !model.content
 }
 
 /** Downloads the receipt for the viewer's booking, in place. */
@@ -105,17 +101,17 @@ function MainCtaControl({
   model,
   fill,
   onReopen,
+  onInvoice,
 }: {
   model: TaskDetailMainCtaModel
   fill: boolean
   /** Opens the Reopen task confirm, which the page holds once. */
   onReopen: () => void
+  /** Opens the invoice form or the paid confirm, which the page holds once. */
+  onInvoice: (dialog: NonNullable<TaskDetailMainCtaModel['dialog']>) => void
 }) {
   const onReceipt = useReceiptDownload()
-
-  // The pin floats over the page and keeps its shadow; beside the title on
-  // desktop the control is flat, as Home's inline controls are (FE-524).
-  if (model.presentation === 'close') return <OrderCloseCard raised={fill} />
+  const { dialog } = model
 
   if (isButtonOnlyMainCta(model) || !model.content) {
     const Icon = BUTTON_ICONS[model.action]
@@ -159,7 +155,13 @@ function MainCtaControl({
       action={{
         label: model.buttonLabel,
         href: model.href,
-        onClick: model.receipt ? onReceipt : undefined,
+        // The pin floats over the page and keeps its shadow; beside the title
+        // on desktop the control is flat, as Home's inline controls are.
+        onClick: dialog
+          ? () => onInvoice(dialog)
+          : model.receipt
+            ? onReceipt
+            : undefined,
       }}
     />
   )
@@ -171,9 +173,12 @@ function MainCtaControl({
  * dialog for both.
  */
 export function TaskDetailMainCta() {
-  const { mainCta } = useTaskDetail()
+  const { mainCta, openInvoiceDialog } = useTaskDetail()
   const isBrowser = useIsBrowser()
   const [reopenOpen, setReopenOpen] = useState(false)
+  // The invoice dialogs are the task's (`InvoiceDialogHost`), not this button's.
+  const onInvoice = (dialog: NonNullable<TaskDetailMainCtaModel['dialog']>) =>
+    openInvoiceDialog(dialog === 'sendInvoice' ? 'send' : 'paid')
   const pinRef = useRef<HTMLDivElement>(null)
   usePinHeightVar(pinRef)
 
@@ -181,9 +186,21 @@ export function TaskDetailMainCta() {
 
   const onReopen = () => setReopenOpen(true)
   const webControl = (
-    <MainCtaControl model={mainCta} fill={false} onReopen={onReopen} />
+    <MainCtaControl
+      model={mainCta}
+      fill={false}
+      onReopen={onReopen}
+      onInvoice={onInvoice}
+    />
   )
-  const pinControl = <MainCtaControl model={mainCta} fill onReopen={onReopen} />
+  const pinControl = (
+    <MainCtaControl
+      model={mainCta}
+      fill
+      onReopen={onReopen}
+      onInvoice={onInvoice}
+    />
+  )
 
   const compactPin = (
     <Box

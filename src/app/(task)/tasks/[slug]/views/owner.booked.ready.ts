@@ -1,11 +1,11 @@
 import type { TaskDetailViewConfig } from './types'
 
-/** Owner, booking ACTIVE, start time passed, nobody has marked it yet. */
+/** Owner, booking ACTIVE, start time passed, no invoice from the worker yet (FE-641). */
 export const ownerBookedReady: TaskDetailViewConfig = {
   pill: 'AWARDED',
   headline: 'readyHeadline',
-  subline: 'readySubline',
+  subline: 'readyOwnerSubline',
   facts: ['otherParty', 'agreedPrice', 'bookedTime', 'description', 'photos'],
-  actions: ['markFailed'],
-  primaryAction: 'markDone',
+  actions: ['cancelBooking', 'reportOtherParty'],
+  primaryAction: 'message',
 }

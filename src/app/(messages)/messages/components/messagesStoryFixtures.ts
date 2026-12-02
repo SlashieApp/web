@@ -1,7 +1,6 @@
 import {
   Currency,
   FlashKind,
-  OrderCloseKind,
   OrderRequestKind,
   OrderStatus,
   QuoteStatus,
@@ -22,6 +21,8 @@ import {
   STORY_OWNER_ID,
   STORY_TASK_ID,
   STORY_WORKER_ID,
+  type StoryInvoiceState,
+  storyInvoiceOrder,
   storyTaskDetail,
   storyTaskOrder,
   storyTaskQuote,
@@ -469,17 +470,6 @@ export const FUTURE_START = '2030-06-10T14:00:00.000Z'
 export const FUTURE_END = '2030-06-10T16:00:00.000Z'
 const ACTED_AT = '2026-10-15T10:00:00.000Z'
 // The order query reads `failedReason` on your own close action.
-export const markedDone = {
-  kind: OrderCloseKind.Done,
-  at: ACTED_AT,
-  failedReason: null,
-}
-export const markedFailed = {
-  kind: OrderCloseKind.Failed,
-  at: ACTED_AT,
-  failedReason: null,
-}
-
 /** What `thread.attention` says waits on the viewer. */
 export const needs = (
   kind: ThreadAttentionKind,
@@ -547,6 +537,18 @@ export function bookedTask(order: Partial<OrderItem> = {}) {
   })
 }
 
+/**
+ * A booked task past its start with the invoice in `state`, as the `viewer`
+ * gets it from the API (FE-641): what they can do with it is theirs alone.
+ */
+export function invoicedTask(
+  viewer: 'owner' | 'worker',
+  state: StoryInvoiceState,
+  order: Partial<OrderItem> = {},
+) {
+  return bookedTask(storyInvoiceOrder(viewer, state, order))
+}
+
 /** A booking with a reschedule or cancellation waiting, asked by `by`. */
 export function requestedOrder(
   kind: OrderRequestKind,
@@ -596,7 +598,7 @@ const chloeParty = {
 /**
  * Alex's inbox with a conversation for each filter: two tasks he posted (a
  * booked one with unread messages, an open one with quotes to compare), two
- * he works on (one to mark Done, one he quoted on with an unread reply) and
+ * he works on (one with an invoice to send, one he quoted on with an unread reply) and
  * the Slashie thread. Most recent first; `unreadCount` of the context: 3.
  */
 export function mixedInbox(): ThreadFieldsFragment[] {
@@ -645,7 +647,7 @@ export function mixedInbox(): ThreadFieldsFragment[] {
       {
         id: 'inbox-tap',
         otherParty: samParty,
-        attention: needs(ThreadAttentionKind.MarkDone),
+        attention: needs(ThreadAttentionKind.SendInvoice),
         ...forTask(
           'tap',
           'Fix a leaking kitchen tap',
@@ -658,7 +660,7 @@ export function mixedInbox(): ThreadFieldsFragment[] {
           'owner',
           'worker',
           'inbox-3',
-          'The tap is fixed, thanks. Please mark it Done.',
+          'The tap is fixed, thanks. Send me your invoice when you can.',
           at(1, 17, 5),
         ),
       ],

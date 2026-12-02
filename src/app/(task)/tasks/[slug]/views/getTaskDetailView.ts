@@ -1,5 +1,4 @@
 import {
-  OrderCloseKind,
   OrderRequestKind,
   OrderStatus,
   QuoteStatus,
@@ -27,8 +26,11 @@ export type TaskDetailViewOrder = {
   status: string
   workerUserId: string
   bookedStart: unknown
-  myCloseAction?: { kind: string } | null
-  counterpartyCloseAction?: { kind: string } | null
+  /**
+   * The worker's invoice (FE-641): sent once it exists, paid once `paidAt`
+   * is set, disputed while `dispute` is.
+   */
+  invoice?: { paidAt?: unknown; dispute?: unknown } | null
   pendingRequest?: { kind: string; requestedByUserId: string } | null
 }
 
@@ -46,19 +48,16 @@ function bookingView(
   viewerId: string,
   now: Date,
 ): TaskDetailViewName {
-  const mine = order.myCloseAction?.kind ?? null
-  const theirs = order.counterpartyCloseAction?.kind ?? null
   const request = order.pendingRequest
 
+  // A paid invoice is the only thing that completes a booking (BE-155).
   if (order.status === OrderStatus.Completed) return `${party}.completed`
   if (order.status === OrderStatus.Cancelled) {
-    // Both marked Failed: the booking didn't go ahead (there's no FAILED status).
-    return mine === OrderCloseKind.Failed && theirs === OrderCloseKind.Failed
-      ? `${party}.bookingFailed`
-      : `${party}.bookingCancelled`
+    return `${party}.bookingCancelled`
   }
 
-  // A request waits on one side (a cancel can also be asked in CONFLICT).
+  // A request waits on one side. A cancellation can be asked for after the
+  // booked start too: it is how a job that did not happen is closed.
   if (request) {
     const byMe = request.requestedByUserId === viewerId
     if (request.kind === OrderRequestKind.Reschedule) {
@@ -69,18 +68,16 @@ function bookingView(
     return byMe ? `${party}.booked.cancelByMe` : `${party}.booked.cancelByThem`
   }
 
-  if (order.status === OrderStatus.Conflict) {
-    return mine === OrderCloseKind.Done
-      ? `${party}.conflict.iMarkedDone`
-      : `${party}.conflict.iMarkedFailed`
+  // The worker's invoice, sent and not yet marked paid. A dispute is the
+  // customer's mark on it: no status of its own.
+  if (order.invoice && !order.invoice.paidAt) {
+    return order.invoice.dispute
+      ? `${party}.booked.invoiceDisputed`
+      : `${party}.booked.invoiceSent`
   }
 
-  if (mine === OrderCloseKind.Done) return `${party}.booked.iMarkedDone`
-  if (mine === OrderCloseKind.Failed) return `${party}.booked.iMarkedFailed`
-  if (theirs === OrderCloseKind.Done) return `${party}.booked.theyMarkedDone`
-  if (theirs === OrderCloseKind.Failed)
-    return `${party}.booked.theyMarkedFailed`
-
+  // Done, Failed and "conflict" are retired: an order still stored in
+  // CONFLICT reads like any booking past its start, waiting for an invoice.
   const start = new Date(String(order.bookedStart)).getTime()
   return Number.isFinite(start) && start <= now.getTime()
     ? `${party}.booked.ready`

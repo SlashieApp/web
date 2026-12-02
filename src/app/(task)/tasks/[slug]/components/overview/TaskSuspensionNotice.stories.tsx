@@ -153,7 +153,7 @@ export const CustomerWorkerSuspendedOnHold: Story = {
     await expectNotice(
       canvasElement,
       "Jordan Lee's account has been suspended",
-      "This booking is on hold. You can't message, reschedule or mark it done while their account is suspended.",
+      "This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended.",
     )
     await expect(within(canvasElement).queryByRole('button')).toBeNull()
   },
@@ -172,7 +172,7 @@ export const WorkerCustomerSuspended: Story = {
     await expectNotice(
       canvasElement,
       "Alex Chen's account has been suspended",
-      "This booking is on hold. You can't message, reschedule or mark it done while their account is suspended.",
+      "This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended.",
     )
     await expect(within(canvasElement).queryByRole('button')).toBeNull()
   },

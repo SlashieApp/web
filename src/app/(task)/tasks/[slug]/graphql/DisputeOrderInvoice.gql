@@ -1,0 +1,8 @@
+#import "./taskDetailOrderFields.gql"
+
+# The customer disputes the invoice with a reason (BE-155). No status changes.
+mutation DisputeOrderInvoice($orderId: ID!, $reason: String!) {
+  disputeOrderInvoice(orderId: $orderId, reason: $reason) {
+    ...TaskDetailOrderFields
+  }
+}

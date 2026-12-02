@@ -53,11 +53,12 @@ import CancelTask from '@/app/(task)/tasks/[slug]/graphql/CancelTask.gql'
 import ConfirmReschedule from '@/app/(task)/tasks/[slug]/graphql/ConfirmReschedule.gql'
 import DeclineOrderCancellation from '@/app/(task)/tasks/[slug]/graphql/DeclineOrderCancellation.gql'
 import DeclineReschedule from '@/app/(task)/tasks/[slug]/graphql/DeclineReschedule.gql'
-import MarkOrderDone from '@/app/(task)/tasks/[slug]/graphql/MarkOrderDone.gql'
-import MarkOrderFailed from '@/app/(task)/tasks/[slug]/graphql/MarkOrderFailed.gql'
+import DisputeOrderInvoice from '@/app/(task)/tasks/[slug]/graphql/DisputeOrderInvoice.gql'
+import MarkOrderInvoicePaid from '@/app/(task)/tasks/[slug]/graphql/MarkOrderInvoicePaid.gql'
 import ReopenTask from '@/app/(task)/tasks/[slug]/graphql/ReopenTask.gql'
 import RequestOrderCancellation from '@/app/(task)/tasks/[slug]/graphql/RequestOrderCancellation.gql'
 import RequestReschedule from '@/app/(task)/tasks/[slug]/graphql/RequestReschedule.gql'
+import SendOrderInvoice from '@/app/(task)/tasks/[slug]/graphql/SendOrderInvoice.gql'
 import Task from '@/app/(task)/tasks/[slug]/graphql/Task.gql'
 import TaskCore from '@/app/(task)/tasks/[slug]/graphql/TaskCore.gql'
 import WithdrawOrderCancellation from '@/app/(task)/tasks/[slug]/graphql/WithdrawOrderCancellation.gql'
@@ -112,7 +113,9 @@ import {
   timeSlotInputsFromDrafts,
   validateTimeSlotDrafts,
 } from '@/utils/timeSlots'
-import { canReviewCompletedOrder } from '../helpers/reviewEligibility'
+import { InvoiceDialogHost } from '../components/invoice/InvoiceDialogs'
+import type { InvoiceActionKind } from '../helpers/invoiceActions'
+import { canReviewOrder } from '../helpers/reviewEligibility'
 import { useOrderReviewState } from '../helpers/useOrderReviewState'
 
 import { useMessagesOptional } from '@/app/(messages)/messages/context/MessagesProvider'
@@ -150,7 +153,7 @@ type OrderActionSpec = {
   variables: Record<string, unknown>
   /** Mutation root field returning the updated Order. */
   field: string
-  flow: 'order_close' | 'order_reschedule' | 'order_cancel'
+  flow: 'order_invoice' | 'order_reschedule' | 'order_cancel'
 }
 
 function orderActionSpec(
@@ -158,19 +161,33 @@ function orderActionSpec(
   orderId: string,
 ): OrderActionSpec {
   switch (action.type) {
-    case 'markDone':
+    case 'sendInvoice':
       return {
-        document: MarkOrderDone,
-        variables: { orderId },
-        field: 'markOrderDone',
-        flow: 'order_close',
+        document: SendOrderInvoice,
+        variables: {
+          orderId,
+          input: {
+            amount: action.amount,
+            note: action.note,
+            paymentMethods: action.paymentMethods,
+          },
+        },
+        field: 'sendOrderInvoice',
+        flow: 'order_invoice',
       }
-    case 'markFailed':
+    case 'markInvoicePaid':
       return {
-        document: MarkOrderFailed,
+        document: MarkOrderInvoicePaid,
+        variables: { orderId },
+        field: 'markOrderInvoicePaid',
+        flow: 'order_invoice',
+      }
+    case 'disputeInvoice':
+      return {
+        document: DisputeOrderInvoice,
         variables: { orderId, reason: action.reason },
-        field: 'markOrderFailed',
-        flow: 'order_close',
+        field: 'disputeOrderInvoice',
+        flow: 'order_invoice',
       }
     case 'requestReschedule':
       return {
@@ -305,6 +322,19 @@ export function TaskDetailProvider({
   const [orderActionPending, setOrderActionPending] = useState<
     OrderAction['type'] | null
   >(null)
+  // The invoice dialog that is open (FE-641), held once for the task.
+  const [invoiceDialog, setInvoiceDialog] = useState<InvoiceActionKind | null>(
+    null,
+  )
+  const openInvoiceDialog = useCallback(
+    (dialog: InvoiceActionKind) => setInvoiceDialog(dialog),
+    [],
+  )
+  const closeInvoiceDialog = useCallback(
+    (dialog: InvoiceActionKind) =>
+      setInvoiceDialog((open) => (open === dialog ? null : open)),
+    [],
+  )
   const [explicitTab, setExplicitTab] = useState<TaskDetailTab | null>(() => {
     const hash = readTaskDetailHash()
     return hash ? resolveTaskDetailTab(hash, TASK_DETAIL_TAB.overview) : null
@@ -505,7 +535,7 @@ export function TaskDetailProvider({
     [task, myOrder, me, myQuote, isAuthenticated],
   )
 
-  const reviewEnabled = canReviewCompletedOrder({
+  const reviewEnabled = canReviewOrder({
     userId: me?.id,
     posterId: task?.poster?.id,
     order: myOrder,
@@ -791,18 +821,27 @@ export function TaskDetailProvider({
 
   const runOrderAction = useCallback(
     async (action: OrderAction) => {
-      if (!myOrder || !permissions.showOrderActions) return false
+      // A dispute is also open on a paid (completed) invoice; every other
+      // action needs a live booking.
+      const allowed =
+        action.type === 'disputeInvoice'
+          ? Boolean(myOrder?.canDisputeInvoice) && !permissions.isFrozen
+          : permissions.showOrderActions
+      if (!myOrder || !allowed) return false
       const c = t.close
       const r = t.requests
+      const inv = t.invoice
       const spec = orderActionSpec(action, myOrder.id)
       const failEvent =
-        action.type === 'markDone'
+        action.type === 'sendInvoice'
           ? EVENTS.job_done_fail
-          : action.type === 'markFailed'
-            ? EVENTS.order_failed_fail
-            : spec.flow === 'order_reschedule'
-              ? EVENTS.order_reschedule_fail
-              : EVENTS.order_cancel_fail
+          : action.type === 'markInvoicePaid'
+            ? EVENTS.order_confirm_fail
+            : action.type === 'disputeInvoice'
+              ? EVENTS.invoice_dispute_fail
+              : spec.flow === 'order_reschedule'
+                ? EVENTS.order_reschedule_fail
+                : EVENTS.order_cancel_fail
       setJobActionError(null)
       setOrderActionPending(action.type)
       try {
@@ -818,13 +857,14 @@ export function TaskDetailProvider({
           action: action.type,
           status: order.status,
         }
-        if (action.type === 'markDone') {
+        // The funnel's names: sending the invoice is `job_done`, marking it
+        // paid (the booking completes) is `order_confirm`.
+        if (action.type === 'sendInvoice') {
           trackFlowSucceeded(EVENTS.job_done_success, props)
-          if (order.status === OrderStatus.Completed) {
-            trackFlowSucceeded(EVENTS.order_confirm_success, props)
-          }
-        } else if (action.type === 'markFailed') {
-          trackFlowSucceeded(EVENTS.order_failed_success, props)
+        } else if (action.type === 'markInvoicePaid') {
+          trackFlowSucceeded(EVENTS.order_confirm_success, props)
+        } else if (action.type === 'disputeInvoice') {
+          trackFlowSucceeded(EVENTS.invoice_dispute_success, props)
         } else {
           trackFlowSucceeded(
             spec.flow === 'order_reschedule'
@@ -835,20 +875,18 @@ export function TaskDetailProvider({
         }
 
         const title =
-          order.status === OrderStatus.Completed
-            ? c.completedToast
-            : order.status === OrderStatus.Conflict
-              ? c.conflictToast
-              : order.status === OrderStatus.Cancelled
-                ? c.cancelledToast
-                : action.type === 'markDone'
-                  ? c.markedDoneToast
-                  : action.type === 'markFailed'
-                    ? c.markedFailedToast
-                    : action.type === 'requestReschedule' ||
-                        action.type === 'requestCancellation'
-                      ? r.requestSentToast
-                      : r.updatedToast
+          action.type === 'sendInvoice'
+            ? inv.sentToast
+            : action.type === 'markInvoicePaid'
+              ? inv.paidToast
+              : action.type === 'disputeInvoice'
+                ? inv.disputedToast
+                : order.status === OrderStatus.Cancelled
+                  ? c.cancelledToast
+                  : action.type === 'requestReschedule' ||
+                      action.type === 'requestCancellation'
+                    ? r.requestSentToast
+                    : r.updatedToast
         showAppToast({ title, type: 'success' })
         refreshPageData()
         // The Activity log (FE-372): the poll stops once the order closes.
@@ -875,11 +913,13 @@ export function TaskDetailProvider({
     [
       apollo,
       myOrder,
+      permissions.isFrozen,
       permissions.showOrderActions,
       refetchClientTask,
       refreshPageData,
       serverError,
       t.close,
+      t.invoice,
       t.requests,
       taskId,
     ],
@@ -1179,6 +1219,9 @@ export function TaskDetailProvider({
       onSubmitQuote,
       onAcceptQuote,
       runOrderAction,
+      invoiceDialog,
+      openInvoiceDialog,
+      closeInvoiceDialog,
       onCancelTask,
       onReopenTask,
       reopeningTask,
@@ -1233,6 +1276,9 @@ export function TaskDetailProvider({
       onSubmitQuote,
       onAcceptQuote,
       runOrderAction,
+      invoiceDialog,
+      openInvoiceDialog,
+      closeInvoiceDialog,
       onCancelTask,
       onReopenTask,
       reopeningTask,
@@ -1265,6 +1311,7 @@ export function TaskDetailProvider({
         />
       ) : null}
       {children}
+      <InvoiceDialogHost />
     </TaskDetailContext.Provider>
   )
 }

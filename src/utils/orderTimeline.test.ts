@@ -1,10 +1,13 @@
-import { OrderCloseKind, OrderRequestKind, OrderStatus } from '@codegen/schema'
+import { Currency, OrderRequestKind, OrderStatus } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
 import type { OrderItem } from './orderHelpers'
 import {
+  cancelRequestLapses,
+  formatOrderInvoiceTotal,
   orderBookedDatetime,
   orderCloseView,
+  orderInvoiceState,
   orderRequestView,
   orderTimelineSteps,
 } from './orderHelpers'
@@ -16,9 +19,7 @@ function order(overrides: Partial<OrderItem>): OrderItem {
     bookedStart: '2026-06-05T09:00:00.000Z',
     closedAt: null,
     pendingRequest: null,
-    myCloseAction: null,
-    counterpartyCloseAction: null,
-    autoDoneAt: null,
+    invoice: null,
     ...overrides,
   } as OrderItem
 }
@@ -46,9 +47,15 @@ describe('orderTimelineSteps', () => {
     expect(steps.find((step) => step.key === 'closed')?.done).toBe(false)
   })
 
-  it('ends on the conflict step', () => {
+  // "Conflict" is retired (BE-155): a booking still stored in it is live.
+  it('reads a booking still stored in conflict as a live booking', () => {
     const steps = orderTimelineSteps(order({ status: OrderStatus.Conflict }))
-    expect(steps.at(-1)).toMatchObject({ key: 'conflict', current: true })
+    expect(steps.map((step) => step.key)).toEqual([
+      'created',
+      'booked',
+      'closed',
+    ])
+    expect(steps.find((step) => step.key === 'booked')?.current).toBe(true)
   })
 })
 
@@ -56,29 +63,60 @@ describe('orderCloseView', () => {
   const before = new Date('2026-06-05T08:59:00.000Z')
   const after = new Date('2026-06-05T09:00:00.000Z')
 
-  it('opens Done/Failed only for ACTIVE orders from the booked start', () => {
-    expect(orderCloseView(order({}), before).canClose).toBe(false)
-    expect(orderCloseView(order({}), after).canClose).toBe(true)
-    expect(
-      orderCloseView(order({ status: OrderStatus.Rescheduling }), after)
-        .canClose,
-    ).toBe(false)
+  it('says whether the booked time has started', () => {
+    expect(orderCloseView(order({}), before).started).toBe(false)
+    expect(orderCloseView(order({}), after).started).toBe(true)
+    expect(orderCloseView(order({}), after).startsAt?.toISOString()).toBe(
+      '2026-06-05T09:00:00.000Z',
+    )
   })
 
-  it('reports each side and the auto-Done time', () => {
-    const view = orderCloseView(
-      order({
-        myCloseAction: {
-          kind: OrderCloseKind.Done,
-          at: '2026-06-05T10:00:00.000Z',
-        },
-        autoDoneAt: '2026-06-12T10:00:00.000Z',
-      }),
-      after,
+  it('counts a booking still stored in conflict, and not one with a request waiting', () => {
+    expect(
+      orderCloseView(order({ status: OrderStatus.Conflict }), after).started,
+    ).toBe(true)
+    expect(
+      orderCloseView(order({ status: OrderStatus.CancelRequested }), after)
+        .started,
+    ).toBe(false)
+  })
+})
+
+describe('orderInvoiceState', () => {
+  const invoice = {
+    amount: 110,
+    currency: Currency.Gbp,
+    note: null,
+    paymentMethods: [],
+    number: 1,
+    sentAt: '2026-06-05T12:00:00.000Z',
+    paidAt: null,
+    dispute: null,
+  }
+
+  it('is null until the worker sends an invoice', () => {
+    expect(orderInvoiceState(order({}))).toBeNull()
+    expect(orderInvoiceState(null)).toBeNull()
+    expect(formatOrderInvoiceTotal(order({}))).toBe('')
+  })
+
+  it('reads sent, disputed and paid, and paid wins over a dispute', () => {
+    const dispute = { reason: 'Too high', at: '2026-06-05T13:00:00.000Z' }
+    const paidAt = '2026-06-06T09:00:00.000Z'
+    expect(orderInvoiceState(order({ invoice }))).toBe('sent')
+    expect(orderInvoiceState(order({ invoice: { ...invoice, dispute } }))).toBe(
+      'disputed',
     )
-    expect(view.mine).toBe('DONE')
-    expect(view.theirs).toBeNull()
-    expect(view.autoDoneAt?.toISOString()).toBe('2026-06-12T10:00:00.000Z')
+    expect(orderInvoiceState(order({ invoice: { ...invoice, paidAt } }))).toBe(
+      'paid',
+    )
+    expect(
+      orderInvoiceState(order({ invoice: { ...invoice, paidAt, dispute } })),
+    ).toBe('paid')
+  })
+
+  it('formats the invoice total in pounds', () => {
+    expect(formatOrderInvoiceTotal(order({ invoice }))).toBe('£110')
   })
 })
 
@@ -98,6 +136,46 @@ describe('orderRequestView', () => {
     })
     expect(orderRequestView(o, 'other')?.mine).toBe(false)
     expect(orderRequestView(order({}), 'me')).toBeNull()
+  })
+})
+
+describe('cancelRequestLapses', () => {
+  const asked = (requestedAt: string, status = OrderStatus.CancelRequested) =>
+    order({
+      status,
+      pendingRequest: {
+        kind: OrderRequestKind.Cancel,
+        requestedByUserId: 'me',
+        requestedAt,
+        proposedSlots: [],
+      },
+    })
+
+  it('lapses a request made before the booked time', () => {
+    expect(cancelRequestLapses(asked('2026-06-04T09:00:00.000Z'), false)).toBe(
+      true,
+    )
+  })
+
+  // FE-641: after the booked time a cancellation is how a job that did not
+  // happen is closed, so it waits for its answer.
+  it('does not lapse a request made after the booked time', () => {
+    expect(cancelRequestLapses(asked('2026-06-05T10:00:00.000Z'), false)).toBe(
+      false,
+    )
+  })
+
+  it('says nothing while frozen, with no request, or in the retired conflict status', () => {
+    expect(cancelRequestLapses(asked('2026-06-04T09:00:00.000Z'), true)).toBe(
+      false,
+    )
+    expect(cancelRequestLapses(order({}), false)).toBe(false)
+    expect(
+      cancelRequestLapses(
+        asked('2026-06-04T09:00:00.000Z', OrderStatus.Conflict),
+        false,
+      ),
+    ).toBe(false)
   })
 })
 

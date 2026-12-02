@@ -43,7 +43,7 @@ export type TaskDetailPermissions = {
    * reschedule or cancellation request. Not CONFLICT or terminal.
    */
   isOrderActive: boolean
-  /** The viewer's order is CONFLICT (one Done, one Failed). */
+  /** The viewer's order is still stored in the retired CONFLICT; it reads as a live booking. */
   isOrderConflict: boolean
   hasWorkerProfile: boolean
   /** Accepted-worker cap reached for this task. */

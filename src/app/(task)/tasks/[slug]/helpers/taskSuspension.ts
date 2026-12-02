@@ -13,14 +13,14 @@ import { isCancelledTaskStatus } from './mapTaskStatus'
 
 /**
  * The view's primary action, or null when the API would refuse it. A
- * suspended task takes no quotes; a frozen booking can't be marked Done or
- * reviewed. Messages, the preview, Repost (a new task), browsing and a
- * receipt still work.
+ * suspended task takes no quotes; a frozen booking takes no invoice, can't
+ * be marked paid and can't be reviewed. Messages, the preview, Repost (a new
+ * task), browsing and a receipt still work.
  *
  * Reopen task is the API's call (`Task.canReopen`, BE-113), not the view's:
  * it shows only when the owner can reopen. A booking that ended early
- * (`owner.bookingCancelled`, `owner.bookingFailed`) offers Reopen task in
- * place of Repost then; Repost stays in Help & actions.
+ * (`owner.bookingCancelled`) offers Reopen task in place of Repost then;
+ * Repost stays in Help & actions.
  */
 export function availablePrimaryAction(
   action: TaskDetailPrimaryAction | null,
@@ -41,7 +41,8 @@ export function availablePrimaryAction(
       return state.canReopen ? action : null
     case 'repost':
       return state.canReopen ? 'reopen' : action
-    case 'markDone':
+    case 'sendInvoice':
+    case 'markPaid':
       return state.isFrozen ? null : action
     case 'review':
       return state.isFrozen && !state.viewerHasSubmittedReview ? null : action
@@ -54,8 +55,8 @@ export function availablePrimaryAction(
  * What the owner is reopening, as the `from` property on the `task_reopened`
  * and `task_reopen_fail` events: `booking` is a live booking whose worker is
  * suspended (the API cancels it), `bookingEnded` a booking that was cancelled
- * or that both sides marked Failed (its order is CANCELLED and the task stays
- * AWARDED), `cancelled` a cancelled task. A task the owner cancelled after an
+ * (its order is CANCELLED and the task stays AWARDED), `cancelled` a
+ * cancelled task. A task the owner cancelled after an
  * earlier booking ended is still `cancelled`. The same names as the Expo app.
  */
 export type TaskReopenFrom = 'booking' | 'bookingEnded' | 'cancelled'

@@ -13,7 +13,7 @@ import {
 import { useTaskDetail } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import CreateReview from '@/app/(task)/tasks/[slug]/graphql/CreateReview.gql'
 import UpdateReview from '@/app/(task)/tasks/[slug]/graphql/UpdateReview.gql'
-import { canReviewCompletedOrder } from '@/app/(task)/tasks/[slug]/helpers/reviewEligibility'
+import { canReviewOrder } from '@/app/(task)/tasks/[slug]/helpers/reviewEligibility'
 import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import {
   REVIEW_COMMENT_MAX,
@@ -306,7 +306,7 @@ export function TaskReviewScreen({
   const taskId = task?.id || routeTaskId
   const taskHref = taskId ? `/tasks/${taskId}` : '/tasks'
   const orderId = myOrder?.id ?? orderIdFromLink ?? null
-  const eligible = canReviewCompletedOrder({
+  const eligible = canReviewOrder({
     userId: me?.id,
     posterId: task?.poster?.id,
     order: myOrder,

@@ -3,7 +3,6 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { desktop1280 } from '@/app/(stepflow)/stepFlowSpacing.testing'
-import { OrderCloseCard } from '@/app/(task)/tasks/[slug]/components/overview/OrderCloseCard'
 import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import {
   STORY_OWNER_ID,
@@ -56,7 +55,7 @@ const bookedTask = storyTaskDetail({
   ],
 })
 
-/** Booked and started: nobody has marked it yet. */
+/** Booked and started: it waits for the worker's invoice. */
 const readyTask = storyTaskDetail({
   status: TaskStatus.Awarded,
   quotes: [storyTaskQuote({ status: QuoteStatus.Accepted })],
@@ -313,50 +312,21 @@ export const BookedMenu: Story = {
 }
 
 /**
- * The booked time has started and you have not acted (the Done card shows in
- * the pin): "Something went wrong" is the first entry of the thread menu.
+ * The booked time has started: Reschedule is gone and cancelling can only be
+ * asked for, which is how a job that did not happen is closed (FE-641). No
+ * "Something went wrong": Done and Failed are retired.
  */
-export const ReadyToCloseMenu: Story = {
+export const StartedMenu: Story = {
   decorators: messagesStory({ viewer: 'owner', task: readyTask }),
   play: async ({ canvasElement }) => {
     const menu = await openMenu(canvasElement)
-    const first = await menu.findByRole('button', {
-      name: 'Something went wrong',
-    })
-    await expect(menu.getAllByRole('button', { hidden: false })).toContain(
-      first,
-    )
-    await userEvent.click(first)
-    await menu.findByRole('dialog', { name: 'What went wrong?' })
-  },
-}
-
-/**
- * An order action is running (the Done slide was confirmed, the network has
- * not answered): "Something went wrong" is off in the menu, as the old Done
- * card button was.
- */
-export const ReadyToCloseMenuActing: Story = {
-  decorators: messagesStory({ viewer: 'owner', task: readyTask }),
-  // The Done card sits in the thread's pin, in the same task context.
-  render: (args) => (
-    <TaskDetailProvider taskId={STORY_TASK_ID} captureView={false}>
-      <ThreadHeader {...args} />
-      <OrderCloseCard />
-    </TaskDetailProvider>
-  ),
-  play: async ({ canvasElement }) => {
-    const thumb = await within(canvasElement).findByRole('button', {
-      name: 'Slide to mark Done',
-    })
-    thumb.focus()
-    await userEvent.keyboard('{Enter}')
-    await userEvent.keyboard('{Enter}')
-    const menu = await openMenu(canvasElement)
-    const wrong = await menu.findByRole('button', {
-      name: 'Something went wrong',
-    })
-    await waitFor(() => expect(wrong).toBeDisabled())
+    await expect(
+      await menu.findByRole('button', { name: 'Ask to cancel booking' }),
+    ).toBeInTheDocument()
+    await expect(menu.queryByRole('button', { name: 'Reschedule' })).toBeNull()
+    await expect(
+      menu.queryByRole('button', { name: 'Something went wrong' }),
+    ).toBeNull()
   },
 }
 

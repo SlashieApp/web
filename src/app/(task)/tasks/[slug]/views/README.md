@@ -40,56 +40,69 @@ The summary is a card on web and flush on phones and tablets. The main
 button sits outside it (top right on web, pinned on phones). Help & actions
 is the desktop rail card and the title's menu on phones; the view's booking
 actions come first, then the task-level ones (share, edit, repost, safety,
-help, report, cancel task). While the Done card shows, "Something went wrong"
-is the first entry (it opens the Failed dialog); the Messages thread menu has
-it too.
+help, report, cancel task). Once the booked time has started, Cancel booking
+reads "Ask to cancel booking": it is how a job that did not happen is closed
+(FE-641), and the Messages thread menu says the same.
+
+### The invoice (FE-641, API BE-155)
+
+A booking is completed when its invoice is paid; Done, Failed and "conflict"
+are retired (wiki: Invoices-and-Job-Completion).
+
+- The worker sends it from the booked start (`Order.canSendInvoice`), may
+  change it until it is paid, and marks it paid (`canMarkInvoicePaid`), which
+  completes the booking. The customer may dispute it (`canDisputeInvoice`).
+  The API decides all three; `invoiceActions` only orders the buttons.
+- The `invoice` fact (`InvoiceFact`) draws it under the "Invoice" heading:
+  total, when it was sent or paid, how to pay, the note, the dispute reason,
+  its buttons, and the line "A payment request from {name}. Slashie does not
+  take or hold payment. Not a VAT invoice."
+- The dialogs (`InvoiceDialogs`) are mounted once by `TaskDetailProvider`
+  (`InvoiceDialogHost`, `openInvoiceDialog`), so the main button, the summary
+  and the Messages thread open the same one and a data refresh cannot close
+  it.
+- Reviews open when it is paid or disputed (`Order.reviewsOpenedAt`,
+  `orderReviewsOpen`). The `reviews` fact shows only then, with Leave a review
+  when the main button is something else.
+- A cancel request made after the booked time waits for its answer
+  (`cancelRequestLapses`); one made before it lapses at the booked time.
 
 Copy lives in `../i11n.json` under `summary` (en + zh-HK). `{count}` counts
 live (PENDING) quotes only. `{name}` is the other person on the booking.
-`{date}` is the booking's `autoDoneAt` (7 days after a one-sided Done).
+No sub-line carries a date: nothing completes by itself.
 
 | View | Who / when | Badge | Headline | Sub-line | Facts (in order) | Help & actions | Primary action |
 |---|---|---|---|---|---|---|---|
 | `loading` | Viewer-scoped task (and order) still loading. | (skeleton) | (skeleton) | (skeleton) | location, categories, description, photos, preferredTime, budget | - | none |
 | `owner.open.noQuotes` | Owner, task OPEN, no pending quotes yet. | Open | Your task is live - reaching workers | Nearby workers can see your task. Share it to get quotes faster. | location, categories, description, photos, preferredTime, budget | - | Preview |
 | `owner.open.quotes` | Owner, task OPEN, one or more pending (live) quotes. | Open | {count} quote - compare and accept / {count} quotes - compare and accept | Review each quote and accept the worker you want. | location, categories, description, photos, preferredTime, budget | - | Preview |
-| `owner.booked.beforeStart` | Owner, booking ACTIVE, before the booked start. | Awarded | Worker booked | Coordinate the job and pay them directly. When it is done, you both mark it Done here. | bookedTime, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | Message |
-| `owner.booked.ready` | Owner, booking ACTIVE, start time passed, nobody has marked it yet. | Awarded | Job time has started | Mark it Done once the work is finished and paid for, or tell us if something went wrong. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
-| `owner.booked.iMarkedDone` | Owner marked it Done; waiting for the worker (auto-completes after 7 days). | Awarded | You marked it Done | Waiting for {name}. If there's no reply, it completes automatically on {date}. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong? | Message |
-| `owner.booked.theyMarkedDone` | The worker marked it Done; waiting for the owner. | Awarded | {name} marked it Done | Mark it Done too to complete the job. If you don't reply, it completes automatically on {date}. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
-| `owner.booked.iMarkedFailed` | Owner marked it Failed; waiting for the worker. | Awarded | You marked it Failed | Waiting for {name}. | otherParty, agreedPrice, bookedTime, description, photos | Changed your mind? Mark it Done | Message |
-| `owner.booked.theyMarkedFailed` | The worker marked it Failed; waiting for the owner. | Awarded | {name} marked it Failed | If the job went ahead, mark it Done and the booking will need resolving. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
+| `owner.booked.beforeStart` | Owner, booking ACTIVE, before the booked start. | Awarded | Worker booked | Coordinate the job in Messages. When it is done, your worker sends you an invoice and you pay them directly. | bookedTime, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | Message |
+| `owner.booked.ready` | Owner, booking ACTIVE (or still stored in the retired CONFLICT), start time passed, no invoice yet. | Awarded | Job time has started | When the work is done, {name} sends you an invoice here. You pay them directly. | otherParty, agreedPrice, bookedTime, description, photos | Ask to cancel booking, Report profile | Message |
+| `owner.booked.invoiceSent` | The worker sent their invoice; it is not marked paid (FE-641). | Awarded | {name} sent you an invoice | Pay {name} directly, by one of the ways on the invoice. If something is wrong, dispute it. | invoice, agreedPrice, otherParty, bookedTime, description, photos | Ask to cancel booking, Report profile | Message (Dispute invoice is on the invoice) |
+| `owner.booked.invoiceDisputed` | The owner disputed the invoice. The booking stays open; reviews are open. | Awarded | You disputed the invoice | {name} has been told and can send a corrected invoice. You can leave a review now, or report them. | invoice, agreedPrice, otherParty, bookedTime, reviews, description, photos | Ask to cancel booking, Report profile | Review, then Message |
 | `owner.booked.rescheduleByMe` | Owner asked to move the booking (RESCHEDULING). | Awarded | Reschedule requested | You asked to move the booking. Waiting for {name}. | request, bookedTime, otherParty, agreedPrice, description, photos | Withdraw request | Message |
 | `owner.booked.rescheduleByThem` | The worker asked to move the booking (RESCHEDULING). | Awarded | {name} wants to move the booking | Pick one of their times, or propose others. | request, bookedTime, otherParty, agreedPrice, description, photos | - | Message |
-| `owner.booked.cancelByMe` | Owner asked to cancel the booking (CANCEL_REQUESTED, or during CONFLICT). | Awarded | Cancellation requested | You asked to cancel. Waiting for {name}. | request, bookedTime, otherParty, agreedPrice, description, photos | Withdraw request | Message |
-| `owner.booked.cancelByThem` | The worker asked to cancel the booking (CANCEL_REQUESTED, or during CONFLICT). | Awarded | {name} asked to cancel | Accept to cancel the booking, or keep it. | request, bookedTime, otherParty, agreedPrice, description, photos | - | Message |
-| `owner.conflict.iMarkedDone` | CONFLICT: the owner marked it Done, the worker marked it Failed. | Awarded | This booking needs resolving | You marked it Done and {name} marked it Failed. Message them to sort it out, or ask to cancel if it shouldn't stand. | otherParty, agreedPrice, bookedTime, description, photos | Ask to cancel, Report profile | Message |
-| `owner.conflict.iMarkedFailed` | CONFLICT: the owner marked it Failed, the worker marked it Done. | Awarded | This booking needs resolving | You marked it Failed and {name} marked it Done. Message them to sort it out, or ask to cancel if it shouldn't stand. | otherParty, agreedPrice, bookedTime, description, photos | Ask to cancel, Report profile | Message |
-| `owner.completed` | Owner, booking COMPLETED (both marked Done, or the 7-day auto-Done). | Completed | Job complete | The details below are your record of the work. | record, otherParty, agreedPrice, bookedTime, reviews, description, photos | - | Review, then Get receipt |
-| `owner.bookingCancelled` | Owner, booking CANCELLED (a cancel request was accepted). The task stays AWARDED. | Cancelled | Booking cancelled | When Reopen task is the main button (`canReopen`): The booking with {name} was cancelled. Reopen the task to take quotes again. Otherwise (Repost is): The booking with {name} was cancelled. Post the task again if you still need help. | record, otherParty, agreedPrice | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions), else Repost this task |
-| `owner.bookingFailed` | Owner, booking CANCELLED because both sides marked it Failed. The task stays AWARDED. | Cancelled | Booking didn't go ahead | When Reopen task is the main button (`canReopen`): You and {name} both marked it Failed. Reopen the task to take quotes again. Otherwise (Repost is): You and {name} both marked it Failed. Post the task again if you still need help. | record, otherParty, agreedPrice | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions), else Repost this task |
+| `owner.booked.cancelByMe` | Owner asked to cancel the booking (CANCEL_REQUESTED; it can be asked for after the booked time too). | Awarded | Cancellation requested | You asked to cancel. Waiting for {name}. | request, bookedTime, otherParty, agreedPrice, description, photos | Withdraw request | Message |
+| `owner.booked.cancelByThem` | The worker asked to cancel the booking (CANCEL_REQUESTED; it can be asked for after the booked time too). | Awarded | {name} asked to cancel | Accept to cancel the booking, or keep it. | request, bookedTime, otherParty, agreedPrice, description, photos | - | Message |
+| `owner.completed` | Owner, booking COMPLETED: the worker marked their invoice paid (BE-155). | Completed | Job complete | The details below are your record of the work. | record, invoice, otherParty, agreedPrice, bookedTime, reviews, description, photos | - | Review, then Get receipt |
+| `owner.bookingCancelled` | Owner, booking CANCELLED (a cancel request was accepted). The task stays AWARDED. | Cancelled | Booking cancelled | When Reopen task is the main button (`canReopen`): The booking with {name} was cancelled. Reopen the task to take quotes again. Otherwise (Repost is): The booking with {name} was cancelled. Post the task again if you still need help. | record, invoice, otherParty, agreedPrice, reviews (the invoice and the reviews only when there are any) | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions), else Repost this task |
 | `owner.cancelled` | Owner, task CANCELLED. | Cancelled | Task cancelled | Post it again if you still need help. | location, categories, description, photos, preferredTime, budget | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions) |
-| `worker.booked.beforeStart` | Booked worker, booking ACTIVE, before the booked start. | Awarded | You are booked for this job | Coordinate the job and get paid directly. When it is done, you both mark it Done here. | bookedTime, otherParty, agreedPrice, location, description, photos | Reschedule, Cancel booking | Message |
-| `worker.booked.ready` | Booked worker, start time passed, nobody has marked it yet. | Awarded | Job time has started | Mark it Done once the work is finished and paid for, or tell us if something went wrong. | location, otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
-| `worker.booked.iMarkedDone` | Booked worker marked it Done; waiting for the owner (auto-completes after 7 days). | Awarded | You marked it Done | Waiting for {name}. If there's no reply, it completes automatically on {date}. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong? | Message |
-| `worker.booked.theyMarkedDone` | The owner marked it Done; waiting for the booked worker. | Awarded | {name} marked it Done | Mark it Done too to complete the job. If you don't reply, it completes automatically on {date}. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
-| `worker.booked.iMarkedFailed` | Booked worker marked it Failed; waiting for the owner. | Awarded | You marked it Failed | Waiting for {name}. | otherParty, agreedPrice, bookedTime, description, photos | Changed your mind? Mark it Done | Message |
-| `worker.booked.theyMarkedFailed` | The owner marked it Failed; waiting for the booked worker. | Awarded | {name} marked it Failed | If the job went ahead, mark it Done and the booking will need resolving. | otherParty, agreedPrice, bookedTime, description, photos | Something went wrong (while the Done card shows) | Slide to mark Done |
+| `worker.booked.beforeStart` | Booked worker, booking ACTIVE, before the booked start. | Awarded | You are booked for this job | Coordinate the job in Messages. When it is done, send your invoice here and get paid directly. | bookedTime, otherParty, agreedPrice, location, description, photos | Reschedule, Cancel booking | Message |
+| `worker.booked.ready` | Booked worker, booking ACTIVE (or still stored in the retired CONFLICT), start time passed, no invoice yet. | Awarded | Job time has started | When the work is done, send your invoice. Mark it paid once you have been paid. | location, otherParty, agreedPrice, bookedTime, description, photos | Ask to cancel booking | Send invoice |
+| `worker.booked.invoiceSent` | Booked worker sent their invoice; it is not marked paid. | Awarded | Invoice sent | Mark it paid once {name} has paid you. That completes the job. | invoice, agreedPrice, otherParty, bookedTime, description, photos | Ask to cancel booking | Mark as paid (Change invoice is on the invoice) |
+| `worker.booked.invoiceDisputed` | The owner disputed the invoice. Reviews are open. | Awarded | {name} disputed your invoice | Send a corrected invoice, or mark it paid if you have been paid. Reviews are open. | invoice, agreedPrice, otherParty, bookedTime, reviews, description, photos | Ask to cancel booking | Send corrected invoice (Mark as paid and Leave a review are in the summary) |
 | `worker.booked.rescheduleByMe` | Booked worker asked to move the booking (RESCHEDULING). | Awarded | Reschedule requested | You asked to move the booking. Waiting for {name}. | request, bookedTime, otherParty, agreedPrice, location, description, photos | Withdraw request | Message |
 | `worker.booked.rescheduleByThem` | The owner asked to move the booking (RESCHEDULING). | Awarded | {name} wants to move the booking | Pick one of their times, or propose others. | request, bookedTime, otherParty, agreedPrice, location, description, photos | - | Message |
-| `worker.booked.cancelByMe` | Booked worker asked to cancel the booking (CANCEL_REQUESTED, or during CONFLICT). | Awarded | Cancellation requested | You asked to cancel. Waiting for {name}. | request, bookedTime, otherParty, agreedPrice, location, description, photos | Withdraw request | Message |
-| `worker.booked.cancelByThem` | The owner asked to cancel the booking (CANCEL_REQUESTED, or during CONFLICT). | Awarded | {name} asked to cancel | Accept to cancel the booking, or keep it. | request, bookedTime, otherParty, agreedPrice, location, description, photos | - | Message |
-| `worker.conflict.iMarkedDone` | CONFLICT: the booked worker marked it Done, the owner marked it Failed. | Awarded | This booking needs resolving | You marked it Done and {name} marked it Failed. Message them to sort it out, or ask to cancel if it shouldn't stand. | otherParty, agreedPrice, bookedTime, description, photos | Ask to cancel, Report profile | Message |
-| `worker.conflict.iMarkedFailed` | CONFLICT: the booked worker marked it Failed, the owner marked it Done. | Awarded | This booking needs resolving | You marked it Failed and {name} marked it Done. Message them to sort it out, or ask to cancel if it shouldn't stand. | otherParty, agreedPrice, bookedTime, description, photos | Ask to cancel, Report profile | Message |
-| `worker.completed` | Booked worker, booking COMPLETED. | Completed | Job complete | The details below are your record of the work. | record, otherParty, agreedPrice, bookedTime, reviews, description, photos | - | Review, then Get receipt |
-| `worker.bookingCancelled` | Booked worker, booking CANCELLED (a cancel request was accepted). | Cancelled | Booking cancelled | The booking with {name} was cancelled. Browse other tasks nearby. | record, otherParty, agreedPrice | - | Browse other tasks |
-| `worker.bookingFailed` | Booked worker, booking CANCELLED because both sides marked it Failed. | Cancelled | Booking didn't go ahead | You and {name} both marked it Failed. Browse other tasks nearby. | record, otherParty, agreedPrice | - | Browse other tasks |
+| `worker.booked.cancelByMe` | Booked worker asked to cancel the booking (CANCEL_REQUESTED; it can be asked for after the booked time too). | Awarded | Cancellation requested | You asked to cancel. Waiting for {name}. | request, bookedTime, otherParty, agreedPrice, location, description, photos | Withdraw request | Message |
+| `worker.booked.cancelByThem` | The owner asked to cancel the booking (CANCEL_REQUESTED; it can be asked for after the booked time too). | Awarded | {name} asked to cancel | Accept to cancel the booking, or keep it. | request, bookedTime, otherParty, agreedPrice, location, description, photos | - | Message |
+| `worker.completed` | Booked worker, booking COMPLETED. | Completed | Job complete | The details below are your record of the work. | record, invoice, otherParty, agreedPrice, bookedTime, reviews, description, photos | - | Review, then Get receipt |
+| `worker.bookingCancelled` | Booked worker, booking CANCELLED (a cancel request was accepted). | Cancelled | Booking cancelled | The booking with {name} was cancelled. Browse other tasks nearby. | record, invoice, otherParty, agreedPrice, reviews (the invoice and the reviews only when there are any) | - | Browse other tasks |
 | `worker.open.notQuoted` | Worker (profile set up), task OPEN, no live quote from them (a withdrawn quote reads the same: they can quote again; a closed one is `worker.open.closed`). | Open | Open for quotes / Open for quotes - {count} so far | Send your price and availability to win this job. | location, categories, description, photos, postedBy, preferredTime, budget | - | Send quote |
 | `worker.open.quoted` | Worker, task OPEN, their quote is PENDING. | Open | Quote sent | The customer has your quote. We will notify you of any response. | location, categories, description, photos, postedBy, preferredTime, myQuote | - | Edit quote |
 | `worker.open.closed` | Worker, task OPEN, their quote is CLOSED: the booking it won ended early and the owner reopened the task (BE-113). It never comes back; they can send a new one. | Open | Quote closed | Your booking ended. You can send a new quote. | location, categories, description, photos, postedBy, preferredTime, budget | - | Send quote |
 | `worker.bookedByOther` | Worker whose own quote is still PENDING, task AWARDED, `bookingStatus` BOOKED (BE-113). Status only: nobody told them, and they never learn who. | Awarded | Booked by someone else | Browse other tasks nearby. | myQuote, location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
 | `worker.completedByOther` | The same, `bookingStatus` COMPLETED. | Completed | Task completed | Browse other tasks nearby. | location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
-| `worker.otherBookingEnded` | The same, `bookingStatus` NONE: the booking was cancelled (or both marked it Failed) and the owner hasn't reopened the task (BE-116). Their quote still counts if it is. | Cancelled | Booking cancelled | The owner may reopen this task. Your quote still counts. | myQuote, location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
+| `worker.otherBookingEnded` | The same, `bookingStatus` NONE: the booking was cancelled and the owner hasn't reopened the task (BE-116). Their quote still counts if it is. | Cancelled | Booking cancelled | The owner may reopen this task. Your quote still counts. | myQuote, location, categories, postedBy, description, photos | Withdraw quote | Browse other tasks |
 | `customer.open` | Signed in without a worker profile, task OPEN. | Open | You can earn {amount} (an hour / a day; no budget: Open for quotes) | Become a worker to quote on this task. | location, categories, description, photos, postedBy, preferredTime, payment | - | Become a worker |
 | `guest.open` | Signed out, task OPEN. | Open | You can earn {amount} (an hour / a day; no budget: Open for quotes) | Sign in as a worker to send a quote. | location, categories, description, photos, postedBy, preferredTime, payment | - | Sign in to quote |
 | `visitor.awarded` | Anyone not on the booking (guest, customer, a worker without a live quote) on a booked task: AWARDED with `bookingStatus` BOOKED, or one this build doesn't expect. | Awarded | Worker booked | This task has been awarded to a worker. | location, categories, postedBy, description, photos | - | none |
@@ -100,8 +113,8 @@ live (PENDING) quotes only. `{name}` is the other person on the booking.
 booking on the viewer's own until 24 hours before the booked start
 (`Order.oneSidedCancelUntil`, `cancelOrder`), behind a warning that it ends it
 for both and cannot be undone; that holds with a request pending too. Inside
-the last 24 hours, and in CONFLICT, it asks the other party, who accepts or
-keeps the booking (`cancelByMe` / `cancelByThem`). A reschedule has no
+the last 24 hours, and after the booked time, it asks the other party, who
+accepts or keeps the booking (`cancelByMe` / `cancelByThem`). A reschedule has no
 reject: in `rescheduleByThem` the viewer uses one of the times, or proposes
 other times, which replace theirs (`OrderRescheduleDialog` with `counter`);
 "Keep current time" is gone (`declineReschedule` stays in the API for
@@ -134,11 +147,11 @@ at once.
 - The task status enum is OPEN, AWARDED, CANCELLED, DRAFT. There is no
   CLOSED, and a finished job stays AWARDED; completion lives on the order,
   and, for viewers without the order, on `Task.bookingStatus`.
-- There is no FAILED order status: both sides marking Failed cancels the
-  order. `bookingFailed` is a CANCELLED order where both close actions are
-  Failed; any other CANCELLED order is `bookingCancelled`.
-- A pending request wins over CONFLICT, so a cancel asked during a conflict
-  shows the `cancelByMe` / `cancelByThem` view.
+- Done, Failed and "conflict" are retired (BE-155). A CANCELLED order is
+  `bookingCancelled`. An order still stored in CONFLICT reads as a live
+  booking: `*.booked.ready` until it has an invoice.
+- A pending request wins over the invoice, so a cancel asked on a booking
+  with an invoice shows the `cancelByMe` / `cancelByThem` view.
 - `Task.quotes` omits WITHDRAWN and EXPIRED quotes, so a worker who withdrew
   sees `worker.open.notQuoted` and can quote again.
 - The owner can't decline a quote (BE-113, decided 24 Oct): one quote per
@@ -215,9 +228,9 @@ under `notice` and `reopen` in `../i11n.json`. `{name}` is
 | Notice | Who / when | Title | Body | Action |
 |---|---|---|---|---|
 | `notice.owner.taskSuspended` | Owner, `Task.suspension.bySlashie`. | This task is suspended | Slashie has suspended this task, so no one can quote, book or message on it. Contact support if you think this is a mistake. | Contact support (`mailto:` the app's contact address, admin@slashie.app) |
-| `notice.owner.workerSuspended` | Customer, live booking (or CONFLICT), `counterpartySuspension.role` WORKER and `canReopen`. | {name}'s account has been suspended | This booking is on hold. Reopen the task to cancel it and choose another quote. | Reopen task |
-| `notice.owner.workerSuspendedOnHold` | The same with `canReopen` false. | {name}'s account has been suspended | This booking is on hold. You can't message, reschedule or mark it done while their account is suspended. | none |
-| `notice.worker.customerSuspended` | Booked worker, live booking (or CONFLICT), `counterpartySuspension.role` CUSTOMER or `Task.suspension.posterSuspended`. | {name}'s account has been suspended | This booking is on hold. You can't message, reschedule or mark it done while their account is suspended. | none |
+| `notice.owner.workerSuspended` | Customer, live booking, `counterpartySuspension.role` WORKER and `canReopen`. | {name}'s account has been suspended | This booking is on hold. Reopen the task to cancel it and choose another quote. | Reopen task |
+| `notice.owner.workerSuspendedOnHold` | The same with `canReopen` false. | {name}'s account has been suspended | This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended. | none |
+| `notice.worker.customerSuspended` | Booked worker, live booking, `counterpartySuspension.role` CUSTOMER or `Task.suspension.posterSuspended`. | {name}'s account has been suspended | This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended. | none |
 | `notice.worker.taskSuspended` | Booked worker (live booking or CONFLICT) or quoting worker (own quote PENDING), `Task.suspension.bySlashie`. Wins over the poster's suspension. | This task is suspended | Slashie has suspended this task. Your quote and any booking are on hold until it's restored. | none |
 | `notice.worker.posterSuspended` | Quoting worker with no booking, `Task.suspension.posterSuspended`; {name} is the poster. | {name}'s account has been suspended | Your quote is on hold while their account is suspended. | none |
 
@@ -229,30 +242,27 @@ suspended (the app-wide banner says so).
 
 `permissions.canReopen` is the API's own answer (`Task.canReopen`, BE-113):
 true only for the owner, when `reopenTask` would succeed. That is a
-CANCELLED task, an AWARDED task whose booking was cancelled (both agreed, or
-both marked it Failed) with nothing live or completed, and a live booking
+CANCELLED task, an AWARDED task whose booking was cancelled with nothing
+live or completed, and a live booking
 whose worker is suspended; never a suspended task or a completed booking.
 Web keeps no reopen rules of its own, so it follows the API.
 
 The sub-line next to Reopen task: on `owner.bookingCancelled`, while
 `canReopen` is true, it reads "The booking with {name} was cancelled. Reopen
 the task to take quotes again." (`reopenSubline`, the swap of
-`bookingCancelledOwnerSubline` for `bookingCancelledOwnerReopenSubline`); on
-`owner.bookingFailed` it reads "You and {name} both marked it Failed. Reopen
-the task to take quotes again." (`bookingFailedOwnerSubline` for
-`bookingFailedOwnerReopenSubline`, FE-448). When Repost is the main button
-both stay "Post the task again if you still need help."
+`bookingCancelledOwnerSubline` for `bookingCancelledOwnerReopenSubline`).
+When Repost is the main button it stays "Post the task again if you still
+need help."
 
 Analytics: a successful reopen sends `task_reopened` (`task_id`, `from`) and a
 refused one `task_reopen_fail` (`task_id`, `from`, `error_code`, "unknown"
 when the API gave none), after cookie consent, as the Expo app does.
 `from` is `booking` (a live booking whose worker is suspended), `bookingEnded`
-(the order is CANCELLED, a booking both sides marked Failed included, and
-the task itself isn't cancelled) or `cancelled` (the task was cancelled, or
+(the order is CANCELLED and the task itself isn't cancelled) or `cancelled` (the task was cancelled, or
 there is no booking behind it); `taskReopenFrom`.
 
 Where it shows: the main button of `owner.cancelled`, and of
-`owner.bookingCancelled` / `owner.bookingFailed` in place of Repost
+`owner.bookingCancelled` in place of Repost
 (`availablePrimaryAction`; Repost stays in Help & actions, and is the main
 button again when `canReopen` is false), and the `notice.owner.workerSuspended`
 action. Each opens `ReopenTaskDialog` ("Reopen this task?", Reopen task /
@@ -290,16 +300,14 @@ time tag.
 suspended. The summary reads the same, but nothing the API would refuse is
 offered:
 
-- Help & actions: no booking actions (only Report profile on a conflict),
-  no Edit or Cancel task on a suspended task. Share, Repost, safety and
+- Help & actions: no booking actions (Report profile stays for the customer
+  once there can be an invoice), no Edit or Cancel task on a suspended task. Share, Repost, safety and
   Report task stay.
-- Main button (`availablePrimaryAction`): no Send quote, Edit quote, slide to
-  mark Done, Reopen (on a suspended task) or Review; Get receipt stays once
+- Main button (`availablePrimaryAction`): no Send quote, Edit quote, Send
+  invoice, Mark as paid, Reopen (on a suspended task) or Review; Get receipt stays once
   the viewer has reviewed. Message, Preview, Repost and Browse stay.
-- Request answers, the request "lapses" note and review Edit are hidden. The
-  two sub-lines with the auto-Done `{date}` swap to versions without it
-  (`frozenSubline`: "Waiting for {name}." and "You can mark it Done too once
-  the booking is no longer on hold."); Messages' pins read the same.
+- Request answers, the request "lapses" note, the invoice's buttons and review
+  Edit are hidden. The invoice itself still shows.
 - The Quotes section: no Accept on a suspended task; a quote whose worker is
   suspended (`Quote.workerSuspended`) shows "Account suspended" with Accept
   off, and is never Best match.

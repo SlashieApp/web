@@ -543,6 +543,9 @@ describe('taskActivityLines: the log', () => {
       ORDER_MARKED_FAILED: 'booking',
       ORDER_CONFLICT: 'booking',
       ORDER_COMPLETED: 'booking',
+      INVOICE_SENT: 'booking',
+      INVOICE_DISPUTED: 'booking',
+      INVOICE_PAID: 'booking',
       REVIEW_LEFT: 'review',
     })
   })

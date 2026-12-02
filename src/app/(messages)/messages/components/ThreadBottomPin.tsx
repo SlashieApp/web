@@ -1,10 +1,10 @@
 'use client'
 
 import { Stack, Text } from '@chakra-ui/react'
-import { OrderStatus, type ThreadFieldsFragment } from '@codegen/schema'
+import type { ThreadFieldsFragment } from '@codegen/schema'
 import { type ReactNode, useState } from 'react'
 
-import { OrderDoneSlide } from '@/app/(task)/tasks/[slug]/components/overview/OrderCloseCard'
+import { InvoiceActions } from '@/app/(task)/tasks/[slug]/components/invoice/InvoiceActions'
 import {
   OrderRescheduleDialog,
   useOrderRequestOptions,
@@ -16,7 +16,7 @@ import { TASK_DETAIL_VIEWS } from '@/app/(task)/tasks/[slug]/views'
 import { useDismissQuoteInvitation } from '@/content/quoteInvitations/useDismissQuoteInvitation'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { orderRequestView } from '@/utils/orderHelpers'
+import { cancelRequestLapses, orderRequestView } from '@/utils/orderHelpers'
 import { formatTimeSlotLabel, isTimeSlotPast } from '@/utils/timeSlots'
 import { Button, Link, RadioButton } from '@ui'
 
@@ -40,8 +40,8 @@ export type ThreadNeed = {
 
 /**
  * The one thing that needs the viewer now (answer a reschedule or a
- * cancellation, mark the booking Done, confirm their Done, answer Failed,
- * open a conflict, or answer an invitation to quote), when the API's
+ * cancellation, send the invoice, mark it paid, answer a dispute, pay an
+ * invoice, or answer an invitation to quote), when the API's
  * `thread.attention` and task detail's view agree; null otherwise. It goes
  * the moment they answer (task detail updates first). Since FE-543 it is a
  * "Needs you" line on the booking card (or the top pin) and a section of the
@@ -128,18 +128,8 @@ export function ThreadNeedsYou({
     <>
       {head}
       <SheetActions>
-        {config.controls === 'close' ? <OrderDoneSlide /> : null}
+        {config.controls === 'invoice' ? <InvoiceActions full /> : null}
         {config.controls === 'invitation' ? <InvitationAnswer /> : null}
-        {config.controls === 'openTask' ? (
-          <Button asChild size="form" w="full" variant="primary">
-            <Link
-              href={`/tasks/${task.id}`}
-              _hover={{ textDecoration: 'none' }}
-            >
-              {t.openTask}
-            </Link>
-          </Button>
-        ) : null}
         {actions}
       </SheetActions>
     </>
@@ -305,9 +295,7 @@ function RequestAnswer({
     )
   }
 
-  // A cancel request lapses at the booked time, except in CONFLICT and
-  // while frozen (the lapse waits until the suspension is lifted).
-  const lapse = myOrder.status !== OrderStatus.Conflict && !permissions.isFrozen
+  const lapse = cancelRequestLapses(myOrder, permissions.isFrozen)
   return (
     <>
       {head}

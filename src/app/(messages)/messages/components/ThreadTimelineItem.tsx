@@ -17,6 +17,7 @@ import { clockTime, flashAction, flashSlot } from '../helpers/messagesFormat'
 import type { ThreadItemWithInvite } from '../helpers/threadInvitation'
 import bag from '../i11n.json'
 import { ThreadTaskCard, ThreadWorkerCard } from './ThreadInvitationCards'
+import { ThreadInvoice } from './ThreadInvoice'
 import { ThreadQuote } from './ThreadQuote'
 import { useThreadSheet } from './ThreadSheetContext'
 
@@ -276,6 +277,7 @@ export function ThreadTimelineItem({
   locale,
   showTime = true,
   latestRequest = false,
+  latestInvoice = false,
   unsent,
 }: {
   item: Item
@@ -283,6 +285,8 @@ export function ThreadTimelineItem({
   showTime?: boolean
   /** The newest reschedule or cancel request in the thread. */
   latestRequest?: boolean
+  /** The newest "Invoice sent" in the thread: it carries the invoice card. */
+  latestInvoice?: boolean
   /** Set for a message that is still in the outbox. */
   unsent?: UnsentState
 }) {
@@ -320,6 +324,22 @@ export function ThreadTimelineItem({
           time={time}
           onOpen={() => sheet.open({ kind: 'booking' })}
         />
+      )
+    }
+    if (item.flashKind === FlashKind.InvoiceSent && latestInvoice) {
+      // The event as a line, then the invoice as a card of its own, as a new
+      // quote is (FE-567, FE-641). The card says the rest.
+      return (
+        <Stack
+          data-flash-invoice=""
+          alignSelf="center"
+          w="full"
+          maxW="420px"
+          gap={1.5}
+        >
+          <FlashLine item={item} time={time} withBody={false} />
+          <ThreadInvoice />
+        </Stack>
       )
     }
     if (item.flashKind === FlashKind.SystemAnnouncement) {

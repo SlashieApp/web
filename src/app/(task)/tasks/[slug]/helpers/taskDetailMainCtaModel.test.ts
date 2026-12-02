@@ -168,21 +168,82 @@ describe('buildTaskDetailMainCta', () => {
     })
   })
 
-  it('once the job time starts, the main control is slide to mark Done', () => {
-    expect(cta('markDone', { order })).toMatchObject({
-      presentation: 'close',
-      buttonLabel: 'Slide to mark Done',
-      content: { eyebrow: 'Job time has started', value: '18 Oct, 09:00' },
+  // FE-641: the worker's invoice replaces the Done slide.
+  const invoice = {
+    amount: 110,
+    currency: 'GBP',
+    note: null,
+    paymentMethods: [],
+    number: 1,
+    sentAt: '2026-10-18T12:00:00',
+    paidAt: null,
+    dispute: null,
+  }
+  const sentOrder = { ...order, invoice } as OrderItem
+  const disputedOrder = {
+    ...order,
+    invoice: {
+      ...invoice,
+      dispute: { reason: 'Too high', at: '2026-10-18T13:00:00' },
+    },
+  } as OrderItem
+
+  it('once the job time starts, the worker is asked to send their invoice at the agreed price', () => {
+    expect(cta('sendInvoice', { order })).toEqual({
+      action: 'sendInvoice',
+      presentation: 'quoted',
+      buttonLabel: 'Send invoice',
+      dialog: 'sendInvoice',
+      content: { eyebrow: 'Agreed price', value: '£85', meta: 'Ava' },
+    })
+    expect(cta('sendInvoice', { order, copy: bag.zh_hk })?.buttonLabel).toBe(
+      '傳送發票',
+    )
+  })
+
+  it('a sent invoice is marked paid, at its own total', () => {
+    expect(cta('markPaid', { order: sentOrder })).toEqual({
+      action: 'markPaid',
+      presentation: 'quoted',
+      buttonLabel: 'Mark as paid',
+      dialog: 'markPaid',
+      content: { eyebrow: 'Invoice sent', value: '£110', meta: 'Ava' },
+    })
+    // Nothing to mark paid before an invoice exists.
+    expect(cta('markPaid', { order })).toBeNull()
+  })
+
+  it('a disputed invoice asks the worker for a corrected one', () => {
+    expect(cta('sendInvoice', { order: disputedOrder })).toMatchObject({
+      buttonLabel: 'Send corrected invoice',
+      dialog: 'sendInvoice',
+      content: { eyebrow: 'Invoice disputed', value: '£110' },
     })
   })
 
-  it('the Done card date is in the viewer language', () => {
+  it('the customer who disputed reviews, then goes to Messages: no receipt before it is paid', () => {
     expect(
-      cta('markDone', { order, dateLocale: 'zh-HK' })?.content?.value,
-    ).toMatch(/^10月18日 /)
+      cta('review', { order: disputedOrder, isOwner: true }),
+    ).toMatchObject({
+      buttonLabel: 'Review',
+      href: '/tasks/task-1/review?orderId=order-1',
+      content: { eyebrow: 'Invoice disputed', value: 'Jordan' },
+    })
+    const after = cta('review', {
+      order: disputedOrder,
+      isOwner: true,
+      viewerHasSubmittedReview: true,
+      messageHref: '/messages/thread-1',
+    })
+    expect(after).toMatchObject({
+      buttonLabel: 'Message',
+      href: '/messages/thread-1',
+    })
+    expect(after?.receipt).toBeUndefined()
   })
 
   it('completed party reviews first, then gets the receipt without waiting', () => {
+    const order = { ...sentOrder, status: 'COMPLETED' } as OrderItem
     expect(cta('review', { order, isOwner: true })).toMatchObject({
       buttonLabel: 'Review',
       href: '/tasks/task-1/review?orderId=order-1',

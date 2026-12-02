@@ -44,16 +44,26 @@ fragment OrderFields on Order {
       end
     }
   }
-  myCloseAction {
-    kind
-    at
-    failedReason
+  # The worker's invoice (BE-155): a paid invoice is what completes a booking.
+  invoice {
+    amount
+    currency
+    note
+    paymentMethods
+    number
+    sentAt
+    paidAt
+    dispute {
+      reason
+      at
+    }
   }
-  counterpartyCloseAction {
-    kind
-    at
-  }
-  autoDoneAt
+  # What this viewer may do with the invoice now.
+  canSendInvoice
+  canMarkInvoicePaid
+  canDisputeInvoice
+  # When reviews opened: paid, or disputed, whichever came first.
+  reviewsOpenedAt
   createdAt
   closedAt
   # The other party's account is suspended (BE-108): the booking is frozen.

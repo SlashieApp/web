@@ -1,6 +1,6 @@
 'use client'
 
-import type { MeQuery, OrderFailedReason } from '@codegen/schema'
+import type { MeQuery, TaskPaymentMethod } from '@codegen/schema'
 import { createContext, useContext } from 'react'
 
 import type { C2CReview } from '@/content/reviews/reviewModel'
@@ -10,6 +10,7 @@ import type { TimeSlotDraft } from '@/utils/timeSlots'
 import type { TaskCardTask } from '@/app/(task)/components/ui/TaskCard'
 import type { TaskLocationAccess } from '@/app/(task)/helpers/taskLocationAccess'
 import type { TaskDetailPermissions } from '../helpers/getTaskDetailPermissions'
+import type { InvoiceActionKind } from '../helpers/invoiceActions'
 import type { TaskDetailMainCtaModel } from '../helpers/taskDetailMainCtaModel'
 import type { TaskDetailTab } from '../helpers/taskDetailTabs'
 import type { TaskDetailRecord } from '../helpers/taskDetailUtils'
@@ -73,8 +74,17 @@ export type TaskDetailQuoteForm = {
 
 /** Mutations on the viewer's order (mutual close and booking requests). */
 export type OrderAction =
-  | { type: 'markDone' }
-  | { type: 'markFailed'; reason: OrderFailedReason }
+  /** The worker's invoice (BE-155): send or replace it. */
+  | {
+      type: 'sendInvoice'
+      amount: number
+      note: string
+      paymentMethods: TaskPaymentMethod[]
+    }
+  /** The worker marks it paid: the booking is completed. Final. */
+  | { type: 'markInvoicePaid' }
+  /** The customer disputes it, with a reason. */
+  | { type: 'disputeInvoice'; reason: string }
   | { type: 'requestReschedule'; slots: TimeSlotDraft[] }
   | { type: 'confirmReschedule'; slotId: string }
   | { type: 'declineReschedule' }
@@ -100,6 +110,21 @@ export type TaskDetailActions = {
   onAcceptQuote: (quoteId: string, selectedSlotId: string) => Promise<void>
   /** Resolves true when the order action succeeded. */
   runOrderAction: (action: OrderAction) => Promise<boolean>
+  /**
+   * The invoice dialog that is open, if any (FE-641): the form to send or
+   * change it, the worker's Mark as paid confirm, or the customer's dispute.
+   * Held here, once per task, so the main button, the invoice in the summary
+   * and the Messages thread all open the same dialog, and a data refresh that
+   * redraws any of them cannot close it.
+   */
+  invoiceDialog: InvoiceActionKind | null
+  openInvoiceDialog: (dialog: InvoiceActionKind) => void
+  /**
+   * Closes `dialog` if it is the one open. A dialog that closes late (after
+   * its send went through, or once its exit has played) must not close the
+   * next one the person has already opened.
+   */
+  closeInvoiceDialog: (dialog: InvoiceActionKind) => void
   /**
    * Cancel the task (`permissions.canCancelTask`), once the owner confirmed in
    * `CancelTaskDialog`. Resolves true once cancelled.

@@ -5,7 +5,6 @@ import bag from '../i11n.json'
 import { TASK_DETAIL_VIEWS } from './index'
 import {
   type TaskSummaryCopyParams,
-  frozenSubline,
   reopenSubline,
   resolveSummaryCopy,
   summaryBudgetType,
@@ -18,7 +17,6 @@ const params: TaskSummaryCopyParams = {
   amount: '£120',
   unit: '',
   name: 'Jordan',
-  date: 'Sat 18 Oct',
 }
 
 function keysOf(ref: TaskSummaryCopy | null): TaskSummaryCopyKey[] {
@@ -28,12 +26,13 @@ function keysOf(ref: TaskSummaryCopy | null): TaskSummaryCopyKey[] {
 }
 
 describe('resolveSummaryCopy', () => {
-  it('fills in the other person and the auto-Done date', () => {
+  it('fills in the other person', () => {
     expect(
-      resolveSummaryCopy('iMarkedDoneSubline', params, bag.en.summary),
-    ).toBe(
-      "Waiting for Jordan. If there's no reply, it completes automatically on Sat 18 Oct.",
-    )
+      resolveSummaryCopy('invoiceSentWorkerSubline', params, bag.en.summary),
+    ).toBe('Mark it paid once Jordan has paid you. That completes the job.')
+    expect(
+      resolveSummaryCopy('invoiceSentOwnerHeadline', params, bag.zh_hk.summary),
+    ).toBe('Jordan 向你傳送了發票')
   })
 
   it('picks the headline by live quote count', () => {
@@ -69,39 +68,31 @@ describe('resolveSummaryCopy', () => {
   })
 })
 
-describe('frozenSubline (BE-108)', () => {
-  const line = (
-    name: keyof typeof TASK_DETAIL_VIEWS,
-    locale: 'en' | 'zh_hk' = 'en',
-  ) =>
-    resolveSummaryCopy(
-      frozenSubline(TASK_DETAIL_VIEWS[name].subline),
-      params,
-      bag[locale].summary,
-    )
+describe('invoice sub-lines (FE-641)', () => {
+  const line = (name: keyof typeof TASK_DETAIL_VIEWS) =>
+    resolveSummaryCopy(TASK_DETAIL_VIEWS[name].subline, params, bag.en.summary)
 
-  it('drops the auto-Done date while frozen (the API pauses it)', () => {
-    expect(line('owner.booked.iMarkedDone')).toBe('Waiting for Jordan.')
-    expect(line('worker.booked.theyMarkedDone')).toBe(
-      'You can mark it Done too once the booking is no longer on hold.',
+  it('tells each side what happens once the booked time has started', () => {
+    expect(line('owner.booked.ready')).toBe(
+      'When the work is done, Jordan sends you an invoice here. You pay them directly.',
     )
-    expect(line('worker.booked.iMarkedDone', 'zh_hk')).toBe('正在等待 Jordan。')
-    expect(line('owner.booked.theyMarkedDone', 'zh_hk')).toBe(
-      '預約恢復後，你也可以標記為完成。',
+    expect(line('worker.booked.ready')).toBe(
+      'When the work is done, send your invoice. Mark it paid once you have been paid.',
     )
   })
 
-  it('keeps every other sub-line, and none stays none', () => {
-    for (const [name, view] of Object.entries(TASK_DETAIL_VIEWS)) {
-      if (/\.(iMarkedDone|theyMarkedDone)$/.test(name)) continue
-      expect(frozenSubline(view.subline), name).toBe(view.subline)
-    }
-    expect(frozenSubline(null)).toBeNull()
+  it('tells the customer to pay directly or dispute, and the worker what a dispute opens', () => {
+    expect(line('owner.booked.invoiceSent')).toBe(
+      'Pay Jordan directly, by one of the ways on the invoice. If something is wrong, dispute it.',
+    )
+    expect(line('worker.booked.invoiceDisputed')).toBe(
+      'Send a corrected invoice, or mark it paid if you have been paid. Reviews are open.',
+    )
   })
 
-  it('leaves no auto-Done date in any sub-line while frozen', () => {
+  it('promises no date in any sub-line: nothing completes by itself', () => {
     for (const view of Object.values(TASK_DETAIL_VIEWS)) {
-      for (const key of keysOf(frozenSubline(view.subline))) {
+      for (const key of keysOf(view.subline)) {
         expect(bag.en.summary[key]).not.toContain('{date}')
         expect(bag.zh_hk.summary[key]).not.toContain('{date}')
       }
@@ -139,37 +130,9 @@ describe('reopenSubline (BE-113)', () => {
     )
   })
 
-  it('points the owner at Reopen task on a failed booking too', () => {
-    expect(line('owner.bookingFailed', true)).toBe(
-      'You and Jordan both marked it Failed. Reopen the task to take quotes again.',
-    )
-    expect(line('owner.bookingFailed', true, 'zh_hk')).toBe(
-      '你和 Jordan 都標記為未完成。重新開放任務即可再次接受報價。',
-    )
-  })
-
-  it('keeps the Post the task again line on a failed booking when Repost is the main button', () => {
-    expect(line('owner.bookingFailed', false)).toBe(
-      'You and Jordan both marked it Failed. Post the task again if you still need help.',
-    )
-    expect(line('owner.bookingFailed', false, 'zh_hk')).toBe(
-      '你和 Jordan 都標記為未完成。如仍需要幫手，可以重新發佈任務。',
-    )
-  })
-
-  it("leaves the worker's failed-booking line alone either way", () => {
-    for (const canReopen of [true, false]) {
-      expect(line('worker.bookingFailed', canReopen)).toBe(
-        'You and Jordan both marked it Failed. Browse other tasks nearby.',
-      )
-    }
-  })
-
   it('changes no other sub-line, and none stays none', () => {
     for (const [name, view] of Object.entries(TASK_DETAIL_VIEWS)) {
-      if (name === 'owner.bookingCancelled' || name === 'owner.bookingFailed') {
-        continue
-      }
+      if (name === 'owner.bookingCancelled') continue
       expect(reopenSubline(view.subline, true), name).toBe(view.subline)
       expect(reopenSubline(view.subline, false), name).toBe(view.subline)
     }
@@ -233,7 +196,6 @@ describe('summary copy', () => {
     const used = Object.values(TASK_DETAIL_VIEWS).flatMap((view) => [
       ...keysOf(view.headline),
       ...keysOf(view.subline),
-      ...keysOf(frozenSubline(view.subline)),
       ...keysOf(reopenSubline(view.subline, true)),
     ])
     for (const key of new Set(used)) {

@@ -70,6 +70,7 @@ const meWorker: MeSnapshot = {
     skills: ['Plumbing', 'Assembly'],
     qualifications: [],
     portfolioUrls: [],
+    preferredPaymentMethods: [],
     preferredLocation: {
       address: 'London',
       lat: 51.5074,

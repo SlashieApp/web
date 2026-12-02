@@ -579,6 +579,10 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
       item.flashKind === FlashKind.RescheduleRequested ||
       item.flashKind === FlashKind.CancellationRequested,
   )?.id
+  // The newest "Invoice sent" carries the invoice as a card (FE-641).
+  const latestInvoiceId = [...items].find(
+    (item) => item.flashKind === FlashKind.InvoiceSent,
+  )?.id
 
   const conversation = (
     <>
@@ -637,6 +641,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
                   locale={locale}
                   showTime={row.showTime}
                   latestRequest={row.item.id === latestRequestId}
+                  latestInvoice={row.item.id === latestInvoiceId}
                   unsent={unsentFor(unsentById.get(row.item.id), t, retry)}
                 />
               ),

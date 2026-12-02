@@ -20,8 +20,10 @@ import {
 import { Avatar, Button, Link, RatingStars } from '@ui'
 
 import { useTaskDetail } from '../../../context/TaskDetailProvider'
+import { isOrderCompletedStatus } from '../../../helpers/taskDetailCompleted'
 import { orderCounterpart } from '../../../helpers/taskDetailUtils'
 import bag from '../../../i11n.json'
+import { TASK_DETAIL_VIEWS } from '../../../views'
 import { AmountRow } from './TaskFacts'
 
 /**
@@ -167,15 +169,32 @@ function ReviewBlock({
 }
 
 /**
- * Completed-order reviews: yours (editable for 48 hours), then theirs once
- * the API returns it.
+ * The booking's reviews, once they are open (the invoice is paid or
+ * disputed): yours (editable for 48 hours), then theirs once the API returns
+ * it. Until the viewer has left one it says they can, with a Leave a review
+ * button when the page's main button is something else (a disputed invoice
+ * asks the worker for a corrected one first; a cancelled booking offers
+ * Repost).
  */
 export function ReviewsFact() {
-  const { task, myOrder, orderReview, viewerHasSubmittedReview, permissions } =
-    useTaskDetail()
+  const {
+    task,
+    myOrder,
+    view,
+    orderReview,
+    viewerHasSubmittedReview,
+    permissions,
+  } = useTaskDetail()
   const r = useI11n(bag).reviews
   if (!task || !myOrder) return null
   const { viewerReview, counterpartyReview } = orderReview
+  const reviewHref = `/tasks/${task.id}/review?orderId=${encodeURIComponent(myOrder.id)}`
+  const completed = isOrderCompletedStatus(myOrder.status)
+  const offerReview =
+    !viewerReview &&
+    orderReview.canSubmit &&
+    !permissions.isFrozen &&
+    TASK_DETAIL_VIEWS[view].primaryAction !== 'review'
 
   return (
     <Stack gap={4} data-fact="reviews">
@@ -193,10 +212,7 @@ export function ReviewsFact() {
                 variant="secondary"
                 alignSelf="flex-start"
               >
-                <Link
-                  href={`/tasks/${task.id}/review?orderId=${encodeURIComponent(myOrder.id)}`}
-                  _hover={{ textDecoration: 'none' }}
-                >
+                <Link href={reviewHref} _hover={{ textDecoration: 'none' }}>
                   {r.edit}
                 </Link>
               </Button>
@@ -208,9 +224,23 @@ export function ReviewsFact() {
           }
         />
       ) : (
-        <Text fontSize="sm" color="text.muted" lineHeight="tall">
-          {r.empty}
-        </Text>
+        <Stack gap={2}>
+          <Text fontSize="sm" color="text.muted" lineHeight="tall">
+            {completed ? r.empty : r.emptyOpen}
+          </Text>
+          {offerReview ? (
+            <Button
+              asChild
+              size="sm"
+              variant="secondary"
+              alignSelf="flex-start"
+            >
+              <Link href={reviewHref} _hover={{ textDecoration: 'none' }}>
+                {r.leave}
+              </Link>
+            </Button>
+          ) : null}
+        </Stack>
       )}
       {counterpartyReview ? (
         <ReviewBlock

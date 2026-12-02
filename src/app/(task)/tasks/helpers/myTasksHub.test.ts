@@ -151,7 +151,7 @@ describe('buildMyTasksHub sections', () => {
           workerUserId: ME,
           bookedStart: local(10, 23, 9),
         }),
-        // A CONFLICT still needs both sides: it stays Upcoming.
+        // A booking still stored in the retired CONFLICT is open: Upcoming.
         order({
           taskId: 'conflict',
           status: 'CONFLICT',
@@ -311,27 +311,21 @@ describe('buildMyTasksHub buttons', () => {
         pendingRequest: { kind: 'CANCEL', requestedByUserId: 'w' },
       },
     ],
-    ['markDone', { bookedStart: local(10, 22, 9) }],
+    // FE-641: the customer has an invoice to pay once the worker sends one.
     [
-      'confirmDone',
+      'payInvoice',
       {
         bookedStart: local(10, 22, 9),
-        counterpartyCloseAction: { kind: 'DONE' },
+        invoice: { paidAt: null, dispute: null },
       },
     ],
+    // A dispute opens reviews: the customer is offered theirs.
     [
-      'answerFailed',
+      'review',
       {
         bookedStart: local(10, 22, 9),
-        counterpartyCloseAction: { kind: 'FAILED' },
-      },
-    ],
-    [
-      'conflict',
-      {
-        status: 'CONFLICT',
-        myCloseAction: { kind: 'DONE' },
-        counterpartyCloseAction: { kind: 'FAILED' },
+        invoice: { paidAt: null, dispute: { reason: 'Too high' } },
+        reviewState: { canSubmit: true },
       },
     ],
   ] as const)(
@@ -344,11 +338,71 @@ describe('buildMyTasksHub buttons', () => {
     },
   )
 
+  it('asks the customer for nothing while the booking waits for an invoice, or once they reviewed a dispute', () => {
+    const waiting = hubOf(
+      hostedBooking('job', { bookedStart: local(10, 22, 9) }),
+    )
+    expect(rowFor(waiting, 'job')?.action).toBeNull()
+    const reviewed = hubOf(
+      hostedBooking('job', {
+        bookedStart: local(10, 22, 9),
+        invoice: { paidAt: null, dispute: { reason: 'Too high' } },
+        reviewState: { canSubmit: false },
+      }),
+    )
+    expect(rowFor(reviewed, 'job')?.action).toBeNull()
+    // A booking still stored in the retired CONFLICT waits for an invoice too.
+    const conflict = hubOf(
+      hostedBooking('job', {
+        status: 'CONFLICT',
+        bookedStart: local(10, 22, 9),
+      }),
+    )
+    expect(rowFor(conflict, 'job')).toMatchObject({
+      section: 'upcoming',
+      action: null,
+    })
+  })
+
+  it.each([
+    ['sendInvoice', {}],
+    ['markPaid', { invoice: { paidAt: null, dispute: null } }],
+    [
+      'invoiceDisputed',
+      { invoice: { paidAt: null, dispute: { reason: 'Too high' } } },
+    ],
+  ] as const)(
+    'shows the booked worker %s once the booked time has started',
+    (action, booking) => {
+      const hub = buildMyTasksHub({
+        now: NOW,
+        userId: ME,
+        posted: [],
+        sentQuotes: [
+          {
+            task: task({ id: 'won', title: 'Won', status: 'AWARDED' }),
+            quote: { id: 'q1', workerUserId: ME, status: 'ACCEPTED' },
+          },
+        ],
+        orders: [
+          order({
+            taskId: 'won',
+            status: 'ACTIVE',
+            workerUserId: ME,
+            bookedStart: local(10, 22, 9),
+            ...(booking as Partial<MyTaskOrderSource>),
+          }),
+        ],
+      })
+      expect(rowFor(hub, 'won')).toMatchObject({ section: 'upcoming', action })
+    },
+  )
+
   it.each([
     ['before the job time', {}],
     [
-      'after you marked it Done',
-      { bookedStart: local(10, 22, 9), myCloseAction: { kind: 'DONE' } },
+      'while the booking waits for the worker to send an invoice',
+      { bookedStart: local(10, 22, 9) },
     ],
     [
       'while your own reschedule waits',
@@ -503,7 +557,7 @@ describe('buildMyTasksHub reopened and suspended tasks (BE-108)', () => {
     })
     expect(rowFor(hub, 'reopened')).toMatchObject({
       section: 'upcoming',
-      action: 'markDone',
+      action: null,
       orderId: 'order-new',
     })
   })
@@ -699,7 +753,6 @@ describe('buildMyTasksHub Past', () => {
           title: 'Booking cancelled',
           status: 'AWARDED',
         }),
-        task({ id: 'failed', title: 'Failed', status: 'AWARDED' }),
         task({
           id: 'task-cancelled',
           title: 'Task cancelled',
@@ -748,15 +801,6 @@ describe('buildMyTasksHub Past', () => {
           status: 'CANCELLED',
           customerUserId: ME,
           closedAt: local(10, 20, 12),
-          myCloseAction: { kind: 'FAILED' },
-        }),
-        order({
-          taskId: 'failed',
-          status: 'CANCELLED',
-          customerUserId: ME,
-          closedAt: local(10, 10, 12),
-          myCloseAction: { kind: 'FAILED' },
-          counterpartyCloseAction: { kind: 'FAILED' },
         }),
       ],
     })
@@ -765,7 +809,6 @@ describe('buildMyTasksHub Past', () => {
     expect(past?.rows.map((row) => [row.id, row.outcome, row.endedAt])).toEqual(
       [
         ['cancelled', 'cancelled', local(10, 20, 12)],
-        ['failed', 'failed', local(10, 10, 12)],
         ['completed', 'completed', local(10, 1, 12)],
         // No end date in the hub's data: last, by title.
         ['booked-by-other', 'bookedByOther', null],

@@ -117,10 +117,10 @@ export type ThreadPinViewConfig = {
 export type BottomPinViewName =
   | 'bottomPin.reschedule'
   | 'bottomPin.cancel'
-  | 'bottomPin.markDone'
-  | 'bottomPin.confirmDone'
-  | 'bottomPin.answerFailed'
-  | 'bottomPin.conflict'
+  | 'bottomPin.sendInvoice'
+  | 'bottomPin.markPaid'
+  | 'bottomPin.invoiceDisputed'
+  | 'bottomPin.payInvoice'
   | 'bottomPin.quoteInvitation'
 
 export type BottomPinViewInput = {
@@ -131,14 +131,14 @@ export type BottomPinViewInput = {
 }
 
 export type BottomPinViewConfig = {
-  /** Task detail's sub-line under the headline (who asked, the auto-Done date). */
+  /** Task detail's sub-line under the headline (who asked, what to do next). */
   subline: boolean
   /**
    * `request`: task detail's answer buttons for a reschedule or cancellation.
-   * `close`: its Done card (slide to mark Done; Something went wrong is the
-   * thread menu's first entry). `openTask`: a link to sort a conflict out on
-   * task detail. `invitation`: "{customer} asked you to quote" with Send a
-   * quote and Not for me (FE-507).
+   * `invoice`: the invoice's buttons (FE-641): Send invoice, Mark as paid and
+   * Change invoice for the worker, Dispute invoice for the customer.
+   * `invitation`: "{customer} asked you to quote" with Send a quote and Not
+   * for me (FE-507).
    */
-  controls: 'request' | 'close' | 'openTask' | 'invitation'
+  controls: 'request' | 'invoice' | 'invitation'
 }

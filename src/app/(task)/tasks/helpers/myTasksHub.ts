@@ -21,10 +21,13 @@ export type MyTaskAction =
   | 'compareQuotes'
   | 'answerReschedule'
   | 'answerCancel'
-  | 'markDone'
-  | 'confirmDone'
-  | 'answerFailed'
-  | 'conflict'
+  /** The worker's invoice (FE-641): send it, then mark it paid. */
+  | 'sendInvoice'
+  | 'markPaid'
+  /** The customer disputed the worker's invoice. */
+  | 'invoiceDisputed'
+  /** The customer has an invoice to pay. */
+  | 'payInvoice'
   | 'review'
 
 /** Task detail's views that wait on this viewer, and the button for each. */
@@ -35,16 +38,11 @@ export const ACTION_BY_VIEW: Partial<Record<TaskDetailViewName, MyTaskAction>> =
     'worker.booked.rescheduleByThem': 'answerReschedule',
     'owner.booked.cancelByThem': 'answerCancel',
     'worker.booked.cancelByThem': 'answerCancel',
-    'owner.booked.ready': 'markDone',
-    'worker.booked.ready': 'markDone',
-    'owner.booked.theyMarkedDone': 'confirmDone',
-    'worker.booked.theyMarkedDone': 'confirmDone',
-    'owner.booked.theyMarkedFailed': 'answerFailed',
-    'worker.booked.theyMarkedFailed': 'answerFailed',
-    'owner.conflict.iMarkedDone': 'conflict',
-    'owner.conflict.iMarkedFailed': 'conflict',
-    'worker.conflict.iMarkedDone': 'conflict',
-    'worker.conflict.iMarkedFailed': 'conflict',
+    // Nothing waits on the customer until there is an invoice (FE-641).
+    'worker.booked.ready': 'sendInvoice',
+    'worker.booked.invoiceSent': 'markPaid',
+    'worker.booked.invoiceDisputed': 'invoiceDisputed',
+    'owner.booked.invoiceSent': 'payInvoice',
   }
 
 /** You posted the task, or you quoted on it. */
@@ -66,8 +64,6 @@ export type MyTaskWhen =
 export type MyTaskOutcome =
   | 'completed'
   | 'cancelled'
-  /** Both sides marked it Failed: the booking didn't go ahead. */
-  | 'failed'
   /** Your quote is still pending while someone else is booked (BE-113). */
   | 'bookedByOther'
   /** Your quote is still pending, and someone else's job is complete (BE-113). */
@@ -140,8 +136,8 @@ export type MyTaskOrderSource = {
   createdAt?: unknown
   /** The price both sides agreed (major units). */
   agreedPrice?: { amount: number } | null
-  myCloseAction?: { kind: string } | null
-  counterpartyCloseAction?: { kind: string } | null
+  /** The worker's invoice (FE-641): sent once it exists, then paid or disputed. */
+  invoice?: { paidAt?: unknown; dispute?: unknown } | null
   pendingRequest?: { kind: string; requestedByUserId: string } | null
   /** `canSubmit`: the order is COMPLETED and this viewer hasn't reviewed it. */
   reviewState?: { canSubmit: boolean } | null
@@ -296,7 +292,8 @@ type Facts = {
 }
 
 /**
- * Upcoming: booked and not finished (a CONFLICT still needs both sides).
+ * Upcoming: booked and not finished (a booking still stored in the retired
+ * CONFLICT is open too).
  * Open: your open task, or your pending quote on an open task. Past:
  * everything that ended, including a pending quote on a task someone else
  * booked (BE-113): the task isn't open, so it never reads as Open.
@@ -330,20 +327,10 @@ function sectionFor(facts: Facts): MyTaskSectionId {
  * (AWARDED with `bookingStatus` NONE, BE-116). Anything else that is over
  * reads as closed, whatever your quote's status was.
  */
-function outcomeFor(
-  facts: Facts,
-  order: MyTaskOrderSource | null,
-): MyTaskOutcome {
+function outcomeFor(facts: Facts): MyTaskOutcome {
   if (facts.taskStatus === 'CANCELLED') return 'cancelled'
   if (facts.orderStatus === 'COMPLETED') return 'completed'
-  if (facts.orderStatus === 'CANCELLED') {
-    const failed = (action?: { kind: string } | null) =>
-      normHubStatus(action?.kind ?? '') === 'FAILED'
-    return failed(order?.myCloseAction) &&
-      failed(order?.counterpartyCloseAction)
-      ? 'failed'
-      : 'cancelled'
-  }
+  if (facts.orderStatus === 'CANCELLED') return 'cancelled'
   if (!facts.hosted && facts.quoteStatus === 'PENDING') {
     if (facts.bookingStatus === 'BOOKED') return 'bookedByOther'
     if (facts.bookingStatus === 'COMPLETED') return 'taskCompleted'
@@ -413,6 +400,11 @@ function actionFor(input: {
       order?.reviewState?.canSubmit === true
       ? 'review'
       : null
+  }
+  // A dispute opens reviews (BE-155): the customer who disputed is offered
+  // theirs, as on task detail, until they have left it.
+  if (view === 'owner.booked.invoiceDisputed') {
+    return order?.reviewState?.canSubmit === true ? 'review' : null
   }
   return view ? (ACTION_BY_VIEW[view] ?? null) : null
 }
@@ -513,7 +505,7 @@ export function buildMyTasksHub(input: {
       ),
     }
     const section = sectionFor(facts)
-    const outcome = section === 'past' ? outcomeFor(facts, order) : null
+    const outcome = section === 'past' ? outcomeFor(facts) : null
     // Booked work runs on the booking, not the poster's first preference.
     const schedule = scheduleOf(
       order?.bookedStart

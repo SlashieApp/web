@@ -1,0 +1,8 @@
+#import "./taskDetailOrderFields.gql"
+
+# The booked worker sends the invoice, or replaces the one sent (BE-155).
+mutation SendOrderInvoice($orderId: ID!, $input: SendOrderInvoiceInput) {
+  sendOrderInvoice(orderId: $orderId, input: $input) {
+    ...TaskDetailOrderFields
+  }
+}

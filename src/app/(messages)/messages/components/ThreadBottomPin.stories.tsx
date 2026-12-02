@@ -1,6 +1,5 @@
 import {
   OrderRequestKind,
-  OrderStatus,
   QuoteStatus,
   ThreadAttentionKind,
 } from '@codegen/schema'
@@ -28,8 +27,7 @@ import {
   FUTURE_START,
   type MessagesViewer,
   bookedTask,
-  markedDone,
-  markedFailed,
+  invoicedTask,
   needs,
   requestedOrder,
 } from './messagesStoryFixtures'
@@ -138,69 +136,81 @@ export const Cancel: Story = {
   },
 }
 
-/** bottomPin.markDone: the booked start has passed: the one-row Done card (Something went wrong is in the thread menu). */
-export const MarkDone: Story = {
-  ...ask('worker', bookedTask(), needs(ThreadAttentionKind.MarkDone)),
-  play: async ({ canvasElement }) => {
-    const canvas = await shows(canvasElement, 'bottomPin.markDone')
-    // The pin's headline says it once: the card leaves out its status line.
-    await expect(canvas.getAllByText('Job time has started')).toHaveLength(1)
-    await expect(canvas.getByText('Slide to mark Done')).toBeVisible()
-    await expect(
-      canvas.queryByRole('button', { name: 'Something went wrong' }),
-    ).toBeNull()
-  },
-}
-
-/** bottomPin.confirmDone: Jordan marked it Done: Alex marks it Done too. */
-export const ConfirmDone: Story = {
-  ...ask(
-    'owner',
-    bookedTask({
-      counterpartyCloseAction: markedDone,
-      autoDoneAt: '2026-10-22T10:00:00.000Z',
-    }),
-    needs(ThreadAttentionKind.ConfirmDone),
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = await shows(canvasElement, 'bottomPin.confirmDone')
-    await expect(canvas.getByText('Jordan Lee marked it Done')).toBeVisible()
-    await expect(canvas.getByText(/completes automatically on/)).toBeVisible()
-    await expect(canvas.getByText('Slide to mark Done')).toBeVisible()
-  },
-}
-
-/** bottomPin.answerFailed: Alex marked it Failed: Jordan marks it Done if it went ahead. */
-export const AnswerFailed: Story = {
+/** bottomPin.sendInvoice: the booked start has passed: Jordan sends their invoice. */
+export const SendInvoice: Story = {
   ...ask(
     'worker',
-    bookedTask({ counterpartyCloseAction: markedFailed }),
-    needs(ThreadAttentionKind.AnswerFailed),
+    invoicedTask('worker', 'none'),
+    needs(ThreadAttentionKind.SendInvoice),
   ),
   play: async ({ canvasElement }) => {
-    const canvas = await shows(canvasElement, 'bottomPin.answerFailed')
-    await expect(canvas.getByText('Alex Chen marked it Failed')).toBeVisible()
-    await expect(canvas.getByText('Slide to mark Done')).toBeVisible()
+    const canvas = await shows(canvasElement, 'bottomPin.sendInvoice')
+    await expect(canvas.getAllByText('Job time has started')).toHaveLength(1)
+    await expect(
+      canvas.getByText(
+        'When the work is done, send your invoice. Mark it paid once you have been paid.',
+      ),
+    ).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Send invoice' }))
+    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'Send invoice',
+    })
   },
 }
 
-/** bottomPin.conflict: Done on one side, Failed on the other: open the task. */
-export const Conflict: Story = {
+/** bottomPin.markPaid: the invoice is sent: Jordan marks it paid, or changes it. */
+export const MarkPaid: Story = {
   ...ask(
-    'owner',
-    bookedTask({
-      status: OrderStatus.Conflict,
-      myCloseAction: markedDone,
-      counterpartyCloseAction: markedFailed,
-    }),
-    needs(ThreadAttentionKind.Conflict),
+    'worker',
+    invoicedTask('worker', 'sent'),
+    needs(ThreadAttentionKind.MarkInvoicePaid),
   ),
   play: async ({ canvasElement }) => {
-    const canvas = await shows(canvasElement, 'bottomPin.conflict')
-    await expect(canvas.getByText('This booking needs resolving')).toBeVisible()
+    const canvas = await shows(canvasElement, 'bottomPin.markPaid')
+    await expect(canvas.getByText('Invoice sent')).toBeVisible()
     await expect(
-      canvas.getByRole('link', { name: 'Open task' }),
-    ).toHaveAttribute('href', `/tasks/${STORY_TASK_ID}`)
+      canvas.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['Mark as paid', 'Change invoice'])
+  },
+}
+
+/** bottomPin.invoiceDisputed: Alex disputed it: a corrected invoice comes first. */
+export const InvoiceDisputed: Story = {
+  ...ask(
+    'worker',
+    invoicedTask('worker', 'disputed'),
+    needs(ThreadAttentionKind.InvoiceDisputed),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = await shows(canvasElement, 'bottomPin.invoiceDisputed')
+    await expect(
+      canvas.getByText('Alex Chen disputed your invoice'),
+    ).toBeVisible()
+    await expect(
+      canvas.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['Send corrected invoice', 'Mark as paid'])
+  },
+}
+
+/**
+ * bottomPin.payInvoice: Jordan sent an invoice: Alex pays them directly.
+ * Slashie takes no payment, so there is no Pay button: the one action is
+ * Dispute invoice.
+ */
+export const PayInvoice: Story = {
+  ...ask(
+    'owner',
+    invoicedTask('owner', 'sent'),
+    needs(ThreadAttentionKind.PayInvoice),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = await shows(canvasElement, 'bottomPin.payInvoice')
+    await expect(
+      canvas.getByText('Jordan Lee sent you an invoice'),
+    ).toBeVisible()
+    await expect(
+      canvas.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['Dispute invoice'])
   },
 }
 
@@ -242,11 +252,22 @@ export const CompareQuotes: Story = {
   play: async ({ canvasElement }) => hidden(canvasElement),
 }
 
-/** Alex already marked it Done while the API still says Mark Done: hidden. */
+/** Jordan already sent the invoice while the API still says Send invoice: hidden. */
 export const AlreadyAnswered: Story = {
   ...ask(
+    'worker',
+    invoicedTask('worker', 'sent'),
+    needs(ThreadAttentionKind.SendInvoice),
+  ),
+  render: withTopPin,
+  play: async ({ canvasElement }) => hidden(canvasElement),
+}
+
+/** An ask this build has retired (Mark Done): nothing shows. */
+export const RetiredAsk: Story = {
+  ...ask(
     'owner',
-    bookedTask({ myCloseAction: markedDone }),
+    invoicedTask('owner', 'none'),
     needs(ThreadAttentionKind.MarkDone),
   ),
   render: withTopPin,

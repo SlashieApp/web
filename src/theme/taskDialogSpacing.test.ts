@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 const read = (file: string) => readFileSync(join(process.cwd(), file), 'utf8')
 
 const OVERVIEW = 'src/app/(task)/tasks/[slug]/components/overview'
+const INVOICE = 'src/app/(task)/tasks/[slug]/components/invoice'
 const QUOTES = 'src/app/(task)/tasks/[slug]/components/quotes'
 
 const FORMS = {
@@ -20,7 +21,8 @@ const FORMS = {
   ReviewForm: read('src/ui/ReviewForm/ReviewForm.tsx'),
   SafetyConfirmDialog: read('src/ui/SafetyNotice/SafetyConfirmDialog.tsx'),
   TimeSlotPicker: read('src/ui/TimeSlotPicker/TimeSlotPicker.tsx'),
-  OrderFailedDialog: read(`${OVERVIEW}/OrderFailedDialog.tsx`),
+  // The invoice form and the dispute form (FE-641).
+  InvoiceDialogs: read(`${INVOICE}/InvoiceDialogs.tsx`),
 } as const
 
 const ALL = {
@@ -30,7 +32,7 @@ const ALL = {
     'src/app/(stepflow)/tasks/[slug]/review/components/ui/TaskReviewStep.tsx',
   ),
   OrderRequestDialogs: read(`${OVERVIEW}/OrderRequestDialogs.tsx`),
-  OrderCloseCard: read(`${OVERVIEW}/OrderCloseCard.tsx`),
+  InvoiceActions: read(`${INVOICE}/InvoiceActions.tsx`),
   TaskConfirmDialogs: read(`${OVERVIEW}/TaskConfirmDialogs.tsx`),
   ReopenTaskDialog: read(`${OVERVIEW}/ReopenTaskDialog.tsx`),
   useAcceptQuoteSafety: read(`${QUOTES}/useAcceptQuoteSafety.tsx`),
@@ -72,6 +74,12 @@ describe('task dialogs: one rhythm from the form pieces', () => {
 
   it('the reschedule dialog puts its sentence in the description slot', () => {
     expect(ALL.OrderRequestDialogs).toContain('description={formatMessage(')
+  })
+
+  it('the invoice dialogs put their sentence in the description slot', () => {
+    expect(
+      ALL.InvoiceDialogs.match(/description=\{formatMessage\(/g)?.length,
+    ).toBe(3)
   })
 
   it('the confirms pass their one sentence as the description (what the dialog is described by), with no body', () => {
@@ -119,20 +127,18 @@ describe('choice groups and helpers: label 8, rows 8, helper 4', () => {
     }
   })
 
-  it.each(['OrderFailedDialog', 'useAcceptQuoteSafety'] as const)(
-    '%s puts its note under the rows as a compact helper, 4 under them',
-    (name) => {
-      expect(ALL[name]).toContain('formControlHelperTextProps')
-      expect(ALL[name]).toContain('form.controlToHelper')
-    },
-  )
+  it('the accept dialog puts its note under the rows as a compact helper, 4 under them', () => {
+    expect(ALL.useAcceptQuoteSafety).toContain('formControlHelperTextProps')
+    expect(ALL.useAcceptQuoteSafety).toContain('form.controlToHelper')
+  })
+
+  it('the invoice form ends on what an invoice is, as a compact helper line', () => {
+    expect(ALL.InvoiceDialogs).toContain('formControlHelperTextProps')
+    expect(ALL.InvoiceDialogs).toContain('inv.note')
+  })
 
   it('the accept dialog labels its group with the shared label treatment', () => {
     expect(ALL.useAcceptQuoteSafety).toContain('formControlLabelProps')
-  })
-
-  it('the Done dialog puts "what Done means" 4 under the slide', () => {
-    expect(ALL.OrderCloseCard).toContain('<Stack gap="form.controlToHelper">')
   })
 })
 

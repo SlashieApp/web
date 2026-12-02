@@ -14,6 +14,8 @@ import {
 const FULL: TaskSummaryFactState = {
   loaded: true,
   hasOrder: true,
+  hasInvoice: true,
+  reviewsOpen: true,
   hasMyQuote: true,
   hasPayment: true,
   hasCategories: true,
@@ -113,6 +115,7 @@ describe('taskSummaryLayout (FE-638)', () => {
     ])
     expect(keys('owner.completed')).toEqual([
       'record',
+      'invoice',
       'otherParty',
       'price',
       'schedule',
@@ -121,6 +124,67 @@ describe('taskSummaryLayout (FE-638)', () => {
     ])
     // Their quote first, as before (BE-113).
     expect(keys('worker.bookedByOther')[0]).toBe('quote')
+  })
+
+  // FE-641: the invoice leads once it is sent, with the agreed price under
+  // it to compare; a dispute opens reviews.
+  it('leads with the invoice once it is sent, the agreed price right after', () => {
+    for (const view of [
+      'owner.booked.invoiceSent',
+      'worker.booked.invoiceSent',
+    ] as const) {
+      expect(keys(view), view).toEqual([
+        'invoice',
+        'price',
+        'otherParty',
+        'schedule',
+        'task',
+      ])
+    }
+    for (const view of [
+      'owner.booked.invoiceDisputed',
+      'worker.booked.invoiceDisputed',
+    ] as const) {
+      expect(keys(view), view).toEqual([
+        'invoice',
+        'price',
+        'otherParty',
+        'schedule',
+        'reviews',
+        'task',
+      ])
+    }
+  })
+
+  it('has no Invoice heading on a completed booking that never had one', () => {
+    // A booking completed before invoices (two Done marks) has none.
+    expect(keys('worker.completed', { ...FULL, hasInvoice: false })).toEqual([
+      'record',
+      'otherParty',
+      'price',
+      'schedule',
+      'reviews',
+      'task',
+    ])
+    expect(summaryFactShown('invoice', { ...FULL, loaded: false })).toBe(false)
+  })
+
+  it('shows the invoice and the reviews on a cancelled booking only when it has them', () => {
+    // A dispute opens reviews, and they stay open if the booking is cancelled.
+    expect(keys('owner.bookingCancelled')).toEqual([
+      'record',
+      'invoice',
+      'otherParty',
+      'price',
+      'reviews',
+    ])
+    expect(
+      keys('owner.bookingCancelled', {
+        ...FULL,
+        hasInvoice: false,
+        reviewsOpen: false,
+      }),
+    ).toEqual(['record', 'otherParty', 'price'])
   })
 
   it('keeps a pending request under the headline, out of the groups', () => {
@@ -155,6 +219,8 @@ describe('taskSummaryLayout (FE-638)', () => {
     const empty: TaskSummaryFactState = {
       loaded: true,
       hasOrder: false,
+      hasInvoice: false,
+      reviewsOpen: false,
       hasMyQuote: false,
       hasPayment: false,
       hasCategories: false,

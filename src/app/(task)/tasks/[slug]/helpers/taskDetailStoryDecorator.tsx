@@ -171,17 +171,16 @@ function TaskDetailStorySeed({
                     ),
                   }
                 : null,
-              myCloseAction: o.myCloseAction
+              invoice: o.invoice
                 ? {
-                    __typename: 'OrderCloseAction',
-                    failedReason: null,
-                    ...o.myCloseAction,
-                  }
-                : null,
-              counterpartyCloseAction: o.counterpartyCloseAction
-                ? {
-                    __typename: 'OrderCloseAction',
-                    ...o.counterpartyCloseAction,
+                    __typename: 'OrderInvoice',
+                    ...o.invoice,
+                    dispute: o.invoice.dispute
+                      ? {
+                          __typename: 'OrderInvoiceDispute',
+                          ...o.invoice.dispute,
+                        }
+                      : null,
                   }
                 : null,
             })),

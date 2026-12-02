@@ -1,5 +1,4 @@
 import {
-  OrderCloseKind,
   OrderRequestKind,
   OrderStatus,
   TaskDateTimeType,
@@ -43,7 +42,8 @@ export function isOrderClosed(status: OrderStatus | string): boolean {
 
 /**
  * Booked and still on: the job is happening (a reschedule or cancellation
- * request may be waiting). CONFLICT and the terminal statuses are not live.
+ * request may be waiting). The terminal statuses are not live, and nor is the
+ * retired CONFLICT, which callers that mean "still open" name themselves.
  */
 export function isOrderLive(status: OrderStatus | string): boolean {
   return (
@@ -99,50 +99,79 @@ export function taskOrderHref(taskId: string): string {
   return taskOrderSectionHref(taskId)
 }
 
-export type OrderCloseActionKind = 'DONE' | 'FAILED'
-
-/** Who has marked Done/Failed, and whether the viewer can act now. */
+/**
+ * Where a booking stands against its booked start (BE-155). From the start
+ * the worker can send an invoice, and a paid invoice completes the booking;
+ * Done and Failed are retired.
+ */
 export type OrderCloseView = {
-  /** ACTIVE, on/after the booked start: Done and Failed are available. */
-  canClose: boolean
+  /**
+   * On or after the booked start with no request waiting: the invoice stage.
+   * A booking still stored in the retired CONFLICT counts, like an ACTIVE one.
+   */
+  started: boolean
   startsAt: Date | null
-  mine: OrderCloseActionKind | null
-  theirs: OrderCloseActionKind | null
-  /** Seven days after a one-sided Done, the silent party becomes Done. */
-  autoDoneAt: Date | null
-}
-
-function closeKind(
-  action: { kind: OrderCloseKind | string } | null | undefined,
-): OrderCloseActionKind | null {
-  if (!action) return null
-  return action.kind === OrderCloseKind.Failed ? 'FAILED' : 'DONE'
 }
 
 export function orderCloseView(
-  order: Pick<
-    OrderItem,
-    | 'status'
-    | 'bookedStart'
-    | 'myCloseAction'
-    | 'counterpartyCloseAction'
-    | 'autoDoneAt'
-  >,
+  order: Pick<OrderItem, 'status' | 'bookedStart'>,
   now = new Date(),
 ): OrderCloseView {
   const startsAt = new Date(String(order.bookedStart))
   const validStart = Number.isNaN(startsAt.getTime()) ? null : startsAt
-  const autoDone = order.autoDoneAt ? new Date(String(order.autoDoneAt)) : null
   return {
-    canClose:
-      order.status === OrderStatus.Active &&
+    started:
+      (order.status === OrderStatus.Active ||
+        order.status === OrderStatus.Conflict) &&
       validStart != null &&
       validStart.getTime() <= now.getTime(),
     startsAt: validStart,
-    mine: closeKind(order.myCloseAction),
-    theirs: closeKind(order.counterpartyCloseAction),
-    autoDoneAt: autoDone && !Number.isNaN(autoDone.getTime()) ? autoDone : null,
   }
+}
+
+/** Where the worker's invoice stands (BE-155). */
+export type OrderInvoiceState = 'sent' | 'disputed' | 'paid'
+
+/**
+ * `paid` once the worker marked it paid, whatever else; `disputed` while the
+ * customer's dispute stands on an unpaid one; else `sent`. Null with no invoice.
+ */
+export function orderInvoiceState(
+  order: Pick<OrderItem, 'invoice'> | null | undefined,
+): OrderInvoiceState | null {
+  const invoice = order?.invoice
+  if (!invoice) return null
+  if (invoice.paidAt) return 'paid'
+  return invoice.dispute ? 'disputed' : 'sent'
+}
+
+/** The invoice total as "£85" or "£61.50"; empty with no invoice. */
+export function formatOrderInvoiceTotal(
+  order: Pick<OrderItem, 'invoice'> | null | undefined,
+): string {
+  const amount = order?.invoice?.amount
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) return ''
+  return formatPounds(Math.round(amount * 100))
+}
+
+/**
+ * Whether a pending cancel request lapses at the booked time, so the screen
+ * says so. One made before the booked time does (BE-125); one made after it
+ * (FE-641, how a job that did not happen is closed) waits for its answer. A
+ * booking still stored in the retired CONFLICT never lapsed. While a
+ * suspension freezes the booking the lapse waits, so the note goes.
+ */
+export function cancelRequestLapses(
+  order: Pick<OrderItem, 'status' | 'bookedStart' | 'pendingRequest'>,
+  frozen: boolean,
+): boolean {
+  const requestedAt = order.pendingRequest?.requestedAt
+  if (frozen || requestedAt == null) return false
+  if (order.status === OrderStatus.Conflict) return false
+  return (
+    new Date(String(requestedAt)).getTime() <
+    new Date(String(order.bookedStart)).getTime()
+  )
 }
 
 export type OrderRequestView = {
@@ -187,8 +216,10 @@ export function orderTimelineSteps(order: OrderItem): OrderTimelineStep[] {
     key: 'booked',
     label: 'Booked',
     at: order.bookedStart,
-    done: !isOrderLive(status),
-    current: isOrderLive(status),
+    // Open until it is completed or cancelled. That includes a booking still
+    // stored in the retired CONFLICT, which waits for an invoice (BE-155).
+    done: isOrderClosed(status),
+    current: !isOrderClosed(status),
   }
 
   if (status === OrderStatus.Cancelled) {
@@ -200,19 +231,6 @@ export function orderTimelineSteps(order: OrderItem): OrderTimelineStep[] {
         label: 'Order cancelled',
         at: order.closedAt,
         done: true,
-        current: true,
-      },
-    ]
-  }
-
-  if (status === OrderStatus.Conflict) {
-    return [
-      created,
-      booked,
-      {
-        key: 'conflict',
-        label: 'Needs resolving',
-        done: false,
         current: true,
       },
     ]

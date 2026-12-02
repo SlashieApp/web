@@ -37,8 +37,6 @@ import { useTaskDetail } from '../../context/TaskDetailProvider'
 import { availableActions } from '../../helpers/taskDetailActions'
 import { orderCounterpart } from '../../helpers/taskDetailUtils'
 import type { TaskDetailAction } from '../../views'
-import { OrderDoneDialog } from '../overview/OrderCloseCard'
-import { OrderFailedDialog } from '../overview/OrderFailedDialog'
 import {
   OrderCancelDialog,
   OrderRescheduleDialog,
@@ -51,13 +49,7 @@ import {
 import { useShareTask } from '../overview/shareTask'
 import { TaskReportControl } from '../ui/TaskReportControl'
 
-type TaskDialog =
-  | 'reschedule'
-  | 'cancel'
-  | 'failed'
-  | 'done'
-  | 'cancelTask'
-  | 'withdrawQuote'
+type TaskDialog = 'reschedule' | 'cancel' | 'cancelTask' | 'withdrawQuote'
 
 /**
  * The dialogs behind the menu's actions: the booking ones, then Cancel task
@@ -86,14 +78,6 @@ export function useTaskDialogs() {
               onOpenChange={toggle('cancel')}
               counterpartName={options.counterpartName}
             />
-            <OrderFailedDialog
-              open={dialog === 'failed'}
-              onOpenChange={toggle('failed')}
-            />
-            <OrderDoneDialog
-              open={dialog === 'done'}
-              onOpenChange={toggle('done')}
-            />
           </>
         ) : null}
         <CancelTaskDialog
@@ -113,27 +97,19 @@ const ACTION_DIALOG: Record<
   Exclude<TaskDetailAction, 'reportOtherParty' | 'withdrawRequest'>,
   TaskDialog
 > = {
-  markFailed: 'failed',
   reschedule: 'reschedule',
   cancelBooking: 'cancel',
-  askToCancel: 'cancel',
   withdrawQuote: 'withdrawQuote',
-  switchToFailed: 'failed',
-  switchToDone: 'done',
 }
 
 const BOOKING_ICONS: Record<
   Exclude<TaskDetailAction, 'reportOtherParty'>,
   ReactNode
 > = {
-  markFailed: <LuCircleAlert />,
   reschedule: <LuCalendarClock />,
   cancelBooking: <LuCalendarX />,
-  askToCancel: <LuCalendarX />,
   withdrawRequest: <LuUndo2 />,
   withdrawQuote: <LuUndo2 />,
-  switchToFailed: <LuCircleAlert />,
-  switchToDone: <LuCircleCheck />,
 }
 
 function MenuAction({
@@ -215,7 +191,7 @@ function BookingActions({
   } = useTaskDetail()
   const t = useI11n(bag)
   if (!task) return null
-  const actions = availableActions(view, permissions, orderClose?.canClose)
+  const actions = availableActions(view, permissions)
   const counterpartName = myOrder
     ? orderCounterpart(task, myOrder, permissions.isOwner, t).name
     : ''
@@ -225,14 +201,14 @@ function BookingActions({
       ? 'cancelRescheduleRequest'
       : 'withdrawCancellation'
   const labels = {
-    markFailed: t.close.somethingWrong,
     reschedule: t.requests.reschedule,
-    cancelBooking: t.requests.cancelBooking,
-    askToCancel: t.conflict.askToCancel,
+    // After the booked time it can only be asked for (the other side agrees):
+    // it is how a job that did not happen is closed (FE-641).
+    cancelBooking: orderClose?.started
+      ? t.requests.askToCancel
+      : t.requests.cancelBooking,
     withdrawRequest: t.requests.withdraw,
     withdrawQuote: t.actions.withdrawQuote,
-    switchToFailed: t.close.switchToFailed,
-    switchToDone: t.close.switchToDone,
   }
 
   return (
@@ -258,17 +234,10 @@ function BookingActions({
             key={action}
             icon={BOOKING_ICONS[action]}
             label={labels[action]}
-            danger={
-              action === 'cancelBooking' ||
-              action === 'askToCancel' ||
-              action === 'withdrawQuote'
-            }
+            danger={action === 'cancelBooking' || action === 'withdrawQuote'}
             loading={
               action === 'withdrawRequest' && orderActionPending === withdraw
             }
-            // The Done card's button was off while an order action ran: a
-            // second, conflicting action must not start from here either.
-            disabled={action === 'markFailed' && orderActionPending != null}
             onClick={() => {
               onDone()
               if (action === 'withdrawRequest') {

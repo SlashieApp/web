@@ -91,14 +91,18 @@ export const EVENTS = {
   review_submit_success: 'review_submit_success',
   review_submit_fail: 'review_submit_fail',
 
-  // Closure (mutual Done/Failed). `job_done_*` is the viewer's markOrderDone;
-  // `order_confirm_success` fires when that Done completes the order.
+  // Closure, by invoice since BE-155 / FE-641. The funnel keeps its names:
+  // `job_done_*` is the worker sending their invoice (it was their Done),
+  // `order_confirm_*` is the worker marking it paid, which completes the
+  // booking (it was the second Done). `order_failed_*` is retired with
+  // Failed. `invoice_dispute_*` is new, and outside the funnel: the
+  // customer disputed the invoice.
   job_done_success: 'job_done_success',
   job_done_fail: 'job_done_fail',
   order_confirm_success: 'order_confirm_success',
   order_confirm_fail: 'order_confirm_fail',
-  order_failed_success: 'order_failed_success',
-  order_failed_fail: 'order_failed_fail',
+  invoice_dispute_success: 'invoice_dispute_success',
+  invoice_dispute_fail: 'invoice_dispute_fail',
   // Booking requests; `action` says which (request / confirm / decline / withdraw).
   order_reschedule_success: 'order_reschedule_success',
   order_reschedule_fail: 'order_reschedule_fail',

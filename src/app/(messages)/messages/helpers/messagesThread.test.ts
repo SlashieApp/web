@@ -61,7 +61,7 @@ describe('shouldRefetchThreads', () => {
       shouldRefetchThreads('owner.booked.beforeStart', 'owner.booked.ready'),
     ).toBe(true)
     expect(
-      shouldRefetchThreads('worker.booked.ready', 'worker.booked.iMarkedDone'),
+      shouldRefetchThreads('worker.booked.ready', 'worker.booked.invoiceSent'),
     ).toBe(true)
   })
 

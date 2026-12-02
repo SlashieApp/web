@@ -30,8 +30,6 @@ export type TaskSummaryCopyParams = {
   unit: string
   /** The other person on the booking. */
   name: string
-  /** The booking's auto-Done date. */
-  date: string
 }
 
 const BUDGET_TYPE_BY_UNIT: Record<TaskBudgetUnit, TaskSummaryBudgetType> = {
@@ -58,27 +56,6 @@ export function summaryBudgetType(
 }
 
 /**
- * Sub-lines that promise the auto-Done date, which waits while the task or
- * booking is frozen (BE-108). Their stand-ins say the same without it.
- */
-const FROZEN_SUBLINES: Partial<Record<TaskSummaryCopyKey, TaskSummaryCopyKey>> =
-  {
-    iMarkedDoneSubline: 'iMarkedDoneFrozenSubline',
-    theyMarkedDoneSubline: 'theyMarkedDoneFrozenSubline',
-  }
-
-/**
- * A view's sub-line while the task or booking is frozen: without the
- * auto-Done date. Every other sub-line is unchanged. The same swap as the
- * Expo app's `frozenSubline`.
- */
-export function frozenSubline(
-  ref: TaskSummaryCopy | null,
-): TaskSummaryCopy | null {
-  return typeof ref === 'string' ? (FROZEN_SUBLINES[ref] ?? ref) : ref
-}
-
-/**
  * Sub-lines that send the owner to Post the task again, which isn't the main
  * button when the API lets them reopen it (`Task.canReopen`, BE-113): Reopen
  * task is, so the line says that. Their stand-ins read the same otherwise.
@@ -86,7 +63,6 @@ export function frozenSubline(
 const REOPEN_SUBLINES: Partial<Record<TaskSummaryCopyKey, TaskSummaryCopyKey>> =
   {
     bookingCancelledOwnerSubline: 'bookingCancelledOwnerReopenSubline',
-    bookingFailedOwnerSubline: 'bookingFailedOwnerReopenSubline',
   }
 
 /**

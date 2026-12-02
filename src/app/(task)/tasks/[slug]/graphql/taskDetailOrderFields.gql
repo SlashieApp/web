@@ -35,7 +35,7 @@ fragment TaskDetailOrderFields on Order {
   bookedStart
   bookedEnd
   # Until when either party may cancel on their own (BE-125); null once that
-  # is over or the booking is closed or in CONFLICT.
+  # is over or the booking is closed.
   oneSidedCancelUntil
   pendingRequest {
     kind
@@ -47,16 +47,26 @@ fragment TaskDetailOrderFields on Order {
       end
     }
   }
-  myCloseAction {
-    kind
-    at
-    failedReason
+  # The worker's invoice (BE-155): a paid invoice is what completes a booking.
+  invoice {
+    amount
+    currency
+    note
+    paymentMethods
+    number
+    sentAt
+    paidAt
+    dispute {
+      reason
+      at
+    }
   }
-  counterpartyCloseAction {
-    kind
-    at
-  }
-  autoDoneAt
+  # What this viewer may do with the invoice now.
+  canSendInvoice
+  canMarkInvoicePaid
+  canDisputeInvoice
+  # When reviews opened: paid, or disputed, whichever came first.
+  reviewsOpenedAt
   createdAt
   closedAt
   # The other party's account is suspended (BE-108): the booking is frozen.

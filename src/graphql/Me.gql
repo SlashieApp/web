@@ -52,6 +52,8 @@ query Me {
       primaryCategory
       # BE-130: the title they saved (shown locked after Unlimited ends).
       titleChoice
+      # BE-155: how they prefer to be paid; each new invoice starts with these.
+      preferredPaymentMethods
       yearsExperience
       skills
       qualifications

@@ -383,19 +383,84 @@ export function storyTaskOrder(overrides: Partial<OrderItem> = {}): OrderItem {
       budgetAmount: 120,
       paymentMethods: [TaskPaymentMethod.Cash],
     },
-    // In the past, so booked stories show Done/Failed by default.
+    // In the past, so booked stories are past the booked start by default:
+    // the booking waits for the worker's invoice.
     bookedStart: '2026-06-10T14:00:00.000Z',
     bookedEnd: '2026-06-10T16:00:00.000Z',
     pendingRequest: null,
-    myCloseAction: null,
-    counterpartyCloseAction: null,
+    // The invoice and what the viewer can do with it come from the API; a
+    // story sets them for its viewer (`storyInvoiceOrder`).
+    invoice: null,
+    canSendInvoice: false,
+    canMarkInvoicePaid: false,
+    canDisputeInvoice: false,
+    reviewsOpenedAt: null,
     oneSidedCancelUntil: null,
-    autoDoneAt: null,
     createdAt: '2026-06-01T09:00:00.000Z',
     closedAt: null,
     counterpartySuspension: null,
     ...overrides,
   } as OrderItem
+}
+
+export type StoryInvoice = NonNullable<OrderItem['invoice']>
+
+/** The worker's invoice: the agreed price plus parts, by cash or bank transfer. */
+export function storyInvoice(
+  overrides: Partial<StoryInvoice> = {},
+): StoryInvoice {
+  return {
+    amount: 110,
+    currency: Currency.Gbp,
+    note: 'Two extra wall fixings (£25). Bank details are in our chat.',
+    paymentMethods: [TaskPaymentMethod.Cash, TaskPaymentMethod.BankTransfer],
+    number: 1,
+    sentAt: '2026-06-10T16:30:00.000Z',
+    paidAt: null,
+    dispute: null,
+    ...overrides,
+  }
+}
+
+/** Where a story's invoice stands. */
+export type StoryInvoiceState = 'none' | 'sent' | 'disputed' | 'paid'
+
+/**
+ * A booking past its start with its invoice in `state`, and the API's answers
+ * for the `viewer` (FE-641): the worker sends, changes and marks it paid; the
+ * customer disputes it. A dispute or a paid invoice opens reviews; paid
+ * completes the booking.
+ */
+export function storyInvoiceOrder(
+  viewer: 'owner' | 'worker',
+  state: StoryInvoiceState,
+  overrides: Partial<OrderItem> = {},
+): OrderItem {
+  const isWorker = viewer === 'worker'
+  const paid = state === 'paid'
+  const disputed = state === 'disputed'
+  const at = '2026-06-11T09:00:00.000Z'
+  return storyTaskOrder({
+    status: paid ? OrderStatus.Completed : OrderStatus.Active,
+    invoice:
+      state === 'none'
+        ? null
+        : storyInvoice({
+            paidAt: paid ? at : null,
+            dispute: disputed
+              ? {
+                  reason: 'We agreed £85 and no extra fixings were needed.',
+                  at,
+                }
+              : null,
+          }),
+    canSendInvoice: isWorker && !paid,
+    canMarkInvoicePaid: isWorker && !paid && state !== 'none',
+    canDisputeInvoice: !isWorker && (state === 'sent' || paid),
+    reviewsOpenedAt: paid || disputed ? at : null,
+    closedAt: paid ? at : null,
+    ...overrides,
+  })
 }
 
 export type TaskDetailStoryViewer =

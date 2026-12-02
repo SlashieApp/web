@@ -32,6 +32,8 @@ export type TaskSummaryGroupKey =
   | 'quote'
   /** The agreed total of a booking. */
   | 'price'
+  /** The worker's invoice (FE-641). */
+  | 'invoice'
   | 'record'
   | 'reviews'
 
@@ -53,6 +55,7 @@ export const SUMMARY_FACT_GROUP: Record<
   payment: 'payment',
   myQuote: 'quote',
   agreedPrice: 'price',
+  invoice: 'invoice',
   record: 'record',
   reviews: 'reviews',
 }
@@ -74,6 +77,10 @@ export type TaskSummaryFactState = {
   loaded: boolean
   /** The viewer is on the task's booking. */
   hasOrder: boolean
+  /** The booking's worker has sent an invoice. */
+  hasInvoice: boolean
+  /** Reviews are open on the booking: its invoice is paid or disputed. */
+  reviewsOpen: boolean
   /** The viewer has a quote with a price. */
   hasMyQuote: boolean
   /** The poster accepts at least one known payment method. */
@@ -106,8 +113,11 @@ export function summaryFactShown(
     case 'record':
       return state.hasOrder
     case 'otherParty':
-    case 'reviews':
       return state.loaded && state.hasOrder
+    case 'reviews':
+      return state.loaded && state.hasOrder && state.reviewsOpen
+    case 'invoice':
+      return state.loaded && state.hasInvoice
     // Skeleton lines stand in while loading.
     case 'categories':
       return !state.loaded || state.hasCategories

@@ -38,7 +38,8 @@ describe('getThreadPinView', () => {
     expect(pin('owner.booked.beforeStart')).toBe('pin.booking')
     expect(pin('worker.booked.rescheduleByThem')).toBe('pin.booking')
     expect(pin('owner.booked.ready')).toBe('pin.booking')
-    expect(pin('worker.conflict.iMarkedFailed')).toBe('pin.booking')
+    expect(pin('worker.booked.invoiceSent')).toBe('pin.booking')
+    expect(pin('owner.booked.invoiceDisputed')).toBe('pin.booking')
   })
 
   it('shows the final status once the job or task is closed', () => {

@@ -81,7 +81,7 @@ export const UpcomingWithMenu: Story = {
   },
 }
 
-/** Upcoming, your job from yesterday that nobody has marked: Overdue with its date (in red), and Mark done (to the booking) in place of the ⋮ menu. */
+/** Upcoming, your booked job from yesterday with the worker's invoice sent: Overdue with its date (in red), and View invoice (to the booking) in place of the ⋮ menu. */
 export const UpcomingOverdue: Story = {
   args: { row: storyRows.upcomingOverdue },
   play: async ({ canvasElement }) => {
@@ -100,7 +100,7 @@ export const UpcomingOverdue: Story = {
     })
     // The button is on the right of the row, level with the text.
     const mark = canvas.getByRole('link', {
-      name: 'Mark done: Replace a light fitting',
+      name: 'View invoice: Replace a light fitting',
     })
     await expect(mark).toHaveAttribute(
       'href',
@@ -115,7 +115,7 @@ export const UpcomingOverdue: Story = {
   },
 }
 
-/** Upcoming, a job you won today that the customer marked Done: Confirm done. */
+/** Upcoming, a job you won today with your invoice sent: Mark as paid. */
 export const UpcomingConfirmDone: Story = {
   args: { row: storyRows.upcomingToday },
   play: async ({ canvasElement }) => {
@@ -123,7 +123,7 @@ export const UpcomingConfirmDone: Story = {
     await expect(canvas.getByText('Today, 09:00')).toBeVisible()
     await expect(canvas.getByText('Quoted')).toBeVisible()
     await expect(
-      canvas.getByRole('link', { name: 'Confirm done: Deep-clean an oven' }),
+      canvas.getByRole('link', { name: 'Mark as paid: Deep-clean an oven' }),
     ).toBeVisible()
   },
 }

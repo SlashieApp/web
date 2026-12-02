@@ -1,0 +1,8 @@
+# BE-155: how the worker prefers to be paid (any of Cash, Bank transfer, Pay
+# by card). Each new invoice starts with these. No bank details are stored.
+mutation SetWorkerPaymentMethods($methods: [TaskPaymentMethod!]!) {
+  setWorkerPaymentMethods(methods: $methods) {
+    id
+    preferredPaymentMethods
+  }
+}

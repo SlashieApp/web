@@ -41,7 +41,7 @@ function headings(canvasElement: HTMLElement) {
     .map((heading) => heading.textContent)
 }
 
-/** `list`, posts and quotes: Upcoming cards (Overdue first), Open rows, Past all rows; Past shows 3 of 5 until Show all. */
+/** `list`, posts and quotes: Upcoming cards (Overdue first), Open rows, Past all rows; Past shows 3 of 4 until Show all. */
 export const AllSections: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -52,7 +52,7 @@ export const AllSections: Story = {
     await expect(upcoming.getByText(/^Overdue,/)).toBeVisible()
     await expect(upcoming.getByText(/^On [A-Za-z]+, 16:25$/)).toBeVisible()
     await expect(
-      upcoming.getByRole('link', { name: /^Mark done: / }),
+      upcoming.getByRole('link', { name: /^View invoice: / }),
     ).toBeVisible()
 
     const open = within(canvas.getByRole('region', { name: 'Open' }))
@@ -67,8 +67,8 @@ export const AllSections: Story = {
     const past = within(canvas.getByRole('region', { name: 'Past' }))
     await expect(past.getAllByRole('listitem')).toHaveLength(3)
     await expect(past.getByRole('link', { name: /^Review: / })).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Show all (5)' }))
-    await expect(past.getAllByRole('listitem')).toHaveLength(5)
+    await userEvent.click(canvas.getByRole('button', { name: 'Show all (4)' }))
+    await expect(past.getAllByRole('listitem')).toHaveLength(4)
   },
 }
 

@@ -1,6 +1,5 @@
 import { Box } from '@chakra-ui/react'
 import {
-  OrderCloseKind,
   OrderRequestKind,
   OrderStatus,
   QuoteStatus,
@@ -15,6 +14,7 @@ import {
   STORY_OWNER_ID,
   STORY_WORKER_ID,
   type TaskDetailStoryConfig,
+  storyInvoiceOrder,
   storyTaskDetail,
   storyTaskOrder,
   storyTaskQuote,
@@ -44,8 +44,6 @@ type Story = StoryObj<typeof meta>
 const AT = '2026-10-15T10:00:00.000Z'
 const FUTURE_START = '2030-06-10T09:00:00.000Z'
 const FUTURE_END = '2030-06-10T11:00:00.000Z'
-const done = { kind: OrderCloseKind.Done, at: AT }
-const failed = { kind: OrderCloseKind.Failed, at: AT }
 
 const bookedTask = storyTaskDetail({
   status: TaskStatus.Awarded,
@@ -171,14 +169,23 @@ export const WorkerBookedBeforeStart: Story = {
   },
 }
 
-/** After the start time nobody has acted: no booking actions, just the task ones. */
+/**
+ * After the start time: no Reschedule, and cancelling can only be asked for,
+ * which is how a job that did not happen is closed (FE-641).
+ */
 export const BookedTimeStarted: Story = {
-  ...help({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
+  ...help({
+    viewer: 'worker',
+    task: bookedTask,
+    order: storyInvoiceOrder('worker', 'none'),
+  }),
   play: async ({ canvasElement }) => {
     const r = rows(canvasElement)
     await r.has('Share task')
+    await r.has('Ask to cancel booking')
     r.lacks('Reschedule')
     r.lacks('Cancel booking')
+    r.lacks('Something went wrong')
   },
 }
 
@@ -256,37 +263,38 @@ export const TheirRequestWaiting: Story = {
   },
 }
 
-/** Conflict (you Done, they Failed): Ask to cancel and Report profile. */
-export const Conflict: Story = {
+/**
+ * A booking still stored in the retired "conflict" status reads like any
+ * booking past its start: Ask to cancel booking and Report profile.
+ */
+export const LegacyConflict: Story = {
   ...help({
     viewer: 'owner',
     task: bookedTask,
-    order: storyTaskOrder({
-      status: OrderStatus.Conflict,
-      myCloseAction: done,
-      counterpartyCloseAction: failed,
-    }),
+    order: storyTaskOrder({ status: OrderStatus.Conflict }),
   }),
   play: async ({ canvasElement }) => {
     const r = rows(canvasElement)
-    await r.has('Ask to cancel')
+    await r.has('Ask to cancel booking')
     await r.has('Report profile')
   },
 }
 
 /**
- * The Done card is showing (booked time has started, you have not acted):
- * "Something went wrong" is the first entry, ahead of Share task.
+ * The customer with an invoice to pay: they can ask to cancel, and can always
+ * report the worker. Disputing sits on the invoice itself.
  */
-export const ReadyToClose: Story = {
-  ...help({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
+export const OwnerInvoiceSent: Story = {
+  ...help({
+    viewer: 'owner',
+    task: bookedTask,
+    order: storyInvoiceOrder('owner', 'sent'),
+  }),
   play: async ({ canvasElement }) => {
     const r = rows(canvasElement)
-    const first = await r.has('Something went wrong')
-    await expect(first).toBe(within(canvasElement).getAllByRole('button')[0])
-    await expect(first.querySelector('svg')).not.toBeNull()
-    r.lacks('Something went wrong?')
-    await r.has('Share task')
+    await r.has('Ask to cancel booking')
+    await r.has('Report profile')
+    r.lacks('Dispute invoice')
   },
 }
 
@@ -297,10 +305,10 @@ export const ReadyToClose: Story = {
  * rows keep their 44 height and 4 apart.
  */
 export const RowsOnTheHeadingLine: Story = {
-  ...ReadyToClose,
+  ...BookedTimeStarted,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await rows(canvasElement).has('Something went wrong')
+    await rows(canvasElement).has('Ask to cancel booking')
     const heading = canvas.getByText('Help & actions')
     const line = heading.getBoundingClientRect().left
     const list = [...canvasElement.querySelectorAll('button, a')]
@@ -322,66 +330,14 @@ export const RowsOnTheHeadingLine: Story = {
   },
 }
 
-/** The other person marked it Done and you have not: the Done card shows, so does the entry. */
-export const TheyMarkedDone: Story = {
-  ...help({
-    viewer: 'owner',
-    task: bookedTask,
-    order: storyTaskOrder({
-      counterpartyCloseAction: done,
-      autoDoneAt: '2026-10-22T10:00:00.000Z',
-    }),
-  }),
-  play: async ({ canvasElement }) => {
-    await rows(canvasElement).has('Something went wrong')
-  },
-}
-
-/** Before the booked time there is no Done card, so no entry. */
-export const NotReadyToClose: Story = {
+/** Before the booked time the booking is moved or cancelled, not asked about. */
+export const BeforeTheBookedTime: Story = {
   ...OwnerBookedBeforeStart,
   play: async ({ canvasElement }) => {
     const r = rows(canvasElement)
     await r.has('Reschedule')
-    r.lacks('Something went wrong')
-  },
-}
-
-/** "Something went wrong" opens the reasons dialog. */
-export const SomethingWrongDialog: Story = {
-  ...ReadyToClose,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(await rows(canvasElement).has('Something went wrong'))
-    await dialog(canvasElement, 'What went wrong?')
-  },
-}
-
-/** You marked it Done and are waiting: "Something went wrong?". */
-export const IMarkedDone: Story = {
-  ...help({
-    viewer: 'owner',
-    task: bookedTask,
-    order: storyTaskOrder({
-      myCloseAction: done,
-      autoDoneAt: '2026-10-22T10:00:00.000Z',
-    }),
-  }),
-  play: async ({ canvasElement }) => {
-    const r = rows(canvasElement)
-    await r.has('Something went wrong?')
-    r.lacks('Something went wrong')
-  },
-}
-
-/** You marked it Failed and are waiting: "Changed your mind? Mark it Done". */
-export const IMarkedFailed: Story = {
-  ...help({
-    viewer: 'worker',
-    task: bookedTask,
-    order: storyTaskOrder({ myCloseAction: failed }),
-  }),
-  play: async ({ canvasElement }) => {
-    await rows(canvasElement).has('Changed your mind? Mark it Done')
+    await r.has('Cancel booking')
+    r.lacks('Ask to cancel booking')
   },
 }
 
@@ -409,24 +365,13 @@ export const CancelBookingDialog: Story = {
   },
 }
 
-/** "Something went wrong?" opens the reasons dialog. */
-export const MarkFailedDialog: Story = {
-  ...IMarkedDone,
+/** After the booked time, Ask to cancel booking opens the same confirm. */
+export const AskToCancelDialog: Story = {
+  ...BookedTimeStarted,
   play: async ({ canvasElement }) => {
     await userEvent.click(
-      await rows(canvasElement).has('Something went wrong?'),
+      await rows(canvasElement).has('Ask to cancel booking'),
     )
-    await dialog(canvasElement, 'What went wrong?')
-  },
-}
-
-/** "Changed your mind?" opens the slide-to-Done dialog. */
-export const MarkDoneDialog: Story = {
-  ...IMarkedFailed,
-  play: async ({ canvasElement }) => {
-    await userEvent.click(
-      await rows(canvasElement).has('Changed your mind? Mark it Done'),
-    )
-    await dialog(canvasElement, 'Changed your mind? Mark it Done')
+    await dialog(canvasElement, 'Ask to cancel this booking?')
   },
 }

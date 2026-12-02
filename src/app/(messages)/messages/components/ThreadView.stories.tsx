@@ -28,6 +28,7 @@ import {
   bookedTask as bookedTaskWith,
   conversationFlash,
   conversationMessage,
+  invoicedTask,
   jordanQuote,
   manyMessages,
   needs,
@@ -467,56 +468,96 @@ export const NeedsYou: Story = {
   play: async ({ canvasElement }) => checkNeedsYouSheet(canvasElement),
 }
 
-const doneTask = bookedTaskWith({
-  bookedStart: '2024-06-10T14:00:00.000Z',
-  bookedEnd: '2024-06-10T16:00:00.000Z',
-})
-const doneThread = taskThread(
-  'owner',
-  { attention: needs(ThreadAttentionKind.MarkDone) },
-  ownerItems,
+const invoiceItems = [
+  conversationFlash(
+    'invoice-1',
+    FlashKind.InvoiceSent,
+    'Invoice sent',
+    'The worker sent an invoice for "Mount bookshelf on living room wall".',
+    new Date().toISOString(),
+  ),
+  ...ownerItems,
+]
+
+/** The worker's side once the booked time has started: nothing sent yet. */
+const sendInvoiceThread = taskThread(
+  'worker',
+  { attention: needs(ThreadAttentionKind.SendInvoice) },
+  bookedConversation('worker'),
 )
 
 /**
- * The booked time has started: the drawer's main action is Slide to mark
- * Done, one row at full width and the shape of the buttons under it (FE-569),
- * with what Done means just above it.
+ * The booked time has started (FE-641): the worker's drawer leads with Send
+ * invoice at full width, then Ask to cancel booking. It opens the invoice,
+ * filled in from the booking.
  */
-export const BookingDrawerMarkDone: Story = {
+export const BookingDrawerSendInvoice: Story = {
   decorators: messagesStory({
-    viewer: 'owner',
-    thread: doneThread,
-    items: ownerItems,
+    viewer: 'worker',
+    thread: sendInvoiceThread,
+    items: bookedConversation('worker'),
     ...FRAME,
     height: '900px',
-    task: doneTask,
+    task: invoicedTask('worker', 'none'),
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const band = await canvas.findByRole('button', {
-      name: /^Your booking with Jordan Lee/,
+      name: /^Your booking with Alex Chen/,
     })
     await userEvent.click(band)
     const sheet = await canvas.findByRole('dialog', { name: 'Your booking' })
     const body = sheet.querySelector('[data-booking-sheet]') as HTMLElement
-    const slide = await within(sheet).findByRole('button', {
-      name: 'Slide to mark Done',
+    const send = await within(sheet).findByRole('button', {
+      name: 'Send invoice',
     })
-    const track = slide.parentElement as HTMLElement
-    await expect(track.getBoundingClientRect().width).toBe(
+    await expect(send.getBoundingClientRect().width).toBe(
       body.getBoundingClientRect().width,
     )
-    await expect(Math.round(track.getBoundingClientRect().height)).toBe(48)
     await expect(
-      within(sheet).getByText(
-        'Done means the work is finished and payment is settled.',
-      ),
+      within(sheet).getByRole('button', { name: 'Ask to cancel booking' }),
     ).toBeVisible()
     await expect(
-      within(sheet).queryByRole('button', { name: 'Message Jordan Lee' }),
+      within(sheet).queryByRole('button', { name: 'Slide to mark Done' }),
     ).toBeNull()
-    // No card in the drawer.
-    await expect(sheet.querySelector('[data-order-close-card]')).toBeNull()
+  },
+}
+
+/**
+ * The customer's side with an invoice to pay: the newest "Invoice sent" line
+ * carries the invoice as a card (total, where it stands, how to pay). The
+ * card opens the booking's drawer, which shows the invoice in full and its
+ * one action for the customer, Dispute invoice.
+ */
+export const InvoiceInThread: Story = {
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread(
+      'owner',
+      { attention: needs(ThreadAttentionKind.PayInvoice) },
+      invoiceItems,
+    ),
+    items: invoiceItems,
+    ...FRAME,
+    height: '900px',
+    task: invoicedTask('owner', 'sent'),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const card = await canvas.findByRole('button', {
+      name: 'Invoice, £110, Sent. Open it.',
+    })
+    await expect(within(card).getByText('Cash')).toBeVisible()
+    await userEvent.click(card)
+    const sheet = await canvas.findByRole('dialog', { name: 'Your booking' })
+    await within(sheet).findByText(
+      'A payment request from Jordan Lee. Slashie does not take or hold payment. Not a VAT invoice.',
+    )
+    await expect(
+      within(sheet)
+        .getAllByRole('button', { name: /invoice|cancel/i })
+        .map((button) => button.textContent),
+    ).toEqual(['Dispute invoice', 'Ask to cancel booking'])
   },
 }
 

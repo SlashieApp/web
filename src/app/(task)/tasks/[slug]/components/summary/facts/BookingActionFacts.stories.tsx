@@ -182,11 +182,18 @@ export const CancelFromMe: Story = {
   },
 }
 
-/** Cancel asked during a conflict: no lapse note, just the answer buttons. */
-export const CancelFromThemInConflict: Story = {
-  ...request(OrderRequestKind.Cancel, STORY_WORKER_ID, {
-    status: OrderStatus.Conflict,
-  }),
+/** The booked time has passed: a job that did not happen is closed by asking to cancel. */
+const STARTED = {
+  bookedStart: '2026-06-10T14:00:00.000Z',
+  bookedEnd: '2026-06-10T16:00:00.000Z',
+}
+
+/**
+ * Asked after the booked time (FE-641): the request waits for its answer, so
+ * there is no lapse note, just the answer buttons.
+ */
+export const CancelFromThemAfterTheBookedTime: Story = {
+  ...request(OrderRequestKind.Cancel, STORY_WORKER_ID, STARTED),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('button', { name: 'Accept cancellation' })
@@ -194,11 +201,9 @@ export const CancelFromThemInConflict: Story = {
   },
 }
 
-/** Your own cancel request during a conflict: nothing to show in the row. */
-export const CancelFromMeInConflict: Story = {
-  ...request(OrderRequestKind.Cancel, STORY_OWNER_ID, {
-    status: OrderStatus.Conflict,
-  }),
+/** Your own request after the booked time: nothing to show in the row. */
+export const CancelFromMeAfterTheBookedTime: Story = {
+  ...request(OrderRequestKind.Cancel, STORY_OWNER_ID, STARTED),
   play: async ({ canvasElement }) => {
     await waitFor(() =>
       expect(within(canvasElement).queryByRole('button')).toBeNull(),

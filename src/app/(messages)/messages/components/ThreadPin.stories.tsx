@@ -28,8 +28,8 @@ import {
   FUTURE_START,
   type MessagesViewer,
   bookedTask,
+  invoicedTask,
   manyLiveQuotes,
-  markedDone,
   needs,
   requestedOrder,
   storyQuotes,
@@ -325,17 +325,9 @@ export const Closed: Story = {
   },
 }
 
-/** pin.closed: both marked it Done: Completed, Job complete. */
+/** pin.closed: the invoice was marked paid: Completed, Job complete. */
 export const Completed: Story = {
-  ...pin(
-    'worker',
-    bookedTask({
-      status: OrderStatus.Completed,
-      myCloseAction: markedDone,
-      counterpartyCloseAction: markedDone,
-      closedAt: FUTURE_START,
-    }),
-  ),
+  ...pin('worker', invoicedTask('worker', 'paid')),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await shows(canvasElement, 'pin.closed')

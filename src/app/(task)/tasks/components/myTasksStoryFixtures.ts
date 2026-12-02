@@ -38,7 +38,7 @@ function row(
 
 /** One of each kind of My Tasks row, posted (Hosted) and quoted. */
 export const storyRows = {
-  /** Your booked job from yesterday, not marked yet: Overdue, Mark done. */
+  /** Your booked job from yesterday; the worker sent their invoice: Overdue, View invoice. */
   upcomingOverdue: row({
     id: 'upcoming-overdue',
     title: 'Replace a light fitting',
@@ -46,10 +46,10 @@ export const storyRows = {
     when: { day: 'overdue', at: at(10, 21, 9, 0), time: true },
     priceLabel: '£150',
     categories: ['Electrical'],
-    action: 'markDone',
+    action: 'payInvoice',
     orderId: 'order-overdue',
   }),
-  /** A job you won today; the customer marked it Done: Confirm done. */
+  /** A job you won today; your invoice is sent: Mark as paid. */
   upcomingToday: row({
     id: 'upcoming-today',
     title: 'Deep-clean an oven',
@@ -59,7 +59,7 @@ export const storyRows = {
     location: 'Hackney',
     priceLabel: '£65',
     categories: ['Cleaning'],
-    action: 'confirmDone',
+    action: 'markPaid',
     orderId: 'order-today',
   }),
   /** A job you won; the customer asked to move it. */
@@ -159,16 +159,6 @@ export const storyRows = {
     categories: ['Moving'],
     orderId: 'order-cancelled',
   }),
-  pastFailed: row({
-    id: 'past-failed',
-    title: 'Fix a door hinge',
-    section: 'past',
-    roles: ['quoted'],
-    outcome: 'failed',
-    endedAt: at(10, 2, 15, 0),
-    priceLabel: '£50',
-    orderId: 'order-failed',
-  }),
   /**
    * A quote that closed with its booking (BE-113), closed before the API kept
    * the date (BE-127): no date, no stand-in.
@@ -243,7 +233,6 @@ export const allSections: MyTaskHubSection[] = [
     rows: [
       storyRows.pastReview,
       storyRows.pastCancelled,
-      storyRows.pastFailed,
       storyRows.pastCompleted,
       storyRows.pastClosed,
     ],

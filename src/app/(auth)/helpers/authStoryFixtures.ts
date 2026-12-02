@@ -169,6 +169,7 @@ export function storyWorker(overrides: Partial<StoryWorker> = {}): StoryWorker {
     qualifications: [],
     travelRadiusMiles: 10,
     portfolioUrls: [],
+    preferredPaymentMethods: [],
     isVerified: false,
     locationAddress: 'Watford',
     locationLat: 51.6565,
@@ -204,6 +205,7 @@ export function storyWorkerDraft(
   return storyWorker({
     tagline: null,
     portfolioUrls: [],
+    preferredPaymentMethods: [],
     setupProgress: {
       currentSubStep: 'services.skills',
       completedSubSteps: ['profile.details', 'profile.bio'],

@@ -2,7 +2,7 @@
   "en": {
     "metadata": {
       "title": "Review a job | Slashie",
-      "description": "Leave a star rating and an optional comment for a completed Slashie job."
+      "description": "Leave a star rating and an optional comment for a Slashie job."
     },
     "eyebrow": "Review",
     "closeLabel": "Close review",
@@ -29,17 +29,17 @@
     "lockedBody": "Reviews can be edited for 48 hours after they are submitted.",
     "backToTask": "Back to task",
     "signInTitle": "Sign in to review",
-    "signInBody": "Sign in as the customer or worker on this completed job to leave a review.",
+    "signInBody": "Sign in as the customer or worker on this job to leave a review.",
     "signIn": "Sign in",
     "ineligibleTitle": "This job is not ready for a review",
-    "ineligibleBody": "A review opens after the order is completed, for the customer and the booked worker.",
+    "ineligibleBody": "A review opens once the worker marks their invoice as paid, or the customer disputes it. It is for the customer and the booked worker.",
     "unavailable": "Reviews are not available right now. Try again shortly.",
     "loading": "Loading review…"
   },
   "zh_hk": {
     "metadata": {
       "title": "評價工作 | Slashie",
-      "description": "為已完成的 Slashie 工作留下星級和可選留言。"
+      "description": "為 Slashie 工作留下星級和可選留言。"
     },
     "eyebrow": "評價",
     "closeLabel": "關閉評價",
@@ -66,10 +66,10 @@
     "lockedBody": "評價提交後 48 小時內可以修改。",
     "backToTask": "返回任務",
     "signInTitle": "登入以評價",
-    "signInBody": "請以這份已完成工作的顧客或工作者身分登入，然後留下評價。",
+    "signInBody": "請以這份工作的顧客或工作者身分登入，然後留下評價。",
     "signIn": "登入",
     "ineligibleTitle": "這份工作還不能評價",
-    "ineligibleBody": "訂單完成後，顧客和已預約的工作者可以留下評價。",
+    "ineligibleBody": "工作者標記發票為已付款，或顧客對發票提出異議後，顧客和已預約的工作者便可以留下評價。",
     "unavailable": "暫時未能載入評價。請稍後再試。",
     "loading": "正在載入評價…"
   }

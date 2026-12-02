@@ -191,7 +191,7 @@ describe('threadOtherBooking', () => {
       'worker.booked.beforeStart',
       'worker.completed',
       'worker.bookingCancelled',
-      'worker.bookingFailed',
+      'worker.booked.invoiceSent',
       'owner.bookingCancelled',
       'owner.open.quotes',
       'owner.booked.beforeStart',

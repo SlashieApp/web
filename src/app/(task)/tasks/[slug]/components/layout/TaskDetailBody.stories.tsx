@@ -23,6 +23,7 @@ import { withTaskDetailPending } from '../../helpers/taskDetailStoryExtras'
 import {
   STORY_TASK_ID,
   type TaskDetailStoryConfig,
+  storyInvoiceOrder,
   storyTaskDetail,
   storyTaskOrder,
   storyTaskQuote,
@@ -275,18 +276,7 @@ export const OwnerCompleted: Story = {
   ...page({
     viewer: 'owner',
     task: bookedTask,
-    order: storyTaskOrder({
-      status: OrderStatus.Completed,
-      myCloseAction: {
-        kind: OrderCloseKind.Done,
-        at: '2026-10-15T10:00:00.000Z',
-      },
-      counterpartyCloseAction: {
-        kind: OrderCloseKind.Done,
-        at: '2026-10-15T10:00:00.000Z',
-      },
-      closedAt: '2026-10-15T10:00:00.000Z',
-    }),
+    order: storyInvoiceOrder('owner', 'paid'),
   }),
   play: async ({ canvasElement }) => expectView(canvasElement, 'Job complete'),
 }

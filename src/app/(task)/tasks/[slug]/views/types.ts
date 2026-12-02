@@ -12,36 +12,26 @@ export type TaskDetailViewName =
   | 'owner.open.quotes'
   | 'owner.booked.beforeStart'
   | 'owner.booked.ready'
-  | 'owner.booked.iMarkedDone'
-  | 'owner.booked.theyMarkedDone'
-  | 'owner.booked.iMarkedFailed'
-  | 'owner.booked.theyMarkedFailed'
+  | 'owner.booked.invoiceSent'
+  | 'owner.booked.invoiceDisputed'
   | 'owner.booked.rescheduleByMe'
   | 'owner.booked.rescheduleByThem'
   | 'owner.booked.cancelByMe'
   | 'owner.booked.cancelByThem'
-  | 'owner.conflict.iMarkedDone'
-  | 'owner.conflict.iMarkedFailed'
   | 'owner.completed'
   | 'owner.bookingCancelled'
-  | 'owner.bookingFailed'
   | 'owner.cancelled'
   // Booked worker
   | 'worker.booked.beforeStart'
   | 'worker.booked.ready'
-  | 'worker.booked.iMarkedDone'
-  | 'worker.booked.theyMarkedDone'
-  | 'worker.booked.iMarkedFailed'
-  | 'worker.booked.theyMarkedFailed'
+  | 'worker.booked.invoiceSent'
+  | 'worker.booked.invoiceDisputed'
   | 'worker.booked.rescheduleByMe'
   | 'worker.booked.rescheduleByThem'
   | 'worker.booked.cancelByMe'
   | 'worker.booked.cancelByThem'
-  | 'worker.conflict.iMarkedDone'
-  | 'worker.conflict.iMarkedFailed'
   | 'worker.completed'
   | 'worker.bookingCancelled'
-  | 'worker.bookingFailed'
   // Worker not on the booking
   | 'worker.open.notQuoted'
   | 'worker.open.quoted'
@@ -76,6 +66,11 @@ export type TaskSummaryFact =
   | 'otherParty'
   /** Agreed total and payment method. */
   | 'agreedPrice'
+  /**
+   * The worker's invoice (FE-641): total, payment methods, note, its state
+   * (sent, disputed, paid), and what this viewer can do with it.
+   */
+  | 'invoice'
   | 'description'
   /** Task photos as thumbnails, under the description. */
   | 'photos'
@@ -87,20 +82,12 @@ export type TaskSummaryFact =
 
 /** Booking actions the view adds to the Help & actions card. */
 export type TaskDetailAction =
-  /** While the Done card shows: "Something went wrong" (opens the Failed dialog). */
-  | 'markFailed'
   | 'reschedule'
   | 'cancelBooking'
   /** Withdraw the viewer's own pending reschedule or cancellation. */
   | 'withdrawRequest'
-  /** Conflict: ask the other side to cancel. */
-  | 'askToCancel'
-  /** Conflict: report the other person. */
+  /** Report the other person on the booking: always open to the customer once the job time has started. */
   | 'reportOtherParty'
-  /** After marking Done: "Something went wrong?" (mark it Failed). */
-  | 'switchToFailed'
-  /** After marking Failed: "Changed your mind? Mark it Done". */
-  | 'switchToDone'
   /** Withdraw the viewer's own pending quote, once someone else is booked (BE-116). */
   | 'withdrawQuote'
 
@@ -117,7 +104,10 @@ export type TaskDetailPrimaryAction =
   | 'becomeWorker'
   | 'signInToQuote'
   | 'message'
-  | 'markDone'
+  /** The booked worker sends their invoice, or a corrected one (FE-641). */
+  | 'sendInvoice'
+  /** The booked worker marks their invoice paid, which completes the booking. */
+  | 'markPaid'
   /** Review, then Get receipt once the viewer has reviewed. */
   | 'review'
   | 'repost'

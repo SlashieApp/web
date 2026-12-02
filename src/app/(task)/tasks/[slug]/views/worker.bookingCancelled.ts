@@ -5,6 +5,8 @@ export const workerBookingCancelled: TaskDetailViewConfig = {
   pill: 'CANCELLED',
   headline: 'bookingCancelledHeadline',
   subline: 'bookingCancelledWorkerSubline',
-  facts: ['record', 'otherParty', 'agreedPrice'],
+  // The invoice and the reviews show only when there are any: a dispute
+  // opens reviews, and they stay open if the booking is then cancelled.
+  facts: ['record', 'invoice', 'otherParty', 'agreedPrice', 'reviews'],
   primaryAction: 'browseTasks',
 }

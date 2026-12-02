@@ -62,7 +62,7 @@ Guests never reach the page: `AccountAuthGate` sends them to log in.
 |---|---|---|---|
 | Upcoming | Hosted tasks with a booking, and quotes that won, not finished (a CONFLICT still counts) | Soonest first by the booked start; untimed last | Cards: the day ("Today", "Tomorrow", "On Wednesday" for 2 to 6 days out, "Thu 5 Nov", "Overdue" in red once the day has passed, "Before 5 Nov" or "Flexible"), the title, then "28 Oct, 16:25 · area · price" |
 | Open | Your open tasks, and your pending quotes on open tasks nobody else won | Soonest first by the task's time; flexible last | Rows: photo (or a category icon), the title, "3 quotes · £60" or "Quote sent · £75" |
-| Past | Completed, cancelled, didn't go ahead (both marked Failed), your pending quote on a task someone else booked or finished (Booked by someone else, Task completed), and anything else that is over (Closed: your quote closed) | Newest first by when the booking closed, else when you quoted, else when you posted it | The newest is a card with no photo (title, date and price, how it ended); the rest are rows ("Completed · 28 Oct · £95"). The newest 3, then "Show all (n)" (all of them while filtering) |
+| Past | Completed, cancelled, your pending quote on a task someone else booked or finished (Booked by someone else, Task completed), and anything else that is over (Closed: your quote closed) | Newest first by when the booking closed, else when you quoted, else when you posted it | The newest is a card with no photo (title, date and price, how it ended); the rest are rows ("Completed · 28 Oct · £95"). The newest 3, then "Show all (n)" (all of them while filtering) |
 
 Without filters every section shows, with a line when it is empty. While
 filtering, a section with no matches is left out.
@@ -79,10 +79,14 @@ other row shows the ⋮ menu instead. The button's name says which task
 | `owner.open.quotes` | Compare quotes | `#task-quotes` |
 | `*.booked.rescheduleByThem` | Answer reschedule | `#task-order` |
 | `*.booked.cancelByThem` | Answer cancellation | `#task-order` |
-| `*.booked.ready` | Mark done | `#task-order` |
-| `*.booked.theyMarkedDone` | Confirm done | `#task-order` |
-| `*.booked.theyMarkedFailed` | Answer failed | `#task-order` |
-| `*.conflict.*` | Sort out conflict | `#task-order` |
+| `worker.booked.ready` | Send invoice | `#task-order` |
+| `worker.booked.invoiceSent` | Mark as paid | `#task-order` |
+| `worker.booked.invoiceDisputed` | Invoice disputed | `#task-order` |
+| `owner.booked.invoiceSent` | View invoice | `#task-order` |
+| `owner.booked.invoiceDisputed` | Review, while `Order.reviewState.canSubmit` is true (a dispute opens reviews) | the review form |
+
+Nothing waits on the customer while a booking waits for the worker's invoice
+(`owner.booked.ready`), so that row shows the ⋮ menu (FE-641).
 
 Past rows get **Review** (the review form, `/tasks/[id]/review?orderId=`)
 when the order is COMPLETED and `Order.reviewState.canSubmit` is true
@@ -98,10 +102,9 @@ your booking, then a quote of yours that is still pending:
 |---|---|---|
 | `cancelled` | The task was cancelled, or your booking was cancelled | Cancelled |
 | `completed` | Your booking is COMPLETED | Completed (green) |
-| `failed` | Your booking was cancelled with both sides marked Failed | Didn't go ahead |
 | `bookedByOther` | A quote of yours is still PENDING and the task's `bookingStatus` is BOOKED (BE-113) | Booked by someone else |
 | `taskCompleted` | The same, with `bookingStatus` COMPLETED | Task completed |
-| `otherBookingEnded` | The same, with the task AWARDED and `bookingStatus` NONE: the booking was cancelled or failed and the owner hasn't reopened the task (BE-116) | Booking cancelled |
+| `otherBookingEnded` | The same, with the task AWARDED and `bookingStatus` NONE: the booking was cancelled and the owner hasn't reopened the task (BE-116) | Booking cancelled |
 | `closed` | Anything else that is over, such as a quote that closed with its booking | Closed |
 
 Your quote stays PENDING while someone else is booked, and nothing tells you,

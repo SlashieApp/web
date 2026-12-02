@@ -1,7 +1,6 @@
 import { Box, Grid, Stack } from '@chakra-ui/react'
 import {
   Currency,
-  OrderCloseKind,
   OrderPartyRole,
   OrderRequestKind,
   OrderStatus,
@@ -27,6 +26,7 @@ import {
   STORY_OWNER_ID,
   STORY_WORKER_ID,
   type TaskDetailStoryConfig,
+  storyInvoiceOrder,
   storyTaskDetail,
   storyTaskOrder,
   storyTaskQuote,
@@ -76,9 +76,6 @@ type Story = StoryObj<typeof meta>
 const FUTURE = '2030-06-10T14:00:00.000Z'
 const FUTURE_END = '2030-06-10T16:00:00.000Z'
 const AT = '2026-10-15T10:00:00.000Z'
-const AUTO_DONE = '2026-10-22T10:00:00.000Z'
-const done = { kind: OrderCloseKind.Done, at: AT }
-const failed = { kind: OrderCloseKind.Failed, at: AT }
 
 const otherWorker = {
   id: 'worker-detail-2',
@@ -152,50 +149,36 @@ function request(kind: OrderRequestKind, by: string): Partial<OrderItem> {
   } as Partial<OrderItem>
 }
 
-/** The booking states, the same for both parties (the order is viewer-relative). */
-function bookingOrders(viewerId: string, otherId: string) {
+/**
+ * The booking states for one party. The order is viewer-relative: what each
+ * side can do with the invoice comes from the API (`storyInvoiceOrder`).
+ */
+function bookingOrders(viewer: 'owner' | 'worker') {
+  const viewerId = viewer === 'owner' ? STORY_OWNER_ID : STORY_WORKER_ID
+  const otherId = viewer === 'owner' ? STORY_WORKER_ID : STORY_OWNER_ID
   return {
     beforeStart: order({ bookedStart: FUTURE, bookedEnd: FUTURE_END }),
-    ready: order(),
-    iMarkedDone: order({ myCloseAction: done, autoDoneAt: AUTO_DONE }),
-    theyMarkedDone: order({
-      counterpartyCloseAction: done,
-      autoDoneAt: AUTO_DONE,
-    }),
-    iMarkedFailed: order({ myCloseAction: failed }),
-    theyMarkedFailed: order({ counterpartyCloseAction: failed }),
+    ready: storyInvoiceOrder(viewer, 'none'),
+    invoiceSent: storyInvoiceOrder(viewer, 'sent'),
+    invoiceDisputed: storyInvoiceOrder(viewer, 'disputed'),
     rescheduleByMe: order(request(OrderRequestKind.Reschedule, viewerId)),
     rescheduleByThem: order(request(OrderRequestKind.Reschedule, otherId)),
     cancelByMe: order(request(OrderRequestKind.Cancel, viewerId)),
     cancelByThem: order(request(OrderRequestKind.Cancel, otherId)),
-    conflictDone: order({
-      status: OrderStatus.Conflict,
-      myCloseAction: done,
-      counterpartyCloseAction: failed,
-    }),
-    conflictFailed: order({
-      status: OrderStatus.Conflict,
-      myCloseAction: failed,
-      counterpartyCloseAction: done,
-    }),
-    completed: order({
-      status: OrderStatus.Completed,
-      myCloseAction: done,
-      counterpartyCloseAction: done,
-      closedAt: AT,
-    }),
+    completed: storyInvoiceOrder(viewer, 'paid'),
     cancelled: order({ status: OrderStatus.Cancelled, closedAt: AT }),
-    failed: order({
+    // A dispute, then both agreed to cancel: the invoice and the reviews stay.
+    cancelledAfterDispute: storyInvoiceOrder(viewer, 'disputed', {
       status: OrderStatus.Cancelled,
-      myCloseAction: failed,
-      counterpartyCloseAction: failed,
       closedAt: AT,
+      canSendInvoice: false,
+      canMarkInvoicePaid: false,
     }),
   }
 }
 
-const ownerOrders = bookingOrders(STORY_OWNER_ID, STORY_WORKER_ID)
-const workerOrders = bookingOrders(STORY_WORKER_ID, STORY_OWNER_ID)
+const ownerOrders = bookingOrders('owner')
+const workerOrders = bookingOrders('worker')
 
 /** The task Post a task has just landed on, with no quotes yet. */
 const justPostedTask = storyTaskDetail({ quotes: [] })
@@ -485,16 +468,97 @@ export const OwnerBookedBeforeStart: Story = {
     ).toBeNull()
   },
 }
-/** Owner, booked time has started: mark it Done or report a problem. */
-export const OwnerBookedReady = owner(ownerOrders.ready)
-/** Owner marked it Done and waits for the worker. */
-export const OwnerBookedIMarkedDone = owner(ownerOrders.iMarkedDone)
-/** Worker marked it Done: the owner marks it Done too. */
-export const OwnerBookedTheyMarkedDone = owner(ownerOrders.theyMarkedDone)
-/** Owner marked it Failed and waits for the worker. */
-export const OwnerBookedIMarkedFailed = owner(ownerOrders.iMarkedFailed)
-/** Worker marked it Failed: the owner can still mark it Done. */
-export const OwnerBookedTheyMarkedFailed = owner(ownerOrders.theyMarkedFailed)
+/**
+ * Owner, booked time has started: nothing to do until the worker sends their
+ * invoice. Message is the main button; Ask to cancel and Report are in Help
+ * & actions (how a job that did not happen is closed).
+ */
+export const OwnerBookedReady: Story = {
+  ...owner(ownerOrders.ready),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Job time has started' })
+    await canvas.findByText(
+      'When the work is done, Jordan Lee sends you an invoice here. You pay them directly.',
+    )
+    await canvas.findByRole('button', { name: 'Ask to cancel booking' })
+    await expect(canvas.queryByText('Slide to mark Done')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: /invoice/i })).toBeNull()
+  },
+}
+/**
+ * The worker sent their invoice: the total, how to pay and the note lead the
+ * card, with the agreed price under it to compare. The customer pays the
+ * worker directly; the one thing they can do here is dispute it.
+ */
+export const OwnerBookedInvoiceSent: Story = {
+  ...owner(ownerOrders.invoiceSent),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', {
+      name: 'Jordan Lee sent you an invoice',
+    })
+    await expectGroups(canvasElement, [
+      'Invoice',
+      'Agreed price',
+      'Your worker',
+      'Schedule',
+      'Task',
+    ])
+    const invoice = within(
+      canvasElement.querySelector('[data-fact=invoice]') as HTMLElement,
+    )
+    await invoice.findByText('£110')
+    await invoice.findByText('Cash')
+    await invoice.findByText('Bank transfer')
+    await invoice.findByText(
+      'A payment request from Jordan Lee. Slashie does not take or hold payment. Not a VAT invoice.',
+    )
+    // The customer disputes; only the worker marks it paid or changes it.
+    await invoice.findByRole('button', { name: 'Dispute invoice' })
+    await expect(
+      invoice.queryByRole('button', { name: 'Mark as paid' }),
+    ).toBeNull()
+    await userEvent.click(
+      invoice.getByRole('button', { name: 'Dispute invoice' }),
+    )
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+      'dialog',
+      { name: 'Dispute this invoice?' },
+    )
+    // A reason is required before it can be sent.
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Dispute invoice' }),
+    )
+    await within(dialog).findByText('Say what is wrong.')
+  },
+}
+/**
+ * The customer disputed the invoice: it shows Disputed with their reason,
+ * reviews are open (Review is the main button) and the booking stays open.
+ */
+export const OwnerBookedInvoiceDisputed: Story = {
+  ...owner(ownerOrders.invoiceDisputed),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'You disputed the invoice' })
+    await expectGroups(canvasElement, [
+      'Invoice',
+      'Agreed price',
+      'Your worker',
+      'Schedule',
+      'Reviews',
+      'Task',
+    ])
+    await canvas.findByText('Disputed')
+    await canvas.findByText('Your reason')
+    await canvas.findByRole('link', { name: /Review/ })
+    // Already disputed: nothing more to do with the invoice.
+    await expect(
+      canvas.queryByRole('button', { name: 'Dispute invoice' }),
+    ).toBeNull()
+  },
+}
 /** Owner asked to move the booking and waits for the worker. */
 export const OwnerBookedRescheduleByMe = owner(ownerOrders.rescheduleByMe)
 /** Worker wants to move the booking: pick one of their times, or propose others. */
@@ -522,10 +586,6 @@ export const OwnerBookedRescheduleByThem: Story = {
 export const OwnerBookedCancelByMe = owner(ownerOrders.cancelByMe)
 /** Worker asked to cancel: accept or keep the booking. */
 export const OwnerBookedCancelByThem = owner(ownerOrders.cancelByThem)
-/** Conflict: the owner marked Done, the worker marked Failed. */
-export const OwnerConflictIMarkedDone = owner(ownerOrders.conflictDone)
-/** Conflict: the owner marked Failed, the worker marked Done. */
-export const OwnerConflictIMarkedFailed = owner(ownerOrders.conflictFailed)
 /** Finished job, owner side: the record, reviews and receipt. */
 /** A closed booking: its record and the reviews are groups too. */
 export const OwnerCompleted: Story = {
@@ -533,12 +593,15 @@ export const OwnerCompleted: Story = {
   play: async ({ canvasElement }) => {
     await expectGroups(canvasElement, [
       'Timeline',
+      'Invoice',
       'Your worker',
       'Agreed price',
       'Schedule',
       'Reviews',
       'Task',
     ])
+    // The paid invoice is the record of what was paid for.
+    await within(canvasElement).findByText('Paid')
     // The record is plain rows: the card's line is the only rail.
     const steps = canvasElement.querySelectorAll('[data-group=record] li')
     await expect(steps).toHaveLength(3)
@@ -588,45 +651,24 @@ export const OwnerBookingCancelledRepost: Story = {
   },
 }
 /**
- * Both sides marked Failed: the booking did not go ahead. The API says the
- * owner can reopen the task (BE-113), so Reopen task is the main button, the
- * sub-line points at it, and Repost stays in Help & actions.
+ * Cancelled after the customer disputed the invoice: the invoice that was
+ * sent and the reviews stay, with a way to leave one (the main button is
+ * Reopen task).
  */
-export const OwnerBookingFailed: Story = {
-  ...owner(ownerOrders.failed, bookingCancelledTask),
+export const OwnerBookingCancelledAfterDispute: Story = {
+  ...owner(ownerOrders.cancelledAfterDispute, bookingCancelledTask),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "Booking didn't go ahead" })
-    await canvas.findByText(
-      'You and Jordan Lee both marked it Failed. Reopen the task to take quotes again.',
-    )
-    await expect(canvas.queryByText(/Post the task again/)).toBeNull()
-    await canvas.findByRole('button', { name: 'Reopen task' })
-    await canvas.findByRole('link', { name: 'Repost this task' })
-  },
-}
-/**
- * The same, with the task suspended: nothing to reopen, so Repost is the main
- * button and the sub-line is the Post it again one.
- */
-export const OwnerBookingFailedRepost: Story = {
-  ...owner(
-    ownerOrders.failed,
-    storyTaskDetail({
-      ...bookingCancelledTask,
-      canReopen: false,
-      suspension: { bySlashie: true, posterSuspended: false },
-    }),
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "Booking didn't go ahead" })
-    await canvas.findByText(
-      'You and Jordan Lee both marked it Failed. Post the task again if you still need help.',
-    )
-    await expect(canvas.queryByText(/Reopen the task to take/)).toBeNull()
+    await canvas.findByRole('heading', { name: 'Booking cancelled' })
+    await expectGroups(canvasElement, [
+      'Timeline',
+      'Invoice',
+      'Your worker',
+      'Agreed price',
+      'Reviews',
+    ])
     await expect(
-      canvas.queryByRole('button', { name: 'Reopen task' }),
+      canvas.queryByRole('button', { name: 'Dispute invoice' }),
     ).toBeNull()
   },
 }
@@ -647,7 +689,11 @@ export const OwnerCancelled: Story = {
 // Booked worker
 /** Booked worker before the start: coordinate, reschedule or cancel. */
 export const WorkerBookedBeforeStart = worker(workerOrders.beforeStart)
-/** Booked worker, time has started: mark it Done or report a problem. */
+/**
+ * Booked worker, time has started: Send invoice is the main button. It opens
+ * the invoice, filled in from the booking: the agreed price as the total and
+ * their saved payment methods.
+ */
 export const WorkerBookedReady: Story = {
   ...worker(workerOrders.ready),
   play: async ({ canvasElement }) => {
@@ -658,18 +704,72 @@ export const WorkerBookedReady: Story = {
       'Schedule',
       'Task',
     ])
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Send invoice' }),
+    )
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+      'dialog',
+      { name: 'Send invoice' },
+    )
+    await expect(
+      within(dialog).getByRole('textbox', { name: /Total/ }),
+    ).toHaveValue('85')
+    await within(dialog).findByText(
+      'A payment request from Jordan Lee. Slashie does not take or hold payment. Not a VAT invoice.',
+    )
   },
 }
-/** Booked worker marked it Done and waits for the owner. */
-export const WorkerBookedIMarkedDone = worker(workerOrders.iMarkedDone)
-/** Owner marked it Done: the worker marks it Done too. */
-export const WorkerBookedTheyMarkedDone = worker(workerOrders.theyMarkedDone)
-/** Booked worker marked it Failed and waits for the owner. */
-export const WorkerBookedIMarkedFailed = worker(workerOrders.iMarkedFailed)
-/** Owner marked it Failed: the worker can still mark it Done. */
-export const WorkerBookedTheyMarkedFailed = worker(
-  workerOrders.theyMarkedFailed,
-)
+/**
+ * Invoice sent: Mark as paid is the main button, and the invoice carries Mark
+ * as paid and Change invoice. Marking it paid asks first: it completes the
+ * job for good.
+ */
+export const WorkerBookedInvoiceSent: Story = {
+  ...worker(workerOrders.invoiceSent),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Invoice sent' })
+    await expectGroups(canvasElement, [
+      'Invoice',
+      'Agreed price',
+      'Your customer',
+      'Schedule',
+      'Task',
+    ])
+    const invoice = within(
+      canvasElement.querySelector('[data-fact=invoice]') as HTMLElement,
+    )
+    await invoice.findByRole('button', { name: 'Change invoice' })
+    await expect(
+      invoice.queryByRole('button', { name: 'Dispute invoice' }),
+    ).toBeNull()
+    await userEvent.click(invoice.getByRole('button', { name: 'Mark as paid' }))
+    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'Mark this invoice as paid?',
+    })
+  },
+}
+/**
+ * The customer disputed the invoice: their reason shows, Send corrected
+ * invoice is the main action, Mark as paid stays, and reviews are open with a
+ * way to leave one.
+ */
+export const WorkerBookedInvoiceDisputed: Story = {
+  ...worker(workerOrders.invoiceDisputed),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', {
+      name: 'Alex Chen disputed your invoice',
+    })
+    await canvas.findByText("Alex Chen's reason")
+    const invoice = within(
+      canvasElement.querySelector('[data-fact=invoice]') as HTMLElement,
+    )
+    const buttons = invoice.getAllByRole('button').map((b) => b.textContent)
+    await expect(buttons).toEqual(['Send corrected invoice', 'Mark as paid'])
+  },
+}
 /** Booked worker asked to move the booking and waits. */
 export const WorkerBookedRescheduleByMe = worker(workerOrders.rescheduleByMe)
 /** Owner wants to move the booking: pick a time or keep it. */
@@ -680,16 +780,10 @@ export const WorkerBookedRescheduleByThem = worker(
 export const WorkerBookedCancelByMe = worker(workerOrders.cancelByMe)
 /** Owner asked to cancel: accept or keep the booking. */
 export const WorkerBookedCancelByThem = worker(workerOrders.cancelByThem)
-/** Conflict: the worker marked Done, the owner marked Failed. */
-export const WorkerConflictIMarkedDone = worker(workerOrders.conflictDone)
-/** Conflict: the worker marked Failed, the owner marked Done. */
-export const WorkerConflictIMarkedFailed = worker(workerOrders.conflictFailed)
 /** Finished job, worker side: the record, reviews and receipt. */
 export const WorkerCompleted = worker(workerOrders.completed)
 /** A cancel request was accepted: booking cancelled, browse other tasks. */
 export const WorkerBookingCancelled = worker(workerOrders.cancelled)
-/** Both sides marked Failed: the booking did not go ahead. */
-export const WorkerBookingFailed = worker(workerOrders.failed)
 
 // Worker not on the booking
 /** Worker who has not quoted on an open task: send a quote. */
@@ -867,7 +961,7 @@ export const VisitorCancelled = view({
 })
 
 // Frozen by a suspension (BE-108): the summary reads the same, without the
-// actions the API would refuse, the auto-Done date or the lapse note.
+// actions the API would refuse or the lapse note.
 
 const workerSuspended = {
   role: OrderPartyRole.Worker,
@@ -880,35 +974,39 @@ const customerSuspended = {
   canReopen: false,
 }
 
-/** Owner marked it Done, worker suspended: no auto-Done date, no switch to Failed. */
-export const OwnerFrozenIMarkedDone: Story = {
+/** An invoice to pay, then the worker was suspended: it shows, with no Dispute. */
+export const OwnerFrozenInvoiceSent: Story = {
   ...owner({
-    ...ownerOrders.iMarkedDone,
+    ...ownerOrders.invoiceSent,
     counterpartySuspension: workerSuspended,
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('Waiting for Jordan Lee.')
-    await expect(canvas.queryByText(/completes automatically/)).toBeNull()
+    await canvas.findByRole('heading', {
+      name: 'Jordan Lee sent you an invoice',
+    })
+    await canvas.findByText('£110')
     await expect(
-      canvas.queryByRole('button', { name: 'Something went wrong?' }),
+      canvas.queryByRole('button', { name: 'Dispute invoice' }),
+    ).toBeNull()
+    await expect(
+      canvas.queryByRole('button', { name: 'Ask to cancel booking' }),
     ).toBeNull()
   },
 }
 
-/** The owner marked it Done, the worker's customer suspended: no slide, no date. */
-export const WorkerFrozenTheyMarkedDone: Story = {
+/** Time has started and the customer is suspended: no Send invoice. */
+export const WorkerFrozenReady: Story = {
   ...worker({
-    ...workerOrders.theyMarkedDone,
+    ...workerOrders.ready,
     counterpartySuspension: customerSuspended,
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText(
-      'You can mark it Done too once the booking is no longer on hold.',
-    )
-    await expect(canvas.queryByText(/completes automatically/)).toBeNull()
-    await expect(canvas.queryByText('Slide to mark Done')).toBeNull()
+    await canvas.findByRole('heading', { name: 'Job time has started' })
+    await expect(
+      canvas.queryByRole('button', { name: 'Send invoice' }),
+    ).toBeNull()
   },
 }
 

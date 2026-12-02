@@ -86,6 +86,7 @@ export function buildStoryMe(
       skills: [],
       qualifications: [],
       portfolioUrls: [],
+      preferredPaymentMethods: [],
       isVerified: true,
       preferredLocation: {},
       setupProgress: {

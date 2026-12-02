@@ -20,6 +20,7 @@ import { withOrderReviewSeed } from '../../helpers/taskDetailStoryExtras'
 import {
   STORY_TASK_ID,
   type TaskDetailStoryConfig,
+  storyInvoiceOrder,
   storyTaskDetail,
   storyTaskOrder,
   storyTaskQuote,
@@ -172,17 +173,77 @@ export const BookedMessage: Story = {
   },
 }
 
-/** Booked time has started: the one-row Done card (Something went wrong is in Help & actions). */
-export const WorkerReadyToClose: Story = {
+/**
+ * Booked time has started (FE-641): the agreed price with Send invoice, which
+ * opens the invoice filled in from the booking.
+ */
+export const WorkerSendInvoice: Story = {
   ...desktop,
-  ...cta({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
+  ...cta({
+    viewer: 'worker',
+    task: bookedTask,
+    order: storyInvoiceOrder('worker', 'none'),
+  }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('Slide to mark Done')
-    await canvas.findByText('Job time has started')
-    await expect(
-      canvas.queryByRole('button', { name: 'Something went wrong' }),
-    ).toBeNull()
+    await canvas.findByText('Agreed price')
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Send invoice' }),
+    )
+    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'Send invoice',
+    })
+  },
+}
+
+/** Invoice sent: its total with Mark as paid, which asks first. */
+export const WorkerMarkPaid: Story = {
+  ...desktop,
+  ...cta({
+    viewer: 'worker',
+    task: bookedTask,
+    order: storyInvoiceOrder('worker', 'sent'),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Invoice sent')
+    await canvas.findByText('£110')
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Mark as paid' }),
+    )
+    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'Mark this invoice as paid?',
+    })
+  },
+}
+
+/** The customer disputed it: Send corrected invoice. */
+export const WorkerInvoiceDisputed: Story = {
+  ...desktop,
+  ...cta({
+    viewer: 'worker',
+    task: bookedTask,
+    order: storyInvoiceOrder('worker', 'disputed'),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Invoice disputed')
+    await canvas.findByRole('button', { name: 'Send corrected invoice' })
+  },
+}
+
+/** The customer with an invoice to pay: Message. They pay the worker directly. */
+export const OwnerInvoiceToPay: Story = {
+  ...desktop,
+  ...cta({
+    viewer: 'owner',
+    task: bookedTask,
+    order: storyInvoiceOrder('owner', 'sent'),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('link', { name: 'Message' })
+    await expect(canvas.queryByRole('button', { name: /pay/i })).toBeNull()
   },
 }
 
@@ -444,27 +505,26 @@ export const OwnerCancelledSuspended: Story = {
 }
 
 /**
- * Booked worker suspended (BE-108), job time started: the booking is frozen,
- * so there is no slide to mark Done.
+ * The customer is suspended (BE-108), job time started: the booking is
+ * frozen, so the worker gets no Send invoice.
  */
-export const OwnerFrozenNoMarkDone: Story = {
+export const WorkerFrozenNoSendInvoice: Story = {
   ...desktop,
   ...cta({
-    viewer: 'owner',
+    viewer: 'worker',
     task: bookedTask,
-    order: storyTaskOrder({
+    order: storyInvoiceOrder('worker', 'none', {
       counterpartySuspension: {
-        role: OrderPartyRole.Worker,
-        name: 'Jordan Lee',
-        canReopen: true,
+        role: OrderPartyRole.Customer,
+        name: 'Alex Chen',
+        canReopen: false,
       },
     }),
   }),
   play: async ({ canvasElement }) => {
     await new Promise((resolve) => setTimeout(resolve, 300))
-    await expect(within(canvasElement).queryByRole('slider')).toBeNull()
     await expect(
-      within(canvasElement).queryByText('Slide to mark Done'),
+      within(canvasElement).queryByRole('button', { name: 'Send invoice' }),
     ).toBeNull()
   },
 }
@@ -582,17 +642,21 @@ export const PhoneBookedMessage: Story = {
   },
 }
 
-/** Phone, time started: the close card with the slider pinned at the bottom. */
-export const PhoneReadyToClose: Story = {
+/** Phone, time started: Send invoice pinned at the bottom. */
+export const PhoneSendInvoice: Story = {
   ...phone,
-  ...cta({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
+  ...cta({
+    viewer: 'worker',
+    task: bookedTask,
+    order: storyInvoiceOrder('worker', 'none'),
+  }),
   play: async ({ canvasElement }) => {
     const page = pin(canvasElement)
     // The hidden web copy has the same text: wait for the visible one.
     await waitFor(() =>
       expect(
         page
-          .queryAllByText('Slide to mark Done')
+          .queryAllByRole('button', { name: 'Send invoice' })
           .filter((el) => el.checkVisibility()).length,
       ).toBe(1),
     )

@@ -1,12 +1,11 @@
 'use client'
 
 import { HStack, Stack, Text } from '@chakra-ui/react'
-import { OrderStatus } from '@codegen/schema'
 import { useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { orderRequestView } from '@/utils/orderHelpers'
+import { cancelRequestLapses, orderRequestView } from '@/utils/orderHelpers'
 import { formatTimeSlotLabel, isTimeSlotPast } from '@/utils/timeSlots'
 import { Button } from '@ui'
 
@@ -112,9 +111,7 @@ export function RequestFact() {
     )
   }
 
-  // A cancel request lapses at the booked time, except in CONFLICT and
-  // while frozen (the lapse waits until the suspension is lifted).
-  const lapse = myOrder.status !== OrderStatus.Conflict && !permissions.isFrozen
+  const lapse = cancelRequestLapses(myOrder, permissions.isFrozen)
   if (!canAnswer && !lapse) return null
 
   return (

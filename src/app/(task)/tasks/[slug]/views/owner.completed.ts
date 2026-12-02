@@ -1,12 +1,13 @@
 import type { TaskDetailViewConfig } from './types'
 
-/** Owner, booking COMPLETED (both marked Done, or the 7-day auto-Done). */
+/** Owner, booking COMPLETED (the worker marked their invoice paid). */
 export const ownerCompleted: TaskDetailViewConfig = {
   pill: 'COMPLETED',
   headline: 'completedHeadline',
   subline: 'completedSubline',
   facts: [
     'record',
+    'invoice',
     'otherParty',
     'agreedPrice',
     'bookedTime',

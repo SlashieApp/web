@@ -31,15 +31,14 @@ function order(over: Partial<TaskDetailViewOrder> = {}): TaskDetailViewOrder {
     status: 'ACTIVE',
     workerUserId: 'worker',
     bookedStart: BEFORE,
-    myCloseAction: null,
-    counterpartyCloseAction: null,
+    invoice: null,
     pendingRequest: null,
     ...over,
   }
 }
 
-const done = { kind: 'DONE' }
-const failed = { kind: 'FAILED' }
+const sent = { paidAt: null, dispute: null }
+const disputed = { paidAt: null, dispute: { reason: 'Too high' } }
 const awarded = task(
   'AWARDED',
   [{ workerUserId: 'worker', status: 'ACCEPTED' }],
@@ -82,7 +81,7 @@ describe('getTaskDetailView', () => {
     it("owner sees 'Worker booked' before the start time", () => {
       expectView('owner.booked.beforeStart', awarded, order(), OWNER, NOW)
     })
-    it('owner is asked to mark it Done once the start time passes', () => {
+    it('owner waits for the invoice once the start time passes', () => {
       expectView(
         'owner.booked.ready',
         awarded,
@@ -91,38 +90,45 @@ describe('getTaskDetailView', () => {
         NOW,
       )
     })
-    it('owner who marked it Done waits for the worker', () => {
+    it('owner sees that an invoice is sent and not yet paid', () => {
       expectView(
-        'owner.booked.iMarkedDone',
+        'owner.booked.invoiceSent',
         awarded,
-        order({ bookedStart: AFTER, myCloseAction: done }),
+        order({ bookedStart: AFTER, invoice: sent }),
         OWNER,
         NOW,
       )
     })
-    it('owner sees that the worker marked it Done', () => {
+    it('owner sees that the invoice is disputed', () => {
       expectView(
-        'owner.booked.theyMarkedDone',
+        'owner.booked.invoiceDisputed',
         awarded,
-        order({ bookedStart: AFTER, counterpartyCloseAction: done }),
+        order({ bookedStart: AFTER, invoice: disputed }),
         OWNER,
         NOW,
       )
     })
-    it('owner who marked it Failed waits for the worker', () => {
+    // Done, Failed and "conflict" are retired (BE-155): a booking still stored
+    // in CONFLICT waits for an invoice like any other past its start.
+    it('owner of a booking still stored in conflict sees it waiting for an invoice', () => {
       expectView(
-        'owner.booked.iMarkedFailed',
+        'owner.booked.ready',
         awarded,
-        order({ bookedStart: AFTER, myCloseAction: failed }),
+        order({ status: 'CONFLICT', bookedStart: AFTER }),
         OWNER,
         NOW,
       )
     })
-    it('owner sees that the worker marked it Failed', () => {
+    it('a request on a booking with an invoice comes before the invoice for the owner', () => {
       expectView(
-        'owner.booked.theyMarkedFailed',
+        'owner.booked.cancelByThem',
         awarded,
-        order({ bookedStart: AFTER, counterpartyCloseAction: failed }),
+        order({
+          status: 'CANCEL_REQUESTED',
+          bookedStart: AFTER,
+          invoice: sent,
+          pendingRequest: { kind: 'CANCEL', requestedByUserId: 'worker' },
+        }),
         OWNER,
         NOW,
       )
@@ -163,41 +169,13 @@ describe('getTaskDetailView', () => {
         NOW,
       )
     })
-    it('owner is asked to answer a cancel request made during a conflict', () => {
+    it('owner is asked to answer a cancel request on a booking still stored in conflict', () => {
       expectView(
         'owner.booked.cancelByThem',
         awarded,
         order({
           status: 'CONFLICT',
-          myCloseAction: done,
-          counterpartyCloseAction: failed,
           pendingRequest: { kind: 'CANCEL', requestedByUserId: 'worker' },
-        }),
-        OWNER,
-        NOW,
-      )
-    })
-    it('owner who marked Done in a conflict is told what each side marked', () => {
-      expectView(
-        'owner.conflict.iMarkedDone',
-        awarded,
-        order({
-          status: 'CONFLICT',
-          myCloseAction: done,
-          counterpartyCloseAction: failed,
-        }),
-        OWNER,
-        NOW,
-      )
-    })
-    it('owner who marked Failed in a conflict is told what each side marked', () => {
-      expectView(
-        'owner.conflict.iMarkedFailed',
-        awarded,
-        order({
-          status: 'CONFLICT',
-          myCloseAction: failed,
-          counterpartyCloseAction: done,
         }),
         OWNER,
         NOW,
@@ -207,7 +185,7 @@ describe('getTaskDetailView', () => {
       expectView(
         'owner.completed',
         awarded,
-        order({ status: 'COMPLETED' }),
+        order({ status: 'COMPLETED', invoice: { paidAt: AFTER } }),
         OWNER,
         NOW,
       )
@@ -221,19 +199,6 @@ describe('getTaskDetailView', () => {
         NOW,
       )
     })
-    it("owner whose booking both sides marked Failed sees 'Booking didn't go ahead'", () => {
-      expectView(
-        'owner.bookingFailed',
-        awarded,
-        order({
-          status: 'CANCELLED',
-          myCloseAction: failed,
-          counterpartyCloseAction: failed,
-        }),
-        OWNER,
-        NOW,
-      )
-    })
     it('owner of a cancelled task is offered to post it again', () => {
       expectView('owner.cancelled', task('CANCELLED'), null, OWNER, NOW)
     })
@@ -243,7 +208,7 @@ describe('getTaskDetailView', () => {
     it("booked worker sees 'You are booked' before the start time", () => {
       expectView('worker.booked.beforeStart', awarded, order(), WORKER, NOW)
     })
-    it('booked worker is asked to mark it Done once the start time passes', () => {
+    it('booked worker is asked to send their invoice once the start time passes', () => {
       expectView(
         'worker.booked.ready',
         awarded,
@@ -252,38 +217,45 @@ describe('getTaskDetailView', () => {
         NOW,
       )
     })
-    it('booked worker who marked it Done waits for the owner', () => {
+    it('booked worker sees that an invoice is sent and not yet paid', () => {
       expectView(
-        'worker.booked.iMarkedDone',
+        'worker.booked.invoiceSent',
         awarded,
-        order({ bookedStart: AFTER, myCloseAction: done }),
+        order({ bookedStart: AFTER, invoice: sent }),
         WORKER,
         NOW,
       )
     })
-    it('booked worker sees that the owner marked it Done', () => {
+    it('booked worker sees that the invoice is disputed', () => {
       expectView(
-        'worker.booked.theyMarkedDone',
+        'worker.booked.invoiceDisputed',
         awarded,
-        order({ bookedStart: AFTER, counterpartyCloseAction: done }),
+        order({ bookedStart: AFTER, invoice: disputed }),
         WORKER,
         NOW,
       )
     })
-    it('booked worker who marked it Failed waits for the owner', () => {
+    // Done, Failed and "conflict" are retired (BE-155): a booking still stored
+    // in CONFLICT waits for an invoice like any other past its start.
+    it('booked worker of a booking still stored in conflict sees it waiting for an invoice', () => {
       expectView(
-        'worker.booked.iMarkedFailed',
+        'worker.booked.ready',
         awarded,
-        order({ bookedStart: AFTER, myCloseAction: failed }),
+        order({ status: 'CONFLICT', bookedStart: AFTER }),
         WORKER,
         NOW,
       )
     })
-    it('booked worker sees that the owner marked it Failed', () => {
+    it('a request on a booking with an invoice comes before the invoice for the booked worker', () => {
       expectView(
-        'worker.booked.theyMarkedFailed',
+        'worker.booked.cancelByThem',
         awarded,
-        order({ bookedStart: AFTER, counterpartyCloseAction: failed }),
+        order({
+          status: 'CANCEL_REQUESTED',
+          bookedStart: AFTER,
+          invoice: sent,
+          pendingRequest: { kind: 'CANCEL', requestedByUserId: 'owner' },
+        }),
         WORKER,
         NOW,
       )
@@ -336,32 +308,6 @@ describe('getTaskDetailView', () => {
         NOW,
       )
     })
-    it('booked worker who marked Done in a conflict is told what each side marked', () => {
-      expectView(
-        'worker.conflict.iMarkedDone',
-        awarded,
-        order({
-          status: 'CONFLICT',
-          myCloseAction: done,
-          counterpartyCloseAction: failed,
-        }),
-        WORKER,
-        NOW,
-      )
-    })
-    it('booked worker who marked Failed in a conflict is told what each side marked', () => {
-      expectView(
-        'worker.conflict.iMarkedFailed',
-        awarded,
-        order({
-          status: 'CONFLICT',
-          myCloseAction: failed,
-          counterpartyCloseAction: done,
-        }),
-        WORKER,
-        NOW,
-      )
-    })
     it("booked worker of a completed booking sees 'Job complete'", () => {
       expectView(
         'worker.completed',
@@ -376,19 +322,6 @@ describe('getTaskDetailView', () => {
         'worker.bookingCancelled',
         awarded,
         order({ status: 'CANCELLED' }),
-        WORKER,
-        NOW,
-      )
-    })
-    it("booked worker whose booking both sides marked Failed sees 'Booking didn't go ahead'", () => {
-      expectView(
-        'worker.bookingFailed',
-        awarded,
-        order({
-          status: 'CANCELLED',
-          myCloseAction: failed,
-          counterpartyCloseAction: failed,
-        }),
         WORKER,
         NOW,
       )
@@ -461,7 +394,7 @@ describe('getTaskDetailView', () => {
           NOW,
         )
       })
-      // BE-116: the booking was cancelled (or both marked it Failed) and the
+      // BE-116: the booking was cancelled and the
       // task stays AWARDED, with no booking, until the owner reopens it.
       it("reads 'Booking cancelled' once the booking ended and the task isn't reopened", () => {
         expectView(

@@ -1,0 +1,8 @@
+#import "./taskDetailOrderFields.gql"
+
+# The booked worker marks the invoice paid: the booking is completed (BE-155).
+mutation MarkOrderInvoicePaid($orderId: ID!) {
+  markOrderInvoicePaid(orderId: $orderId) {
+    ...TaskDetailOrderFields
+  }
+}
