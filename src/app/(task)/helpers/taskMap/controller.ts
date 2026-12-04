@@ -40,9 +40,14 @@ import {
 import { pinMotionEnabled } from './pin/animation'
 import type { TaskMapPropsSnapshot, TaskMapTask } from './types'
 import { syncZoneCircle } from './zoneCircle'
+import {
+  BROWSE_MAP_MAX_ZOOM,
+  DETAIL_MAP_MAX_ZOOM,
+  MAP_MIN_ZOOM,
+  mapMaxZoomFor,
+  zoomedOutPastSelection,
+} from './zoomRules'
 
-const MAP_MIN_ZOOM = 10
-const MAP_MAX_ZOOM = 17
 const DEFAULT_MAPBOX_STYLE = 'mapbox://styles/mapbox/streets-v12'
 
 export const MAX_SEARCH_RADIUS_MILES = 50
@@ -59,7 +64,7 @@ function radiusMilesToZoom(miles: number): number {
     Math.max(1, Number.isFinite(miles) ? miles : 10),
   )
   const zoom = 13 - Math.log2(clamped / 10)
-  return Math.min(MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zoom))
+  return Math.min(BROWSE_MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zoom))
 }
 
 function viewPaddingSig(
@@ -99,9 +104,12 @@ export type TaskMapController = {
  * Imperative Mapbox controller for the task browse map. All state syncs flow
  * through ONE pipeline (`sync`) with a single camera authority per frame:
  *
- *   theme → reference marker → camera (search center, unless a task is
- *   selected) → markers → selection (expand, pin stays on lat/lng) →
- *   selection fly + nav route → search-this-area UI.
+ *   theme → reference marker → zoom limit → camera (search center, unless
+ *   a task is selected) → markers → selection (expand, pin stays on
+ *   lat/lng) → selection fly + nav route → search-this-area UI.
+ *
+ * Zoom rules live in `zoomRules.ts`: `/search` stops at the browse limit,
+ * and zooming out by hand lets go of the selected task.
  *
  * The controller owns its interaction state (search-area prompt, nav-route
  * presenting) — React only supplies a props snapshot via `getProps` and
@@ -146,6 +154,11 @@ export function createTaskMapController(args: {
   let lastClusterDataSig: string | null = null
   let lastClusterViewSig = ''
   let stackOpen = false
+  let lastMaxZoom: number | null = null
+  /** The zoom the browse selection opened at; null while nothing is selected. */
+  let selectionZoom: number | null = null
+  /** The zoom at the last `zoom` event, to tell out from in. */
+  let lastZoomSeen: number | null = null
 
   // --- map objects
   const markersById = new Map<string, MarkerRow>()
@@ -162,6 +175,7 @@ export function createTaskMapController(args: {
   let idleRun: (() => void) | null = null
   let renderRun: (() => void) | null = null
   let moveStartRun: (() => void) | null = null
+  let userZoomRun: ((e: object) => void) | null = null
 
   const navRoute = createTaskMapNavRouteController({
     getMap: () => map,
@@ -327,6 +341,19 @@ export function createTaskMapController(args: {
       duration,
       essential: true,
     })
+  }
+
+  /**
+   * `/search` stops at the browse limit; task detail may go closer
+   * (`zoomRules`). Mapbox pulls the camera back by itself when the limit
+   * drops below the current zoom.
+   */
+  const syncZoomLimit = () => {
+    if (!map) return
+    const max = mapMaxZoomFor(getProps().cameraMode ?? 'browse')
+    if (max === lastMaxZoom) return
+    lastMaxZoom = max
+    map.setMaxZoom(max)
   }
 
   /**
@@ -523,7 +550,7 @@ export function createTaskMapController(args: {
     if (sig === lastClusterDataSig) return
     lastClusterDataSig = sig
     lastClusterViewSig = ''
-    ensureClusterSource(map, MAP_MAX_ZOOM).setData(
+    ensureClusterSource(map, BROWSE_MAP_MAX_ZOOM).setData(
       clusterFeatureCollection(points),
     )
   }
@@ -601,7 +628,7 @@ export function createTaskMapController(args: {
     source.getClusterExpansionZoom(cluster.id, (err, zoom) => {
       if (cancelled || map !== m || err || zoom == null) return
 
-      if (shouldOpenTaskStack(zoom, m.getZoom(), MAP_MAX_ZOOM)) {
+      if (shouldOpenTaskStack(zoom, m.getZoom(), BROWSE_MAP_MAX_ZOOM)) {
         source.getClusterLeaves(
           cluster.id,
           TASK_STACK_LIMIT,
@@ -624,7 +651,7 @@ export function createTaskMapController(args: {
       beginProgrammaticMove(duration + 400)
       m.flyTo({
         center: [cluster.lng, cluster.lat],
-        zoom: Math.min(zoom, MAP_MAX_ZOOM),
+        zoom: Math.min(zoom, BROWSE_MAP_MAX_ZOOM),
         offset: mapCenterOffsetPx(getProps().leftViewportPadding ?? 48),
         duration,
         essential: true,
@@ -685,17 +712,23 @@ export function createTaskMapController(args: {
         : `__none__|${cameraMode}`
     if (flyKey === lastSelectionFlyKey) return
     lastSelectionFlyKey = flyKey
-    if (!selectedId || !ll) return
+    if (!selectedId || !ll) {
+      selectionZoom = null
+      return
+    }
 
     const detail = cameraMode === 'detail'
     const pad = detail ? (p.viewPadding ?? zeroPadding()) : zeroPadding()
+    const zoom = Math.min(
+      mapMaxZoomFor(cameraMode),
+      Math.max(MAP_MIN_ZOOM, detail ? 14.5 : Math.max(map.getZoom(), 13.5)),
+    )
+    // Only a browse selection is let go by zooming out; detail is the task.
+    selectionZoom = detail ? null : zoom
     setShowSearchThisArea(false)
     flyCamera({
       center: [ll.lng, ll.lat],
-      zoom: Math.min(
-        MAP_MAX_ZOOM,
-        Math.max(MAP_MIN_ZOOM, detail ? 14.5 : Math.max(map.getZoom(), 13.5)),
-      ),
+      zoom,
       offset: detail ? [0, 0] : mapCenterOffsetPx(leftPad),
       padding: {
         top: pad.top ?? 0,
@@ -750,7 +783,7 @@ export function createTaskMapController(args: {
     setShowSearchThisArea(false)
     flyCamera({
       center: [zone.lng, zone.lat],
-      zoom: Math.min(MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zone.zoom)),
+      zoom: Math.min(DETAIL_MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zone.zoom)),
       offset: [0, 0],
       padding: {
         top: pad.top ?? 0,
@@ -818,6 +851,7 @@ export function createTaskMapController(args: {
     }
 
     syncReferenceMarker()
+    syncZoomLimit()
     syncCamera()
     syncMarkers()
     applySelectionVisuals()
@@ -843,6 +877,7 @@ export function createTaskMapController(args: {
 
       const initial = getProps()
       lastThemeMode = initial.themeMode
+      lastMaxZoom = mapMaxZoomFor(initial.cameraMode ?? 'browse')
 
       const m = new mapboxgl.default.Map({
         container: args.container,
@@ -850,7 +885,7 @@ export function createTaskMapController(args: {
         center: [initial.centerLng, initial.centerLat],
         zoom: radiusMilesToZoom(initial.effectiveSearchRadiusMiles),
         minZoom: MAP_MIN_ZOOM,
-        maxZoom: MAP_MAX_ZOOM,
+        maxZoom: mapMaxZoomFor(initial.cameraMode ?? 'browse'),
         logoPosition: initial.logoPosition ?? 'bottom-left',
       })
       m.addControl(
@@ -907,6 +942,28 @@ export function createTaskMapController(args: {
       }
       m.on('movestart', moveStartRun)
 
+      // Zooming out by hand lets go of the selected task: its card closes,
+      // its route clears and its pin can fold back into a count bubble.
+      // Only a person's zoom carries `originalEvent` (wheel, pinch, the
+      // minus button, the keyboard); the map's own flights never deselect.
+      userZoomRun = (e) => {
+        if (!map) return
+        const zoom = map.getZoom()
+        // Out, not in: a wheel that cuts a flight short while zooming in
+        // must not count as zooming out.
+        const out = lastZoomSeen != null && zoom < lastZoomSeen
+        lastZoomSeen = zoom
+        if (!out || !('originalEvent' in e) || !e.originalEvent) return
+        const p = getProps()
+        if (!p.selectedTaskId) return
+        if (p.cameraMode === 'detail' || p.mapInteractions === false) return
+        if (!zoomedOutPastSelection(zoom, selectionZoom)) return
+        selectionZoom = null
+        navRoute.clearRoute()
+        p.onSelectTask?.(null)
+      }
+      m.on('zoom', userZoomRun)
+
       moveEndRun = () => {
         const live = getProps()
         if (map && live.onCenterChange) {
@@ -957,6 +1014,7 @@ export function createTaskMapController(args: {
       if (map && idleRun) map.off('idle', idleRun)
       if (map && renderRun) map.off('render', renderRun)
       if (map && moveStartRun) map.off('movestart', moveStartRun)
+      if (map && userZoomRun) map.off('zoom', userZoomRun)
       navRoute.destroy()
       clearAllMarkers()
       clearClusterMarkers()

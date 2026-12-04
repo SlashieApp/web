@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { HEADER_MIN_HEIGHT } from '@/ui/Header/shell/headerShell'
 
 import { TASK_ZONE_RADIUS_M } from '../../taskMap/zoneCircle'
+import { MAP_MIN_ZOOM } from '../../taskMap/zoomRules'
 import {
   APPROX_CIRCLE_MAX_DIAMETER_PX,
   APPROX_PILL_ONE_LINE_PX,
@@ -236,9 +237,10 @@ describe('the wide frame on a short window', () => {
       join(dir, '../../taskMap/controller.ts'),
       'utf8',
     )
-    expect(controller).toContain('const MAP_MIN_ZOOM = 10')
+    // The limits live in `zoomRules.ts` (FE-648); the circle uses the detail one.
+    expect(MAP_MIN_ZOOM).toBe(10)
     expect(controller).toContain(
-      'Math.min(MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zone.zoom))',
+      'Math.min(DETAIL_MAP_MAX_ZOOM, Math.max(MAP_MIN_ZOOM, zone.zoom))',
     )
     // At zoom 10 in London 800 m are about 17 px wide.
     expect(circleWidthPx(10, LONDON, 400)).toBeCloseTo(16.8, 1)
