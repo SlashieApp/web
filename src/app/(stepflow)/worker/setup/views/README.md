@@ -24,7 +24,10 @@ sub-steps it saves (in order), the sections it renders
 | `setup.profile` | Step 3 | Headline (starts from the trade and years), bio, work photos (optional) | `profile.bio`, `verify.portfolio` | Continue |
 | `setup.area` | Step 4 | Town or postcode, an approximate map and the town customers see, travel distance (optional: 5, 10, 15, 25 or 50 miles) | `area.location`, `area.travel` | Continue |
 | `setup.phone` | Step 5 | Verify a phone (the API won't finish setup without one) | `verify.phone` | Continue |
-| `setup.review` | Step 6 | Profile strength with links to fix gaps, the profile as customers see it, notes | `review.submit` | Start quoting |
+| `setup.identity` | Checks on: step 6 | ID check status. No provider yet, so it says "coming soon" and can be passed | | Continue |
+| `setup.rightToWork` | Checks on: step 7 | Right to work status, a share code field (W + 8 characters), the recorded end date, a passport note | `submitWorkerRightToWorkShareCode` when typed | Continue |
+| `setup.taxDetails` | Checks on: step 8 | Tax details status, NI number or UTR (never shown back), uses the date of birth from About you | `setWorkerTaxDetails` when typed | Continue (Done in the checks-only flow) |
+| `setup.review` | Step 6 (step 9 with checks) | Profile strength with links to fix gaps, the profile as customers see it, notes | `review.submit` | Start quoting |
 
 Precedence: the session, then the record (loading, failed, complete), then
 the screen.
@@ -46,3 +49,12 @@ the screen.
 - Start quoting finishes setup and goes back to `?next` (a task to quote) or
   home, with a toast. When the email isn't verified the toast says that's
   next, since quoting needs it.
+
+## Checks (FE-643)
+
+The three check screens show only when the API's `workerVerificationSettings` reports `storageAvailable` or `gateEnabled`. Otherwise setup stays six screens.
+
+- New workers get them after Phone and before Review (`profileAndChecks`).
+- A worker who already finished setup reaches them alone at `/worker/setup?checks=1`, or is sent there when the gate is on and a check is missing (`checks`).
+- Gate off: every check can be passed without filling it in. Gate on: right to work and tax details are needed; the ID check can be passed while no provider is connected.
+- The state of each check (not started, pending, verified, failed, expired, recheck needed) is named in `checks.ts`.

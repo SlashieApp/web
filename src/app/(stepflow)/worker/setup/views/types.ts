@@ -10,6 +10,17 @@ export type WorkerSetupSubStepId =
   | 'verify.phone'
   | 'verify.portfolio'
   | 'review.submit'
+  // Not API sub-steps: the three verification checks (FE-643). A check is
+  // "saved" when the API says it is done; see `helpers/workerSetupChecks`.
+  | WorkerSetupCheckStepId
+
+export type WorkerSetupCheckStepId =
+  | 'check.identity'
+  | 'check.rightToWork'
+  | 'check.taxDetails'
+
+/** The verification screens (FE-643), in order. */
+export type WorkerSetupCheckScreenId = 'identity' | 'rightToWork' | 'taxDetails'
 
 /** The screens of /worker/setup, in order (README.md). */
 export type WorkerSetupScreenId =
@@ -18,7 +29,14 @@ export type WorkerSetupScreenId =
   | 'profile'
   | 'area'
   | 'phone'
+  | WorkerSetupCheckScreenId
   | 'review'
+
+/**
+ * Which screens setup has: the six profile screens, those plus the three
+ * checks, or the checks alone for someone who is already a worker.
+ */
+export type WorkerSetupFlow = 'profile' | 'profileAndChecks' | 'checks'
 
 export type WorkerSetupViewName =
   | 'setup.signIn'
@@ -30,6 +48,9 @@ export type WorkerSetupViewName =
   | 'setup.profile'
   | 'setup.area'
   | 'setup.phone'
+  | 'setup.identity'
+  | 'setup.rightToWork'
+  | 'setup.taxDetails'
   | 'setup.review'
 
 export type WorkerSetupViewInput = {
@@ -53,6 +74,9 @@ export type WorkerSetupSection =
   | 'area'
   | 'travel'
   | 'phone'
+  | 'identityCheck'
+  | 'rightToWorkCheck'
+  | 'taxDetailsCheck'
   | 'strength'
   | 'preview'
   | 'notes'

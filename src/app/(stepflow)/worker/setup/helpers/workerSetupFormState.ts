@@ -24,6 +24,12 @@ export type WorkerSetupFormState = {
   travelRadiusMiles: string
   /** Portfolio item URLs — the same string[] shape as the `portfolioUrls` payload. */
   portfolioUrls: string[]
+  /** Right to work share code, as typed (FE-643). Sent on Continue; never loaded back into the field. */
+  shareCode: string
+  /** Which tax number the worker is giving. */
+  taxKind: 'NI_NUMBER' | 'UTR'
+  /** The NI number or UTR, as typed. The API never sends it back. */
+  taxValue: string
 }
 
 export const emptyWorkerSetupFormState = (): WorkerSetupFormState => ({
@@ -41,6 +47,9 @@ export const emptyWorkerSetupFormState = (): WorkerSetupFormState => ({
   locationLng: null,
   travelRadiusMiles: '',
   portfolioUrls: [],
+  shareCode: '',
+  taxKind: 'NI_NUMBER',
+  taxValue: '',
 })
 
 function splitLegalName(legalName: string | null | undefined): {
@@ -101,5 +110,8 @@ export function formStateFromMeWorkerSetup(
     portfolioUrls: (worker?.portfolioUrls ?? [])
       .map((url) => url.trim())
       .filter(Boolean),
+    shareCode: '',
+    taxKind: worker?.verification?.taxDetails.kind ?? 'NI_NUMBER',
+    taxValue: '',
   }
 }

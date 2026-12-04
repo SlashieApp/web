@@ -365,6 +365,7 @@
       "verifyEmailBeforeQuote": "Verify your email before sending quotes. Check your inbox or resend from the banner.",
       "emailRequiredTitle": "Email verification required",
       "phoneRequiredTitle": "Phone verification required",
+      "checksRequiredTitle": "Finish your checks first",
       "quoteFailed": "Quote submission failed. Please try again.",
       "quoteSentTitle": "Quote sent",
       "quoteSentSuccess": "Quote submitted successfully.",
@@ -482,6 +483,8 @@
     },
     "serverErrors": {
       "TASK_SUSPENDED": "This task is suspended, so it can't be changed.",
+      "WORKER_VERIFICATION_REQUIRED": "You need to finish your worker checks before you can send quotes.",
+      "WORKER_NOT_VERIFIED": "This worker has not finished their checks yet, so you can't book them right now.",
       "COUNTERPARTY_SUSPENDED": "The other person's account is suspended, so this can't be done right now.",
       "TASK_ALREADY_OPEN": "This task is already open.",
       "TASK_NOT_REOPENABLE": "This task can't be reopened.",
@@ -935,6 +938,7 @@
       "verifyEmailBeforeQuote": "傳送報價前請先驗證電郵。請檢查收件匣或從橫幅重新傳送。",
       "emailRequiredTitle": "需要驗證電郵",
       "phoneRequiredTitle": "需要驗證電話",
+      "checksRequiredTitle": "請先完成核實",
       "quoteFailed": "報價提交失敗，請再試一次。",
       "quoteSentTitle": "報價已送出",
       "quoteSentSuccess": "報價已成功提交。",
@@ -1052,6 +1056,8 @@
     },
     "serverErrors": {
       "TASK_SUSPENDED": "此任務已暫停，無法更改。",
+      "WORKER_VERIFICATION_REQUIRED": "你要先完成工作者核實，才可以發送報價。",
+      "WORKER_NOT_VERIFIED": "這位工作者尚未完成核實，暫時未能預約。",
       "COUNTERPARTY_SUSPENDED": "對方帳戶已暫停，目前無法進行此操作。",
       "TASK_ALREADY_OPEN": "此任務已經開放。",
       "TASK_NOT_REOPENABLE": "此任務無法重新開放。",

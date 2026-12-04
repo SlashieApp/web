@@ -23,6 +23,29 @@ mutation SaveWorkerSetupStep($input: SaveWorkerSetupStepInput!) {
     }
     publishState
     profileGaps
+    verification {
+      gateEnabled
+      complete
+      missing
+      identity {
+        status
+        providerAvailable
+      }
+      rightToWork {
+        status
+        shareCode
+        expiresAt
+        recheckAt
+        recheckDue
+        renewalPending
+        renewalShareCode
+      }
+      taxDetails {
+        complete
+        kind
+        dateOfBirthOnFile
+      }
+    }
     profile {
       name
       avatarUrl

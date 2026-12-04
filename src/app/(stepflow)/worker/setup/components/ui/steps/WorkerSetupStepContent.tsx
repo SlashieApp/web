@@ -56,6 +56,11 @@ import { WorkerSetupSkillsInput } from '../inputs/WorkerSetupSkillsInput'
 import { WorkerSetupProfilePreview } from '../preview/WorkerSetupProfilePreview'
 import { WorkerSetupOptionalLabel } from '../shared/WorkerSetupOptionalBadge'
 import { WorkerSetupStrengthMeter } from '../shared/WorkerSetupStrengthMeter'
+import {
+  IdentityCheckSection,
+  RightToWorkCheckSection,
+  TaxDetailsCheckSection,
+} from './WorkerSetupCheckSections'
 
 /** Travel distances offered, in miles (the API allows up to 50). */
 const TRAVEL_MILES = [5, 10, 15, 25, 50]
@@ -489,6 +494,9 @@ const SECTIONS: Record<WorkerSetupSection, ComponentType> = {
   area: WorkerSetupAreaLocationInput,
   travel: TravelSection,
   phone: PhoneSection,
+  identityCheck: IdentityCheckSection,
+  rightToWorkCheck: RightToWorkCheckSection,
+  taxDetailsCheck: TaxDetailsCheckSection,
   strength: StrengthSection,
   preview: PreviewSection,
   notes: NotesSection,

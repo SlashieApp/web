@@ -56,6 +56,12 @@ describe('getWorkerSetupView', () => {
     expect(view({ screen: 'phone' })).toBe('setup.phone')
   })
 
+  it('shows the three verification checks (FE-643)', () => {
+    expect(view({ screen: 'identity' })).toBe('setup.identity')
+    expect(view({ screen: 'rightToWork' })).toBe('setup.rightToWork')
+    expect(view({ screen: 'taxDetails' })).toBe('setup.taxDetails')
+  })
+
   it('ends on a review of what customers will see', () => {
     expect(view({ screen: 'review' })).toBe('setup.review')
   })

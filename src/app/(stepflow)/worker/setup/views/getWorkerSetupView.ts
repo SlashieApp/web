@@ -10,6 +10,9 @@ const VIEW_BY_SCREEN: Record<WorkerSetupScreenId, WorkerSetupViewName> = {
   profile: 'setup.profile',
   area: 'setup.area',
   phone: 'setup.phone',
+  identity: 'setup.identity',
+  rightToWork: 'setup.rightToWork',
+  taxDetails: 'setup.taxDetails',
   review: 'setup.review',
 }
 

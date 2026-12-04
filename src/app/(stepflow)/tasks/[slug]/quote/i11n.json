@@ -80,7 +80,8 @@
       "noPrice": "No price entered",
       "noMessage": "No message",
       "terms": "By sending, you agree to Slashie's {terms}. Payment is arranged directly between you and the customer outside Slashie.",
-      "termsLink": "Terms of Service"
+      "termsLink": "Terms of Service",
+      "checksLink": "Finish your checks"
     },
     "visibilityCallout": {
       "title": "Who sees your quote",
@@ -185,7 +186,8 @@
       "noPrice": "未輸入價錢",
       "noMessage": "沒有訊息",
       "terms": "傳送即表示你同意 Slashie 的{terms}。付款由你與顧客在 Slashie 以外直接安排。",
-      "termsLink": "服務條款"
+      "termsLink": "服務條款",
+      "checksLink": "完成核實"
     },
     "visibilityCallout": {
       "title": "誰會看到你的報價",

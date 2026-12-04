@@ -65,6 +65,10 @@ const FRIENDLY_ERROR_BY_MESSAGE: Record<string, string> = {
   WORKER_QUOTE_LIMIT_REACHED:
     "You've quoted your free limit of new tasks this month (UTC). You can still edit quotes on tasks you've already quoted. Upgrade to Slashie Pro to quote more tasks, or wait until next month.",
   WORKER_SETUP_INCOMPLETE: 'Finish worker setup before quoting on tasks.',
+  WORKER_VERIFICATION_REQUIRED:
+    'You need to finish your worker checks before you can send quotes.',
+  WORKER_NOT_VERIFIED:
+    "This worker has not finished their checks yet, so you can't book them right now.",
   TAGLINE_TOO_LONG: 'Keep your headline to 80 characters.',
   BIO_TOO_LONG: 'Keep your bio to 300 characters.',
   TOO_MANY_SKILLS: 'Use up to 12 skills.',

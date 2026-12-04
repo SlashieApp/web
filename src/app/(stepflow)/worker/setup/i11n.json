@@ -51,6 +51,21 @@
         "label": "Review",
         "title": "Check your profile",
         "description": "This is how customers will see you. Change anything you like, then start quoting."
+      },
+      "identity": {
+        "label": "ID check",
+        "title": "Check your ID",
+        "description": "We check that you are who you say you are. Customers see a Verified badge once it passes."
+      },
+      "rightToWork": {
+        "label": "Right to work",
+        "title": "Your right to work in the UK",
+        "description": "We check that you can work in the UK. Only you and Slashie see this."
+      },
+      "taxDetails": {
+        "label": "Tax details",
+        "title": "Your tax details",
+        "description": "Slashie may have to report what workers earn to HMRC. Give one of these. Only you and Slashie see it, and it is stored encrypted."
       }
     },
     "fields": {
@@ -207,7 +222,12 @@
       "bioJunk": "Tell customers about your work in full sentences. This reads like placeholder text.",
       "areaRequired": "Add the town or postcode where you usually work.",
       "areaNotFound": "We couldn't find that place. Try a town or a full postcode, like Watford or WD17 2AW.",
-      "phoneRequired": "Verify your phone number to continue. You need it to send quotes."
+      "phoneRequired": "Verify your phone number to continue. You need it to send quotes.",
+      "shareCodeRequired": "Enter your share code.",
+      "shareCodeInvalid": "A share code is nine characters and starts with W, for example W12 345 678.",
+      "taxValueRequired": "Enter your National Insurance number or UTR.",
+      "niNumberInvalid": "Enter a National Insurance number like QQ 12 34 56 C.",
+      "utrInvalid": "A UTR is ten numbers."
     },
     "serverErrors": {
       "INVALID_SETUP_SUB_STEP": "Something went wrong with this step. Refresh the page and try again.",
@@ -237,7 +257,14 @@
       "TOO_MANY_PORTFOLIO_UPLOADS": "You've uploaded a lot of photos in a short time. Try again in an hour.",
       "PHONE_NOT_VERIFIED": "Verify your phone number before you continue.",
       "WORKER_SETUP_INCOMPLETE": "Finish the earlier steps first.",
-      "WORKER_PROFILE_INCOMPLETE": "Your profile isn't complete yet."
+      "WORKER_PROFILE_INCOMPLETE": "Your profile isn't complete yet.",
+      "RIGHT_TO_WORK_SHARE_CODE_INVALID": "A share code is nine characters and starts with W. Check it and try again.",
+      "RIGHT_TO_WORK_ALREADY_VERIFIED": "Your right to work is already verified. There is nothing to send.",
+      "DATE_OF_BIRTH_REQUIRED": "Add your date of birth in About you first.",
+      "VERIFICATION_UNAVAILABLE": "We can't save this yet. Try again later.",
+      "TAX_DETAILS_UNAVAILABLE": "We can't save this yet. Try again later.",
+      "TAX_DETAILS_NI_NUMBER_INVALID": "That National Insurance number isn't valid. Check it and try again.",
+      "TAX_DETAILS_UTR_INVALID": "A UTR is ten numbers. Check it and try again."
     },
     "missing": {
       "VERIFIED_CONTACT_METHOD": "Verify your phone number.",
@@ -408,6 +435,96 @@
         "noun": "Local specialist",
         "skills": []
       }
+    },
+    "checks": {
+      "done": "Done",
+      "savedTitle": "Saved",
+      "optionalNote": "You can do this later. You will need it before you can send quotes once checks are switched on.",
+      "requiredNote": "You need this before you can send quotes.",
+      "identity": {
+        "states": {
+          "comingSoon": {
+            "badge": "Coming soon",
+            "body": "ID checks are not open yet. We will tell you when you can do yours. There is nothing to do here for now."
+          },
+          "notStarted": {
+            "badge": "Not started",
+            "body": "ID checks are opening soon. We will tell you when you can do yours."
+          },
+          "pending": {
+            "badge": "Being checked",
+            "body": "Your ID is being checked. This usually takes a few minutes."
+          },
+          "verified": {
+            "badge": "Verified",
+            "body": "Your ID is verified."
+          },
+          "failed": {
+            "badge": "Not passed",
+            "body": "We could not verify your ID. We will tell you when you can try again."
+          }
+        }
+      },
+      "rightToWork": {
+        "shareCode": "Share code",
+        "shareCodeHelper": "Nine characters starting with W, for example W12 345 678. Get one at gov.uk/prove-right-to-work. We check it with your date of birth.",
+        "newShareCode": "New share code",
+        "onFile": "Share code sent: {code}",
+        "renewalOnFile": "New share code sent: {code}",
+        "expires": "Your right to work is recorded until {date}.",
+        "passportNote": "British or Irish passport? Passport checks are not open yet. We will tell you when they are.",
+        "states": {
+          "notStarted": {
+            "badge": "Not started",
+            "body": "Send us a share code from the Home Office and we will check it."
+          },
+          "pending": {
+            "badge": "Being checked",
+            "body": "We are checking your share code. This can take a couple of working days. You can correct the code below if you made a mistake."
+          },
+          "verified": {
+            "badge": "Verified",
+            "body": "Your right to work is verified."
+          },
+          "recheckDue": {
+            "badge": "Recheck needed",
+            "body": "Your right to work ends soon. Send a new share code to keep quoting after that date."
+          },
+          "renewalPending": {
+            "badge": "Being checked",
+            "body": "We are checking your new share code. You stay verified until the date below."
+          },
+          "failed": {
+            "badge": "Not passed",
+            "body": "We could not confirm your right to work with that share code. Get a new code and send it again."
+          },
+          "expired": {
+            "badge": "Expired",
+            "body": "Your right to work on record has ended. Send a new share code."
+          }
+        }
+      },
+      "taxDetails": {
+        "kind": "Which one do you have?",
+        "NI_NUMBER": "National Insurance number",
+        "UTR": "UTR",
+        "niNumber": "National Insurance number",
+        "niNumberHelper": "Two letters, six numbers and a letter, for example QQ 12 34 56 C. It is on your payslip or a letter from HMRC.",
+        "utr": "Unique Taxpayer Reference (UTR)",
+        "utrHelper": "Ten numbers. It is on letters from HMRC about Self Assessment.",
+        "onFile": "On file: your {kind}. For your safety we never show the number. Type a new one to replace it.",
+        "dateOfBirthNote": "We use the date of birth you gave in About you.",
+        "states": {
+          "notStarted": {
+            "badge": "Not started",
+            "body": "You do not need to be registered as self-employed to give this."
+          },
+          "complete": {
+            "badge": "On file",
+            "body": "Your tax details are saved."
+          }
+        }
+      }
     }
   },
   "zh_hk": {
@@ -462,6 +579,21 @@
         "label": "檢查",
         "title": "檢查你的個人檔案",
         "description": "這是顧客眼中的你。你可以修改任何內容，然後開始報價。"
+      },
+      "identity": {
+        "label": "身份核實",
+        "title": "核實你的身份",
+        "description": "我們會確認你是你本人。通過後，客戶會在你的個人檔案看到「已核實」標記。"
+      },
+      "rightToWork": {
+        "label": "工作權",
+        "title": "你在英國的工作權",
+        "description": "我們會確認你可以在英國工作。只有你和 Slashie 看到這項資料。"
+      },
+      "taxDetails": {
+        "label": "稅務資料",
+        "title": "你的稅務資料",
+        "description": "Slashie 可能要向英國稅務海關總署（HMRC）申報工作者的收入。請提供以下其中一項。只有你和 Slashie 看到，並會加密儲存。"
       }
     },
     "fields": {
@@ -614,7 +746,12 @@
       "bioJunk": "請用完整句子介紹你的工作。目前內容看似佔位文字。",
       "areaRequired": "請加入你通常工作的城鎮或郵遞區號。",
       "areaNotFound": "找不到這個地方。請試用城鎮名稱或完整郵遞區號，例如 Watford 或 WD17 2AW。",
-      "phoneRequired": "請驗證你的電話號碼以繼續。傳送報價需要已驗證的電話。"
+      "phoneRequired": "請驗證你的電話號碼以繼續。傳送報價需要已驗證的電話。",
+      "shareCodeRequired": "請輸入你的分享碼。",
+      "shareCodeInvalid": "分享碼有九個字元，以 W 開頭，例如 W12 345 678。",
+      "taxValueRequired": "請輸入你的國民保險號碼或 UTR。",
+      "niNumberInvalid": "請輸入國民保險號碼，例如 QQ 12 34 56 C。",
+      "utrInvalid": "UTR 是十個數字。"
     },
     "serverErrors": {
       "INVALID_SETUP_SUB_STEP": "這一步出現問題。請重新整理頁面再試。",
@@ -644,7 +781,14 @@
       "TOO_MANY_PORTFOLIO_UPLOADS": "你在短時間內上載了很多相片。請一小時後再試。",
       "PHONE_NOT_VERIFIED": "繼續之前請驗證你的電話號碼。",
       "WORKER_SETUP_INCOMPLETE": "請先完成之前的步驟。",
-      "WORKER_PROFILE_INCOMPLETE": "你的個人檔案尚未完成。"
+      "WORKER_PROFILE_INCOMPLETE": "你的個人檔案尚未完成。",
+      "RIGHT_TO_WORK_SHARE_CODE_INVALID": "分享碼有九個字元，以 W 開頭。請檢查後再試。",
+      "RIGHT_TO_WORK_ALREADY_VERIFIED": "你的工作權已核實，不用再提交。",
+      "DATE_OF_BIRTH_REQUIRED": "請先在「關於你」填寫出生日期。",
+      "VERIFICATION_UNAVAILABLE": "暫時未能儲存，請稍後再試。",
+      "TAX_DETAILS_UNAVAILABLE": "暫時未能儲存，請稍後再試。",
+      "TAX_DETAILS_NI_NUMBER_INVALID": "這個國民保險號碼無效。請檢查後再試。",
+      "TAX_DETAILS_UTR_INVALID": "UTR 是十個數字。請檢查後再試。"
     },
     "missing": {
       "VERIFIED_CONTACT_METHOD": "請驗證你的電話號碼。",
@@ -807,6 +951,96 @@
         "label": "其他",
         "noun": "本地師傅",
         "skills": []
+      }
+    },
+    "checks": {
+      "done": "完成",
+      "savedTitle": "已儲存",
+      "optionalNote": "你可以稍後再做。核實要求啟用後，你要完成這一步才可以發送報價。",
+      "requiredNote": "你要完成這一步才可以發送報價。",
+      "identity": {
+        "states": {
+          "comingSoon": {
+            "badge": "即將推出",
+            "body": "身份核實尚未開放。可以核實時我們會通知你。現在不用做任何事。"
+          },
+          "notStarted": {
+            "badge": "未開始",
+            "body": "身份核實即將開放。可以核實時我們會通知你。"
+          },
+          "pending": {
+            "badge": "核實中",
+            "body": "我們正在核實你的身份，通常只需幾分鐘。"
+          },
+          "verified": {
+            "badge": "已核實",
+            "body": "你的身份已核實。"
+          },
+          "failed": {
+            "badge": "未通過",
+            "body": "我們未能核實你的身份。可以再試時我們會通知你。"
+          }
+        }
+      },
+      "rightToWork": {
+        "shareCode": "分享碼（share code）",
+        "shareCodeHelper": "九個字元，以 W 開頭，例如 W12 345 678。可在 gov.uk/prove-right-to-work 取得。我們會連同你的出生日期一併查核。",
+        "newShareCode": "新的分享碼",
+        "onFile": "已提交的分享碼：{code}",
+        "renewalOnFile": "已提交的新分享碼：{code}",
+        "expires": "你的工作權紀錄有效至 {date}。",
+        "passportNote": "持有英國或愛爾蘭護照？護照核實尚未開放，開放時我們會通知你。",
+        "states": {
+          "notStarted": {
+            "badge": "未開始",
+            "body": "向我們提交英國內政部的分享碼，我們會為你查核。"
+          },
+          "pending": {
+            "badge": "核實中",
+            "body": "我們正在查核你的分享碼，可能需要一至兩個工作天。如果輸入有誤，可以在下方更正。"
+          },
+          "verified": {
+            "badge": "已核實",
+            "body": "你的工作權已核實。"
+          },
+          "recheckDue": {
+            "badge": "需要重新核實",
+            "body": "你的工作權即將到期。請提交新的分享碼，到期後才可以繼續報價。"
+          },
+          "renewalPending": {
+            "badge": "核實中",
+            "body": "我們正在查核你的新分享碼。在以下日期前，你仍然是已核實。"
+          },
+          "failed": {
+            "badge": "未通過",
+            "body": "我們未能用這個分享碼確認你的工作權。請取得新的分享碼再提交。"
+          },
+          "expired": {
+            "badge": "已過期",
+            "body": "你紀錄中的工作權已到期。請提交新的分享碼。"
+          }
+        }
+      },
+      "taxDetails": {
+        "kind": "你有哪一項？",
+        "NI_NUMBER": "國民保險號碼",
+        "UTR": "UTR",
+        "niNumber": "國民保險號碼（National Insurance number）",
+        "niNumberHelper": "兩個字母、六個數字和一個字母，例如 QQ 12 34 56 C。可在糧單或 HMRC 的信件上找到。",
+        "utr": "納稅人編號（UTR）",
+        "utrHelper": "十個數字。可在 HMRC 有關自行報稅（Self Assessment）的信件上找到。",
+        "onFile": "已存檔：你的{kind}。為安全起見，我們不會顯示號碼。輸入新的號碼即可取代。",
+        "dateOfBirthNote": "我們會使用你在「關於你」填寫的出生日期。",
+        "states": {
+          "notStarted": {
+            "badge": "未開始",
+            "body": "你不需要已登記為自僱人士，也可以提供這項資料。"
+          },
+          "complete": {
+            "badge": "已存檔",
+            "body": "你的稅務資料已儲存。"
+          }
+        }
       }
     }
   }

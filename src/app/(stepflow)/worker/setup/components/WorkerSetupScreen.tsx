@@ -10,7 +10,11 @@ import photoTileBag from '@/ui/PhotoTile/i11n.json'
 import { Button, Link, StepFlowHeader, StepFlowLayout } from '@ui'
 
 import { useWorkerSetup } from '../context/WorkerSetupProvider'
-import { previousScreen, screenNumber } from '../helpers/workerSetupScreens'
+import {
+  nextScreen,
+  previousScreen,
+  screenNumber,
+} from '../helpers/workerSetupScreens'
 import bag from '../i11n.json'
 import { WORKER_SETUP_VIEWS, getWorkerSetupView } from '../views'
 import { WorkerSetupProgressBar } from './layout/steppers/WorkerSetupProgressBar'
@@ -24,6 +28,7 @@ export function WorkerSetupScreen() {
   const {
     status,
     screen,
+    flow,
     exitHref,
     goBack,
     isSaving,
@@ -62,6 +67,8 @@ export function WorkerSetupScreen() {
 
   const copy = t.screens[view.screen]
   const finish = view.primary === 'finish'
+  // The checks alone (someone already a worker) end on their last screen.
+  const last = nextScreen(view.screen, flow) === null
 
   return (
     <StepFlowLayout
@@ -78,13 +85,13 @@ export function WorkerSetupScreen() {
       title={copy.title}
       description={copy.description}
       // Screens slide in the way you go, as in Post a task (Ryan 22 Nov).
-      stepIndex={screenNumber(view.screen)}
+      stepIndex={screenNumber(view.screen, flow)}
       headingRef={headingRef}
       errorText={saveError}
       actions={{
-        showBack: previousScreen(view.screen) !== null,
+        showBack: previousScreen(view.screen, flow) !== null,
         backLabel: t.back,
-        continueLabel: finish ? t.finish : t.continue,
+        continueLabel: finish ? t.finish : last ? t.checks.done : t.continue,
         // Continue waits for the profile photo (FE-341), and says so.
         continueLoading: isSaving || photoStage !== null,
         continueLoadingText:
@@ -93,7 +100,7 @@ export function WorkerSetupScreen() {
             : photoStage === 'uploading'
               ? t.fields.photoUploading
               : undefined,
-        isFinal: finish,
+        isFinal: finish || last,
         onBack: goBack,
         onContinue: () => void saveAndContinue(),
       }}

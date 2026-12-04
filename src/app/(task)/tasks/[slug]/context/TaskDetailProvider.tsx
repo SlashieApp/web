@@ -314,6 +314,7 @@ export function TaskDetailProvider({
   const [quoteMessageInput, setQuoteMessageInput] = useState('')
   const [quoteSlots, setQuoteSlots] = useState<TimeSlotDraft[]>([])
   const [quoteError, setQuoteError] = useState<string | null>(null)
+  const [quoteNeedsChecks, setQuoteNeedsChecks] = useState(false)
   const [quoteSuccess, setQuoteSuccess] = useState<string | null>(null)
   const [acceptError, setAcceptError] = useState<string | null>(null)
   const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null)
@@ -602,6 +603,7 @@ export function TaskDetailProvider({
 
   const onSubmitQuote = useCallback(async () => {
     setQuoteError(null)
+    setQuoteNeedsChecks(false)
     setQuoteSuccess(null)
     const p = t.provider
 
@@ -709,7 +711,14 @@ export function TaskDetailProvider({
       const message = serverError(error, p.quoteFailedShort)
       setQuoteError(message)
       const code = getGraphQLErrorCode(error)
-      if (isWorkerQuoteLimitError(error)) {
+      setQuoteNeedsChecks(code === 'WORKER_VERIFICATION_REQUIRED')
+      if (code === 'WORKER_VERIFICATION_REQUIRED') {
+        showAppToast({
+          title: p.checksRequiredTitle,
+          description: message,
+          type: 'warning',
+        })
+      } else if (isWorkerQuoteLimitError(error)) {
         capture(EVENTS.quote_limit_reached, { task_id: task.id })
         showAppToast({
           title: p.quoteLimitTitle,
@@ -1208,6 +1217,7 @@ export function TaskDetailProvider({
       setQuoteMessageInput,
       setQuoteSlots,
       quoteError,
+      quoteNeedsChecks,
       quoteSuccess,
       acceptError,
       cancelError,
@@ -1265,6 +1275,7 @@ export function TaskDetailProvider({
       quoteMessageInput,
       quoteSlots,
       quoteError,
+      quoteNeedsChecks,
       quoteSuccess,
       acceptError,
       cancelError,

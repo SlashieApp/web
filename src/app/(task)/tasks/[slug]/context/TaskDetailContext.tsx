@@ -69,6 +69,8 @@ export type TaskDetailQuoteForm = {
   setQuoteMessageInput: (v: string) => void
   setQuoteSlots: (v: TimeSlotDraft[]) => void
   quoteError: string | null
+  /** The quote was refused because worker checks are missing (FE-643). */
+  quoteNeedsChecks?: boolean
   quoteSuccess: string | null
 }
 

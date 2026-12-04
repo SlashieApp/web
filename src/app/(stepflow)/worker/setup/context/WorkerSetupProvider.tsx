@@ -5,6 +5,8 @@ import type {
   MeWorkerSetupQuery,
   SaveWorkerSetupStepInput,
   SaveWorkerSetupStepMutation,
+  SetWorkerTaxDetailsMutation,
+  SubmitWorkerRightToWorkShareCodeMutation,
 } from '@codegen/schema'
 import { useRouter, useSearchParams } from 'next/navigation'
 import {
@@ -29,7 +31,18 @@ import { showAppToast } from '@/utils/appToast'
 
 import MeWorkerSetup from '../graphql/MeWorkerSetup.gql'
 import SaveWorkerSetupStep from '../graphql/SaveWorkerSetupStep.gql'
+import SetWorkerTaxDetails from '../graphql/SetWorkerTaxDetails.gql'
+import SubmitWorkerRightToWorkShareCode from '../graphql/SubmitWorkerRightToWorkShareCode.gql'
 import { prefillHeadline } from '../helpers/workerSetupCategories'
+import {
+  NO_CHECK_SETTINGS,
+  type WorkerSetupCheckSettings,
+  doneCheckSteps,
+  isCheckScreen,
+  passableCheckSteps,
+  validateCheckScreen,
+  workerSetupFlow,
+} from '../helpers/workerSetupChecks'
 import { workerSetupErrorMessage } from '../helpers/workerSetupErrors'
 import {
   type WorkerSetupFormState,
@@ -53,7 +66,12 @@ import {
   validateWorkerSetupScreen,
 } from '../helpers/workerSetupValidation'
 import bag from '../i11n.json'
-import { type WorkerSetupScreenId, workerSetupScreen } from '../views'
+import {
+  type WorkerSetupFlow,
+  type WorkerSetupScreenId,
+  type WorkerSetupVerification,
+  workerSetupScreen,
+} from '../views'
 
 /** Loading the setup record, it failed, the worker already finished, or setting up. */
 export type WorkerSetupStatus = 'loading' | 'error' | 'complete' | 'ready'
@@ -74,8 +92,14 @@ export type WorkerSetupContextValue = {
   account: WorkerSetupAccountState
   form: WorkerSetupFormState
   screen: WorkerSetupScreenId
-  /** Saved API sub-steps. */
+  /** Which screens this visit has: six, nine with the checks, or the checks alone. */
+  flow: WorkerSetupFlow
+  /** Saved API sub-steps, and the checks the worker has done their part of. */
   completed: ReadonlySet<string>
+  /** How the API's verification is set up (FE-643). */
+  checkSettings: WorkerSetupCheckSettings
+  /** The worker's three checks; null until there is a worker record. */
+  verification: WorkerSetupVerification | null
   isSaving: boolean
   /** The photo is converting or uploading: Continue waits for it. */
   photoStage: WorkerSetupPhotoStage | null
@@ -142,7 +166,12 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
     emptyWorkerSetupFormState,
   )
   const [screen, setScreen] = useState<WorkerSetupScreenId>('about')
-  const [completed, setCompleted] = useState<ReadonlySet<string>>(new Set())
+  const [savedSteps, setSavedSteps] = useState<ReadonlySet<string>>(new Set())
+  const [flow, setFlow] = useState<WorkerSetupFlow>('profile')
+  const [checkSettings, setCheckSettings] =
+    useState<WorkerSetupCheckSettings>(NO_CHECK_SETTINGS)
+  const [verification, setVerification] =
+    useState<WorkerSetupVerification | null>(null)
   const [hydrated, setHydrated] = useState(false)
   const [complete, setComplete] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -159,6 +188,27 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
   )
   const [saveStep] =
     useMutation<SaveWorkerSetupStepMutation>(SaveWorkerSetupStep)
+  const [submitShareCode] =
+    useMutation<SubmitWorkerRightToWorkShareCodeMutation>(
+      SubmitWorkerRightToWorkShareCode,
+    )
+  const [saveTaxDetails] =
+    useMutation<SetWorkerTaxDetailsMutation>(SetWorkerTaxDetails)
+
+  // Ticks on the rail: saved sub-steps and the checks done.
+  const completed = useMemo<ReadonlySet<string>>(
+    () => new Set([...savedSteps, ...doneCheckSteps(verification)]),
+    [savedSteps, verification],
+  )
+  // What the worker may go past: with the gate off, every check.
+  const passable = useMemo<ReadonlySet<string>>(
+    () =>
+      new Set([
+        ...savedSteps,
+        ...passableCheckSteps(verification, checkSettings),
+      ]),
+    [checkSettings, savedSteps, verification],
+  )
 
   const retryLoad = useCallback(() => {
     void refetch()
@@ -192,8 +242,30 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
       hydratedRef.current = true
       const record = data.me
       const saved = new Set(record.worker?.setupProgress?.completedSubSteps)
-      const start = resumeScreen(saved)
-      setCompleted(saved)
+      const settings = data.workerVerificationSettings ?? NO_CHECK_SETTINGS
+      const checks = record.worker?.verification ?? null
+      const isWorker = Boolean(record.worker?.setupProgress?.isComplete)
+      const visitFlow = workerSetupFlow({
+        settings,
+        isWorker,
+        checksComplete: Boolean(checks?.complete),
+        asked: searchParams.get('checks') === '1',
+      })
+      const startFlow = visitFlow === 'none' ? 'profile' : visitFlow
+      // The checks alone open at the first one not done (all done: the first).
+      const start =
+        startFlow !== 'checks'
+          ? resumeScreen(
+              new Set([...saved, ...passableCheckSteps(checks, settings)]),
+              startFlow,
+            )
+          : checks?.complete
+            ? 'identity'
+            : resumeScreen(new Set(doneCheckSteps(checks)), 'checks')
+      setSavedSteps(saved)
+      setCheckSettings(settings)
+      setVerification(checks)
+      setFlow(startFlow)
       setScreen(start)
       setForm(
         start === 'profile'
@@ -201,14 +273,14 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
           : formStateFromMeWorkerSetup(record),
       )
       setMe(mergeMeWorkerSetupQuery(me, record))
-      if (record.worker?.setupProgress?.isComplete) {
+      if (isWorker && visitFlow === 'none') {
         // Workers edit on /profile; a ?next (e.g. a task to quote) wins.
         setComplete(true)
         router.replace(localize(nextPath ?? '/profile'))
       }
       setHydrated(true)
     },
-    [data?.me, loading, localize, me, nextPath, router, setMe, t],
+    [data, loading, localize, me, nextPath, router, searchParams, setMe, t],
   )
 
   const clearErrors = useCallback((fields: readonly string[]) => {
@@ -234,8 +306,8 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
 
   const checkUnlocked = useCallback(
     (target: WorkerSetupScreenId) =>
-      isScreenUnlocked(target, screen, completed),
-    [completed, screen],
+      isScreenUnlocked(target, screen, passable, flow),
+    [flow, passable, screen],
   )
 
   const goToScreen = useCallback(
@@ -247,9 +319,9 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
   )
 
   const goBack = useCallback(() => {
-    const previous = previousScreen(screen)
+    const previous = previousScreen(screen, flow)
     if (previous && !savingRef.current) showScreen(previous)
-  }, [screen, showScreen])
+  }, [flow, screen, showScreen])
 
   const showProblems = useCallback((errors: WorkerSetupFieldErrors) => {
     setFieldErrors(errors)
@@ -258,7 +330,9 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
 
   const saveAndContinue = useCallback(async () => {
     if (savingRef.current || photoStage) return
-    const errors = validateWorkerSetupScreen(screen, form, account)
+    const errors = isCheckScreen(screen)
+      ? validateCheckScreen(screen, form, [...passable])
+      : validateWorkerSetupScreen(screen, form, account)
     if (Object.keys(errors).length > 0) {
       showProblems(errors)
       return
@@ -281,6 +355,40 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
         setForm(formForSave)
       }
 
+      if (isCheckScreen(screen)) {
+        // A check: send what was typed (nothing typed, nothing sent), then on.
+        if (screen === 'rightToWork' && form.shareCode.trim()) {
+          const result = await submitShareCode({
+            variables: { shareCode: form.shareCode.trim() },
+          })
+          const next = result.data?.submitWorkerRightToWorkShareCode
+          if (!next?.verification) throw new Error('No verification')
+          setVerification(next.verification)
+          setForm((current) => ({ ...current, shareCode: '' }))
+        }
+        if (screen === 'taxDetails' && form.taxValue.trim()) {
+          const result = await saveTaxDetails({
+            variables: {
+              input: { kind: form.taxKind, value: form.taxValue.trim() },
+            },
+          })
+          const next = result.data?.setWorkerTaxDetails
+          if (!next?.verification) throw new Error('No verification')
+          setVerification(next.verification)
+          setForm((current) => ({ ...current, taxValue: '' }))
+        }
+        const following = nextScreen(screen, flow)
+        if (following) {
+          showScreen(following)
+          return
+        }
+        // The checks alone, for someone already a worker: back where they came from.
+        showAppToast({ title: t.checks.savedTitle, type: 'success' })
+        setComplete(true)
+        router.replace(localize(nextPath ?? '/profile'))
+        return
+      }
+
       let saved: SavedWorker | null = null
       for (const step of workerSetupScreen(screen).subSteps) {
         subStep = step
@@ -297,11 +405,12 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
       }
       if (!saved?.setupProgress) throw new Error('No setup progress')
 
-      setCompleted(new Set(saved.setupProgress.completedSubSteps))
+      setSavedSteps(new Set(saved.setupProgress.completedSubSteps))
+      if (saved.verification) setVerification(saved.verification)
       if (me) setMe(mergeSaveWorkerSetupIntoMe(me, saved))
 
       if (screen !== 'review') {
-        showScreen(nextScreen(screen) ?? 'review')
+        showScreen(nextScreen(screen, flow) ?? 'review')
         return
       }
       if (saved.setupProgress.isComplete) {
@@ -322,7 +431,9 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
     } catch (failure: unknown) {
       trackFlowFailed(EVENTS.worker_setup_fail, failure, {
         flow: 'worker_setup',
-        action: 'saveWorkerSetupStep',
+        action: isCheckScreen(screen)
+          ? 'saveWorkerCheck'
+          : 'saveWorkerSetupStep',
         operation: 'SaveWorkerSetupStep',
         route: '/worker/setup',
         extra: { screen, sub_step: subStep },
@@ -335,13 +446,18 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
   }, [
     account,
     exitHref,
+    flow,
     form,
     localize,
     me,
+    nextPath,
+    passable,
     photoStage,
     router,
     saveStep,
+    saveTaxDetails,
     screen,
+    submitShareCode,
     setMe,
     showProblems,
     showScreen,
@@ -381,7 +497,10 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
       account,
       form,
       screen,
+      flow,
       completed,
+      checkSettings,
+      verification,
       isSaving,
       photoStage,
       setPhotoStage,
@@ -399,9 +518,12 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
     }),
     [
       account,
+      checkSettings,
       checkUnlocked,
       clearErrors,
       completed,
+      flow,
+      verification,
       contentRef,
       exitHref,
       fieldErrors,

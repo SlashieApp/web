@@ -110,6 +110,7 @@ export function TaskQuoteStepContent({
 }: TaskQuoteStepContentProps) {
   const {
     task,
+    quoteNeedsChecks,
     quoteMessageInput,
     quoteSlots,
     setQuoteMessageInput,
@@ -286,6 +287,16 @@ export function TaskQuoteStepContent({
             <Text fontSize="sm" color="status.danger.fg" role="alert">
               {quoteError ?? fieldError}
             </Text>
+          ) : null}
+          {quoteNeedsChecks ? (
+            <Link
+              href="/worker/setup?checks=1"
+              color="text.link"
+              fontSize="sm"
+              fontWeight={500}
+            >
+              {t.review.checksLink}
+            </Link>
           ) : null}
           <Text fontSize="xs" color="text.muted" textAlign="center">
             {termsBefore}

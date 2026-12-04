@@ -59,6 +59,9 @@ async function resolveLocation(values: WorkerFormValues) {
     qualifications: [],
     travelRadiusMiles: '',
     portfolioUrls: [],
+    shareCode: '',
+    taxKind: 'NI_NUMBER',
+    taxValue: '',
   })
   if (!resolved) throw new WorkerProfileSaveError('LOCATION_REQUIRED')
   return resolved.location

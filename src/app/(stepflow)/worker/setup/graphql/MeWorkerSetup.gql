@@ -37,6 +37,34 @@ query MeWorkerSetup {
       }
       publishState
       profileGaps
+      verification {
+        gateEnabled
+        complete
+        missing
+        identity {
+          status
+          providerAvailable
+        }
+        rightToWork {
+          status
+          shareCode
+          expiresAt
+          recheckAt
+          recheckDue
+          renewalPending
+          renewalShareCode
+        }
+        taxDetails {
+          complete
+          kind
+          dateOfBirthOnFile
+        }
+      }
     }
+  }
+  workerVerificationSettings {
+    gateEnabled
+    storageAvailable
+    identityProviderAvailable
   }
 }

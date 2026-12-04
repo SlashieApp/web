@@ -11,22 +11,41 @@ import {
   type WorkerSetupContextValue,
 } from '../context/WorkerSetupProvider'
 import {
+  NO_CHECK_SETTINGS,
+  doneCheckSteps,
+  passableCheckSteps,
+} from '../helpers/workerSetupChecks'
+import {
   type WorkerSetupFormState,
   emptyWorkerSetupFormState,
 } from '../helpers/workerSetupFormState'
 import { isScreenUnlocked } from '../helpers/workerSetupScreens'
 import { validateWorkerSetupScreen } from '../helpers/workerSetupValidation'
-import { WORKER_SETUP_SCREENS, type WorkerSetupScreenId } from '../views'
+import {
+  type WorkerSetupFlow,
+  type WorkerSetupScreenId,
+  type WorkerSetupVerification,
+  workerSetupScreens,
+} from '../views'
 
 export const STORY_WORKER_AVATAR = storyImage('#7fcfa6', 120)
 
 /** Sub-steps saved by every screen before `screen`. */
-export function savedBefore(screen: WorkerSetupScreenId): Set<string> {
-  const index = WORKER_SETUP_SCREENS.findIndex((view) => view.screen === screen)
+export function savedBefore(
+  screen: WorkerSetupScreenId,
+  flow: WorkerSetupFlow = 'profile',
+): Set<string> {
+  const views = workerSetupScreens(flow)
+  const index = views.findIndex((view) => view.screen === screen)
   return new Set(
-    WORKER_SETUP_SCREENS.slice(0, index).flatMap((view) => view.subSteps),
+    views
+      .slice(0, index)
+      .flatMap((view) => view.subSteps)
+      .filter((step) => !step.startsWith('check.')),
   )
 }
+
+export { storyVerification } from '../helpers/workerSetupChecks.fixtures'
 
 /** A finished form: every profile strength signal is done. */
 export const completedWorkerSetupForm: WorkerSetupFormState = {
@@ -51,6 +70,9 @@ export const completedWorkerSetupForm: WorkerSetupFormState = {
   locationLng: -0.1426,
   travelRadiusMiles: '10',
   portfolioUrls: [storyImage('#9ec5e8', 200), storyImage('#f0c987', 200)],
+  shareCode: '',
+  taxKind: 'NI_NUMBER',
+  taxValue: '',
 }
 
 /** The signed-in worker: photo, verified phone and email. */
@@ -82,7 +104,16 @@ export function workerSetupStoryValue(
   account: StoryAccount = {},
 ): WorkerSetupContextValue {
   const screen = overrides.screen ?? 'profile'
-  const completed = overrides.completed ?? savedBefore(screen)
+  const flow = overrides.flow ?? 'profile'
+  const verification = overrides.verification ?? null
+  const checkSettings = overrides.checkSettings ?? NO_CHECK_SETTINGS
+  const saved = savedBefore(screen, flow)
+  const completed =
+    overrides.completed ?? new Set([...saved, ...doneCheckSteps(verification)])
+  const passable = new Set([
+    ...completed,
+    ...passableCheckSteps(verification, checkSettings),
+  ])
   return {
     status: 'ready',
     retryLoad: () => {},
@@ -93,7 +124,10 @@ export function workerSetupStoryValue(
     },
     form: workerSetupStoryForm({ firstName: 'Sam', lastName: 'Taylor' }),
     screen,
+    flow,
     completed,
+    checkSettings,
+    verification,
     isSaving: false,
     photoStage: null,
     setPhotoStage: () => {},
@@ -104,7 +138,8 @@ export function workerSetupStoryValue(
     goToScreen: () => {},
     goBack: () => {},
     saveAndContinue: async () => {},
-    isScreenUnlocked: (target) => isScreenUnlocked(target, screen, completed),
+    isScreenUnlocked: (target) =>
+      isScreenUnlocked(target, screen, passable, flow),
     exitHref: '/tasks/story-task',
     headingRef: () => {},
     contentRef: () => {},
