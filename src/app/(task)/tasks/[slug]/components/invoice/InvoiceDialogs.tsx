@@ -69,9 +69,17 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
   const name = useCounterpartName()
   const [draft, setDraft] = useState<InvoiceDraft | null>(null)
   const [showErrors, setShowErrors] = useState(false)
+  // Send or change is decided when the dialog opens. A sent invoice lands while the dialog is still
+  // closing, and the title and button must not flip to "Change invoice" on the way out.
+  const hasInvoice = Boolean(myOrder?.invoice)
+  const [wasOpen, setWasOpen] = useState(open)
+  const [changing, setChanging] = useState(hasInvoice)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open) setChanging(hasInvoice)
+  }
   if (!myOrder) return null
 
-  const changing = Boolean(myOrder.invoice)
   const initial = invoiceDraftFor({
     agreedAmount: myOrder.agreedPrice?.amount,
     invoice: myOrder.invoice,
