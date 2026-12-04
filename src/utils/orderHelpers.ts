@@ -145,13 +145,24 @@ export function orderInvoiceState(
   return invoice.dispute ? 'disputed' : 'sent'
 }
 
-/** The invoice total as "£85" or "£61.50"; empty with no invoice. */
+/**
+ * The invoice total as "£85" or "£61.50"; empty with no invoice. To the penny,
+ * never rounded: it is what the customer is asked to pay. Whole pounds drop
+ * the ".00", as the agreed price reads.
+ */
 export function formatOrderInvoiceTotal(
   order: Pick<OrderItem, 'invoice'> | null | undefined,
 ): string {
-  const amount = order?.invoice?.amount
+  const invoice = order?.invoice
+  const amount = invoice?.amount
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return ''
-  return formatPounds(Math.round(amount * 100))
+  const pence = Math.round(amount * 100)
+  return new Intl.NumberFormat('en-GB', {
+    style: 'currency',
+    currency: invoice?.currency || 'GBP',
+    minimumFractionDigits: pence % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(pence / 100)
 }
 
 /**

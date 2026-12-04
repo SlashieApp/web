@@ -115,8 +115,14 @@ describe('orderInvoiceState', () => {
     ).toBe('paid')
   })
 
-  it('formats the invoice total in pounds', () => {
-    expect(formatOrderInvoiceTotal(order({ invoice }))).toBe('£110')
+  it('formats the invoice total in pounds, to the penny and never rounded', () => {
+    const total = (amount: number) =>
+      formatOrderInvoiceTotal(order({ invoice: { ...invoice, amount } }))
+    expect(total(110)).toBe('£110')
+    expect(total(61.5)).toBe('£61.50')
+    expect(total(84.99)).toBe('£84.99')
+    expect(total(1250.5)).toBe('£1,250.50')
+    expect(total(0.3)).toBe('£0.30')
   })
 })
 
