@@ -25,10 +25,6 @@ export type MyQuoteItem = {
   quote: TaskQuoteItem
 }
 
-export function formatPounds(pricePence: number) {
-  return `£${(pricePence / 100).toFixed(0)}`
-}
-
 export function timeFromUnknown(value: unknown): number {
   const d =
     typeof value === 'string' || typeof value === 'number'

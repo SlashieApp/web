@@ -1,6 +1,10 @@
 import { taskCategoriesSummary } from '@/app/(task)/helpers/taskCategories'
 import { type OrderItem, orderLocationLabel } from '@/utils/orderHelpers'
-import { formatBudgetAmount, priceToPence } from '@/utils/price'
+import {
+  formatBudgetAmount,
+  formatPencePrice,
+  priceToPence,
+} from '@/utils/price'
 import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
 import { TaskTimelineEventType } from '@codegen/schema'
 import type { TaskCoreQuery, TaskQuery } from '@codegen/schema'
@@ -64,10 +68,6 @@ export function taskCreatedAtIso(
   )
 }
 
-export function formatPoundsFromPence(pricePence: number) {
-  return `£${(pricePence / 100).toFixed(0)}`
-}
-
 /** Human-readable budget payment method (e.g. cash, card). */
 export function formatTaskBudgetPaymentMethodLabel(
   paymentMethod: string,
@@ -114,8 +114,8 @@ export function taskBudgetDisplayLine(
     }
     const min = Math.min(...prices)
     const max = Math.max(...prices)
-    if (min === max) return formatPoundsFromPence(min)
-    return `${formatPoundsFromPence(min)}–${formatPoundsFromPence(max)}`
+    if (min === max) return formatPencePrice(min)
+    return `${formatPencePrice(min)}–${formatPencePrice(max)}`
   }
   if (task.budget) return formatBudgetAmount(task.budget)
   return openLabel

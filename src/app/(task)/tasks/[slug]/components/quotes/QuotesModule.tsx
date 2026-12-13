@@ -16,7 +16,7 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlStaggerChildrenCss } from '@/theme/styles'
-import { priceToPence } from '@/utils/price'
+import { formatPencePrice, priceToPence } from '@/utils/price'
 import { isAcceptedQuoteStatus } from '@/utils/taskJobSchedule'
 import { formatTimeSlotLabel, isTimeSlotPast } from '@/utils/timeSlots'
 import { useReorderTravel } from '@/utils/useReorderTravel'
@@ -26,10 +26,7 @@ import { useTaskDetail } from '../../context/TaskDetailProvider'
 import { TASK_DETAIL_SECTION_CARD } from '../../helpers/taskDetailLayout'
 import { taskDetailQuoteRows } from '../../helpers/taskDetailQuoteRows'
 import type { TaskDetailRecord } from '../../helpers/taskDetailUtils'
-import {
-  formatPoundsFromPence,
-  workerQuoteAvatarLabel,
-} from '../../helpers/taskDetailUtils'
+import { workerQuoteAvatarLabel } from '../../helpers/taskDetailUtils'
 import bag from '../../i11n.json'
 import { AskedToQuoteGroup } from './AskedToQuoteGroup'
 import { QuoteRow, type QuoteRowStatus } from './QuoteRow'
@@ -183,7 +180,7 @@ function quoteRowContent(
 ) {
   const pence = priceToPence(quote.price)
   return {
-    priceLabel: pence != null ? formatPoundsFromPence(pence) : null,
+    priceLabel: pence != null ? formatPencePrice(pence) : null,
     message: quote.message?.trim() || null,
     availabilityLabel: proposedTimesLabel(quote, quotesCopy, locale),
     respondedLabel: formatRespondedAgo(quote.createdAt, quotesCopy),

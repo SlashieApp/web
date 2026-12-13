@@ -5,7 +5,7 @@ import {
   type TaskQuery,
 } from '@codegen/schema'
 
-import { formatPounds } from '@/utils/dashboardHelpers'
+import { formatPencePrice, formatPriceAmount } from '@/utils/price'
 import type { TaskDatetimeLike } from '@/utils/taskJobSchedule'
 
 /** Detail-page order shape (client-fetched via Task.gql). */
@@ -156,13 +156,7 @@ export function formatOrderInvoiceTotal(
   const invoice = order?.invoice
   const amount = invoice?.amount
   if (typeof amount !== 'number' || !Number.isFinite(amount)) return ''
-  const pence = Math.round(amount * 100)
-  return new Intl.NumberFormat('en-GB', {
-    style: 'currency',
-    currency: invoice?.currency || 'GBP',
-    minimumFractionDigits: pence % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(pence / 100)
+  return formatPriceAmount(amount, invoice?.currency || 'GBP')
 }
 
 /**
@@ -271,5 +265,5 @@ export function orderLocationLabel(order: OrderItem): string {
 }
 
 export function formatOrderAgreedPrice(order: OrderItem): string {
-  return formatPounds(orderAgreedPricePence(order))
+  return formatPencePrice(orderAgreedPricePence(order))
 }

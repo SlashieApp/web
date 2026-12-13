@@ -34,9 +34,10 @@ import detailBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlMotion } from '@/theme/styles'
-import { formatPounds, formatRelativePosted } from '@/utils/dashboardHelpers'
+import { formatRelativePosted } from '@/utils/dashboardHelpers'
 import { mapsDirectionsUrl } from '@/utils/mapsDirectionsUrl'
 import { isOrderClosed, taskOrderSectionHref } from '@/utils/orderHelpers'
+import { formatPencePrice } from '@/utils/price'
 import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
 import { Badge, Button, Card, ImagePreview, Link, Thumbnail } from '@ui'
 
@@ -137,7 +138,7 @@ export function TaskCardWorkerQuote({
                   Your quote{' '}
                   <Text as="span" {...sdlFigure} color="text.default">
                     {quotePence != null && quotePence > 0
-                      ? formatPounds(quotePence)
+                      ? formatPencePrice(quotePence)
                       : '—'}
                   </Text>
                 </MetaItem>

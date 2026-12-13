@@ -7,7 +7,7 @@ import {
 } from '@/app/(task)/tasks/[slug]/views/getTaskDetailView'
 import type { TaskDetailViewName } from '@/app/(task)/tasks/[slug]/views/types'
 import { currentTaskOrder, orderBookedDatetime } from '@/utils/orderHelpers'
-import { formatGbpMajor, priceToPence } from '@/utils/price'
+import { formatGbpMajor, formatPencePrice, priceToPence } from '@/utils/price'
 import { startOfLocalDay } from '@/utils/startOfLocalDay'
 import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
 
@@ -348,14 +348,13 @@ function priceLabel(
   myQuote: MyTaskQuoteSource | null,
   order: MyTaskOrderSource | null,
 ): string {
-  const pence = [
-    order?.agreedPrice,
-    hosted ? null : myQuote?.price,
-    task.budget,
-  ]
+  // An agreed price or a quote shows its pence; a budget stays whole pounds.
+  const quoted = [order?.agreedPrice, hosted ? null : myQuote?.price]
     .map((price) => priceToPence(price))
     .find((amount) => amount != null && amount > 0)
-  return pence ? formatGbpMajor(pence / 100) : ''
+  if (quoted) return formatPencePrice(quoted)
+  const budget = priceToPence(task.budget)
+  return budget && budget > 0 ? formatGbpMajor(budget / 100) : ''
 }
 
 /** The view task detail would open for this viewer on a task that isn't over. */
