@@ -6,10 +6,11 @@ import { expect, userEvent, within } from 'storybook/test'
 import {
   expectGaps,
   expectLineUnder,
-  expectPieces,
   fieldByLabel,
+  labelIn,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { formSpace } from '@/theme/styles'
+import { gapBelow } from '@/ui/FormField/formGap.testing'
 import {
   createTaskStoryErrors,
   withPopularCategories,
@@ -125,10 +126,14 @@ export const Spacing: Story = {
   args: { value: ['Plumbing', 'Dog walking'] },
   play: async ({ canvasElement }) => {
     const field = fieldByLabel(canvasElement, /Categories/)
-    const { control } = await expectPieces(field)
-    const pins = [
-      ...control.querySelectorAll(':scope > * > label'),
-    ] as HTMLElement[]
+    const label = labelIn(field)
+    const control = label.nextElementSibling as HTMLElement
+    const pins = within(field)
+      .getAllByRole('checkbox')
+      .map((box) => box.closest('label') as HTMLElement)
+    await expect(gapBelow(label, pins[0] as Element)).toBe(
+      formSpace.labelToControl,
+    )
     await expectGaps(pins, formSpace.alternativesGap)
     await expect(
       within(canvasElement).queryByRole('textbox', { name: /add a category/i }),

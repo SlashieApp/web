@@ -257,19 +257,50 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** The allowed-tasks notice's words, in English or zh-HK. */
+const ALLOWED_TASKS_EN = {
+  heading: /Allowed tasks only/,
+  confirm: /I confirm this task is legal/,
+  continue: 'Continue',
+}
+const ALLOWED_TASKS_ZH_HK = {
+  heading: /只限允許的任務/,
+  confirm: /我確認此任務合法/,
+  continue: '繼續',
+}
+
 /** Dismiss the allowed-tasks notice that opens on a fresh location step. */
-async function confirmAllowedTasks(canvasElement: HTMLElement) {
-  const dialog = within(canvasElement.ownerDocument.body).getByRole('dialog', {
-    name: /Allowed tasks only/,
-  })
-  await userEvent.click(
-    within(dialog).getByRole('checkbox', {
-      name: /I confirm this task is legal/,
-    }),
+async function confirmAllowedTasks(
+  canvasElement: HTMLElement,
+  copy = ALLOWED_TASKS_EN,
+) {
+  const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+    'dialog',
+    { name: copy.heading },
   )
   await userEvent.click(
-    within(dialog).getByRole('button', { name: 'Continue' }),
+    within(dialog).getByRole('checkbox', { name: copy.confirm }),
   )
+  await userEvent.click(
+    within(dialog).getByRole('button', { name: copy.continue }),
+  )
+  await waitFor(() => expect(dialog).not.toBeVisible())
+}
+
+/**
+ * The location step's page rules (R5). A fresh visit opens the allowed-tasks
+ * notice over the page, so it is confirmed before the rules are measured.
+ */
+function locationRulesAt(width: number): Story {
+  const rules = compactMapRulesAt(width)
+  return {
+    decorators: [fresh],
+    ...rules,
+    play: async (context) => {
+      await confirmAllowedTasks(context.canvasElement)
+      await rules.play(context)
+    },
+  }
 }
 
 /** create.location: the full-screen map and a short card; no address, no Back. */
@@ -365,18 +396,32 @@ export const AddressMissing: Story = {
   },
 }
 
-/** Use pin address fills the field from the pin, only when tapped. */
+/**
+ * "Use {address}" splits the pin's label into the five fields, only when
+ * tapped. The label here has a street, so line 1 is filled too.
+ */
 export const AddressUsePinAddress: Story = {
-  decorators: [addressToAdd],
+  decorators: [
+    atStep('address', {
+      ...answers,
+      addressLine1: '',
+      city: '',
+      postcode: '',
+      mapPlaceName:
+        '12 Clarendon Road, Watford, Hertfordshire, WD17 1JJ, United Kingdom',
+    }),
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const field = await canvas.findByLabelText(/Address line 1/)
     await expect(field).toHaveValue('')
     await userEvent.click(
-      canvas.getByRole('button', { name: 'Use Westminster, London' }),
+      canvas.getByRole('button', { name: /^Use 12 Clarendon Road/ }),
     )
-    await expect(field).toHaveValue('Westminster')
-    await expect(canvas.getByLabelText(/^City/)).toHaveValue('London')
+    await expect(field).toHaveValue('12 Clarendon Road')
+    await expect(canvas.getByLabelText(/^City/)).toHaveValue('Watford')
+    await expect(canvas.getByLabelText(/^County/)).toHaveValue('Hertfordshire')
+    await expect(canvas.getByLabelText(/Postcode/)).toHaveValue('WD17 1JJ')
   },
 }
 
@@ -440,7 +485,7 @@ export const DetailsPhone: Story = {
     await expect(
       await canvas.findByRole('heading', { name: 'What needs doing?' }),
     ).toBeVisible()
-    await expect(canvas.getByText('Step 3 of 7 · Details')).toBeVisible()
+    await expect(canvas.getByText('Step 3 of 7 · Task')).toBeVisible()
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
     await expect(bandMap(canvasElement)).not.toBeVisible()
     await expect(
@@ -477,7 +522,7 @@ export const AddressToDetailsPhone: Story = {
     await expect(
       canvas.queryByRole('button', { name: 'Change the task location' }),
     ).toBeNull()
-    await expect(canvas.getByText('Step 3 of 7 · Details')).toBeVisible()
+    await expect(canvas.getByText('Step 3 of 7 · Task')).toBeVisible()
     await waitFor(() =>
       expect(heading.closest('[tabindex="-1"]')).toHaveFocus(),
     )
@@ -534,9 +579,19 @@ export const Timing: Story = {
     await userEvent.click(
       await canvas.findByRole('radio', { name: 'On a date and time' }),
     )
+    // The field shows the draft's day and time; it opens the date dialog.
+    const date = canvas.getByRole('button', { name: 'Date' })
+    await expect(date).toHaveTextContent(/, 09:00$/)
+    await userEvent.click(date)
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+      'dialog',
+      { name: /Choose a date and time/ },
+    )
     await expect(
-      canvas.getByRole('button', { name: /Choose a date and time/ }),
+      within(dialog).getByRole('button', { name: '09', pressed: true }),
     ).toBeVisible()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(dialog).not.toBeVisible())
     // Urgent is shown without Pro, locked.
     const urgent = canvas.getByRole('checkbox', { name: /Mark as urgent/ })
     await expect(urgent).toBeDisabled()
@@ -631,7 +686,7 @@ export const PhotosWithPhotos: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: 'Details' })
-    await expect(canvas.getByText('Step 5 of 7 · Photos')).toBeVisible()
+    await expect(canvas.getByText('Step 5 of 7 · Details')).toBeVisible()
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
     await userEvent.upload(photoLibrary(canvasElement), [
       await storyPng('tap.png', '#9ec5e8'),
@@ -865,13 +920,13 @@ export const ReviewEditAddress: Story = {
   },
 }
 
-/** The photos row's Edit opens the photos step. */
+/** The details row's Edit opens the details step (description and photos). */
 export const ReviewEditPhotos: Story = {
   decorators: [atStep('review')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('No photos')).toBeVisible()
-    await userEvent.click(canvas.getByRole('button', { name: 'Edit Photos' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Edit Details' }))
     await arrived(await canvas.findByRole('heading', { name: 'Details' }))
   },
 }
@@ -1010,6 +1065,7 @@ export const LocationPhoneZhHk: Story = {
   beforeEach: shareLocation,
   globals: { viewport: { value: 'iphoneSe2' } },
   play: async ({ canvasElement }) => {
+    await confirmAllowedTasks(canvasElement, ALLOWED_TASKS_ZH_HK)
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole('heading', { name: '任務在哪裡？' }),
@@ -1145,27 +1201,12 @@ export const DetailsRules1920: Story = {
  * phones and tablets) sits on the container line, under the flow header on the
  * logo line.
  */
-export const LocationRules390: Story = {
-  decorators: [fresh],
-  ...compactMapRulesAt(390),
-}
+export const LocationRules390: Story = locationRulesAt(390)
 
-export const LocationRules820: Story = {
-  decorators: [fresh],
-  ...compactMapRulesAt(820),
-}
+export const LocationRules820: Story = locationRulesAt(820)
 
-export const LocationRules1024: Story = {
-  decorators: [fresh],
-  ...compactMapRulesAt(1024),
-}
+export const LocationRules1024: Story = locationRulesAt(1024)
 
-export const LocationRules1366: Story = {
-  decorators: [fresh],
-  ...compactMapRulesAt(1366),
-}
+export const LocationRules1366: Story = locationRulesAt(1366)
 
-export const LocationRules1920: Story = {
-  decorators: [fresh],
-  ...compactMapRulesAt(1920),
-}
+export const LocationRules1920: Story = locationRulesAt(1920)

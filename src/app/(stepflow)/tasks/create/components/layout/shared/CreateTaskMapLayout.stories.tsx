@@ -1,3 +1,4 @@
+import { Currency, TaskDateTimeType, TaskPaymentMethod } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -9,6 +10,7 @@ import {
   expectStepFlowFrame,
   expectWidth,
   phone390,
+  phone390Keyboard,
   stepFlowOf,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { formSpace } from '@/theme/styles'
@@ -28,6 +30,7 @@ import {
 import { CreateTaskAddressSection } from '../../ui/sections/CreateTaskAddressSection'
 import { CreateTaskBasicsSection } from '../../ui/sections/CreateTaskBasicsSection'
 import { CreateTaskLocationSection } from '../../ui/sections/CreateTaskLocationSection'
+import { CreateTaskSummarySection } from '../../ui/sections/CreateTaskSummarySection'
 import { CreateTaskLocationMap } from '../map/CreateTaskLocationMap'
 import { CreateTaskMapLayout } from './CreateTaskMapLayout'
 import { CreateTaskStepper } from './CreateTaskStepper'
@@ -58,6 +61,24 @@ type CreateTaskMapDemoProps = {
   errorText?: string
   /** The review step's Post task, loading. */
   publishing?: boolean
+}
+
+/** A finished draft for the review step's summary. */
+const REVIEW_SUMMARY = {
+  title: 'Mount bookshelf on living room wall',
+  description: 'Two shelves, wall studs already marked.',
+  categories: ['Handyman', 'Assembly'],
+  area: 'Watford',
+  streetAddress: '12 Example Street, Watford, WD17 1JJ',
+  datetimeType: TaskDateTimeType.Flexible,
+  preferredDate: '',
+  preferredTime: '',
+  budgetMajor: '80',
+  budgetCurrency: Currency.Gbp,
+  budgetUnit: '',
+  openBudget: false,
+  paymentMethods: [TaskPaymentMethod.BankTransfer],
+  photoCount: 0,
 }
 
 /**
@@ -172,6 +193,15 @@ function CreateTaskMapDemo({
           categories={categories}
           onCategoriesChange={setCategories}
         />
+      ) : step === 'review' ? (
+        <CreateTaskSummarySection
+          summary={REVIEW_SUMMARY}
+          onEdit={(id) => {
+            if ((DEMO_STEPS as readonly string[]).includes(id)) {
+              setStep(id as DemoStep)
+            }
+          }}
+        />
       ) : null}
     </CreateTaskMapLayout>
   )
@@ -272,7 +302,7 @@ export const MobileFullScreen: Story = {
     ).toBeVisible()
     await expect(canvas.getByText('Workers will see: Watford')).toBeVisible()
     await expect(canvas.getByRole('button', { name: /Continue/ })).toBeVisible()
-    await expect(canvas.queryByLabelText(/Exact address/)).toBeNull()
+    await expect(canvas.queryByLabelText(/Address line 1/)).toBeNull()
   },
 }
 
@@ -355,7 +385,7 @@ export const KeyboardResizeKeepsFieldInView: Story = {
   args: { start: 'address' },
   globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {
-    const field = await within(canvasElement).findByLabelText(/exact address/i)
+    const field = await within(canvasElement).findByLabelText(/address line 1/i)
     const calls: unknown[] = []
     const spy = spyOn(field, 'scrollIntoView').mockImplementation((options) => {
       calls.push(options)
@@ -416,9 +446,13 @@ export const SpacingDetails: Story = {
   },
 }
 
-/** The same frame on a phone, where the form has the whole screen. */
+/**
+ * The same frame on a phone, where the form has the whole screen. The Task
+ * step is short now (title and categories), so it only fills the pane, and
+ * the last gap above the pinned Continue is measurable, on a 390 by 500 phone.
+ */
 export const SpacingDetailsPhone: Story = {
-  ...phone390,
+  ...phone390Keyboard,
   args: { start: 'details' },
   play: async ({ canvasElement }) => {
     expectWidth(canvasElement, 390)

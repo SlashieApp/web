@@ -51,10 +51,13 @@ export const WithTime: Story = {
 export const PicksADay: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('button', { name: /Choose a date/ }))
+    // The field's label names the button; its text is the day or the prompt.
+    const field = canvas.getByRole('button', { name: 'Done by' })
+    await expect(field).toHaveTextContent('Choose a date')
+    await userEvent.click(field)
     const dialog = within(canvasElement.ownerDocument.body)
     await userEvent.click(await dialog.findByRole('button', { name: /14/ }))
     await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
-    await expect(canvas.getByRole('button', { name: /14/ })).toBeVisible()
+    await expect(field).toHaveTextContent(/14/)
   },
 }

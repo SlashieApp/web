@@ -34,6 +34,18 @@ process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ||=
 process.env.NEXT_PUBLIC_APPLE_CLIENT_ID ||= 'app.slashie.storybook'
 process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||= 'storybook-site-key'
 
+/**
+ * Map stories mount Mapbox (FE-637). With no token the map components show
+ * their "set the token" note instead, so those stories used to pass only on
+ * a machine whose `.env` had one. Under the test runner every machine gets
+ * this placeholder, which is not a real token: the map mounts, its tiles are
+ * refused, and the stories only check what is drawn on top. Storybook opened
+ * by hand keeps the token from `.env`, so its maps still show tiles.
+ */
+if (process.env.VITEST) {
+  process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN = 'pk.storybook-placeholder'
+}
+
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const schemaPath = resolve(rootDir, '.codegen/schema.ts')
 

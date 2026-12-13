@@ -1,14 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { expect, within } from 'storybook/test'
 
 import {
   expectGaps,
   expectLineUnder,
-  expectPieces,
   fieldByLabel,
+  labelIn,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { formSpace } from '@/theme/styles'
+import { gapBelow } from '@/ui/FormField/formGap.testing'
 import { expectField } from '@/ui/Modal/taskDialogSpacing.testing'
 import type { CreateTaskFormFieldValues } from '../../../createTaskFormSchema'
 import {
@@ -127,10 +129,14 @@ export const Spacing: Story = {
     await expectGaps([title, categories], formSpace.fieldGap)
     await expectField(title)
 
-    const { control } = await expectPieces(categories)
-    const pins = [
-      ...control.querySelectorAll(':scope > * > label'),
-    ] as HTMLElement[]
+    const label = labelIn(categories)
+    const control = label.nextElementSibling as HTMLElement
+    const pins = within(categories)
+      .getAllByRole('checkbox')
+      .map((box) => box.closest('label') as HTMLElement)
+    await expect(gapBelow(label, pins[0] as Element)).toBe(
+      formSpace.labelToControl,
+    )
     await expectGaps(pins, formSpace.alternativesGap)
     await expectLineUnder(control, categories, /Tap a suggestion/)
   },

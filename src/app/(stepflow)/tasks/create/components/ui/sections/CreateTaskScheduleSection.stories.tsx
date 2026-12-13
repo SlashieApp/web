@@ -9,10 +9,11 @@ import {
   expectChoiceGroup,
   expectGaps,
   fieldByLabel,
+  labelIn,
   phone390,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { formSpace } from '@/theme/styles'
-import { expectField } from '@/ui/Modal/taskDialogSpacing.testing'
+import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
 import { createTaskStoryErrors } from '../../createTaskStoryFixtures'
 import {
   CreateTaskScheduleSection,
@@ -192,7 +193,8 @@ export const CardMode: Story = {
 
 /**
  * Form spacing (FE-481): the "When" group is a choice group (label 8, rows 8
- * apart), and it and the date and time fields are 20 apart and 48 tall.
+ * apart), and it and the date field are 20 apart. On a date and time the one
+ * field holds both, and is 48 tall.
  */
 export const Spacing: Story = {
   ...phone390,
@@ -200,9 +202,13 @@ export const Spacing: Story = {
   play: async ({ canvasElement }) => {
     const when = await expectChoiceGroup(canvasElement, 'When')
     const date = fieldByLabel(canvasElement, /^Date/)
-    const time = fieldByLabel(canvasElement, /^Time/)
-    await expectGaps([when.root, date, time], formSpace.fieldGap)
-    await expectField(date)
-    await expectField(time)
+    await expectGaps([when.root, date], formSpace.fieldGap)
+    // The date field is a button that opens the dialog, not an input.
+    const control = within(date).getByRole('button')
+    await expect(gapBelow(labelIn(date), control)).toBe(
+      formSpace.labelToControl,
+    )
+    await expect(heightOf(control)).toBe(formSpace.controlHeight)
+    await expect(control).toHaveTextContent('09:00')
   },
 }

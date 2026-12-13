@@ -320,7 +320,7 @@ async function expectEditSections(canvasElement: HTMLElement) {
   const sections = [
     ...canvasElement.querySelectorAll('section[aria-labelledby]'),
   ] as HTMLElement[]
-  await expect(sections).toHaveLength(6)
+  await expect(sections).toHaveLength(5)
   await expectGaps(sections, formSpace.sectionGap)
   for (const section of sections) {
     const [title, fields] = [...section.children]
