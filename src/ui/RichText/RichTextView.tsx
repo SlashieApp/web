@@ -4,6 +4,7 @@ import { Box, type BoxProps } from '@chakra-ui/react'
 import { type ReactNode, createElement, useMemo } from 'react'
 
 import {
+  decodeEntities,
   looksLikeRichText,
   richTextToPlain,
   sanitizeRichText,
@@ -16,8 +17,12 @@ const richTextCss = {
 
 const TAG = /^<\/?([a-z0-9]+)>$/i
 
-/** Turn the allowed tags into elements. Nothing else reaches the page. */
-function richTextNodes(html: string): ReactNode[] {
+/**
+ * Turn the allowed tags into elements. Nothing else reaches the page: the
+ * rest is text, with its entities read back into characters (FE-632), and
+ * React escapes it again on the way out.
+ */
+export function richTextNodes(html: string): ReactNode[] {
   const parts = sanitizeRichText(html).split(
     /(<\/?(?:p|br|b|strong|i|em|u|ul|ol|li|div)>)/i,
   )
@@ -31,7 +36,7 @@ function richTextNodes(html: string): ReactNode[] {
     const token = TAG.exec(part)
     const frame = stack[stack.length - 1]
     if (!token) {
-      frame.children.push(part)
+      frame.children.push(decodeEntities(part))
       continue
     }
     const name = token[1].toLowerCase()
@@ -67,7 +72,7 @@ export function RichTextView({
   if (!nodes) {
     return (
       <Box whiteSpace="pre-line" {...props}>
-        {value}
+        {decodeEntities(value)}
       </Box>
     )
   }

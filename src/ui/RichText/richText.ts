@@ -34,16 +34,32 @@ export function sanitizeRichText(html: string): string {
     })
 }
 
-/** The words of a description, for a preview or an empty check. */
-export function richTextToPlain(value: string): string {
-  return sanitizeRichText(value)
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|li)>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
+/**
+ * `&amp;` and friends as the characters they stand for. The editor saves the
+ * browser's `innerHTML`, which writes `&` as `&amp;`, `<` as `&lt;` and a
+ * second space as `&nbsp;`. `&amp;` goes last, so `&amp;lt;` stays `&lt;`.
+ * `&nbsp;` becomes a real non-breaking space, so a double space still shows.
+ */
+export function decodeEntities(text: string): string {
+  if (!text.includes('&')) return text
+  return text
+    .replace(/&nbsp;/gi, '\u00a0')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+}
+
+/** The words of a description, for a preview or an empty check. */
+export function richTextToPlain(value: string): string {
+  return decodeEntities(
+    sanitizeRichText(value)
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|li)>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' '),
+  )
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }
