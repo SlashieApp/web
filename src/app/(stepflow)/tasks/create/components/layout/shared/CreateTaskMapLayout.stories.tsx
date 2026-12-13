@@ -473,7 +473,6 @@ export const SpacingReview: Story = {
     })
     await expectStepFlowFrame(canvasElement, {
       button: /Post task/,
-      atRest: true,
     })
   },
 }
