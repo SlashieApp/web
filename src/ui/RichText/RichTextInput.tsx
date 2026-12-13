@@ -9,7 +9,7 @@ import { sdlFocusRing } from '@/theme/styles'
 
 import { IconButton } from '../IconButton'
 import bag from './i11n.json'
-import { sanitizeRichText } from './richText'
+import { richTextForEditor, sanitizeRichText } from './richText'
 
 export type RichTextInputProps = {
   value: string
@@ -44,16 +44,23 @@ export function RichTextInput({
 }: RichTextInputProps) {
   const t = useI11n(bag)
   const editorRef = useRef<HTMLDivElement | null>(null)
+  /** The value the editor was last filled from, and the markup it was given. */
+  const filled = useRef<{ from: string; html: string } | null>(null)
 
   useEffect(() => {
     const editor = editorRef.current
     if (!editor || document.activeElement === editor) return
-    const next = sanitizeRichText(value)
+    const next = richTextForEditor(value)
     if (editor.innerHTML !== next) editor.innerHTML = next
+    filled.current = { from: value, html: next }
   }, [value])
 
   const publish = () => {
     const html = sanitizeRichText(editorRef.current?.innerHTML ?? '')
+    // Untouched since it was filled: opening an old plain description and
+    // leaving it is not an edit, though its markup now has line breaks.
+    const was = filled.current
+    if (was && was.from === value && was.html === html) return
     onChange(html)
   }
 

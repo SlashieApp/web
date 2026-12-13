@@ -21,17 +21,35 @@ export function looksLikeRichText(value: string): boolean {
 /**
  * Keep only the tags a description may use, with no attributes. Works without
  * the DOM, so a server render and the browser agree.
+ *
+ * Every `<` in the result opens or closes an allowed tag (FE-650). A tag's
+ * name runs to the first space, slash or `>`, so `<img/src=x onerror=...>` is
+ * an `img` and is dropped, however it is written. A `<` that starts no tag
+ * ("2 < 3", a tag that never closes) is kept as the text `&lt;`. Running it
+ * twice gives the same string.
  */
 export function sanitizeRichText(html: string): string {
   return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<\/?([a-z0-9]+)(?:\s[^>]*)?>/gi, (match, tag: string) => {
+    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\b[^>]*>|$)/gi, '')
+    .replace(/<\/?([a-z][^\s/>]*)[^>]*>|</gi, (match, tag?: string) => {
+      if (!tag) return '&lt;'
       const name = tag.toLowerCase()
       if (!ALLOWED.has(name)) return ''
       if (name === 'br') return '<br>'
       return match.startsWith('</') ? `</${name}>` : `<${name}>`
     })
+}
+
+/**
+ * What the editor is filled with. A description from before the editor is
+ * plain text whose lines end in a newline; the editor would show those as
+ * spaces and save without them, so they become line breaks (FE-650).
+ */
+export function richTextForEditor(value: string): string {
+  const clean = sanitizeRichText(value)
+  if (looksLikeRichText(clean) || !/[\r\n]/.test(clean)) return clean
+  return clean.trimEnd().replace(/\r\n?|\n/g, '<br>')
 }
 
 /**
