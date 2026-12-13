@@ -131,7 +131,13 @@ export async function expectStepFlowFrame(
     await expect(found).toBe(gap)
   }
   if (!atRest) await scrollStepToEnd(body)
-  await expect(gapBelow(last, main)).toBe(formSpace.bodyToAction)
+  // A pinned bar sits on a whole pixel; a scrolled body may not (the
+  // description line is 22.75px tall), so the scrolled reading can be a
+  // quarter pixel off. It is taken to the nearest pixel. At rest it is exact.
+  const lastGap = gapBelow(last, main)
+  await expect(atRest ? lastGap : Math.round(lastGap)).toBe(
+    formSpace.bodyToAction,
+  )
   await expect(heightOf(main)).toBe(formSpace.controlHeight)
   await expectNoBarLine(main)
   return { title, description, body, main }
