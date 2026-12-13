@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, Grid, HStack, Stack, Text, chakra } from '@chakra-ui/react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { LuCalendar, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 
 import { useLocale } from '@/i18n/LocaleProvider'
@@ -10,6 +10,7 @@ import { sdlFocusRing } from '@/theme/styles'
 
 import {
   useFormControlMinH,
+  useFormField,
   useFormFieldControlProps,
 } from '../FormField/formFieldContext'
 import { IconButton } from '../IconButton'
@@ -81,6 +82,11 @@ export function DateTimePicker({
   const locale = useLocale()
   const minH = useFormControlMinH()
   const field = useFormFieldControlProps({ id })
+  // The label's `for` would name the button on its own and hide its text
+  // from a screen reader, so the name is the label then the value (FE-651):
+  // "Date, Sun 14 Jun 2026, 09:00". The app's field reads the same way.
+  const labelId = useFormField()?.labelId
+  const valueId = useId()
   const [open, setOpen] = useState(false)
   const initial = parseYmd(date) ??
     parseYmd(min) ?? { year: 2026, monthIndex: 0, day: 1 }
@@ -115,6 +121,7 @@ export function DateTimePicker({
       <chakra.button
         type="button"
         id={field.id}
+        aria-labelledby={labelId ? `${labelId} ${valueId}` : undefined}
         aria-invalid={field['aria-invalid']}
         aria-describedby={field['aria-describedby']}
         aria-required={field.required || undefined}
@@ -139,7 +146,9 @@ export function DateTimePicker({
         _focusVisible={sdlFocusRing}
       >
         <LuCalendar size={16} aria-hidden />
-        {label || (withTime ? t.chooseDateTime : t.chooseDate)}
+        <span id={valueId}>
+          {label || (withTime ? t.chooseDateTime : t.chooseDate)}
+        </span>
       </chakra.button>
       <Modal
         open={open}

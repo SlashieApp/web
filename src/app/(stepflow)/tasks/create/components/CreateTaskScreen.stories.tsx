@@ -580,7 +580,7 @@ export const Timing: Story = {
       await canvas.findByRole('radio', { name: 'On a date and time' }),
     )
     // The field shows the draft's day and time; it opens the date dialog.
-    const date = canvas.getByRole('button', { name: 'Date' })
+    const date = canvas.getByRole('button', { name: /^Date/ })
     await expect(date).toHaveTextContent(/, 09:00$/)
     await userEvent.click(date)
     const dialog = await within(canvasElement.ownerDocument.body).findByRole(

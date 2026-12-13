@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { expect, userEvent, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
+
 import { FormField } from '../FormField'
 import { DateTimePicker } from './DateTimePicker'
 
@@ -51,13 +53,62 @@ export const WithTime: Story = {
 export const PicksADay: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // The field's label names the button; its text is the day or the prompt.
-    const field = canvas.getByRole('button', { name: 'Done by' })
+    // The button is named by its label, then its day or the prompt.
+    const field = canvas.getByRole('button', { name: /^Done by/ })
     await expect(field).toHaveTextContent('Choose a date')
     await userEvent.click(field)
     const dialog = within(canvasElement.ownerDocument.body)
     await userEvent.click(await dialog.findByRole('button', { name: /14/ }))
     await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
     await expect(field).toHaveTextContent(/14/)
+  },
+}
+
+/**
+ * A screen reader hears the label and then the value (FE-651): the prompt
+ * while no day is chosen, the day once one is.
+ */
+export const AnnouncesItsValue: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const field = canvas.getByRole('button', { name: /^Done by/ })
+    await expect(field).toHaveAccessibleName(/^Done by.*Choose a date$/)
+    await userEvent.click(field)
+    const dialog = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await dialog.findByRole('button', { name: /14/ }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Done' }))
+    await expect(field).toHaveAccessibleName(/^Done by.*14 Jun 2026$/)
+    // The label still opens the picker.
+    await userEvent.click(canvas.getByText('Done by'))
+    await expect(
+      await dialog.findByRole('dialog', { name: 'Choose a date' }),
+    ).toBeVisible()
+  },
+}
+
+/** On a date and time, the name carries the time too. */
+export const AnnouncesDateAndTime: Story = {
+  args: { withTime: true, initialDate: '2026-06-14', initialTime: '09:00' },
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole('button', { name: /^Date/ })
+    await expect(field).toHaveAccessibleName(/^Date.*14 Jun 2026, 09:00$/)
+  },
+}
+
+/** zh-HK: the prompt is announced in Chinese. */
+export const AnnouncesItsValueZhHk: Story = {
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/create' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole('button', {
+      name: /^Done by/,
+    })
+    await expect(field).toHaveAccessibleName(/選擇日期$/)
   },
 }
