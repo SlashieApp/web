@@ -289,7 +289,12 @@ export const TouchEscapeCloses: Story = {
       name: 'Add photos',
     })
     await userEvent.click(trigger)
-    await body.findByRole('dialog', { name: 'Add a photo' })
+    const drawer = await body.findByRole('dialog', { name: 'Add a photo' })
+    // The drawer answers the keyboard once it has taken focus. Escape pressed
+    // in the few milliseconds before that goes to the button and is ignored.
+    await waitFor(() =>
+      expect(drawer).toContainElement(document.activeElement as HTMLElement),
+    )
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(trigger).toHaveFocus())
