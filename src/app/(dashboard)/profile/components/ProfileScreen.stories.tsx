@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test'
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import {
   storyMe,
+  storyWorker,
   storyWorkerDraft,
   storyWorkerMe,
 } from '@/app/(auth)/helpers/authStoryFixtures'
@@ -93,6 +94,97 @@ export const WorkerHidden: Story = {
   },
 }
 
+const checksNeededMe = (overrides: Parameters<typeof storyWorkerMe>[0] = {}) =>
+  storyWorkerMe({
+    worker: storyWorker({ hiddenForVerification: true }),
+    ...overrides,
+  })
+
+/**
+ * `workerChecksNeeded` (FE-661): the profile is hidden until the checks are
+ * complete. Finish checks is the next step, and nothing says "Published".
+ */
+export const WorkerChecksNeeded: Story = {
+  ...screenFor(checksNeededMe()),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Action required')).toBeVisible()
+    await expect(
+      canvas.getAllByText(
+        'Customers cannot see your profile until your checks are complete.',
+      ).length,
+    ).toBeGreaterThan(0)
+    const [finish] = canvas.getAllByRole('link', { name: 'Finish checks' })
+    await expect(finish).toHaveAttribute('href', '/worker/setup?checks=1')
+    // The worker card says Hidden, not Published.
+    await expect(canvas.getByText('Hidden')).toBeVisible()
+    await expect(canvas.queryByText('Published')).toBeNull()
+    await expect(
+      canvas.getByRole('link', { name: /See what others see/ }),
+    ).toBeVisible()
+  },
+}
+
+/** Private and missing checks: the checks come first (FE-661). */
+export const WorkerChecksNeededAndPrivate: Story = {
+  ...screenFor(
+    checksNeededMe({
+      settings: { isProfilePrivate: true },
+      phoneVerified: false,
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      (await canvas.findAllByRole('link', { name: 'Finish checks' })).length,
+    ).toBeGreaterThan(0)
+    await expect(
+      canvas.queryByRole('link', { name: 'Verify phone' }),
+    ).toBeNull()
+  },
+}
+
+/** The same on a phone: the next step comes first, above the hero. */
+export const WorkerChecksNeededPhone: Story = {
+  ...screenFor(checksNeededMe()),
+  ...viewportAt(390),
+  play: async ({ canvasElement }) => {
+    const links = await within(canvasElement).findAllByRole('link', {
+      name: 'Finish checks',
+    })
+    await expect(links.some((link) => link.checkVisibility())).toBe(true)
+    expectWidePage(canvasElement, 390)
+  },
+}
+
+/** The same in Traditional Chinese, on a phone. */
+export const WorkerChecksNeededZhHk: Story = {
+  ...viewportAt(390),
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/profile' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+    withSession({ me: checksNeededMe() }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      (await canvas.findAllByText('完成你的核查')).length,
+    ).toBeGreaterThan(0)
+    await expect(
+      canvas.getAllByText('完成核查之前，顧客不會看到你的個人檔案。').length,
+    ).toBeGreaterThan(0)
+    const [finish] = canvas.getAllByRole('link', { name: '完成核查' })
+    await expect(finish).toHaveAttribute(
+      'href',
+      expect.stringContaining('/worker/setup?checks=1'),
+    )
+  },
+}
+
 /** `workerVerifyPhone`: Verify phone as the next step, to Account. */
 export const WorkerVerifyPhone: Story = {
   ...screenFor(storyWorkerMe({ phoneVerified: false })),
@@ -111,6 +203,7 @@ export const WorkerReady: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Worker active')).toBeVisible()
     await expect(canvas.queryByText('Your next step')).toBeNull()
+    await expect(canvas.getByText('Published')).toBeVisible()
     await expect(canvas.getByText('To do')).toBeVisible()
   },
 }

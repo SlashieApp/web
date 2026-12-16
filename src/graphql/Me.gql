@@ -75,6 +75,8 @@ query Me {
         isComplete
       }
       publishState
+      # True when the gate is on and checks are missing (BE-168, FE-661).
+      hiddenForVerification
       profileGaps
       earnings {
         pending {

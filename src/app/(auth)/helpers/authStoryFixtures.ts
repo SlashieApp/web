@@ -191,6 +191,7 @@ export function storyWorker(overrides: Partial<StoryWorker> = {}): StoryWorker {
       isComplete: true,
     },
     publishState: WorkerPublishState.Published,
+    hiddenForVerification: false,
     // No photo on `storyMe` and no portfolio links.
     profileGaps: [WorkerProfileGap.Photo, WorkerProfileGap.Portfolio],
     earnings: { pending: { amount: 0, currency: Currency.Gbp } },
@@ -212,6 +213,7 @@ export function storyWorkerDraft(
       isComplete: false,
     },
     publishState: WorkerPublishState.Draft,
+    hiddenForVerification: false,
     profileGaps: [
       WorkerProfileGap.Photo,
       WorkerProfileGap.Headline,

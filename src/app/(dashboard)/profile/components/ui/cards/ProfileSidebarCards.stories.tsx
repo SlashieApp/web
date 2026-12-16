@@ -74,6 +74,18 @@ export const NextStepContinueSetup: Story = {
   },
 }
 
+/** Next step, hidden for missing checks (FE-661): Finish checks opens the checks. */
+export const NextStepFinishChecks: Story = {
+  render: () => <NextStepCard step="finishChecks" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Finish your checks')).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Finish checks' }),
+    ).toHaveAttribute('href', '/worker/setup?checks=1')
+  },
+}
+
 /** Next step, phone not verified: Verify phone opens the phone row on Account. */
 export const NextStepVerifyPhone: Story = {
   render: () => <NextStepCard step="verifyPhone" />,

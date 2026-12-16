@@ -1,6 +1,7 @@
 import { customer } from './customer'
 import { customerHidden } from './customerHidden'
 import type { ProfileView, ProfileViewConfig } from './types'
+import { workerChecksNeeded } from './workerChecksNeeded'
 import { workerHidden } from './workerHidden'
 import { workerReady } from './workerReady'
 import { workerSetup } from './workerSetup'
@@ -19,6 +20,7 @@ export const PROFILE_VIEWS: Record<ProfileView, ProfileViewConfig> = {
   customerHidden,
   workerSetup,
   workerHidden,
+  workerChecksNeeded,
   workerVerifyPhone,
   workerReady,
 }

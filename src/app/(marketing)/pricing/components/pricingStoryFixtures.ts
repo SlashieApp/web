@@ -95,6 +95,7 @@ export function buildStoryMe(
         isComplete: worker.setupComplete,
       },
       publishState: WorkerPublishState.Published,
+      hiddenForVerification: false,
       profileGaps: [],
       earnings: { pending: { amount: 0, currency: Currency.Gbp } },
     },

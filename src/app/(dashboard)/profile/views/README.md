@@ -19,10 +19,13 @@ Copy lives in `../i11n.json` (en + zh-HK).
 | `customerHidden` | No worker profile, profile private | Hidden | See what others see (your preview) | none | Invitation |
 | `workerSetup` | `publishState` DRAFT (private or not) | Setup in progress | none (the draft is private) | Continue setup | The saved draft, not published, no Edit |
 | `workerHidden` | `publishState` HIDDEN | Hidden | See what others see (your preview) | none | Live, badge Hidden, with Edit and to-dos |
+| `workerChecksNeeded` | Finished, API `hiddenForVerification` true (private or not) | Action required | See what others see (your preview) | Finish checks (to `/worker/setup?checks=1`) | Live, badge Hidden |
 | `workerVerifyPhone` | PUBLISHED, phone not verified | Action required | View public profile | Verify phone (to `/account#contact`) | Live |
 | `workerReady` | PUBLISHED, phone verified | Worker active | View public profile | none | Live |
 
-Precedence: draft, then hidden, then the phone. A hidden profile's link opens
+Precedence: draft, then missing checks (FE-661), then hidden, then the phone.
+Missing checks come before the private switch because making the profile
+public would not show it. A hidden profile's link opens
 `/profile/{id}`, where only its owner gets the preview with a hidden notice.
 
 **Suspended** (any view, `useAccountSuspended`): read only. No photo or

@@ -6,6 +6,7 @@ export type ProfileView =
   | 'customerHidden'
   | 'workerSetup'
   | 'workerHidden'
+  | 'workerChecksNeeded'
   | 'workerVerifyPhone'
   | 'workerReady'
 
@@ -15,6 +16,11 @@ export type ProfileViewInput = {
    * null without a worker profile.
    */
   workerPublishState: WorkerPublishState | null
+  /**
+   * `me.worker.hiddenForVerification` (BE-168): the finished profile is
+   * hidden from other people until the worker's checks are complete.
+   */
+  hiddenForVerification: boolean
   phoneVerified: boolean
   /** `settings.isProfilePrivate`: nobody else can open the profile. */
   isPrivate: boolean
@@ -39,7 +45,7 @@ export type ProfileViewConfig = {
    */
   publicLink: 'view' | 'preview' | null
   /** The one thing to do next, or none. */
-  nextStep: 'continueSetup' | 'verifyPhone' | null
+  nextStep: 'continueSetup' | 'finishChecks' | 'verifyPhone' | null
   /** The worker card: an invitation, the saved draft, or the live profile. */
   workerCard: 'empty' | 'draft' | 'live'
 }

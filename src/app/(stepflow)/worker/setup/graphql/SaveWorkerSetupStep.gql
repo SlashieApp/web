@@ -22,6 +22,7 @@ mutation SaveWorkerSetupStep($input: SaveWorkerSetupStepInput!) {
       isComplete
     }
     publishState
+    hiddenForVerification
     profileGaps
     verification {
       gateEnabled

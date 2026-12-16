@@ -29,6 +29,11 @@
         "body": "Your draft stays private until setup is complete.",
         "action": "Continue setup"
       },
+      "finishChecks": {
+        "heading": "Finish your checks",
+        "body": "Customers cannot see your profile until your checks are complete.",
+        "action": "Finish checks"
+      },
       "verifyPhone": {
         "heading": "Verify your phone number",
         "body": "A verified phone is required to send quotes. Your profile details stay saved.",
@@ -194,6 +199,11 @@
         "heading": "完成你的工作者個人檔案",
         "body": "完成設定前，你的草稿仍會保持私人。",
         "action": "繼續設定"
+      },
+      "finishChecks": {
+        "heading": "完成你的核查",
+        "body": "完成核查之前，顧客不會看到你的個人檔案。",
+        "action": "完成核查"
       },
       "verifyPhone": {
         "heading": "驗證你的電話號碼",

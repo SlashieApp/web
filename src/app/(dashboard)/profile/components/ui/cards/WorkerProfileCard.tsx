@@ -190,7 +190,10 @@ export function WorkerProfileCard({
   }
 
   const draft = variant === 'draft'
-  const hidden = me.worker?.publishState === WorkerPublishState.Hidden
+  // Hidden by the private switch, or until the checks are complete (FE-661).
+  const hidden =
+    me.worker?.publishState === WorkerPublishState.Hidden ||
+    Boolean(me.worker?.hiddenForVerification)
 
   return (
     <DashboardSectionCard

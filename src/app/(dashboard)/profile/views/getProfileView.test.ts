@@ -10,6 +10,7 @@ import {
 
 const ready: ProfileViewInput = {
   workerPublishState: WorkerPublishState.Published,
+  hiddenForVerification: false,
   phoneVerified: true,
   isPrivate: false,
 }
@@ -38,6 +39,27 @@ describe('getProfileView', () => {
     expect(
       view({ workerPublishState: WorkerPublishState.Draft, isPrivate: true }),
     ).toBe('workerSetup')
+  })
+
+  it('asks a worker hidden for missing checks to finish them (FE-661)', () => {
+    expect(view({ hiddenForVerification: true })).toBe('workerChecksNeeded')
+    // Before the private switch and the phone: the checks come first.
+    expect(
+      view({
+        hiddenForVerification: true,
+        workerPublishState: WorkerPublishState.Hidden,
+        isPrivate: true,
+        phoneVerified: false,
+      }),
+    ).toBe('workerChecksNeeded')
+    // A draft still continues setup.
+    expect(
+      view({
+        hiddenForVerification: true,
+        workerPublishState: WorkerPublishState.Draft,
+      }),
+    ).toBe('workerSetup')
+    expect(PROFILE_VIEWS.workerChecksNeeded.nextStep).toBe('finishChecks')
   })
 
   it('follows the API when it says the worker profile is hidden', () => {

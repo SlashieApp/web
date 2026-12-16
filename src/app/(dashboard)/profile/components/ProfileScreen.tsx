@@ -67,6 +67,7 @@ export function ProfileScreen({
     PROFILE_VIEWS[
       getProfileView({
         workerPublishState: me.worker?.id ? me.worker.publishState : null,
+        hiddenForVerification: Boolean(me.worker?.hiddenForVerification),
         phoneVerified: isPhoneVerified(me),
         isPrivate: me.settings.isProfilePrivate,
       })

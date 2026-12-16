@@ -83,6 +83,7 @@ const meWorker: MeSnapshot = {
       isComplete: true,
     },
     publishState: WorkerPublishState.Published,
+    hiddenForVerification: false,
     profileGaps: [],
     isVerified: true,
     locationAddress: 'London',

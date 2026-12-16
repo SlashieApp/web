@@ -22,6 +22,7 @@ mutation UpdateWorkerProfile($input: UpdateWorkerProfileInput!) {
       name
     }
     publishState
+    hiddenForVerification
     profileGaps
   }
 }

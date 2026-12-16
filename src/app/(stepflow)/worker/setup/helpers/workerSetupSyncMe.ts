@@ -61,6 +61,10 @@ export function mergeSaveWorkerSetupIntoMe(
     setupProgress: saved.setupProgress ?? currentWorker?.setupProgress,
     // Finishing setup turns DRAFT into PUBLISHED (or HIDDEN); /profile reads both.
     publishState: saved.publishState ?? currentWorker?.publishState,
+    hiddenForVerification:
+      saved.hiddenForVerification ??
+      currentWorker?.hiddenForVerification ??
+      false,
     profileGaps: saved.profileGaps ?? currentWorker?.profileGaps ?? [],
     earnings: currentWorker?.earnings,
     isVerified: currentWorker?.isVerified ?? false,

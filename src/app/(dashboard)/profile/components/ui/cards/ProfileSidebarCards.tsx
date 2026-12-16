@@ -14,9 +14,10 @@ import { Button, Card, Link } from '@ui'
 import bag from '../../../i11n.json'
 import type { ProfileViewConfig } from '../../../views'
 
-/** Where each next step goes: setup, or the phone row on Account. */
+/** Where each next step goes: setup, the checks, or the phone row on Account. */
 const NEXT_STEP_HREF = {
   continueSetup: workerSetupHref('/profile'),
+  finishChecks: '/worker/setup?checks=1',
   verifyPhone: '/account#contact',
 } as const
 
