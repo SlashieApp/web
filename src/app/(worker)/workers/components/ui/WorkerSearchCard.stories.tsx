@@ -2,6 +2,8 @@ import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
+
 import { withStoryApollo } from '../storyApollo'
 import { storyPhoto } from '../workersStoryFixtures'
 import {
@@ -43,6 +45,38 @@ export const Default: Story = {
     skills: ['Assembly', 'Mounting', 'Flat-pack', 'Painting', 'Repairs'],
     profileHref: '/profile/user-1',
   },
+  play: async ({ canvasElement }) => {
+    // The tick sits beside the name, not on the photo (FE-655).
+    const canvas = within(canvasElement)
+    const tick = canvas.getByRole('img', { name: 'Verified' })
+    await expect(tick).toBeVisible()
+    const name = canvas.getByText('Tom H.')
+    const nameBox = name.getBoundingClientRect()
+    const tickBox = tick.getBoundingClientRect()
+    await expect(tickBox.left).toBeGreaterThanOrEqual(nameBox.right - 1)
+    await expect(Math.abs(tickBox.top - nameBox.top)).toBeLessThan(
+      nameBox.height,
+    )
+  },
+}
+
+/** Verified, in Traditional Chinese on a phone: the tick reads 已驗證 (FE-655). */
+export const VerifiedZhPhone: Story = {
+  args: { ...Default.args },
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/workers' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('img', { name: '已驗證' }),
+    ).toBeVisible()
+  },
 }
 
 /** Has a profile photo: it fills the top of the card instead of initials. */
@@ -63,6 +97,11 @@ export const NoReviewsYet: Story = {
     verified: false,
     ratingLabel: null,
     experienceLabel: '2 yrs exp',
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole('img', { name: 'Verified' }),
+    ).toBeNull()
   },
 }
 

@@ -17,7 +17,7 @@
     "skillsAriaLabel": "Filter workers by skill or name",
     "distanceLabel": "Distance",
     "distanceValue": "{km} km",
-    "verifiedOnly": "Identity verified",
+    "verifiedOnly": "Verified",
     "search": "Search",
     "filters": "Filters",
     "filtersTitle": "Filters",
@@ -34,6 +34,7 @@
     "nearThisArea": "this area",
     "card": {
       "nameFallback": "Worker",
+      "verified": "Verified",
       "subtitleFallback": "Local worker on Slashie",
       "servesArea": "Serves {area}",
       "serviceAreaUnset": "Service area not set",
@@ -63,7 +64,7 @@
     "skillsAriaLabel": "按技能或姓名篩選工作者",
     "distanceLabel": "距離",
     "distanceValue": "{km} 公里",
-    "verifiedOnly": "已核對身分",
+    "verifiedOnly": "已驗證",
     "search": "搜尋",
     "filters": "篩選",
     "filtersTitle": "篩選",
@@ -80,6 +81,7 @@
     "nearThisArea": "此區域",
     "card": {
       "nameFallback": "工作者",
+      "verified": "已驗證",
       "subtitleFallback": "Slashie 本地工作者",
       "servesArea": "服務{area}",
       "serviceAreaUnset": "尚未設定服務範圍",

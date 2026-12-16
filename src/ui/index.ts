@@ -177,6 +177,7 @@ export { Textarea } from './Textarea'
 export { Thumbnail } from './Thumbnail'
 export { Timeline, TimelineGroup } from './Timeline'
 export { Toast } from './Toast'
+export { VerifiedTick } from './VerifiedTick'
 export { ViewTransition } from './ViewTransition'
 export * from './Footer'
 export type {
@@ -334,3 +335,4 @@ export type {
 export type { UiInfoBarProps, UiInfoBarTone } from './InfoBar'
 export type { UiLinkProps, UiLinkTone } from './Link'
 export type { UiToastData, UiToastProps, UiToastType } from './Toast'
+export type { VerifiedTickProps } from './VerifiedTick'

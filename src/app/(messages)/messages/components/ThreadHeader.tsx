@@ -26,6 +26,7 @@ import {
   Dropdown,
   IconButton,
   Link,
+  VerifiedTick,
   useDropdownClose,
 } from '@ui'
 
@@ -253,18 +254,21 @@ function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
   return (
     <Stack gap={0} flex={1} minW={0}>
       {party && !party.deleted ? (
-        <Link
-          href={publicProfilePath(party.userId)}
-          aria-label={formatMessage(t.viewProfile, { name: party.name })}
-          display="block"
-          alignSelf="flex-start"
-          maxW="full"
-          color="text.default"
-          borderRadius="md"
-          _hover={{ textDecoration: 'none', opacity: 0.8 }}
-        >
-          {heading}
-        </Link>
+        <HStack gap={1} minW={0} alignSelf="flex-start" maxW="full">
+          <Link
+            href={publicProfilePath(party.userId)}
+            aria-label={formatMessage(t.viewProfile, { name: party.name })}
+            display="block"
+            minW={0}
+            color="text.default"
+            borderRadius="md"
+            _hover={{ textDecoration: 'none', opacity: 0.8 }}
+          >
+            {heading}
+          </Link>
+          {/* FE-655: the tick sits beside the name, outside the profile link. */}
+          {party.isVerified ? <VerifiedTick label={t.verified} /> : null}
+        </HStack>
       ) : (
         heading
       )}

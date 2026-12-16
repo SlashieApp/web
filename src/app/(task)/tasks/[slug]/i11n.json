@@ -324,7 +324,7 @@
         "viewProfile": "View profile",
         "viewProfileFor": "View profile for {name}",
         "messages": "Messages",
-        "verified": "Identity verified",
+        "verified": "Verified",
         "avatarAlt": "{name} avatar",
         "accountSuspended": "Account suspended"
       },
@@ -897,7 +897,7 @@
         "viewProfile": "查看檔案",
         "viewProfileFor": "查看 {name} 的檔案",
         "messages": "訊息",
-        "verified": "已核對身分",
+        "verified": "已驗證",
         "avatarAlt": "{name} 的頭像",
         "accountSuspended": "帳戶已暫停"
       },

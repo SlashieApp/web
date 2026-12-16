@@ -13,7 +13,7 @@
       "customer": "Customer"
     },
     "hero": {
-      "verified": "Identity verified",
+      "verified": "Verified",
       "serviceArea": "Service area",
       "save": "Save",
       "saved": "Saved",
@@ -86,7 +86,7 @@
     "trust": {
       "heading": "Trust",
       "note": "Ticks confirm a contact check only. They are not a background check or a safety guarantee.",
-      "identity": "Identity verified",
+      "identity": "Verified",
       "phone": "Phone confirmed",
       "phoneOff": "Phone not confirmed",
       "email": "Email confirmed",
@@ -146,7 +146,7 @@
       "customer": "客戶"
     },
     "hero": {
-      "verified": "已核實身份",
+      "verified": "已驗證",
       "serviceArea": "服務範圍",
       "save": "收藏",
       "saved": "已收藏",
@@ -219,7 +219,7 @@
     "trust": {
       "heading": "信任",
       "note": "剔號只代表已核實聯絡方式，並非背景審查或安全保證。",
-      "identity": "已核實身份",
+      "identity": "已驗證",
       "phone": "已確認電話",
       "phoneOff": "尚未確認電話",
       "email": "已確認電郵",

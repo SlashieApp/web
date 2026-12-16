@@ -45,6 +45,7 @@ const worker = {
   name: 'Sample Worker',
   avatarUrl: null,
   deleted: false,
+  isVerified: false,
 }
 
 type FlashQuote = NonNullable<ThreadItemFieldsFragment['quote']>
@@ -227,6 +228,7 @@ const alex = {
   name: 'Alex Chen',
   avatarUrl: null,
   deleted: false,
+  isVerified: false,
 }
 /** The worker. */
 const jordan = {
@@ -234,6 +236,7 @@ const jordan = {
   name: 'Jordan Lee',
   avatarUrl: null,
   deleted: false,
+  isVerified: false,
 }
 
 /** The other person in the conversation, as the viewer sees them. */
@@ -586,6 +589,7 @@ const samParty = {
   name: 'Sam Taylor',
   avatarUrl: null,
   deleted: false,
+  isVerified: false,
 }
 /** Chloé posted a task Alex quoted on (an accent for the search to ignore). */
 const chloeParty = {
@@ -593,6 +597,7 @@ const chloeParty = {
   name: 'Chloé Martin',
   avatarUrl: null,
   deleted: false,
+  isVerified: false,
 }
 
 /**

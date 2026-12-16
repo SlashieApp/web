@@ -141,6 +141,27 @@ export const WorkerGuest: Story = {
     await expect(
       canvas.queryByRole('link', { name: 'Leave a review' }),
     ).toBeNull()
+    // A verified worker: the tick sits beside the name (FE-655).
+    await expect(canvas.getByRole('img', { name: 'Verified' })).toBeVisible()
+  },
+}
+
+/** Verified, in Traditional Chinese on a phone: the tick reads 已驗證 (FE-655). */
+export const WorkerVerifiedZhPhone: Story = {
+  args: { view: 'worker.guest', model: sampleWorker({ viewer: null }) },
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/profile/user-1' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('img', { name: '已驗證' }),
+    ).toBeVisible()
   },
 }
 
@@ -487,6 +508,8 @@ export const DayOneWorker: Story = {
       canvas.queryByRole('heading', { name: 'Work on Slashie' }),
     ).toBeNull()
     await expect(canvas.getByText('Oct 2026')).toBeVisible()
+    // Not verified yet: no tick beside the name (FE-655).
+    await expect(canvas.queryByRole('img', { name: 'Verified' })).toBeNull()
   },
 }
 

@@ -183,6 +183,7 @@ export const DeletedUser: Story = {
         name: 'Deleted user',
         avatarUrl: null,
         deleted: true,
+        isVerified: false,
       },
     }),
   ),

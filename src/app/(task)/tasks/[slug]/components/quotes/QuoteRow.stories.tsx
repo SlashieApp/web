@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { QuoteRow } from './QuoteRow'
 
 /** A small inline avatar, so the story never loads an image over the network. */
@@ -83,11 +84,40 @@ export const BestMatch: Story = {
   },
 }
 
-/** Identity-verified worker: a check mark beside the name. */
+/** Verified worker: the tick beside the name (FE-655). */
 export const Verified: Story = {
   args: { showVerified: true },
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByLabelText('Identity verified')
+    await within(canvasElement).findByLabelText('Verified')
+  },
+}
+
+/** Not verified: no tick beside the name (FE-655). */
+export const NotVerified: Story = {
+  args: { showVerified: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Jordan Lee')
+    await expect(canvas.queryByRole('img', { name: 'Verified' })).toBeNull()
+  },
+}
+
+/** Verified, in Traditional Chinese on a phone (FE-655). */
+export const VerifiedZhPhone: Story = {
+  args: { showVerified: true },
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/task-1' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('img', { name: '已驗證' }),
+    ).toBeVisible()
   },
 }
 
@@ -155,7 +185,7 @@ export const Anonymous: Story = {
     await canvas.findByText('Sat 14 Jun, 09:00 · Responded 2 hours ago')
     expect(canvas.queryByRole('link')).toBeNull()
     expect(canvas.queryByRole('img')).toBeNull()
-    expect(canvas.queryByLabelText('Identity verified')).toBeNull()
+    expect(canvas.queryByLabelText('Verified')).toBeNull()
     expect(canvas.queryByText('JL')).toBeNull()
   },
 }

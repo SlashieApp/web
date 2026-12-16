@@ -26,7 +26,7 @@ export type WorkersStoryConfig = {
   radiusMiles?: number
   /** Submitted skills / name search. */
   searchText?: string
-  /** Submitted "Identity verified" filter. */
+  /** Submitted "Verified" filter. */
   verifiedOnly?: boolean
   /** Open the phone filters drawer on mount. */
   filtersOpen?: boolean

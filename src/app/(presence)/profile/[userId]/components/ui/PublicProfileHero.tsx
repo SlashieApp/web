@@ -10,12 +10,12 @@ import {
   chakra,
 } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
-import { LuCheck, LuMapPin } from 'react-icons/lu'
+import { LuMapPin } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFocusRing } from '@/theme/styles'
-import { Avatar, Badge, Card, StickyHeaderTitle } from '@ui'
+import { Avatar, Badge, Card, StickyHeaderTitle, VerifiedTick } from '@ui'
 
 import type {
   PublicProfileModel,
@@ -102,21 +102,7 @@ export function PublicProfileHero({
             </Heading>
           )}
           {model.verified ? (
-            <Box
-              as="span"
-              role="img"
-              aria-label={t.hero.verified}
-              display="inline-flex"
-              alignItems="center"
-              justifyContent="center"
-              boxSize="22px"
-              borderRadius="full"
-              bg="action.primary"
-              color="text.onGreen"
-              flexShrink={0}
-            >
-              <LuCheck size={13} strokeWidth={3.5} aria-hidden />
-            </Box>
+            <VerifiedTick label={t.hero.verified} size={22} />
           ) : null}
           {/* The title pill and Pro wrap as a pair, so Pro never sits alone on a phone. */}
           <HStack gap={1.5} data-profile-pills="">

@@ -73,10 +73,8 @@ export const Spacing: Story = {
     const inDrawer = within(dialog)
     const skills = inDrawer.getByText('Skills')
     const distance = inDrawer.getByText('Distance')
-    const verified = inDrawer.getAllByText(
-      'Identity verified',
-    )[0] as HTMLElement
-    const toggle = inDrawer.getByRole('button', { name: 'Identity verified' })
+    const verified = inDrawer.getAllByText('Verified')[0] as HTMLElement
+    const toggle = inDrawer.getByRole('button', { name: 'Verified' })
     const apply = inDrawer.getByRole('button', { name: 'Apply filters' })
     const field = inDrawer.getByRole('searchbox').parentElement as HTMLElement
     const slider = dialog.querySelector(

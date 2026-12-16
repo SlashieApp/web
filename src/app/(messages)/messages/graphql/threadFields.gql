@@ -22,6 +22,8 @@ fragment ThreadFields on Thread {
     name
     avatarUrl
     deleted
+    # BE-169: the tick, true only when this person is the verified worker here.
+    isVerified
   }
   attention {
     kind

@@ -100,13 +100,13 @@ export const DistanceBlock: Story = {
   ),
 }
 
-/** "Identity verified" toggle, off. */
+/** "Verified" toggle, off. */
 export const VerifiedToggleOff: Story = {
   decorators: [withWorkersStory()],
   render: () => <WorkersVerifiedToggle />,
 }
 
-/** "Identity verified" toggle, on: primary fill and a check mark. */
+/** "Verified" toggle, on: primary fill and a check mark. */
 export const VerifiedToggleOn: Story = {
   decorators: [withWorkersStory({ verifiedOnly: true })],
   render: () => <WorkersVerifiedToggle />,

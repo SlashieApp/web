@@ -2,12 +2,12 @@
 
 import { Box, HStack, Image, Stack, Text } from '@chakra-ui/react'
 import { useEffect, useRef, useState } from 'react'
-import { LuBadgeCheck, LuMessageCircle } from 'react-icons/lu'
+import { LuMessageCircle } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlMotion } from '@/theme/styles'
-import { Avatar, Badge, Button, IconButton, Link } from '@ui'
+import { Avatar, Badge, Button, IconButton, Link, VerifiedTick } from '@ui'
 
 import bag from '../../i11n.json'
 
@@ -156,17 +156,7 @@ export function QuoteRow({
                 {name}
               </Text>
             )}
-            {verified ? (
-              <HStack
-                as="span"
-                gap={0}
-                color="status.success.fg"
-                aria-label={card.verified}
-                title={card.verified}
-              >
-                <LuBadgeCheck size={16} aria-hidden />
-              </HStack>
-            ) : null}
+            {verified ? <VerifiedTick label={card.verified} /> : null}
             {title ? (
               <Badge
                 variant="neutral"

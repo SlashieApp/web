@@ -114,6 +114,55 @@ export const Booked: Story = {
   },
 }
 
+/** No tick while the worker is not verified (FE-655). */
+export const BookedUnverified: Story = {
+  decorators: messagesStory({ viewer: 'owner', task: bookedTask }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('link', { name: "View Jordan Lee's profile" })
+    await expect(canvas.queryByRole('img', { name: 'Verified' })).toBeNull()
+  },
+}
+
+/** A verified worker: the tick sits beside the name, outside the profile link (FE-655). */
+export const BookedVerified: Story = {
+  args: {
+    thread: taskThread('owner', {
+      otherParty: { ...otherPartyFor('owner'), isVerified: true },
+    }),
+  },
+  decorators: messagesStory({ viewer: 'owner', task: bookedTask }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const link = await canvas.findByRole('link', {
+      name: "View Jordan Lee's profile",
+    })
+    const tick = canvas.getByRole('img', { name: 'Verified' })
+    await expect(tick).toBeVisible()
+    await expect(link.contains(tick)).toBe(false)
+  },
+}
+
+/** The same in Traditional Chinese, on a phone. */
+export const BookedVerifiedZhMobile: Story = {
+  ...BookedVerified,
+  globals: { viewport: { value: 'mobile1' } },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/messages' } } },
+  decorators: [
+    ...messagesStory({ viewer: 'owner', task: bookedTask }),
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('img', { name: '已驗證' }),
+    ).toBeVisible()
+  },
+}
+
 /** The worker's side: the customer's name over the task. */
 export const Worker: Story = {
   args: { thread: workerThread },
@@ -363,6 +412,7 @@ export const DeletedUser: Story = {
         ...otherPartyFor('owner'),
         name: 'Deleted user',
         deleted: true,
+        isVerified: false,
       },
       canSend: false,
     }),

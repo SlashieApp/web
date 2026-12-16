@@ -9,7 +9,7 @@ import {
   Text,
   chakra,
 } from '@chakra-ui/react'
-import { LuCheck, LuMapPin } from 'react-icons/lu'
+import { LuMapPin } from 'react-icons/lu'
 
 import { ReportControl } from '@/content/trust/ReportControl'
 import { formatMessage } from '@/i18n/loadPageI11n'
@@ -19,30 +19,11 @@ import {
   sdlPressActiveCss,
   sdlTransitionWithPress,
 } from '@/theme/styles'
-import { Badge, Card, Link, Rating } from '@ui'
+import { Badge, Card, Link, Rating, VerifiedTick } from '@ui'
 
 import bag from '../../i11n.json'
 
 const MAX_SKILL_CHIPS = 3
-
-function CheckDisc({ size }: { size: number }) {
-  return (
-    <Box
-      as="span"
-      aria-hidden
-      display="inline-flex"
-      alignItems="center"
-      justifyContent="center"
-      boxSize={`${size}px`}
-      borderRadius="full"
-      bg="action.primary"
-      color="text.onGreen"
-      flexShrink={0}
-    >
-      <LuCheck size={Math.round(size * 0.6)} strokeWidth={3.5} />
-    </Box>
-  )
-}
 
 function portraitInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -173,25 +154,6 @@ export function WorkerSearchCard({
               variant="overflow"
             />
           </Box>
-          {verified ? (
-            <Box
-              position="absolute"
-              right={2}
-              bottom={2}
-              boxSize="28px"
-              borderRadius="full"
-              bg="action.primary"
-              color="text.onGreen"
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              borderWidth="2px"
-              borderColor="bg.surface"
-              aria-label="Identity verified"
-            >
-              <LuCheck size={14} strokeWidth={3.5} aria-hidden />
-            </Box>
-          ) : null}
         </Box>
 
         <Stack gap={1.5} p={3} flex={1} minW={0}>
@@ -199,7 +161,7 @@ export function WorkerSearchCard({
             <Heading size="sm" lineHeight="short" lineClamp={1}>
               {name}
             </Heading>
-            {verified ? <CheckDisc size={14} /> : null}
+            {verified ? <VerifiedTick label={t.verified} size={14} /> : null}
           </HStack>
 
           {title || pro ? (
