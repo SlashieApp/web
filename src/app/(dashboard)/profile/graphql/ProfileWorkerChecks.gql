@@ -1,0 +1,30 @@
+# Where the worker's three checks stand, for the Profile card (FE-647).
+# Statuses and dates only: no share code and no tax number.
+query ProfileWorkerChecks {
+  me {
+    id
+    worker {
+      id
+      verification {
+        identity {
+          status
+          providerAvailable
+        }
+        rightToWork {
+          status
+          expiresAt
+          recheckDue
+          renewalPending
+        }
+        taxDetails {
+          complete
+        }
+      }
+    }
+  }
+  workerVerificationSettings {
+    gateEnabled
+    storageAvailable
+    identityProviderAvailable
+  }
+}

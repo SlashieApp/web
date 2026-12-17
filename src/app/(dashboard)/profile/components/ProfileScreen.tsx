@@ -16,6 +16,7 @@ import {
   NextStepCard,
   PrivacyVisibilityCard,
 } from './ui/cards/ProfileSidebarCards'
+import { WorkerChecksSection } from './ui/cards/WorkerChecksCard'
 import { WorkerProfileCard } from './ui/cards/WorkerProfileCard'
 import {
   ProfileEditDrawer,
@@ -32,7 +33,7 @@ const SECTION_IDS: Record<string, string> = {
 
 /**
  * Profile (views/README.md): how others see you. Hero, then the worker
- * card, with the next step and Visibility in the rail (next step first on
+ * card and the worker's own checks card (FE-647), with the next step and Visibility in the rail (next step first on
  * phones). Suspended makes every view read-only; the gate owns loading.
  */
 export function ProfileScreen({
@@ -122,6 +123,7 @@ export function ProfileScreen({
           onEdit={() => setEditSection('worker')}
           onEditPhoto={() => setEditSection('photo')}
         />
+        <WorkerChecksSection me={me} readOnly={suspended} />
       </DashboardPageLayout>
 
       <ProfileEditDrawer section={editSection} onOpenChange={setEditSection} />

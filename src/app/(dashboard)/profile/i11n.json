@@ -68,6 +68,12 @@
         "portfolio": "Add portfolio examples (optional)"
       }
     },
+    "checks": {
+      "title": "Your checks",
+      "description": "Only you can see this. Customers see only the Verified tick.",
+      "finish": "Finish checks",
+      "view": "View checks"
+    },
     "visibility": {
       "title": "Visibility",
       "description": "Choose whether people can find and open your profile.",
@@ -238,6 +244,12 @@
         "serviceArea": "設定服務範圍",
         "portfolio": "加入作品示例（選填）"
       }
+    },
+    "checks": {
+      "title": "你的核查",
+      "description": "只有你看得到這裡。顧客只會看到「已驗證」標記。",
+      "finish": "完成核查",
+      "view": "查看核查"
     },
     "visibility": {
       "title": "可見度",

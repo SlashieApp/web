@@ -42,6 +42,19 @@ rules are worked out on the client. The API uses the edit form's floors
 The photo to-do opens the photo editor; the rest open the worker editor. The
 phone is the `workerVerifyPhone` next step, not a to-do.
 
+## Your checks (FE-647)
+
+Under the worker card, a worker who finished setup sees **Your checks**
+(`components/ui/cards/WorkerChecksCard.tsx`): ID check, Right to work and Tax details, each with the status badge
+worker setup uses, and one link to `/worker/setup?checks=1` ("Finish checks"
+when something waits for the worker, else "View checks"). A right to work
+that needs a new code (recheck needed, not passed, expired) says why, and a
+time-limited right shows its end date. `helpers/workerChecks.ts` decides all
+of it from its own small query (statuses and dates only, never the share code
+or tax number). The card shows only when `workerVerificationSettings` says the
+checks are available, the rule worker setup uses. Only the worker sees it;
+customers see the Verified tick alone. Suspended: no link.
+
 ## Editing
 
 `ProfileEditDrawer` sections: `photo`, `personal` (display name, private date
