@@ -9,7 +9,7 @@
  * API's list and deploy it, then change this. `termsVersion.test.ts` fails
  * while this and the page disagree.
  */
-export const TERMS_VERSION = '2026-07-08'
+export const TERMS_VERSION = '2026-12-17'
 
 /** What a sign-up that showed the consent line sends: `consent` on the API. */
 export function signUpConsent(): { termsVersion: string } {
