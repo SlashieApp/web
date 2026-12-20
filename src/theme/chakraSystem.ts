@@ -295,6 +295,30 @@ const sharedTheme = {
         from: { strokeDashoffset: '1' },
         to: { strokeDashoffset: '0' },
       },
+      /**
+       * Log in and Sign up's wave shell (FE-664). `auth-wave-flow` drifts a
+       * band twice the frame wide by one period, forever, linear.
+       * `auth-wave-rise` is the splash reveal's step (12px up, fading in);
+       * `auth-wave-in-*` is the form arriving from the side you are heading
+       * to (32px). Both run on `sdlMotion.easing.decelerate`, once; under
+       * reduced motion the shell uses `fade-in` and the bands hold still.
+       */
+      'auth-wave-flow': {
+        from: { transform: 'translateX(0)' },
+        to: { transform: 'translateX(-50%)' },
+      },
+      'auth-wave-rise': {
+        from: { opacity: '0', transform: 'translateY(12px)' },
+        to: { opacity: '1', transform: 'translateY(0)' },
+      },
+      'auth-wave-in-forward': {
+        from: { opacity: '0', transform: 'translateX(32px)' },
+        to: { opacity: '1', transform: 'translateX(0)' },
+      },
+      'auth-wave-in-back': {
+        from: { opacity: '0', transform: 'translateX(-32px)' },
+        to: { opacity: '1', transform: 'translateX(0)' },
+      },
       /** Landing phone demo: "tap here" ring. Pair with a reduced-motion override. */
       'tap-pulse': {
         '0%': { opacity: '0.7', transform: 'scale(0.92)' },
@@ -309,6 +333,20 @@ const sharedTheme = {
     },
   },
 }
+
+/**
+ * Log in and Sign up's wave header (FE-664): an ink surface with layered
+ * green bands, back to front. The header is dark in both modes; only the
+ * sheet under it follows the mode, so the form's text roles stay readable.
+ */
+const waveHeaderColors = {
+  ink: { value: { base: '#0A1512' } },
+  slate: { value: { base: '#1F2A25' } },
+  deep: { value: { base: '#053D27' } },
+  emerald: { value: { base: '#05683F' } },
+  brand: { value: { base: '#00DC82' } },
+  glow: { value: { base: '#54DD9D' } },
+} as const
 
 /** Light-mode semantic roles. Components reference ONLY these (never primitives/hex). */
 export const lightSemanticColors = {
@@ -383,6 +421,11 @@ export const lightSemanticColors = {
      * for UI only, never text. Green 400 is for fills.
      */
     active: { value: { base: '#02A567' } },
+  },
+  wave: {
+    ...waveHeaderColors,
+    /** The curved sheet the form sits on. */
+    sheet: { value: { base: '#FFFFFF' } },
   },
   status: {
     success: {
@@ -490,6 +533,11 @@ export const darkSemanticColors = {
     premium: { value: { base: '#7A5AF8' } },
     /** Dark keeps green 400 for active bars. */
     active: { value: { base: '#00DC82' } },
+  },
+  wave: {
+    ...waveHeaderColors,
+    /** The curved sheet the form sits on: `bg.surface`, as dark cards are. */
+    sheet: { value: { base: '#121A16' } },
   },
   status: {
     success: {

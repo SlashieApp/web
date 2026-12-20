@@ -116,3 +116,13 @@ export const InsideLink: Story = {
     </Link>
   ),
 }
+
+/** On dark: the light-on-dark wordmark in either mode, as on the auth wave header. */
+export const OnDark: Story = {
+  args: { onDark: true },
+  render: (args) => (
+    <Box bg="wave.ink" p={6} borderRadius="lg" display="inline-block">
+      <Logo {...args} />
+    </Box>
+  ),
+}

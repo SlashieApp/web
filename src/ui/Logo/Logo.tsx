@@ -44,6 +44,12 @@ export type LogoProps = Omit<ImageProps, 'src' | 'alt' | 'onClick'> & {
   interactive?: boolean
   /** Accessible label. Defaults to "Slashie". */
   label?: string
+  /**
+   * On a surface that is dark in both modes (an ink header): always the
+   * light-on-dark wordmark. It doesn't depend on the mode, so it renders on
+   * the server too.
+   */
+  onDark?: boolean
   /** Merged onto the wrapper around the image (e.g. `display="block"`, `w="full"`). */
   containerProps?: Omit<ComponentProps<typeof Box>, 'children' | 'onClick'>
 }
@@ -71,6 +77,7 @@ export function Logo({
   size = 'md',
   interactive,
   label = 'Slashie',
+  onDark = false,
   containerProps,
   onClick,
   h,
@@ -87,7 +94,7 @@ export function Logo({
 
   const logoSrc = isMark
     ? '/images/slashie-mark.svg'
-    : colorMode === 'light'
+    : colorMode === 'light' && !onDark
       ? '/images/slashie-logo-light.svg'
       : '/images/slashie-logo-dark.svg'
 
@@ -97,16 +104,17 @@ export function Logo({
     setMounted(true)
   }, [])
 
-  const image = mounted ? (
-    <Image
-      h={h ?? height ?? logoSizes[size]}
-      w="auto"
-      objectFit="contain"
-      {...props}
-      src={logoSrc}
-      alt={label}
-    />
-  ) : null
+  const image =
+    mounted || onDark ? (
+      <Image
+        h={h ?? height ?? logoSizes[size]}
+        w="auto"
+        objectFit="contain"
+        {...props}
+        src={logoSrc}
+        alt={label}
+      />
+    ) : null
 
   if (isInteractive) {
     return (
