@@ -10,7 +10,9 @@ import * as React from 'react'
 
 import {
   formControlFieldRingless,
+  formControlInvalidUnderlineStyles,
   formControlShellInteraction,
+  formControlUnderlineShell,
 } from '@/theme/system'
 import {
   formControlInvalidShellProps,
@@ -27,6 +29,11 @@ export type InputProps = ChakraInputProps & {
   rootProps?: Omit<React.ComponentProps<typeof Box>, 'children'>
   /** A search field is a pill; every other field has 8px corners. */
   pill?: boolean
+  /**
+   * `outline` (default): the bordered shell. `underline`: no box, a rule under
+   * the text, the slots flush with the field's edges (Log in and Sign up).
+   */
+  variant?: 'outline' | 'underline'
 }
 
 /**
@@ -40,6 +47,9 @@ export type InputProps = ChakraInputProps & {
  * left and right padding lands in the field, with the caret where it fell.
  * Only a slot (an icon, a button) is outside the target. A caller's
  * `rootProps` padding applies to the sides that have a slot.
+ *
+ * `variant="underline"` drops the box for a rule under the text: the same
+ * height and target, the start slot flush left, the end slot flush right.
  */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   function Input(
@@ -48,6 +58,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       endElement,
       rootProps,
       pill = false,
+      variant = 'outline',
       disabled,
       required,
       id,
@@ -64,6 +75,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const minH = useFormControlMinH()
     const hasStart = startElement != null
     const hasEnd = endElement != null
+    const underline = variant === 'underline'
 
     return (
       <Box
@@ -78,14 +90,21 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         borderColor="border.strong"
         bg="bg.surface"
         // A side with a slot keeps the shell's padding; a side without is the
-        // input's own, so the input reaches the border there.
-        pl={hasStart ? (pill ? 4 : 3) : 0}
-        pr={hasEnd ? 3 : 0}
+        // input's own, so the input reaches the border there. An underline
+        // field has no padding: its slots sit flush with the rule's ends.
+        pl={underline ? 0 : hasStart ? (pill ? 4 : 3) : 0}
+        pr={underline ? 0 : hasEnd ? 3 : 0}
         {...formControlShellInteraction}
         {...formControlInvalidShellProps(invalid)}
+        {...(underline
+          ? {
+              ...formControlUnderlineShell,
+              ...formControlInvalidUnderlineStyles(invalid),
+            }
+          : null)}
         {...(controlProps.disabled
           ? {
-              bg: 'bg.subtle',
+              bg: underline ? 'transparent' : 'bg.subtle',
               borderColor: 'border.default',
               boxShadow: 'none',
               cursor: 'not-allowed',
@@ -101,7 +120,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             alignItems="center"
             justifyContent="center"
             color="text.muted"
-            px={1}
+            pl={underline ? 0 : 1}
+            pr={underline ? 2 : 1}
           >
             {startElement}
           </Box>
@@ -121,9 +141,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           py={2.5}
           // The text sits where it always has: 12 (16 for a pill) from the
           // border and 4 more, or 4 from a slot.
-          pl={hasStart ? 1 : pill ? 5 : 4}
-          pr={hasEnd ? 1 : 4}
-          _placeholder={{ color: 'text.subtle' }}
+          pl={hasStart ? 1 : underline ? 0 : pill ? 5 : 4}
+          pr={hasEnd ? 1 : underline ? 0 : 4}
+          // An underline field's placeholder is its only visible name.
+          _placeholder={{ color: underline ? 'text.muted' : 'text.subtle' }}
           _disabled={{ color: 'text.subtle', cursor: 'not-allowed' }}
           {...formControlFieldRingless}
         />

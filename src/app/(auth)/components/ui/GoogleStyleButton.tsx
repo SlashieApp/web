@@ -8,16 +8,20 @@ import { sdlFocusRing } from '@/theme/styles'
 
 /**
  * Google's outline button, matched exactly: their widget can't be restyled (it
- * provides the ID token the API verifies), so Apple and Continue with email
- * (FE-563) follow it. Apple's
+ * provides the ID token the API verifies), so Apple follows it. Apple's
  * guidelines allow this white, outlined style. The colours are Google's
  * fixed values, not theme tokens: their widget stays white in dark mode too.
  * Google's button is scaled to the form control height (48), so Apple is built
  * at 48 with the same scale on its padding, text and logo.
+ *
+ * `round` is the icon-only form (Log in and Sign up, FE-668): a 48 circle with
+ * the same outline, beside Google's own round icon button. The label is its
+ * accessible name.
  */
 export function GoogleStyleButton({
   label,
   icon,
+  round = false,
   disabled = false,
   describedBy,
   onClick,
@@ -26,6 +30,8 @@ export function GoogleStyleButton({
   label: string
   /** The mark before the label, at `socialButtonPx(18)`. */
   icon: ReactNode
+  /** Icon only, in a circle; `label` names it. */
+  round?: boolean
   disabled?: boolean
   /** The id of the text that explains the button (why it is blocked). */
   describedBy?: string
@@ -36,12 +42,15 @@ export function GoogleStyleButton({
     <chakra.button
       type="button"
       aria-describedby={describedBy}
-      w="full"
+      aria-label={round ? label : undefined}
+      w={round ? 'form.controlHeight' : 'full'}
       maxW="400px"
       h="form.controlHeight"
-      px={`${socialButtonPx(12)}px`}
+      flexShrink={round ? 0 : undefined}
+      px={round ? 0 : `${socialButtonPx(12)}px`}
       display="flex"
       alignItems="center"
+      justifyContent={round ? 'center' : undefined}
       gap={`${socialButtonPx(8)}px`}
       borderRadius="full"
       borderWidth="1px"
@@ -62,10 +71,12 @@ export function GoogleStyleButton({
       {...rest}
     >
       {icon}
-      {/* Centred in the space after the logo, like Google's label. */}
-      <chakra.span flex={1} textAlign="center">
-        {label}
-      </chakra.span>
+      {round ? null : (
+        // Centred in the space after the logo, like Google's label.
+        <chakra.span flex={1} textAlign="center">
+          {label}
+        </chakra.span>
+      )}
     </chakra.button>
   )
 }

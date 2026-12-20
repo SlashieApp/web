@@ -17,6 +17,15 @@ export const Default: Story = {
   decorators: [withSession()],
 }
 
+/**
+ * Round (Log in and Sign up, FE-668): Google's own icon button in a circle,
+ * in a 48 square slot beside Apple's.
+ */
+export const Round: Story = {
+  args: { round: true },
+  decorators: [withSession()],
+}
+
 /** Sign-up before the consent boxes are ticked: a press shows the prompt instead of signing in. */
 export const Blocked: Story = {
   args: { blocked: true },

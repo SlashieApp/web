@@ -2,8 +2,8 @@ import { z } from 'zod'
 
 /** Messages are keys into the page copy's `validation`. */
 /**
- * Age and Terms are confirmed by the consent line above every way in
- * (FE-563), not by boxes in this form.
+ * Age and Terms are confirmed by the page's consent line, which covers every
+ * way in (FE-563), not by boxes in this form.
  */
 export const registerFormSchema = z
   .object({

@@ -1,8 +1,7 @@
 'use client'
 
-import { Box, Stack, chakra } from '@chakra-ui/react'
+import { Box, HStack, Stack, chakra } from '@chakra-ui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import authBag from '@/app/(auth)/components/i11n.json'
@@ -14,11 +13,7 @@ import {
   EmailInput,
   PasswordInput,
 } from '@/app/(auth)/components/ui/AuthFields'
-import { ConsentLine } from '@/app/(auth)/components/ui/ConsentLine'
-import {
-  AuthOptions,
-  useEmailSection,
-} from '@/app/(auth)/components/ui/EmailOption'
+import { AuthSocialRow } from '@/app/(auth)/components/ui/AuthSocialRow'
 import { GoogleAuthButton } from '@/app/(auth)/components/ui/GoogleAuthButton'
 import { TurnstileField } from '@/app/(auth)/components/ui/TurnstileField'
 import {
@@ -31,7 +26,6 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import {
-  formSpace,
   hitAreaGrowth,
   hitAreaLabel,
   hitAreaLinkFocusRing,
@@ -46,7 +40,7 @@ import {
 } from '../loginFormSchema'
 import { LOGIN_VIEWS, type LoginMessage, type LoginView } from '../views'
 
-/** "Forgot password?" is one 20px line, like the helper text it replaces. */
+/** "Forgot password?" is one 20px line, like the checkbox row beside it. */
 const FORGOT_LINK_HEIGHT = 20
 
 export type LoginPanelProps = {
@@ -70,7 +64,12 @@ export type LoginPanelProps = {
   onSubmit: (values: LoginFormValues) => void
 }
 
-/** The sign-in card: renders the view's config, no state logic of its own. */
+/**
+ * The sign-in form: renders the view's config, no state logic of its own.
+ * Top to bottom (FE-668): the account notice, Email, Password, "Keep me
+ * signed in" and "Forgot password?" on one row, the security check, the
+ * message and the main button, then Google and Apple with the consent line.
+ */
 export function LoginPanel({
   view,
   message,
@@ -93,7 +92,6 @@ export function LoginPanel({
     register,
     handleSubmit,
     control,
-    setFocus,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -113,15 +111,6 @@ export function LoginPanel({
         ? shared.messages[message]
         : null
 
-  // FE-563: the email form opens at once when the page brings an email or a
-  // failed try; otherwise when this browser last used email, or on the button.
-  const email = useEmailSection(
-    Boolean(defaultValues.email) || message !== null || waiting,
-  )
-  useEffect(() => {
-    if (email.openedByTap) setFocus('email')
-  }, [email.openedByTap, setFocus])
-
   const noticeText = !notice
     ? null
     : notice.kind === 'restore'
@@ -132,6 +121,8 @@ export function LoginPanel({
             date: formatDeletionDate(`${notice.date}T12:00:00Z`, locale),
           })
         : t.deletionScheduledNoDate
+
+  const social = isSocialAuthConfigured()
 
   return (
     <AuthCard
@@ -146,83 +137,66 @@ export function LoginPanel({
         </>
       }
     >
-      {/* FE-563: Google, Apple, then Continue with email, which opens into
-          the divider and the form (FE-481 spacing: the divider owns its 24
-          either side). */}
+      {/* FE-668: the form first, its fields on show from the start, then
+          "Or continue with" and Google and Apple as round icon buttons
+          (FE-481 spacing: the divider owns its 24 either side). */}
       <Box w="full">
         {noticeText ? (
           <Box mb="form.fieldGap">
             <AuthAlert tone="info">{noticeText}</AuthAlert>
           </Box>
         ) : null}
-        {/* FE-570 (Ryan 15 Nov): Google and Apple make an account for someone
-            new here too, so the same consent line sits above them, and they
-            send it. Email log in never makes an account. */}
-        {isSocialAuthConfigured() ? (
-          <Box mb="form.fieldGap">
-            <ConsentLine />
-          </Box>
-        ) : null}
-        <AuthOptions
-          social={
-            isSocialAuthConfigured() ? (
-              <>
-                <GoogleAuthButton next={next} consent />
-                <AppleAuthButton next={next} consent />
-              </>
-            ) : null
-          }
-          open={email.open}
-          openedByTap={email.openedByTap}
-          onExpand={email.expand}
-        >
-          <Box asChild w="full">
-            <form
-              method="post"
-              onSubmit={handleSubmit((values) => {
-                if (!disabled) onSubmit(values)
-              })}
-              noValidate
-            >
-              <FormStack>
-                <FormField
-                  label={t.emailLabel}
-                  errorText={fieldError(errors.email?.message)}
-                >
-                  <EmailInput autoComplete="username" {...register('email')} />
-                </FormField>
+        <Box asChild w="full">
+          <form
+            method="post"
+            onSubmit={handleSubmit((values) => {
+              if (!disabled) onSubmit(values)
+            })}
+            noValidate
+          >
+            <FormStack>
+              {/* Underline fields name themselves with an icon and a
+                  placeholder; the label is kept for assistive technology. */}
+              <FormField
+                label={t.emailLabel}
+                labelHidden
+                errorText={fieldError(errors.email?.message)}
+              >
+                <EmailInput
+                  variant="underline"
+                  placeholder={t.emailLabel}
+                  autoComplete="username"
+                  {...register('email')}
+                />
+              </FormField>
 
-                {/* The link is outside the label, so the field's name stays "Password". */}
-                <FormField
-                  label={t.passwordLabel}
-                  errorText={fieldError(errors.password?.message)}
-                  helperAction={
-                    <Link
-                      href="/forgot-password"
-                      display="block"
-                      fontWeight={500}
-                      color="text.link"
-                      onClick={() => stashResetEmail(emailValue ?? '')}
-                      // 44 to tap, reaching up to the field's edge and down into
-                      // the gap; the keyboard ring hugs the text, not the 44.
-                      {...hitAreaGrowth(
-                        FORGOT_LINK_HEIGHT,
-                        formSpace.controlToHelper,
-                      )}
-                      {...hitAreaLinkFocusRing}
-                    >
-                      <chakra.span {...hitAreaLabel}>
-                        {t.forgotPassword}
-                      </chakra.span>
-                    </Link>
-                  }
-                >
-                  <PasswordInput
-                    autoComplete="current-password"
-                    {...register('password')}
-                  />
-                </FormField>
+              <FormField
+                label={t.passwordLabel}
+                labelHidden
+                errorText={fieldError(errors.password?.message)}
+              >
+                <PasswordInput
+                  variant="underline"
+                  placeholder={t.passwordLabel}
+                  autoComplete="current-password"
+                  {...register('password')}
+                />
+              </FormField>
 
+              {/* One row: "Keep me signed in" at the left, "Forgot
+                  password?" at the right. Each is one 20px line with a 44
+                  target that grows into the gaps around the row. On a very
+                  narrow screen the link wraps under the box, still at the
+                  right. */}
+              <HStack
+                justify="space-between"
+                align="flex-start"
+                columnGap={4}
+                rowGap="form.fieldGap"
+                flexWrap="wrap"
+                w="full"
+                data-login-options=""
+              >
                 <Controller
                   name="rememberMe"
                   control={control}
@@ -236,42 +210,67 @@ export function LoginPanel({
                     />
                   )}
                 />
+                <Link
+                  href="/forgot-password"
+                  display="block"
+                  ml="auto"
+                  fontSize="sm"
+                  lineHeight={`${FORGOT_LINK_HEIGHT}px`}
+                  fontWeight={500}
+                  color="text.link"
+                  onClick={() => stashResetEmail(emailValue ?? '')}
+                  // 44 to tap, reaching evenly into the gaps above and
+                  // below the row; the keyboard ring hugs the text.
+                  {...hitAreaGrowth(FORGOT_LINK_HEIGHT)}
+                  {...hitAreaLinkFocusRing}
+                >
+                  <chakra.span {...hitAreaLabel}>
+                    {t.forgotPassword}
+                  </chakra.span>
+                </Link>
+              </HStack>
 
-                {config.securityCheck ? (
-                  <TurnstileField
-                    onTokenChange={onSecurityToken}
-                    resetSignal={securityResetSignal}
-                  />
-                ) : null}
+              {config.securityCheck ? (
+                <TurnstileField
+                  onTokenChange={onSecurityToken}
+                  resetSignal={securityResetSignal}
+                />
+              ) : null}
 
-                {/* The message slides open above the button (motion group A,
-                    Ryan 22 Nov). Its 20 is inside its fold, so the pair is
-                    one slot of the form and nothing jumps. */}
-                <Stack gap={0} w="full">
-                  <Reveal
-                    open={Boolean(messageText)}
-                    spaceBelow="form.fieldGap"
-                  >
-                    <AuthAlert>{messageText}</AuthAlert>
-                  </Reveal>
-                  <Button
-                    type="submit"
-                    loading={submitting}
-                    disabled={disabled}
-                    w="full"
-                    size="form"
-                  >
-                    {waiting
-                      ? formatMessage(shared.tryAgainIn, {
-                          seconds: retryInSeconds,
-                        })
-                      : t.submit}
-                  </Button>
-                </Stack>
-              </FormStack>
-            </form>
-          </Box>
-        </AuthOptions>
+              {/* The message slides open above the button (motion group A,
+                  Ryan 22 Nov). Its 20 is inside its fold, so the pair is
+                  one slot of the form and nothing jumps. */}
+              <Stack gap={0} w="full">
+                <Reveal open={Boolean(messageText)} spaceBelow="form.fieldGap">
+                  <AuthAlert>{messageText}</AuthAlert>
+                </Reveal>
+                <Button
+                  type="submit"
+                  loading={submitting}
+                  disabled={disabled}
+                  w="full"
+                  size="form"
+                >
+                  {waiting
+                    ? formatMessage(shared.tryAgainIn, {
+                        seconds: retryInSeconds,
+                      })
+                    : t.submit}
+                </Button>
+              </Stack>
+            </FormStack>
+          </form>
+        </Box>
+        {/* FE-570 (Ryan 15 Nov): Google and Apple make an account for
+            someone new here too, so they send the consent, and its line
+            sits under them (Ryan 20 Dec). Email log in never makes an
+            account. */}
+        {social ? (
+          <AuthSocialRow consent>
+            <GoogleAuthButton next={next} consent round />
+            <AppleAuthButton next={next} consent round />
+          </AuthSocialRow>
+        ) : null}
       </Box>
     </AuthCard>
   )

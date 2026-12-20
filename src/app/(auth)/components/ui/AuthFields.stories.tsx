@@ -7,7 +7,12 @@ import { formSpace, minHitArea } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
 import { FormField, FormStack } from '@ui'
 
-import { AuthCheckbox, EmailInput, PasswordInput } from './AuthFields'
+import {
+  AuthCheckbox,
+  EmailInput,
+  NameInput,
+  PasswordInput,
+} from './AuthFields'
 
 /** The fields every auth form uses: email, password with show / hide, checkbox. */
 const meta = {
@@ -25,6 +30,53 @@ export const Email: Story = {
       <EmailInput />
     </FormField>
   ),
+}
+
+/**
+ * Log in and Sign up (FE-668): underline fields with a leading icon and no
+ * drawn label. The placeholder names the field on screen and the label names
+ * it for assistive technology; the field is still 48 tall, with a rule under
+ * it and no box.
+ */
+export const Underline: Story = {
+  render: () => (
+    <FormStack>
+      <FormField label="Full name" labelHidden>
+        <NameInput variant="underline" placeholder="Full name" />
+      </FormField>
+      <FormField label="Email" labelHidden>
+        <EmailInput variant="underline" placeholder="Email" />
+      </FormField>
+      <FormField label="Password" labelHidden>
+        <PasswordInput variant="underline" placeholder="Password" />
+      </FormField>
+    </FormStack>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const name of ['Full name', 'Email', 'Password']) {
+      const input = canvas.getByLabelText(name)
+      await expect(input).toHaveAttribute('placeholder', name)
+      const shell = input.parentElement as HTMLElement
+      await expect(heightOf(shell)).toBe(formSpace.controlHeight)
+      const style = getComputedStyle(shell)
+      await expect(style.borderBottomWidth).toBe('1px')
+      await expect(style.borderTopWidth).toBe('0px')
+      // The icon starts at the field's left edge.
+      const icon = shell.querySelector('svg') as SVGElement
+      await expect(icon.getBoundingClientRect().left).toBe(
+        shell.getBoundingClientRect().left,
+      )
+    }
+    // The eye still shows and hides the password, flush with the right edge.
+    const password = canvas.getByLabelText('Password')
+    const eye = canvas.getByRole('button', { name: 'Show password' })
+    await expect(eye.getBoundingClientRect().right).toBe(
+      (password.parentElement as HTMLElement).getBoundingClientRect().right,
+    )
+    await userEvent.click(eye)
+    await expect(password).toHaveAttribute('type', 'text')
+  },
 }
 
 /** Password: the eye button shows and hides it. */

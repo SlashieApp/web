@@ -38,6 +38,10 @@ export type AuthCardProps = {
 /**
  * The auth page body: a card on desktop, flush on phones and tablets. Forms
  * read left to right; status pages (with `icon`) centre.
+ *
+ * Inside the wave shell (Log in, Sign up) it is the sheet's column: no card
+ * frame and no header of its own, since the shell's dark header carries the
+ * title and subtitle.
  */
 export function AuthCard({
   title,
@@ -51,7 +55,8 @@ export function AuthCard({
   const centred = Icon != null
   // A header with nothing under it (verifying, confirmed) has no 24 to give.
   const hasBody = Boolean(notice) || Boolean(children)
-  // On Log in and Sign up the wave shell's sheet is the surface (FE-664).
+  // On Log in and Sign up the wave shell's sheet is the surface (FE-664), and
+  // the shell shows the page's title and subtitle in its dark header (FE-668).
   const onSheet = useAuthWave() !== null
 
   const column = (
@@ -82,12 +87,14 @@ export function AuthCard({
             <Icon size={22} aria-hidden />
           </Box>
         ) : null}
-        <FormHeader
-          title={title}
-          description={description}
-          align={centred ? 'center' : 'start'}
-          {...(hasBody ? {} : { mb: 0 })}
-        />
+        {onSheet ? null : (
+          <FormHeader
+            title={title}
+            description={description}
+            align={centred ? 'center' : 'start'}
+            {...(hasBody ? {} : { mb: 0 })}
+          />
+        )}
         {notice ? (
           <Box w="full" textAlign="start" mb={children ? 'form.fieldGap' : 0}>
             {notice}

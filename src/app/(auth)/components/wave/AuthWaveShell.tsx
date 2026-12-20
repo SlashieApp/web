@@ -1,8 +1,11 @@
 'use client'
 
-import { Box, chakra } from '@chakra-ui/react'
+import { Box, Heading, Text, chakra } from '@chakra-ui/react'
 import { type ReactNode, useCallback, useMemo, useRef, useState } from 'react'
 import { LuArrowLeft } from 'react-icons/lu'
+
+import loginBag from '@/app/(auth)/login/i11n.json'
+import registerBag from '@/app/(auth)/register/i11n.json'
 
 import { useAuthBack } from '@/app/(auth)/components/ui/AuthBackButton'
 import { AuthLinks } from '@/app/(auth)/components/ui/AuthLinks'
@@ -41,6 +44,10 @@ export function replayAuthWaveSplash() {
  * up, the crest moves across, the logo makes way for Back, and the new form
  * slides in from the side you are heading to.
  *
+ * The header carries the page's title and subtitle (FE-668), in its lower
+ * part just above the sheet's curve: the shell reads them from the page's own
+ * copy, so they are in the first HTML and change with the morph.
+ *
  * The first visit opens on a splash (the logo centred on the ink) that holds
  * while Log in checks a saved session (`AuthWaveHold`), then the sheet rises
  * and the page fades up in steps. Phones get the full-bleed version; from
@@ -54,6 +61,8 @@ export function AuthWaveShell({
   children: ReactNode
 }) {
   const t = useI11n(bag)
+  const login = useI11n(loginBag)
+  const register = useI11n(registerBag)
   const onBack = useAuthBack()
   const [holds, setHolds] = useState(0)
   const [ready, setReady] = useState(splashPlayed)
@@ -91,6 +100,7 @@ export function AuthWaveShell({
     [opened],
   )
 
+  const heading = shown.entry === 'login' ? login : register
   const phase = opened ? 'open' : 'splash'
   const onSignUp = entry === 'register' && opened
 
@@ -120,7 +130,29 @@ export function AuthWaveShell({
           boxShadow={{ lg: 'e4' }}
         >
           <AuthWaveBands />
-          <Box data-part="spacer" />
+          <Box as="header" data-part="spacer">
+            <Box key={shown.entry} data-part="heading" data-enter={shown.enter}>
+              <Heading
+                as="h1"
+                fontFamily="heading"
+                fontSize={{ base: '2xl', lg: '3xl' }}
+                fontWeight={500}
+                lineHeight="1.2"
+                letterSpacing={{ base: '-0.02em', lg: '-0.025em' }}
+                color="text.onBrand"
+              >
+                {heading.title}
+              </Heading>
+              <Text
+                mt="form.titleToSubtitle"
+                fontSize="sm"
+                lineHeight="20px"
+                color="text.onBrandMuted"
+              >
+                {heading.description}
+              </Text>
+            </Box>
+          </Box>
 
           <Box data-part="logo" inert={onSignUp}>
             <Link

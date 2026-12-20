@@ -79,11 +79,14 @@ function loadAppleScript(locale: string): Promise<void> {
 /** Apple's button in Google's outline style (see `GoogleStyleButton`). */
 export function AppleSignInButton({
   label,
+  round = false,
   disabled = false,
   describedBy,
   onClick,
 }: {
   label: string
+  /** Icon only, in a circle (Log in and Sign up). */
+  round?: boolean
   disabled?: boolean
   /** The id of the text that explains the button (why it is blocked). */
   describedBy?: string
@@ -92,6 +95,7 @@ export function AppleSignInButton({
   return (
     <GoogleStyleButton
       label={label}
+      round={round}
       disabled={disabled}
       describedBy={describedBy}
       onClick={onClick}
@@ -133,6 +137,8 @@ type AppleAuthButtonProps = {
   onToken?: (credential: AppleCredential) => Promise<void> | void
   /** Hold the button while the caller is busy (link mode). */
   busy?: boolean
+  /** Icon only, in a circle (Log in and Sign up, FE-668). */
+  round?: boolean
 }
 
 /**
@@ -153,6 +159,7 @@ export function AppleAuthButton({
   consent = false,
   onToken,
   busy = false,
+  round = false,
 }: AppleAuthButtonProps) {
   const t = useI11n(bag).apple
   const locale = useLocale()
@@ -307,6 +314,7 @@ export function AppleAuthButton({
   return (
     <AppleSignInButton
       label={t.continue}
+      round={round}
       describedBy={describedBy}
       disabled={!ready || loading || busy}
       onClick={() => void onClick()}

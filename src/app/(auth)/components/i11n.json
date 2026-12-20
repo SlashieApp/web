@@ -71,10 +71,6 @@
       "checkInbox": "Check inbox",
       "resend": "Resend email"
     },
-    "emailOption": {
-      "continue": "Continue with email",
-      "divider": "Or with email"
-    },
     "consent": {
       "line": "By continuing, you confirm you're 18 or over and agree to the {terms} and {privacy}.",
       "terms": "Terms of Service",
@@ -152,10 +148,6 @@
       "text": "請驗證你的電郵，以便發佈任務和發送報價。",
       "checkInbox": "查看收件匣",
       "resend": "重新傳送電郵"
-    },
-    "emailOption": {
-      "continue": "使用電郵繼續",
-      "divider": "或使用電郵"
     },
     "consent": {
       "line": "繼續即表示你確認已年滿 18 歲，並同意{terms}及{privacy}。",

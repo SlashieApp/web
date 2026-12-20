@@ -7,17 +7,17 @@ import {
   withAuthWidgets,
   withSession,
 } from '@/app/(auth)/helpers/authStoryDecorator'
-import { withLastSignIn } from '@/app/(auth)/helpers/lastSignIn.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { formSpace, minHitArea } from '@/theme/styles'
-import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import { gapBelow, gapBeside, heightOf } from '@/ui/FormField/formGap.testing'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { revealsSettled } from '@/ui/Reveal/Reveal.testing'
 
 import { LoginPanel } from './LoginPanel'
 
 type Canvas = ReturnType<typeof within>
 
-/** The consent line above Google and Apple (FE-570), as Sign up has it. */
+/** The consent line under Google and Apple (FE-570, FE-668). */
 const CONSENT =
   "By continuing, you confirm you're 18 or over and agree to the Terms of Service and Privacy Policy."
 
@@ -30,12 +30,17 @@ async function consentLine(canvas: Canvas) {
   )
 }
 
-/** The pieces of the log-in card the spacing checks measure. */
+/** The round Google and Apple buttons are 24 apart (`AuthSocialRow`). */
+const SOCIAL_GAP = 24
+
+/** The pieces of the log-in form the spacing checks measure. */
 async function loginParts(canvas: Canvas) {
   const title = await canvas.findByRole('heading', { level: 1 })
   const subtitle = title.nextElementSibling as HTMLElement
-  const field = (name: string) =>
-    canvas.getByText(name, { selector: 'label' }).parentElement as HTMLElement
+  // The label is kept for assistive technology and not drawn (FE-668).
+  const labelOf = (name: string) =>
+    canvas.getByText(name, { selector: 'label' }) as HTMLElement
+  const field = (name: string) => labelOf(name).parentElement as HTMLElement
   const email = field('Email')
   const password = field('Password')
   const shellOf = (root: HTMLElement) =>
@@ -48,12 +53,12 @@ async function loginParts(canvas: Canvas) {
   ) as HTMLElement
   const keepLabel = canvas.getByText('Keep me signed in')
   const main = canvas.getByRole('button', { name: 'Log in' })
-  const divider = (await canvas.findByText('Or with email'))
+  const divider = (await canvas.findByText('Or continue with'))
     .parentElement as HTMLElement
   const apple = await canvas.findByRole('button', {
     name: 'Continue with Apple',
   })
-  // Google's widget sits in its own container, above Apple's button.
+  // Google's widget sits in its own container, before Apple's button.
   const google = apple.previousElementSibling as HTMLElement
   return {
     title,
@@ -61,81 +66,115 @@ async function loginParts(canvas: Canvas) {
     consent: await consentLine(canvas),
     email,
     password,
+    emailLabel: labelOf('Email'),
+    passwordLabel: labelOf('Password'),
     emailShell: shellOf(email),
     passwordShell: shellOf(password),
     forgot,
-    /** The link's own line: the helper slot, 4 under the field. */
-    forgotLine: forgot.parentElement as HTMLElement,
+    /** The link's visible line (its 44 target is padding around it). */
+    forgotLabel: forgot.querySelector('[data-hit-area-label]') as HTMLElement,
     keepRoot,
     keepControl,
     keepLabel,
     keepRow: keepLabel.parentElement as HTMLElement,
     main,
     divider,
+    socialRow: apple.parentElement as HTMLElement,
     google,
     apple,
   }
 }
 
 /**
- * The spec's gaps (wiki: Foundations-Form-Spacing), measured between visible
- * edges, with the email section open (FE-563): header 8 and 24, Google and
- * Apple 8 apart, the "Or with email" divider 24 either side, label 8, fields
- * 20, "Forgot password?" 4 under the field, Keep me signed in 20 below it, the
- * main button 20; 48 tall; 44 to tap.
+ * The layout (FE-668), measured between visible edges with the form spacing
+ * tokens: header 8 and 24, the fields 20 apart with no drawn label, "Keep me
+ * signed in" and "Forgot password?" on one row 20 under Password, the main
+ * button 20 below, the "Or continue with" divider 24 either side, the round
+ * Google and Apple buttons 24 apart and centred, the consent line 20 under
+ * them; fields and buttons 48 tall; 44 to tap.
  */
-async function expectLoginSpacing(canvas: Canvas) {
+async function expectLoginSpacing(canvas: Canvas, { wraps = false } = {}) {
   const p = await loginParts(canvas)
 
   await expect(gapBelow(p.title, p.subtitle)).toBe(formSpace.titleToSubtitle)
-  await expect(gapBelow(p.subtitle, p.consent)).toBe(formSpace.headerToBody)
-  await expect(gapBelow(p.consent, p.google)).toBe(formSpace.fieldGap)
-  await expect(gapBelow(p.google, p.apple)).toBe(formSpace.alternativesGap)
-  await expect(gapBelow(p.apple, p.divider)).toBe(
-    formSpace.dividerToAlternatives,
+  await expect(gapBelow(p.subtitle, p.emailShell)).toBe(formSpace.headerToBody)
+  await expect(gapBelow(p.emailShell, p.passwordShell)).toBe(formSpace.fieldGap)
+  await expect(gapBelow(p.passwordShell, p.keepControl)).toBe(
+    formSpace.fieldGap,
   )
-  await expect(gapBelow(p.divider, p.email)).toBe(
-    formSpace.dividerToAlternatives,
-  )
-  for (const field of [p.email, p.password]) {
-    const label = field.querySelector('label') as HTMLElement
-    const shell = (field.querySelector('input') as HTMLElement)
-      .parentElement as HTMLElement
-    await expect(gapBelow(label, shell)).toBe(formSpace.labelToControl)
+  if (wraps) {
+    // Too narrow for one row: the link moves under the box, a field gap down.
+    await expect(gapBelow(p.keepControl, p.forgotLabel)).toBe(
+      formSpace.fieldGap,
+    )
+    await expect(gapBelow(p.forgotLabel, p.main)).toBe(formSpace.bodyToAction)
+  } else {
+    // One row: the link's line is level with the box.
+    await expect(p.forgotLabel.getBoundingClientRect().top).toBe(
+      p.keepControl.getBoundingClientRect().top,
+    )
+    await expect(gapBelow(p.keepControl, p.main)).toBe(formSpace.bodyToAction)
   }
-  await expect(gapBelow(p.emailShell, p.password)).toBe(formSpace.fieldGap)
-  await expect(gapBelow(p.passwordShell, p.forgotLine)).toBe(
-    formSpace.controlToHelper,
+  await expect(gapBelow(p.main, p.divider)).toBe(formSpace.actionToDivider)
+  await expect(gapBelow(p.divider, p.socialRow)).toBe(
+    formSpace.dividerToAlternatives,
   )
-  await expect(gapBelow(p.forgotLine, p.keepControl)).toBe(formSpace.fieldGap)
-  await expect(gapBelow(p.keepControl, p.main)).toBe(formSpace.bodyToAction)
+  await expect(gapBelow(p.socialRow, p.consent)).toBe(formSpace.fieldGap)
 
-  // Right-aligned in the helper slot, inset 4 like the label and helper text.
+  // The labels are not drawn: each field names itself with its placeholder.
+  for (const [label, shell, name] of [
+    [p.emailLabel, p.emailShell, 'Email'],
+    [p.passwordLabel, p.passwordShell, 'Password'],
+  ] as const) {
+    await expect(getComputedStyle(label).position).toBe('absolute')
+    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(1)
+    await expect(shell.querySelector('input')).toHaveAttribute(
+      'placeholder',
+      name,
+    )
+    // An underline field: a rule under it, no box.
+    const style = getComputedStyle(shell)
+    await expect(style.borderBottomWidth).toBe('1px')
+    await expect(style.borderTopWidth).toBe('0px')
+    await expect(style.borderLeftWidth).toBe('0px')
+  }
+
+  // "Forgot password?" ends flush with the field's right edge.
   const shellRight = p.passwordShell.getBoundingClientRect().right
-  await expect(shellRight - p.forgot.getBoundingClientRect().right).toBe(4)
+  await expect(shellRight - p.forgot.getBoundingClientRect().right).toBe(0)
 
-  // 48 tall: the fields, the main button, Google and Apple.
-  for (const control of [
-    p.emailShell,
-    p.passwordShell,
-    p.main,
-    p.google,
-    p.apple,
-  ]) {
+  // 48 tall: the fields and the main button; Google and Apple are 48 circles.
+  for (const control of [p.emailShell, p.passwordShell, p.main]) {
     await expect(heightOf(control)).toBe(formSpace.controlHeight)
   }
+  for (const round of [p.google, p.apple]) {
+    const box = round.getBoundingClientRect()
+    await expect(box.height).toBe(formSpace.controlHeight)
+    await expect(box.width).toBe(formSpace.controlHeight)
+  }
+  await expect(getComputedStyle(p.apple).borderRadius).toBe('9999px')
+  await expect(gapBeside(p.google, p.apple)).toBe(SOCIAL_GAP)
+  // The pair is centred under the main button.
+  const main = p.main.getBoundingClientRect()
+  const pairCentre =
+    (p.google.getBoundingClientRect().left +
+      p.apple.getBoundingClientRect().right) /
+    2
+  await expect(
+    Math.abs(pairCentre - (main.left + main.width / 2)),
+  ).toBeLessThan(1)
 
-  // Order, top to bottom: header, consent, Google, Apple, divider, fields,
-  // button.
+  // Order, top to bottom: header, fields, button, divider, Google, Apple,
+  // consent.
   const inOrder = [
     p.title,
-    p.consent,
-    p.google,
-    p.apple,
-    p.divider,
     p.email,
     p.password,
     p.main,
+    p.divider,
+    p.google,
+    p.apple,
+    p.consent,
   ]
   inOrder.forEach((node, i) => {
     const next = inOrder[i + 1]
@@ -145,16 +184,17 @@ async function expectLoginSpacing(canvas: Canvas) {
       )
     }
   })
-  // Open: the button has become the section, so it is gone.
+  // The fields are there from the start: no "Continue with email" gate.
   await expect(
     canvas.queryByRole('button', { name: 'Continue with email' }),
   ).toBeNull()
+  await expect(canvas.queryByText('Or with email')).toBeNull()
 
   // The visible row is one 20px line; the tap targets are 44 and add no space.
   await expect(heightOf(p.keepControl)).toBe(20)
+  await expect(heightOf(p.forgotLabel)).toBe(20)
   await expect(heightOf(p.keepRow)).toBeGreaterThanOrEqual(minHitArea)
   await expect(heightOf(p.forgot)).toBeGreaterThanOrEqual(minHitArea)
-  await expect(heightOf(p.forgotLine)).toBe(20)
 }
 
 /** The sign-in column for each login view, message and notice (`views/README.md`). */
@@ -176,17 +216,18 @@ const meta = {
     defaultValues: { email: '', password: '' },
     onSubmit: fn(),
   },
-  // Most stories are about the form: open it, as for a returning email user.
-  decorators: [withAuthWidgets(), withSession(), withLastSignIn('email')],
+  decorators: [withAuthWidgets(), withSession()],
 } satisfies Meta<typeof LoginPanel>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
 /**
- * A returning email user (FE-563): Google and Apple, then the email section
- * already open under its "Or with email" divider. No eyebrow above the title.
- * The gaps are the form spacing system's (`formSpace`), measured.
+ * Log in (FE-668): Email and Password on show from the start, then the main
+ * button, "Or continue with" and the round Google and Apple buttons. No
+ * eyebrow above the title. Here the panel is on its own, so the card carries
+ * the title; in the app the wave shell's header does (`AuthWaveShell`). The
+ * gaps are the form spacing system's (`formSpace`), measured.
  */
 export const SignIn: Story = {
   play: async ({ canvasElement }) => {
@@ -197,19 +238,38 @@ export const SignIn: Story = {
   },
 }
 
-/** Phone width: the same gaps. */
+/** Phone width: the same gaps, "Forgot password?" still beside the box. */
 export const Phone: Story = {
-  globals: { viewport: { value: 'mobile1' } },
+  ...viewportAt(390),
   play: async ({ canvasElement }) => {
     await expectLoginSpacing(within(canvasElement))
   },
 }
 
 /**
+ * The narrowest phone (320, so the sheet's column is 272): the row has no
+ * room for both, so "Forgot password?" wraps under "Keep me signed in", still
+ * at the right edge and a field gap from the box and from the button.
+ */
+export const NarrowPhone: Story = {
+  ...viewportAt(320),
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 272 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expectLoginSpacing(within(canvasElement), { wraps: true })
+  },
+}
+
+/**
  * "Forgot password?" and the "Keep me signed in" row are 44 tall to tap, yet
- * add no visible space: the link reaches up to the field's edge and down into
- * the gap, the row reaches into the gaps above and below. A press on either
- * edge lands on the control, and the field above keeps its own bottom edge.
+ * add no visible space: each reaches 12 into the gap above the row and 12
+ * into the gap below it. A press on either edge lands on the control, and
+ * the field above keeps the 8 between it and the targets.
  */
 export const TapTargets: Story = {
   play: async ({ canvasElement }) => {
@@ -223,14 +283,18 @@ export const TapTargets: Story = {
     await expect(link.height).toBe(minHitArea)
     await expect(p.forgot.contains(at(x, link.top + 1))).toBe(true)
     await expect(p.forgot.contains(at(x, link.bottom - 1))).toBe(true)
-    // The field's own bottom edge is still the field's.
+    // The targets stop short of the field: its bottom edge is still its own.
     const shell = p.passwordShell.getBoundingClientRect()
-    await expect(link.top).toBe(shell.bottom)
+    const reach = (minHitArea - 20) / 2
+    await expect(link.top - shell.bottom).toBe(formSpace.fieldGap - reach)
     await expect(p.forgot.contains(at(x, shell.bottom - 1))).toBe(false)
+    // Side by side, so the two targets never meet.
+    await expect(gapBeside(p.keepRow, p.forgot)).toBeGreaterThan(0)
 
     const row = p.keepRow.getBoundingClientRect()
     const rx = row.left + 4
     await expect(row.height).toBe(minHitArea)
+    await expect(row.top).toBe(link.top)
     await expect(p.keepRoot.contains(at(rx, row.top + 1))).toBe(true)
     await expect(p.keepRoot.contains(at(rx, row.bottom - 1))).toBe(true)
   },
@@ -239,7 +303,7 @@ export const TapTargets: Story = {
 /**
  * The keyboard ring on "Forgot password?" is drawn on the text line (20 tall),
  * not around the 44px target it is grown to: the target is padding, and the
- * ring would otherwise run into the gap above "Keep me signed in".
+ * ring would otherwise run into the gaps above and below the row.
  */
 export const ForgotLinkRingHugsText: Story = {
   play: async ({ canvasElement }) => {
@@ -257,10 +321,12 @@ export const EmptySubmit: Story = {
     const passwordError = await canvas.findByText('Password is required.')
     expect(args.onSubmit).not.toHaveBeenCalled()
 
-    // The link is the helper, so the error sits 4 under it; then the field gap.
+    // Each error sits 4 under its field; then the field gap to what follows.
     const p = await loginParts(canvas)
     const error = passwordError.closest('[id$="-error"]') as HTMLElement
-    await expect(gapBelow(p.forgotLine, error)).toBe(formSpace.helperGap)
+    await expect(gapBelow(p.passwordShell, error)).toBe(
+      formSpace.controlToHelper,
+    )
     await expect(gapBelow(error, p.keepControl)).toBe(formSpace.fieldGap)
     const emailError = (await canvas.findByText('Enter your email.')).closest(
       '[id$="-error"]',
@@ -268,7 +334,19 @@ export const EmptySubmit: Story = {
     await expect(gapBelow(p.emailShell, emailError)).toBe(
       formSpace.controlToHelper,
     )
-    await expect(gapBelow(emailError, p.password)).toBe(formSpace.fieldGap)
+    await expect(gapBelow(emailError, p.passwordShell)).toBe(formSpace.fieldGap)
+    // The rule under an invalid field turns to the error border colour (it
+    // eases, so wait for it).
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--chakra-colors-status-danger-solid)'
+    canvasElement.append(probe)
+    const dangerBorder = getComputedStyle(probe).color
+    probe.remove()
+    await waitFor(() =>
+      expect(getComputedStyle(p.emailShell).borderBottomColor).toBe(
+        dangerBorder,
+      ),
+    )
   },
 }
 
@@ -370,12 +448,11 @@ export const DeletionScheduled: Story = {
     const notice = await canvas.findByText(
       'Your account will be deleted on 12 November 2030. Sign in before then to restore it.',
     )
-    // Header 24, the notice, 20 to the consent line, 20 to Google.
+    // Header 24, the notice, then 20 to the first field.
     const p = await loginParts(canvas)
     const box = notice.closest('[role="status"]') as HTMLElement
     await expect(gapBelow(p.subtitle, box)).toBe(formSpace.headerToBody)
-    await expect(gapBelow(box, p.consent)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(p.consent, p.google)).toBe(formSpace.fieldGap)
+    await expect(gapBelow(box, p.emailShell)).toBe(formSpace.fieldGap)
   },
 }
 
@@ -406,114 +483,19 @@ export const TraditionalChinese: Story = {
       level: 1,
       name: '登入 Slashie',
     })
-    // Open after a failed try (FE-563): the email section's divider.
-    await canvas.findByText('或使用電郵')
-    expect(canvas.queryByText('或使用以下方式繼續')).toBeNull()
-  },
-}
-
-/** The three ways in, closed (FE-563): what a first visit sees. */
-async function closedOptions(canvas: Canvas) {
-  const apple = await canvas.findByRole('button', {
-    name: 'Continue with Apple',
-  })
-  const email = canvas.getByRole('button', { name: 'Continue with email' })
-  return { google: apple.previousElementSibling as HTMLElement, apple, email }
-}
-
-/**
- * A first visit (FE-563, Ryan 13 Nov): Google, Apple and Continue with email,
- * one stack of equal outlined buttons 8 apart, 48 tall, under the header. No
- * field yet, so a password manager has nothing to fill.
- */
-export const OptionsFirst: Story = {
-  decorators: [withLastSignIn(null)],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const subtitle = (await canvas.findByRole('heading', { level: 1 }))
-      .nextElementSibling as HTMLElement
-    const { google, apple, email } = await closedOptions(canvas)
-    // FE-570: the consent line, with its links, between the header and Google.
-    const consent = await consentLine(canvas)
-    await expect(
-      within(consent).getByRole('link', { name: 'Terms of Service' }),
-    ).toHaveAttribute('href', '/terms')
-    await expect(
-      within(consent).getByRole('link', { name: 'Privacy Policy' }),
-    ).toHaveAttribute('href', '/privacy')
-    await expect(gapBelow(subtitle, consent)).toBe(formSpace.headerToBody)
-    await expect(gapBelow(consent, google)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(google, apple)).toBe(formSpace.alternativesGap)
-    await expect(gapBelow(apple, email)).toBe(formSpace.alternativesGap)
-    for (const button of [google, apple, email]) {
-      await expect(heightOf(button)).toBe(formSpace.controlHeight)
-    }
-    // Apple's and email's are one style: same width, border and corners.
-    await expect(email.getBoundingClientRect().width).toBe(
-      apple.getBoundingClientRect().width,
+    // The fields name themselves in Chinese, and the divider is the shared one.
+    await expect(canvas.getByLabelText('電郵')).toHaveAttribute(
+      'placeholder',
+      '電郵',
     )
-    await expect(getComputedStyle(email).borderColor).toBe(
-      getComputedStyle(apple).borderColor,
+    await expect(canvas.getByLabelText('密碼')).toHaveAttribute(
+      'placeholder',
+      '密碼',
     )
-    await expect(email).toHaveAttribute('aria-expanded', 'false')
-    await expect(canvas.queryByLabelText('Email')).toBeNull()
-    await expect(canvas.queryByText('Or with email')).toBeNull()
-  },
-}
-
-/**
- * Continue with email turns into the email section in place: the divider,
- * then the form, and the cursor is in Email.
- */
-export const ContinueWithEmail: Story = {
-  decorators: [withLastSignIn(null)],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const { email } = await closedOptions(canvas)
-    await userEvent.click(email)
-    await canvas.findByText('Or with email')
-    const field = canvas.getByLabelText('Email')
-    // The cursor is in Email at once, while the form is still sliding open.
-    await waitFor(() => expect(field).toHaveFocus())
-    // The button folds away as the form opens (motion group A, Ryan 22 Nov):
-    // on its way out it can't be reached, then it is gone.
-    const leaving = canvasElement.querySelector('[data-email-option]')
-    await expect(leaving?.closest('[inert]')).not.toBeNull()
-    await revealsSettled(canvasElement)
+    await canvas.findByText('或使用以下方式繼續')
+    expect(canvas.queryByText('或使用電郵')).toBeNull()
     await expect(
-      canvas.queryByRole('button', { name: 'Continue with email' }),
-    ).toBeNull()
-    await expectLoginSpacing(canvas)
-  },
-}
-
-/** A link that brings an email opens the section with it filled in. */
-export const OpensWithEmail: Story = {
-  decorators: [withLastSignIn(null)],
-  args: { defaultValues: { email: 'alex@example.com', password: '' } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(await canvas.findByLabelText('Email')).toHaveValue(
-      'alex@example.com',
-    )
-  },
-}
-
-/** Traditional Chinese, closed: 使用電郵繼續 beside Google and Apple. */
-export const OptionsFirstChinese: Story = {
-  decorators: [
-    withLastSignIn(null),
-    (Story) => (
-      <LocaleProvider>
-        <Story />
-      </LocaleProvider>
-    ),
-  ],
-  parameters: { nextjs: { navigation: { pathname: '/zh-hk/login' } } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByRole('button', { name: '使用電郵繼續' }),
+      canvas.getByRole('button', { name: '使用 Apple 繼續' }),
     ).toBeVisible()
     await expect(
       canvas.getByText(
@@ -523,9 +505,39 @@ export const OptionsFirstChinese: Story = {
         { selector: 'p' },
       ),
     ).toBeVisible()
+  },
+}
+
+/**
+ * The other ways in (FE-668): Google and Apple as round icon buttons, each
+ * named for assistive technology, with the consent line and its links under
+ * them (FE-570: they make an account for someone new here too).
+ */
+export const OtherWaysIn: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const p = await loginParts(canvas)
+    await expect(p.apple).toHaveAccessibleName('Continue with Apple')
+    // Icon only: the name is not drawn in the button.
+    await expect(p.apple).toHaveTextContent('')
     await expect(
-      canvas.getByRole('button', { name: '使用 Apple 繼續' }),
-    ).toBeVisible()
+      within(p.consent).getByRole('link', { name: 'Terms of Service' }),
+    ).toHaveAttribute('href', '/terms')
+    await expect(
+      within(p.consent).getByRole('link', { name: 'Privacy Policy' }),
+    ).toHaveAttribute('href', '/privacy')
+    await expect(getComputedStyle(p.consent).textAlign).toBe('center')
+  },
+}
+
+/** A link that brings an email shows it filled in. */
+export const OpensWithEmail: Story = {
+  args: { defaultValues: { email: 'alex@example.com', password: '' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByLabelText('Email')).toHaveValue(
+      'alex@example.com',
+    )
   },
 }
 

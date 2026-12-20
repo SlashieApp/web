@@ -11,14 +11,31 @@ const read = (file: string) =>
  * line send it, so what the API records is what the person saw.
  */
 describe('sign-up consent is sent only where the line shows', () => {
-  it.each([
-    '(auth)/login/components/LoginPanel.tsx',
-    '(auth)/register/components/RegisterScreen.tsx',
-  ])('%s shows the line and its Google and Apple send consent', (file) => {
-    const src = read(file)
+  it('Sign up shows the line and its Google and Apple send consent', () => {
+    const src = read('(auth)/register/components/RegisterScreen.tsx')
     expect(src).toContain('<ConsentLine />')
     expect(src).toMatch(/<GoogleAuthButton[^>]*\bconsent\b[^>]*\/>/)
     expect(src).toMatch(/<AppleAuthButton[^>]*\bconsent\b[^>]*\/>/)
+  })
+
+  it('Log in shows the line under its Google and Apple, which send consent', () => {
+    // FE-668: the line sits under the round buttons, drawn by the row that
+    // holds them when it is told the screen sends consent.
+    const src = read('(auth)/login/components/LoginPanel.tsx')
+    const row = src.match(
+      /<AuthSocialRow consent>([\s\S]*?)<\/AuthSocialRow>/,
+    )?.[1]
+    expect(row).toMatch(/<GoogleAuthButton[^>]*\bconsent\b[^>]*\/>/)
+    expect(row).toMatch(/<AppleAuthButton[^>]*\bconsent\b[^>]*\/>/)
+    expect(read('(auth)/components/ui/AuthSocialRow.tsx')).toMatch(
+      /\{consent \? \([\s\S]*?<ConsentLine\b[\s\S]*?\) : null\}/,
+    )
+  })
+
+  it('Sign up does not ask its social row for a second line', () => {
+    expect(read('(auth)/register/components/RegisterScreen.tsx')).toMatch(
+      /<AuthSocialRow>/,
+    )
   })
 
   it('Sign up with email sends consent with the Terms version', () => {

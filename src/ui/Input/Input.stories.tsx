@@ -191,6 +191,54 @@ export const Shape: Story = {
   },
 }
 
+/**
+ * Underline (Log in and Sign up, FE-668): no box, a rule under the text, the
+ * slots flush with its ends. Still 48 in a `FormField`, and focus thickens
+ * the rule in the focus colour. Its `FormField` keeps the `<label>` and hides
+ * it from view (`labelHidden`), so the placeholder names the field on screen
+ * and the label names it for assistive technology.
+ */
+export const Underline: Story = {
+  render: () => (
+    <Stack gap={5} maxW="320px">
+      <FormField label="Email" labelHidden>
+        <Input
+          variant="underline"
+          type="email"
+          placeholder="Email"
+          startElement={mailIcon}
+        />
+      </FormField>
+      <FormField label="Password" labelHidden errorText="Password is required.">
+        <Input
+          variant="underline"
+          type="password"
+          placeholder="Password"
+          startElement={lockIcon}
+        />
+      </FormField>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const input = canvas.getByLabelText('Email')
+    const shell = input.parentElement as HTMLElement
+    const style = getComputedStyle(shell)
+    await expect(style.borderBottomWidth).toBe('1px')
+    await expect(style.borderTopWidth).toBe('0px')
+    await expect(style.borderLeftWidth).toBe('0px')
+    await expect(style.borderRightWidth).toBe('0px')
+    await expect(style.borderTopLeftRadius).toBe('0px')
+    await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    await expect(shell.getBoundingClientRect().height).toBe(48)
+    // The label is in the page for assistive technology, not drawn.
+    const label = canvas.getByText('Email', { selector: 'label' })
+    await expect(getComputedStyle(label).position).toBe('absolute')
+    // The whole shell is still the target: the input fills it top to bottom.
+    await expect(input.getBoundingClientRect().height).toBe(47)
+  },
+}
+
 /** Overview: the field across its key states. */
 export const AllVariants: Story = {
   render: () => (

@@ -1,11 +1,11 @@
 'use client'
 
 import { useMutation } from '@apollo/client/react'
-import { Box, Stack, Text } from '@chakra-ui/react'
+import { Box, Stack } from '@chakra-ui/react'
 import type { RegisterMutation } from '@codegen/schema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import authBag from '@/app/(auth)/components/i11n.json'
@@ -15,13 +15,11 @@ import { AuthCard } from '@/app/(auth)/components/ui/AuthCard'
 import {
   AuthCheckbox,
   EmailInput,
+  NameInput,
   PasswordInput,
 } from '@/app/(auth)/components/ui/AuthFields'
+import { AuthSocialRow } from '@/app/(auth)/components/ui/AuthSocialRow'
 import { ConsentLine } from '@/app/(auth)/components/ui/ConsentLine'
-import {
-  AuthOptions,
-  useEmailSection,
-} from '@/app/(auth)/components/ui/EmailOption'
 import { GoogleAuthButton } from '@/app/(auth)/components/ui/GoogleAuthButton'
 import { TurnstileField } from '@/app/(auth)/components/ui/TurnstileField'
 import { parseAuthAbuseError } from '@/app/(auth)/helpers/authAbuseErrors'
@@ -48,17 +46,7 @@ import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { setAuthToken } from '@/utils/auth'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
-import {
-  Button,
-  FormAlternatives,
-  FormDivider,
-  FormField,
-  FormStack,
-  Input,
-  Link,
-  Reveal,
-  checkboxRunReach,
-} from '@ui'
+import { Button, FormField, FormStack, Link, Reveal } from '@ui'
 
 import Register from '../graphql/Register.gql'
 import bag from '../i11n.json'
@@ -82,11 +70,11 @@ function registerMessageFor(error: unknown): RegisterMessage {
 }
 
 /**
- * /register, in the form spacing order (FE-481): the fields, then the 18+,
- * Terms and marketing boxes as the last field group above the main button, the
- * "Or continue with" divider, then Google and Apple. The 18+ and Terms boxes
- * still gate every way in: the form checks them on submit, and Google and Apple
- * stay blocked, with a hint under them, until both are ticked.
+ * /register (FE-668), top to bottom: Full name, Email, Password and Confirm
+ * password, the security check when asked for, the consent line and the
+ * optional marketing box right above the main button, then "Or continue
+ * with" and Google and Apple as round icon buttons. Going on by any of the
+ * three ways sends the consent the line states (BE-128).
  */
 export function RegisterScreen() {
   const t = useI11n(bag)
@@ -105,7 +93,6 @@ export function RegisterScreen() {
     register: registerField,
     handleSubmit,
     control,
-    setFocus,
     watch,
     formState: { errors },
   } = useForm<RegisterFormValues>({
@@ -209,13 +196,6 @@ export function RegisterScreen() {
       : message
         ? shared.messages[message]
         : null
-  // FE-563: the email section opens at once after a failed try; otherwise
-  // when this browser last used email, or on the button.
-  const email = useEmailSection(message !== null || waiting)
-  useEffect(() => {
-    if (email.openedByTap) setFocus('fullName')
-  }, [email.openedByTap, setFocus])
-
   return (
     <AuthCard
       title={t.title}
@@ -233,130 +213,133 @@ export function RegisterScreen() {
         </>
       }
     >
-      {/* FE-563 (Ryan 13 Nov): one consent line and the marketing opt-in for
-          every way in, then Google, Apple and Continue with email, which
-          opens into the divider and the form. */}
       <Box w="full">
-        <Box mb="form.fieldGap" data-signup-consent="">
-          <Box mb="form.fieldGap">
-            <ConsentLine />
-          </Box>
-          <Controller
-            name="marketingOptIn"
-            control={control}
-            render={({ field }) => (
-              <AuthCheckbox
-                name={field.name}
-                checked={field.value}
-                onCheckedChange={field.onChange}
-                inputRef={field.ref}
-                label={t.marketingOptIn}
-                {...checkboxRunReach('middle')}
-              />
-            )}
-          />
+        <Box asChild w="full">
+          <form method="post" onSubmit={handleSubmit(onValid)} noValidate>
+            <FormStack>
+              {/* Underline fields name themselves with an icon and a
+                  placeholder; the label is kept for assistive technology. */}
+              <FormField
+                label={t.fullNameLabel}
+                labelHidden
+                errorText={fieldError(errors.fullName?.message)}
+              >
+                <NameInput
+                  variant="underline"
+                  placeholder={t.fullNameLabel}
+                  {...registerField('fullName')}
+                />
+              </FormField>
+
+              <FormField
+                label={t.emailLabel}
+                labelHidden
+                errorText={fieldError(errors.email?.message)}
+              >
+                <EmailInput
+                  variant="underline"
+                  placeholder={t.emailLabel}
+                  autoComplete="email"
+                  {...registerField('email')}
+                />
+              </FormField>
+
+              <FormField
+                label={t.passwordLabel}
+                labelHidden
+                helperText={shared.fields.passwordHint}
+                helperTextProps={{ px: 0 }}
+                errorText={fieldError(errors.password?.message)}
+              >
+                <PasswordInput
+                  variant="underline"
+                  placeholder={t.passwordLabel}
+                  autoComplete="new-password"
+                  {...registerField('password')}
+                />
+              </FormField>
+
+              <FormField
+                label={t.confirmPasswordLabel}
+                labelHidden
+                errorText={fieldError(errors.confirmPassword?.message)}
+              >
+                <PasswordInput
+                  variant="underline"
+                  placeholder={t.confirmPasswordLabel}
+                  autoComplete="new-password"
+                  {...registerField('confirmPassword')}
+                />
+              </FormField>
+
+              {captcha.requiresCaptcha ? (
+                <TurnstileField
+                  onTokenChange={captcha.setToken}
+                  resetSignal={captcha.resetSignal}
+                />
+              ) : null}
+
+              {/* The consent line and the marketing box sit right above the
+                  main button (FE-668). The line covers every way in on this
+                  page: Create account here, and Google and Apple under the
+                  divider, which send the same consent. */}
+              <Stack gap="form.fieldGap" w="full" data-signup-consent="">
+                <ConsentLine />
+                <Controller
+                  name="marketingOptIn"
+                  control={control}
+                  render={({ field }) => (
+                    <AuthCheckbox
+                      name={field.name}
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      inputRef={field.ref}
+                      label={t.marketingOptIn}
+                    />
+                  )}
+                />
+              </Stack>
+
+              {/* The message slides open above the button (motion group A,
+                  Ryan 22 Nov). Its 20 is inside its fold, so the pair is
+                  one slot of the form and nothing jumps. */}
+              <Stack gap={0} w="full">
+                <Reveal open={Boolean(messageText)} spaceBelow="form.fieldGap">
+                  <AuthAlert>{messageText}</AuthAlert>
+                </Reveal>
+                <Button
+                  type="submit"
+                  loading={loading}
+                  disabled={waiting || checkPending}
+                  w="full"
+                  size="form"
+                >
+                  {waiting
+                    ? formatMessage(shared.tryAgainIn, {
+                        seconds: retryInSeconds,
+                      })
+                    : t.submit}
+                </Button>
+              </Stack>
+            </FormStack>
+          </form>
         </Box>
-        <AuthOptions
-          social={
-            isSocialAuthConfigured() ? (
-              <>
-                <GoogleAuthButton
-                  next={next}
-                  onSignedIn={applyMarketingOptIn}
-                  consent
-                />
-                <AppleAuthButton
-                  next={next}
-                  onSignedIn={applyMarketingOptIn}
-                  consent
-                />
-              </>
-            ) : null
-          }
-          open={email.open}
-          openedByTap={email.openedByTap}
-          onExpand={email.expand}
-        >
-          <Box asChild w="full">
-            <form method="post" onSubmit={handleSubmit(onValid)} noValidate>
-              <FormStack>
-                <FormField
-                  label={t.fullNameLabel}
-                  errorText={fieldError(errors.fullName?.message)}
-                >
-                  <Input
-                    placeholder={t.namePlaceholder}
-                    autoComplete="name"
-                    {...registerField('fullName')}
-                  />
-                </FormField>
-
-                <FormField
-                  label={t.emailLabel}
-                  errorText={fieldError(errors.email?.message)}
-                >
-                  <EmailInput
-                    autoComplete="email"
-                    {...registerField('email')}
-                  />
-                </FormField>
-
-                <FormField
-                  label={t.passwordLabel}
-                  helperText={shared.fields.passwordHint}
-                  errorText={fieldError(errors.password?.message)}
-                >
-                  <PasswordInput
-                    autoComplete="new-password"
-                    {...registerField('password')}
-                  />
-                </FormField>
-
-                <FormField
-                  label={t.confirmPasswordLabel}
-                  errorText={fieldError(errors.confirmPassword?.message)}
-                >
-                  <PasswordInput
-                    autoComplete="new-password"
-                    {...registerField('confirmPassword')}
-                  />
-                </FormField>
-
-                {captcha.requiresCaptcha ? (
-                  <TurnstileField
-                    onTokenChange={captcha.setToken}
-                    resetSignal={captcha.resetSignal}
-                  />
-                ) : null}
-
-                {/* The message slides open above the button (motion group A,
-                    Ryan 22 Nov). Its 20 is inside its fold, so the pair is
-                    one slot of the form and nothing jumps. */}
-                <Stack gap={0} w="full">
-                  <Reveal
-                    open={Boolean(messageText)}
-                    spaceBelow="form.fieldGap"
-                  >
-                    <AuthAlert>{messageText}</AuthAlert>
-                  </Reveal>
-                  <Button
-                    type="submit"
-                    loading={loading}
-                    disabled={waiting || checkPending}
-                    w="full"
-                    size="form"
-                  >
-                    {waiting
-                      ? formatMessage(shared.tryAgainIn, {
-                          seconds: retryInSeconds,
-                        })
-                      : t.submit}
-                  </Button>
-                </Stack>
-              </FormStack>
-            </form>
-          </Box>
-        </AuthOptions>
+        {isSocialAuthConfigured() ? (
+          <AuthSocialRow>
+            <GoogleAuthButton
+              next={next}
+              onSignedIn={applyMarketingOptIn}
+              consent
+              round
+            />
+            <AppleAuthButton
+              next={next}
+              onSignedIn={applyMarketingOptIn}
+              consent
+              round
+            />
+          </AuthSocialRow>
+        ) : null}
       </Box>
     </AuthCard>
   )

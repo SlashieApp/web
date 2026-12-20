@@ -36,6 +36,11 @@ function isTypingSurfaceTarget(target: EventTarget | null): boolean {
 
 export type FormFieldProps = {
   label: ReactNode
+  /**
+   * The label is kept for assistive technology and not drawn: the control
+   * names itself on screen (an underline field's icon and placeholder).
+   */
+  labelHidden?: boolean
   helperText?: string
   errorText?: string
   /**
@@ -64,6 +69,7 @@ export type FormFieldProps = {
 
 export function FormField({
   label,
+  labelHidden = false,
   helperText,
   errorText,
   children,
@@ -179,6 +185,7 @@ export function FormField({
           htmlFor={controlId}
           {...formControlLabelProps}
           px={1}
+          {...(labelHidden ? { srOnly: true } : null)}
           {...labelProps}
         >
           {label}

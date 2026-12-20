@@ -6,13 +6,21 @@ import { AUTH_WAVE_EDGE_PX } from './AuthWaveBands'
 
 /**
  * The dark header's height. On a phone it is a share of the screen (about a
- * third on Log in, a sixth on Sign up, as in the reference); in the desktop
- * frame it is fixed, so the card never stretches.
+ * third on Log in, a quarter on Sign up); in the desktop frame it is fixed,
+ * so the card never stretches. Each floor fits the logo or Back row, the
+ * title, a two-line subtitle and the clear strip over the sheet's curve
+ * (FE-668).
  */
 const HEADER = {
-  login: { base: 'clamp(200px, 32dvh, 280px)', lg: '220px' },
-  register: { base: 'clamp(112px, 17dvh, 150px)', lg: '124px' },
+  login: { base: 'clamp(224px, 32dvh, 280px)', lg: '252px' },
+  register: { base: 'clamp(196px, 24dvh, 224px)', lg: '212px' },
 } as const
+
+/**
+ * The sheet's curved edge is drawn over the bottom of the header, so the
+ * title block stops this far above the sheet and never meets the crest.
+ */
+const HEADING_CLEAR_PX = AUTH_WAVE_EDGE_PX
 
 const withEdge = (h: { base: string; lg: string }) => ({
   base: `calc(${h.base} + ${AUTH_WAVE_EDGE_PX}px)`,
@@ -41,8 +49,11 @@ const signUp = '&[data-entry=register]'
 
 const reducedMotion = {
   '& [data-band]': { animation: 'none' },
-  '& [data-part=spacer], & [data-part=bands], & [data-part=bandGroup], & [data-part=edge], & [data-part=logo], & [data-part=back]':
+  '& [data-part=spacer], & [data-part=bands], & [data-part=bandGroup], & [data-part=edge], & [data-part=logo], & [data-part=back], & [data-part=heading]':
     { transition: `opacity ${sdlMotion.duration.base} linear` },
+  [`${splash} [data-part=heading]`]: { transform: 'none' },
+  '& [data-part=heading][data-enter=forward], & [data-part=heading][data-enter=back]':
+    { animation: `fade-in ${sdlMotion.duration.base} linear` },
   [`${splash} [data-part=bands], ${splash} [data-part=bandGroup]`]: {
     transition: 'none',
   },
@@ -75,8 +86,15 @@ export const authWaveFrameCss: SystemStyleObject = {
   color: 'text.default',
 
   '& [data-part=spacer]': {
+    position: 'relative',
+    zIndex: 1,
     flexShrink: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'flex-end',
     height: HEADER.login,
+    px: { base: 6, lg: 8 },
+    pb: `${HEADING_CLEAR_PX}px`,
     transition: `height ${MORPH}`,
   },
   [`${signUp} [data-part=spacer]`]: { height: HEADER.register },
@@ -111,11 +129,15 @@ export const authWaveFrameCss: SystemStyleObject = {
     left: '-25%',
     right: '-25%',
     transformOrigin: 'center bottom',
-    transform: 'rotate(-7deg) translateY(-12%)',
+    // How far up the bands sit is set by the title block (FE-668): the two
+    // bright bands (brand, glow) must crest below it at every width, so the
+    // white title and subtitle only ever lie on the ink, slate and the two
+    // dark greens, where they keep AA contrast as the bands drift.
+    transform: 'rotate(-7deg) translateY(-5%)',
     transition: `transform ${BANDS_MORPH}`,
   },
   [`${signUp} [data-part=bandGroup]`]: {
-    transform: 'rotate(-4deg) translate(-8%, -24%)',
+    transform: 'rotate(-4deg) translate(-8%, -10%)',
   },
   [`${splash} [data-part=bandGroup]`]: {
     transform: 'rotate(-16deg) translateY(-14%) scale(1.15)',
@@ -131,6 +153,26 @@ export const authWaveFrameCss: SystemStyleObject = {
     animationName: 'auth-wave-flow',
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',
+  },
+
+  // The title and subtitle: hidden on the splash, they fade up as the sheet
+  // rises, and cross over with the morph between Log in and Sign up.
+  '& [data-part=heading]': {
+    // Bounded, so on a wide phone or tablet the text never runs out under
+    // the bands' raised right side.
+    maxW: '28rem',
+    transition: `opacity ${SWAP} 240ms, transform ${OPEN}`,
+  },
+  [`${splash} [data-part=heading]`]: {
+    opacity: 0,
+    transform: 'translateY(12px)',
+    transition: 'none',
+  },
+  '& [data-part=heading][data-enter=forward]': {
+    animation: `auth-wave-in-forward 480ms ${sdlMotion.easing.decelerate} 80ms backwards`,
+  },
+  '& [data-part=heading][data-enter=back]': {
+    animation: `auth-wave-in-back 480ms ${sdlMotion.easing.decelerate} 80ms backwards`,
   },
 
   '& [data-part=logo]': {

@@ -2,7 +2,7 @@
 
 import { Box } from '@chakra-ui/react'
 import { type ReactNode, useState } from 'react'
-import { LuEye, LuEyeOff, LuLock, LuMail } from 'react-icons/lu'
+import { LuEye, LuEyeOff, LuLock, LuMail, LuUser } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
 import {
@@ -24,6 +24,22 @@ function FieldIcon({ children }: { children: ReactNode }) {
 }
 
 const FIELD_ROOT = { minH: 'form.controlHeight', w: 'full' } as const
+
+/** Full name field with a person icon (Sign up; spread `register(name)` onto it). */
+export function NameInput(props: InputProps) {
+  return (
+    <Input
+      startElement={
+        <FieldIcon>
+          <LuUser size={18} />
+        </FieldIcon>
+      }
+      autoComplete="name"
+      rootProps={FIELD_ROOT}
+      {...props}
+    />
+  )
+}
 
 /** Email field for every auth form (spread `register('email')` onto it). */
 export function EmailInput(props: InputProps) {

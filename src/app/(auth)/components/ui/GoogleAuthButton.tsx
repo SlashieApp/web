@@ -16,7 +16,11 @@ import {
   isGoogleAuthConfigured,
 } from '@/app/(auth)/helpers/googleAuthConfig'
 import { rememberSignIn } from '@/app/(auth)/helpers/lastSignIn'
-import { googleButtonDrawing } from '@/app/(auth)/helpers/socialButton'
+import {
+  GOOGLE_BUTTON_NATIVE_HEIGHT,
+  SOCIAL_BUTTON_SCALE,
+  googleButtonDrawing,
+} from '@/app/(auth)/helpers/socialButton'
 import { useUserStore } from '@/app/(auth)/store/user'
 import { useI11n } from '@/i18n/useI11n'
 import { APP_HOME } from '@/utils/appRoutes'
@@ -58,6 +62,11 @@ type GoogleAuthButtonProps = {
   onToken?: (idToken: string) => Promise<void> | void
   /** Hold the widget while the caller is busy (link mode). */
   busy?: boolean
+  /**
+   * Google's own icon button in a circle (Log in and Sign up, FE-668): drawn
+   * at Google's 40 and scaled to the form control height, like the bar.
+   */
+  round?: boolean
 }
 
 export function GoogleAuthButton({
@@ -73,6 +82,7 @@ export function GoogleAuthButton({
   consent = false,
   onToken,
   busy = false,
+  round = false,
 }: GoogleAuthButtonProps) {
   const t = useI11n(bag).google
   const router = useRouter()
@@ -196,15 +206,18 @@ export function GoogleAuthButton({
 
   // Drawn narrower by the scale, so the scaled button fills the container; on a
   // container too narrow for Google's 200 the scale gives way, so it fits.
-  const { drawnWidth, scale } = googleButtonDrawing(buttonWidth)
+  // The round icon button is Google's 40 square, scaled to 48.
+  const { drawnWidth, scale } = round
+    ? { drawnWidth: GOOGLE_BUTTON_NATIVE_HEIGHT, scale: SOCIAL_BUTTON_SCALE }
+    : googleButtonDrawing(buttonWidth)
 
   return (
     <GoogleOAuthProvider clientId={clientId}>
       <Box
         ref={onContainerRef}
-        flex={1}
+        flex={round ? 'none' : 1}
         minW={0}
-        w="full"
+        w={round ? 'form.controlHeight' : 'full'}
         minH="form.controlHeight"
         opacity={loading ? 0.72 : 1}
         pointerEvents={loading ? 'none' : 'auto'}
@@ -220,10 +233,14 @@ export function GoogleAuthButton({
               onSuccess={(response) => void onSuccess(response)}
               onError={onError}
               useOneTap={false}
-              text="continue_with"
-              shape="pill"
               size="large"
-              width={`${drawnWidth}`}
+              {...(round
+                ? { type: 'icon' as const, shape: 'circle' as const }
+                : {
+                    text: 'continue_with' as const,
+                    shape: 'pill' as const,
+                    width: `${drawnWidth}`,
+                  })}
             />
             {blocked ? (
               // Over the widget while blocked: it takes the pointer (and the

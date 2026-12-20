@@ -18,13 +18,26 @@ the side you are heading to). The first visit in a tab opens on a splash: the
 logo centred on the ink, then the sheet rises and the card fades up in steps.
 Under reduced motion it is a short fade and nothing travels.
 
+The layout (FE-668) is the same on both pages. The page's title and subtitle
+are in the lower part of the dark header, just above the sheet's curve: the
+shell reads them from the page's own copy. On the sheet the form comes first,
+its fields on show from the start as underline fields with a leading icon
+(`Input variant="underline"`; the label is kept for assistive technology and
+not drawn, so the placeholder is the field's name). Under the main button
+come "Or continue with" and Google and Apple as round icon buttons
+(`AuthSocialRow`), then the link to the other page. On Log in, "Keep me signed
+in" and "Forgot password?" share one row under Password, and the consent line
+sits under Google and Apple, the only ways in there that can make an account.
+On Sign up the consent line and the marketing box sit right above Create
+account.
+
 Customer, worker and owner see the same page and land in the same place, so
 views are states, not roles. Copy lives in `../i11n.json` (en + zh-HK).
 
 | View | Who / when | Shows | Primary action |
 |---|---|---|---|
 | `checkingSession` | The request has a session cookie (read on the server, so the form never flashes). Leaves for `next` (or /search) when the session is valid; falls back to `signIn` when it isn't. | The shell's splash holds (logo centred, "Just a moment…" under it) until the check ends (`AuthWaveHold`); if the sheet is already up, the branded wait on the sheet | none |
-| `signIn` | Signed out. | The sign-in card: Google, Apple, email form; Create account under it | Log in |
+| `signIn` | Signed out. | The sign-in form: Email and Password, then Google and Apple as round buttons; Create account under it | Log in |
 | `securityCheck` | Third failed attempt in this tab, or the API answered `CAPTCHA_REQUIRED` / `CAPTCHA_FAILED`. | `signIn` plus the security check (Turnstile) | Log in, enabled once the check is solved |
 | `rateLimited` | The API answered `LOGIN_RATE_LIMITED` or `LOGIN_LOCKED` with `retryAfterSeconds`, until the countdown ends. | `signIn` | "Try again in {seconds}s" (disabled) |
 

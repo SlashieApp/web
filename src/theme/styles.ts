@@ -566,6 +566,27 @@ export const formControlShellInteraction = {
   },
 } satisfies SystemStyleObject
 
+/**
+ * An underline field (Log in and Sign up, FE-668): no box, a 1px rule under
+ * the text. Focus thickens the rule to 2 in the focus colour (the second
+ * pixel is a shadow, so nothing moves).
+ */
+export const formControlUnderlineShell = {
+  borderRadius: 0,
+  borderWidth: 0,
+  borderBottomWidth: '1px',
+  bg: 'transparent',
+  transitionProperty: 'border-color, box-shadow',
+  transitionDuration: sdlMotion.duration.moderate,
+  _hover: {
+    borderColor: 'border.hover',
+  },
+  _focusWithin: {
+    borderColor: 'border.focus',
+    boxShadow: '0 1px 0 0 var(--chakra-colors-border-focus)',
+  },
+} satisfies SystemStyleObject
+
 /** Native field inside a bordered shell — ring handled by the shell. */
 export const formControlFieldRingless = {
   outline: 'none',
@@ -590,6 +611,20 @@ export function formControlInvalidShellStyles(
     _focusWithin: {
       borderColor: 'status.danger.solid',
       boxShadow: '0 0 0 2px var(--chakra-colors-status-danger-solid)',
+    },
+  }
+}
+
+/** Error rule for an underline field ({@link formControlUnderlineShell}). */
+export function formControlInvalidUnderlineStyles(
+  invalid: boolean,
+): SystemStyleObject {
+  if (!invalid) return {}
+  return {
+    ...formControlInvalidBorder,
+    _focusWithin: {
+      borderColor: 'status.danger.solid',
+      boxShadow: '0 1px 0 0 var(--chakra-colors-status-danger-solid)',
     },
   }
 }
