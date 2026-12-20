@@ -27,6 +27,11 @@ function authBackHref(): string {
   return authSwitchHref('/login', new URLSearchParams(window.location.search))
 }
 
+/** Back from an auth page: the page before, else Log in (or Search, signed in). */
+export function useAuthBack() {
+  return useGoBack(authBackHref)
+}
+
 /**
  * The auth pages are not nav pages and have no nav (FE-445), so each carries a
  * way back at the logo row's left, at every width. Log in is where a signed-out
@@ -35,7 +40,7 @@ function authBackHref(): string {
 export function AuthBackButton() {
   const t = useI11n(bag).shell
   const isLogin = stripLocalePrefix(usePathname() ?? '') === '/login'
-  const onBack = useGoBack(authBackHref)
+  const onBack = useAuthBack()
   // Read after hydration; the server renders none, and Log in's arrow appears with it.
   const somethingBehind = useSyncExternalStore(
     subscribe,
