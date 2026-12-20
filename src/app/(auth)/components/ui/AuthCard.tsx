@@ -4,6 +4,7 @@ import { Box, Stack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
 
+import { useAuthWave } from '@/app/(auth)/components/wave/AuthWaveContext'
 import { Card, FormHeader } from '@ui'
 
 export type AuthCardTone = 'neutral' | 'success' | 'warning' | 'danger'
@@ -50,55 +51,73 @@ export function AuthCard({
   const centred = Icon != null
   // A header with nothing under it (verifying, confirmed) has no 24 to give.
   const hasBody = Boolean(notice) || Boolean(children)
+  // On Log in and Sign up the wave shell's sheet is the surface (FE-664).
+  const onSheet = useAuthWave() !== null
+
+  const column = (
+    <>
+      {/*
+        Form spacing (FE-481): the card is a plain column, not a gapped stack.
+        The status icon sits 24 above the title, the header owns its 24 below
+        it, a notice has 20 to what follows, and the page's own body
+        (FormStack, FormAlternatives) sets the gaps inside it.
+      */}
+      <Stack
+        gap={0}
+        align={centred ? 'center' : 'stretch'}
+        textAlign={centred ? 'center' : 'start'}
+        data-auth-reveal=""
+      >
+        {Icon ? (
+          <Box
+            boxSize={12}
+            mb="form.headerToBody"
+            borderRadius="full"
+            bg={TONE[tone].bg}
+            color={TONE[tone].color}
+            display="flex"
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Icon size={22} aria-hidden />
+          </Box>
+        ) : null}
+        <FormHeader
+          title={title}
+          description={description}
+          align={centred ? 'center' : 'start'}
+          {...(hasBody ? {} : { mb: 0 })}
+        />
+        {notice ? (
+          <Box w="full" textAlign="start" mb={children ? 'form.fieldGap' : 0}>
+            {notice}
+          </Box>
+        ) : null}
+        {children ? (
+          <Box w="full" textAlign="start">
+            {children}
+          </Box>
+        ) : null}
+      </Stack>
+    </>
+  )
 
   return (
     <Stack gap={6} w="full">
-      <Card framed={{ base: false, lg: true }} p={8} w="full">
-        {/*
-          Form spacing (FE-481): the card is a plain column, not a gapped stack.
-          The status icon sits 24 above the title, the header owns its 24 below
-          it, a notice has 20 to what follows, and the page's own body
-          (FormStack, FormAlternatives) sets the gaps inside it.
-        */}
-        <Stack
-          gap={0}
-          align={centred ? 'center' : 'stretch'}
-          textAlign={centred ? 'center' : 'start'}
-        >
-          {Icon ? (
-            <Box
-              boxSize={12}
-              mb="form.headerToBody"
-              borderRadius="full"
-              bg={TONE[tone].bg}
-              color={TONE[tone].color}
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-            >
-              <Icon size={22} aria-hidden />
-            </Box>
-          ) : null}
-          <FormHeader
-            title={title}
-            description={description}
-            align={centred ? 'center' : 'start'}
-            {...(hasBody ? {} : { mb: 0 })}
-          />
-          {notice ? (
-            <Box w="full" textAlign="start" mb={children ? 'form.fieldGap' : 0}>
-              {notice}
-            </Box>
-          ) : null}
-          {children ? (
-            <Box w="full" textAlign="start">
-              {children}
-            </Box>
-          ) : null}
-        </Stack>
-      </Card>
+      {onSheet ? (
+        column
+      ) : (
+        <Card framed={{ base: false, lg: true }} p={8} w="full">
+          {column}
+        </Card>
+      )}
       {footer ? (
-        <Text fontSize="sm" color="text.muted" textAlign="center">
+        <Text
+          fontSize="sm"
+          color="text.muted"
+          textAlign="center"
+          data-auth-reveal-last=""
+        >
           {footer}
         </Text>
       ) : null}

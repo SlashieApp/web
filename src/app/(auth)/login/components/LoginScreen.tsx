@@ -4,7 +4,7 @@ import { Box } from '@chakra-ui/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
 
-import { SessionLoading } from '@/app/(auth)/components/ui/SessionLoading'
+import { AuthWaveHold } from '@/app/(auth)/components/wave/AuthWaveContext'
 import { useLoginAutofill } from '@/app/(auth)/helpers/LoginAutofillProvider'
 import { deletionNoticeFromParams } from '@/app/(auth)/helpers/accountDeletion'
 import { parseAuthAbuseError } from '@/app/(auth)/helpers/authAbuseErrors'
@@ -34,7 +34,8 @@ import { LoginPanel } from './LoginPanel'
 
 /**
  * /login: checks a saved session first (and leaves for `next` when it's
- * valid), otherwise shows the sign-in card for the current view.
+ * valid), holding the wave shell's splash meanwhile, otherwise shows the
+ * sign-in card for the current view.
  */
 export function LoginScreen({ hasSession }: { hasSession: boolean }) {
   const router = useRouter()
@@ -118,7 +119,7 @@ export function LoginScreen({ hasSession }: { hasSession: boolean }) {
           onSubmit={(values) => void onSubmit(values)}
         />
       ) : (
-        <SessionLoading />
+        <AuthWaveHold />
       )}
     </Box>
   )

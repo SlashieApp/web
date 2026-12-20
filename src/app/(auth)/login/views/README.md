@@ -9,12 +9,21 @@ auth shell and card (`components/ui/AuthShell`, `AuthCard`) every auth page
 uses.
 `LoginPanel.stories.tsx` has a story per view, message and notice.
 
+Log in and Sign up sit in the wave shell (`components/wave/AuthWaveShell`,
+FE-664): a dark header with drifting green bands over a white sheet with a
+curved top. The shell is in the auth layout, so it stays mounted between
+/login and /register and morphs between them (the sheet rises on Sign up,
+the crest moves across, the logo makes way for Back, the form slides in from
+the side you are heading to). The first visit in a tab opens on a splash: the
+logo centred on the ink, then the sheet rises and the card fades up in steps.
+Under reduced motion it is a short fade and nothing travels.
+
 Customer, worker and owner see the same page and land in the same place, so
 views are states, not roles. Copy lives in `../i11n.json` (en + zh-HK).
 
 | View | Who / when | Shows | Primary action |
 |---|---|---|---|
-| `checkingSession` | The request has a session cookie (read on the server, so the form never flashes). Leaves for `next` (or /search) when the session is valid; falls back to `signIn` when it isn't. | Session splash ("Just a moment…") | none |
+| `checkingSession` | The request has a session cookie (read on the server, so the form never flashes). Leaves for `next` (or /search) when the session is valid; falls back to `signIn` when it isn't. | The shell's splash holds (logo centred, "Just a moment…" under it) until the check ends (`AuthWaveHold`); if the sheet is already up, the branded wait on the sheet | none |
 | `signIn` | Signed out. | The sign-in card: Google, Apple, email form; Create account under it | Log in |
 | `securityCheck` | Third failed attempt in this tab, or the API answered `CAPTCHA_REQUIRED` / `CAPTCHA_FAILED`. | `signIn` plus the security check (Turnstile) | Log in, enabled once the check is solved |
 | `rateLimited` | The API answered `LOGIN_RATE_LIMITED` or `LOGIN_LOCKED` with `retryAfterSeconds`, until the countdown ends. | `signIn` | "Try again in {seconds}s" (disabled) |
