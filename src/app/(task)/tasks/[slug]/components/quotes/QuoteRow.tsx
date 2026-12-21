@@ -129,7 +129,6 @@ export function QuoteRow({
       borderWidth="1px"
       borderColor="border.default"
       borderRadius="lg"
-      boxShadow="e1"
     >
       <HStack align="flex-start" gap={3}>
         {profileHref ? (

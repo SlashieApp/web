@@ -80,13 +80,16 @@ function expectWithin(actual: number, expected: number, tolerance = 0.1) {
 }
 
 describe('sdlCard recipe', () => {
-  it('uses one radius and the e1/e2/e3 elevation steps', () => {
+  it('uses one radius; a card is flat at rest, e1 on hover, e3 when it floats (FE-673)', () => {
     expect(sdlCard.radius).toBe('lg')
-    expect(sdlCard.shadow).toBe('e1')
-    expect(sdlCard.raisedShadow).toBe('e2')
+    expect(sdlCard.shadow).toBe('none')
+    expect(sdlCard.raisedShadow).toBe('e1')
     expect(sdlCard.overlayShadow).toBe('e3')
     expect(sdlCardSurface.borderRadius).toBe('lg')
-    expect(sdlCardSurface.boxShadow).toBe('e1')
+    expect(sdlCardSurface.boxShadow).toBe('none')
+    // The hairline alone holds a flat card.
+    expect(sdlCardSurface.borderWidth).toBe('1px')
+    expect(sdlCardSurface.borderColor).toBe('border.default')
   })
 
   it('is the Card primitive default surface', () => {

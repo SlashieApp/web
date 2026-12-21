@@ -260,7 +260,8 @@ export const AsCard: Story = {
     await expect(cs.borderTopWidth).toBe('1px')
     await expect(cs.borderTopLeftRadius).toBe('12px')
     await expect(cs.paddingTop).toBe('12px')
-    await expect(cs.boxShadow).not.toBe('none')
+    // A card is flat at rest (FE-673): the hairline alone holds it.
+    await expect(cs.boxShadow).toBe('none')
     const name = within(canvasElement).getByText('Jordan Lee')
     await expect(getComputedStyle(name).fontSize).toBe('15px')
     const price = within(canvasElement).getByText('£85')

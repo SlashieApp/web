@@ -99,7 +99,6 @@ export function WorkerSearchCard({
         h="full"
         overflow="hidden"
         bg="bg.surface"
-        boxShadow="e1"
         css={sdlTransitionWithPress(
           'background-color, border-color, box-shadow',
           sdlMotion.duration.base,

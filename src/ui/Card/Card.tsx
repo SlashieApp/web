@@ -70,7 +70,9 @@ function unframedCss(
 
 /**
  * SDL Card. Shared surface recipe (`sdlCard` / `sdlCardSurface`):
- * `bg.surface`, `border.default` hairline, `lg` radius, `e1` rest elevation.
+ * `bg.surface`, `border.default` hairline, `lg` radius, flat at rest (no
+ * shadow, FE-673). A section card has 32 of padding from `lg`, where it is
+ * framed.
  *
  * Interactive cards (clickable rows) are keyboard-focusable and show the SDL
  * focus ring; surface hover uses `bg.subtle`. Pointer-down scales the card
@@ -239,7 +241,7 @@ export function Card({
     ...surface,
     borderColor: isActive ? activeBorderColor : 'border.default',
     borderRadius: borderRadius ?? sdlCard.radius,
-    padding: p ?? (compact ? 3 : isSection ? { base: 5, md: 6 } : 6),
+    padding: p ?? (compact ? 3 : isSection ? { base: 5, md: 6, lg: 8 } : 6),
   }
   const layers = [
     frame,

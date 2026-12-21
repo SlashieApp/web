@@ -57,7 +57,6 @@ export function TaskQuoteSummaryCard() {
       bg="bg.surface"
       borderWidth="1px"
       borderColor="border.default"
-      boxShadow="e1"
     >
       {thumb ? (
         <PhotoButton

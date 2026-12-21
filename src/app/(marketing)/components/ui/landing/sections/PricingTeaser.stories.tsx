@@ -140,7 +140,8 @@ export const Default: Story = {
       await expect(style.backgroundColor).toBe(WHITE)
       await expect(style.borderTopWidth).toBe('1px')
       await expect(style.borderTopLeftRadius).toBe('12px')
-      await expect(style.boxShadow).toContain('rgba(10, 21, 18, 0.05)')
+      // A card is flat at rest (FE-673): the hairline alone holds it.
+      await expect(style.boxShadow).toBe('none')
       await expect(style.textAlign).toMatch(/^(start|left)$/)
     }
     await expect(getComputedStyle(free).borderTopColor).toBe(BORDER_DEFAULT)

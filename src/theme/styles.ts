@@ -446,18 +446,19 @@ export const sdlRadii = {
  * Shared card / overlay recipe. Resting cards, map chrome, auth panels, and
  * dashboard blocks all use this — do not invent a second radius or shadow.
  *
- *   rest     e1  — task/auth/dashboard cards on the page canvas
- *   raised   e2  — hover, selected, sticky
- *   overlay  e3  — floating map chrome (filters, empty state, search loader)
+ *   rest     none — task/auth/dashboard cards on the page canvas are flat: the
+ *                   hairline alone holds them (FE-673, the Log in look)
+ *   raised   e1   — hover on a clickable card
+ *   overlay  e3   — floating map chrome (filters, empty state, search loader)
  */
 export const sdlCard = {
   radius: 'lg',
-  shadow: 'e1',
-  raisedShadow: 'e2',
+  shadow: 'none',
+  raisedShadow: 'e1',
   overlayShadow: 'e3',
 } as const
 
-/** Hairline + rest elevation. Spread onto Box when `<Card>` is not the host. */
+/** The flat card: a hairline and no shadow. Spread onto Box when `<Card>` is not the host. */
 export const sdlCardSurface: SystemStyleObject = {
   bg: 'bg.surface',
   borderWidth: '1px',
