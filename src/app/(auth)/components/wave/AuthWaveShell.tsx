@@ -19,10 +19,9 @@ import { useI11n } from '@/i18n/useI11n'
 import { STATUS_CARD_MAX_W } from '@/theme/pageContainer'
 import { sdlFocusRing } from '@/theme/styles'
 import { MARKETING_HOME } from '@/utils/appRoutes'
-import { Link, Logo } from '@ui'
+import { BrandWaveBands, BrandWaveEdge, Link, Logo } from '@ui'
 
 import bag from '../i11n.json'
-import { AuthWaveBands, AuthWaveEdge } from './AuthWaveBands'
 import { AuthWaveContext, type AuthWaveContextValue } from './AuthWaveContext'
 import { authWaveFrameCss } from './authWaveStyles'
 
@@ -129,7 +128,7 @@ export function AuthWaveShell({
           borderRadius={{ lg: '2xl' }}
           boxShadow={{ lg: 'e4' }}
         >
-          <AuthWaveBands />
+          <BrandWaveBands />
           <Box as="header" data-part="spacer">
             <Box key={shown.entry} data-part="heading" data-enter={shown.enter}>
               <Heading
@@ -196,7 +195,7 @@ export function AuthWaveShell({
           </Box>
 
           <Box data-part="sheet" inert={!opened}>
-            <AuthWaveEdge />
+            <BrandWaveEdge />
             <Box
               as="main"
               key={shown.entry}

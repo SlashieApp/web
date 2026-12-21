@@ -1,8 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react'
 
 import { sdlMotion } from '@/theme/styles'
-
-import { AUTH_WAVE_EDGE_PX } from './AuthWaveBands'
+import { BRAND_WAVE_EDGE_PX } from '@ui'
 
 /**
  * The dark header's height. On a phone it is a share of the screen (about a
@@ -20,11 +19,11 @@ const HEADER = {
  * The sheet's curved edge is drawn over the bottom of the header, so the
  * title block stops this far above the sheet and never meets the crest.
  */
-const HEADING_CLEAR_PX = AUTH_WAVE_EDGE_PX
+const HEADING_CLEAR_PX = BRAND_WAVE_EDGE_PX
 
 const withEdge = (h: { base: string; lg: string }) => ({
-  base: `calc(${h.base} + ${AUTH_WAVE_EDGE_PX}px)`,
-  lg: `calc(${h.lg} + ${AUTH_WAVE_EDGE_PX}px)`,
+  base: `calc(${h.base} + ${BRAND_WAVE_EDGE_PX}px)`,
+  lg: `calc(${h.lg} + ${BRAND_WAVE_EDGE_PX}px)`,
 })
 
 /** The sheet rising and the logo settling (the splash reveal). */
@@ -48,7 +47,6 @@ const open = '&[data-phase=open]'
 const signUp = '&[data-entry=register]'
 
 const reducedMotion = {
-  '& [data-band]': { animation: 'none' },
   '& [data-part=spacer], & [data-part=bands], & [data-part=bandGroup], & [data-part=edge], & [data-part=logo], & [data-part=back], & [data-part=heading]':
     { transition: `opacity ${sdlMotion.duration.base} linear` },
   [`${splash} [data-part=heading]`]: { transform: 'none' },
@@ -99,13 +97,10 @@ export const authWaveFrameCss: SystemStyleObject = {
   },
   [`${signUp} [data-part=spacer]`]: { height: HEADER.register },
 
+  // The bands, their glow and their drift are the brand wave's own
+  // (`@/ui/BrandWave`); the shell only sizes and places them.
   '& [data-part=bands]': {
-    position: 'absolute',
-    insetX: 0,
-    top: 0,
     zIndex: 0,
-    overflow: 'hidden',
-    pointerEvents: 'none',
     height: withEdge(HEADER.login),
     transition: `height ${MORPH}`,
   },
@@ -115,20 +110,7 @@ export const authWaveFrameCss: SystemStyleObject = {
     transition: `height ${OPEN}`,
   },
 
-  '& [data-part=glow]': {
-    position: 'absolute',
-    inset: 0,
-    bgImage:
-      'radial-gradient(70% 60% at 88% 0%, color-mix(in srgb, var(--chakra-colors-wave-brand) 20%, transparent), transparent 70%)',
-  },
-
   '& [data-part=bandGroup]': {
-    position: 'absolute',
-    top: '-10%',
-    bottom: '-30%',
-    left: '-25%',
-    right: '-25%',
-    transformOrigin: 'center bottom',
     // How far up the bands sit is set by the title block (FE-668): the two
     // bright bands (brand, glow) must crest below it at every width, so the
     // white title and subtitle only ever lie on the ink, slate and the two
@@ -142,17 +124,6 @@ export const authWaveFrameCss: SystemStyleObject = {
   [`${splash} [data-part=bandGroup]`]: {
     transform: 'rotate(-16deg) translateY(-14%) scale(1.15)',
     transition: `transform ${OPEN}`,
-  },
-
-  '& [data-band]': {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: '200%',
-    height: '100%',
-    animationName: 'auth-wave-flow',
-    animationTimingFunction: 'linear',
-    animationIterationCount: 'infinite',
   },
 
   // The title and subtitle: hidden on the splash, they fade up as the sheet
@@ -237,15 +208,16 @@ export const authWaveFrameCss: SystemStyleObject = {
     transition: `transform ${OPEN}`,
   },
   [`${splash} [data-part=sheet]`]: {
-    transform: `translateY(calc(100% + ${AUTH_WAVE_EDGE_PX}px))`,
+    transform: `translateY(calc(100% + ${BRAND_WAVE_EDGE_PX}px))`,
   },
 
   '& [data-part=edge]': {
     position: 'absolute',
     left: 0,
     bottom: 'calc(100% - 1px)',
+    // Twice the frame wide, so sliding it by a quarter of its width moves
+    // the crest across to the other side (Sign up).
     width: '200%',
-    height: `${AUTH_WAVE_EDGE_PX}px`,
     color: 'wave.sheet',
     transition: `transform ${MORPH}`,
   },
@@ -270,7 +242,7 @@ export const authWaveFrameCss: SystemStyleObject = {
     animation: 'fade-in 400ms linear 520ms backwards',
   },
 
-  // Reduced motion: nothing travels. The bands hold still, the header and
+  // Reduced motion: nothing travels. The bands hold still (their own rule), the header and
   // the crest change at once, and the sheet and content fade in briefly.
   '@media (prefers-reduced-motion: reduce)': reducedMotion,
 }

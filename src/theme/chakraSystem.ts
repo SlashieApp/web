@@ -296,17 +296,21 @@ const sharedTheme = {
         to: { strokeDashoffset: '0' },
       },
       /**
-       * Log in and Sign up's wave shell (FE-664). `auth-wave-flow` drifts a
-       * band twice the frame wide by one period, forever, linear.
-       * `auth-wave-rise` is the splash reveal's step (12px up, fading in);
-       * `auth-wave-in-*` is the form arriving from the side you are heading
-       * to (32px). Both run on `sdlMotion.easing.decelerate`, once; under
-       * reduced motion the shell uses `fade-in` and the bands hold still.
+       * The brand wave (FE-671): `brand-wave-flow` drifts a band twice the
+       * frame wide by one period, forever, linear; still under reduced
+       * motion.
        */
-      'auth-wave-flow': {
+      'brand-wave-flow': {
         from: { transform: 'translateX(0)' },
         to: { transform: 'translateX(-50%)' },
       },
+      /**
+       * Log in and Sign up's wave shell (FE-664). `auth-wave-rise` is the
+       * splash reveal's step (12px up, fading in);
+       * `auth-wave-in-*` is the form arriving from the side you are heading
+       * to (32px). Both run on `sdlMotion.easing.decelerate`, once; under
+       * reduced motion the shell uses `fade-in`.
+       */
       'auth-wave-rise': {
         from: { opacity: '0', transform: 'translateY(12px)' },
         to: { opacity: '1', transform: 'translateY(0)' },
@@ -335,11 +339,12 @@ const sharedTheme = {
 }
 
 /**
- * Log in and Sign up's wave header (FE-664): an ink surface with layered
- * green bands, back to front. The header is dark in both modes; only the
- * sheet under it follows the mode, so the form's text roles stay readable.
+ * The brand wave (FE-664, FE-671): an ink surface with layered green bands,
+ * back to front. It is dark in both modes. Log in and Sign up's header and
+ * the band under the footer use it; on Log in only the sheet under it
+ * follows the mode, so the form's text roles stay readable.
  */
-const waveHeaderColors = {
+const brandWaveColors = {
   ink: { value: { base: '#0A1512' } },
   slate: { value: { base: '#1F2A25' } },
   deep: { value: { base: '#053D27' } },
@@ -423,7 +428,7 @@ export const lightSemanticColors = {
     active: { value: { base: '#02A567' } },
   },
   wave: {
-    ...waveHeaderColors,
+    ...brandWaveColors,
     /** The curved sheet the form sits on. */
     sheet: { value: { base: '#FFFFFF' } },
   },
@@ -535,7 +540,7 @@ export const darkSemanticColors = {
     active: { value: { base: '#00DC82' } },
   },
   wave: {
-    ...waveHeaderColors,
+    ...brandWaveColors,
     /** The curved sheet the form sits on: `bg.surface`, as dark cards are. */
     sheet: { value: { base: '#121A16' } },
   },

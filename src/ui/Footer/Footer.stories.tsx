@@ -62,8 +62,60 @@ export const Default: Story = {
   },
 }
 
-/** Compact single-row footer (meta + legal only). */
-export const Minimal: Story = { args: { variant: 'minimal' } }
+/** The wave band a footer ends with, if any, and the footer it sits in. */
+function waveOf(canvasElement: HTMLElement) {
+  const footer = canvasElement.querySelector('footer') as HTMLElement
+  const wave = footer.querySelector<HTMLElement>('[data-brand-wave]')
+  return { footer, wave }
+}
+
+/**
+ * The full footer closes the page with the brand wave (FE-671): a band the
+ * full width of the footer, 200px tall on desktop, under everything else,
+ * hidden from assistive tech, with nothing to focus inside it.
+ */
+export const WaveBand: Story = {
+  ...viewportAt(1366),
+  args: { variant: 'default' },
+  play: async ({ canvasElement }) => {
+    const { footer, wave } = waveOf(canvasElement)
+    if (!wave) throw new Error('the full footer has no wave band')
+    const footerBox = footer.getBoundingClientRect()
+    const waveBox = wave.getBoundingClientRect()
+    await expect(Math.round(waveBox.height)).toBe(200)
+    await expect(Math.round(waveBox.width)).toBe(Math.round(footerBox.width))
+    await expect(Math.round(waveBox.bottom)).toBe(Math.round(footerBox.bottom))
+    await expect(wave).toHaveAttribute('aria-hidden', 'true')
+    await expect(wave.querySelectorAll('a, button, [tabindex]')).toHaveLength(0)
+    // The company line stays above the band.
+    const company = within(canvasElement).getByText(/registered in England/)
+    await expect(company.getBoundingClientRect().bottom).toBeLessThan(
+      waveBox.top,
+    )
+  },
+}
+
+/** Phone: the wave band is 140px tall. */
+export const WaveBandMobile: Story = {
+  ...viewportAt(390),
+  args: { variant: 'default' },
+  play: async ({ canvasElement }) => {
+    const { wave } = waveOf(canvasElement)
+    if (!wave) throw new Error('the full footer has no wave band')
+    await expect(Math.round(wave.getBoundingClientRect().height)).toBe(140)
+    await expect(document.documentElement.scrollWidth).toBe(
+      document.documentElement.clientWidth,
+    )
+  },
+}
+
+/** Compact single-row footer (meta + legal only). It has no wave band. */
+export const Minimal: Story = {
+  args: { variant: 'minimal' },
+  play: async ({ canvasElement }) => {
+    await expect(waveOf(canvasElement).wave).toBeNull()
+  },
+}
 
 /** Both variants stacked. Renders under light and dark via the theme toolbar. */
 export const AllVariants: Story = {

@@ -13,6 +13,13 @@ export {
   isS3OrCdnAvatarUrl,
 } from './Avatar'
 export { Badge } from './Badge'
+export {
+  BRAND_WAVE_EDGE_PX,
+  BrandWave,
+  BrandWaveBands,
+  BrandWaveEdge,
+  wavePath,
+} from './BrandWave'
 export { BrandLoading } from './BrandLoading'
 export { Button } from './Button'
 export { CameraCapture, CameraSourceContext } from './CameraCapture'
@@ -195,6 +202,7 @@ export type {
   UiAvatarStatus,
 } from './Avatar'
 export type { BrandLoadingProps } from './BrandLoading'
+export type { BrandWaveProps, WavePathOptions } from './BrandWave'
 export type {
   CameraCaptureProps,
   CameraFacing,
