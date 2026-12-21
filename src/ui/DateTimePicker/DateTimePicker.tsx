@@ -171,7 +171,7 @@ export function DateTimePicker({
           <HStack justify="space-between">
             <IconButton
               aria-label={t.previousMonth}
-              variant="ghost"
+              variant="outline"
               onClick={() =>
                 setCursor((current) =>
                   shiftMonth(current.year, current.monthIndex, -1),
@@ -185,7 +185,7 @@ export function DateTimePicker({
             </Text>
             <IconButton
               aria-label={t.nextMonth}
-              variant="ghost"
+              variant="outline"
               onClick={() =>
                 setCursor((current) =>
                   shiftMonth(current.year, current.monthIndex, 1),

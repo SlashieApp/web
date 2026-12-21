@@ -1010,12 +1010,13 @@ export const OpenFrame: Story = {
       1,
     )
     await expect(closeBox.height).toBe(44)
-    // The glyph (20, centred in the 44) ends on the content edge: the title's
-    // right edge is the content's, and the target reaches 12 past it.
+    // A bordered circle (FE-673) whose outer edge is the content's right
+    // edge, as the description's is.
     const content = within(dialog)
       .getByText(phoneDescription)
       .getBoundingClientRect()
-    await expect(closeBox.right - content.right).toBe(12)
+    await expect(closeBox.right - content.right).toBe(0)
+    await expect(getComputedStyle(close).borderTopWidth).toBe('1px')
     await expect(panel.right - closeBox.right).toBeGreaterThan(0)
   },
 }

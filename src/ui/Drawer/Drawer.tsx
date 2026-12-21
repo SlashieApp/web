@@ -291,14 +291,13 @@ export function Drawer({
                   <DrawerCloseTrigger asChild unstyled>
                     <UiIconButton
                       aria-label={t.close}
-                      variant="ghost"
+                      // A bordered circle (FE-673) whose outer edge is the
+                      // content's right edge, as the body's controls are.
+                      variant="outline"
                       flexShrink={0}
                       minW="44px"
                       minH="44px"
                       my={-2}
-                      // The 20px glyph sits on the content's right edge, as the
-                      // body's controls do; the 44px target reaches into the gutter.
-                      me={-3}
                     >
                       <LuX size={20} strokeWidth={2} aria-hidden />
                     </UiIconButton>

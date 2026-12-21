@@ -257,7 +257,7 @@ function MarketingNavigation({
         {/* Pricing and About still need a way in on other marketing pages. */}
         <IconButton
           aria-label={copy.menu}
-          variant="ghost"
+          variant="outline"
           display={{ base: isLanding ? 'none' : 'inline-flex', md: 'none' }}
           minW="44px"
           minH="44px"

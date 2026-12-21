@@ -14,8 +14,7 @@ import {
 import {
   BAR_H,
   BAR_TITLE_INSET,
-  BAR_TITLE_INSET_CHIP,
-  BUTTON_OVERHANG,
+  BUTTON_GLYPH_INSET,
   GLYPH_PX as HEADER_GLYPH_PX,
   TITLE_GAP,
   collapseProgress,
@@ -164,14 +163,22 @@ export const Top: Story = {
       h1.getBoundingClientRect().left,
       pane(canvasElement).getBoundingClientRect().left + GUTTER,
     )
-    // Back: a 44px box with its 24px glyph on the content's left edge.
+    // Back: a 44px bordered circle (FE-673) whose outer edge is the content's
+    // left edge, with its 24px glyph centred in it.
     const box = back.getBoundingClientRect()
     near(box.width, 44)
     near(box.height, 44)
-    near(box.left, h1.getBoundingClientRect().left - BUTTON_OVERHANG)
+    near(box.left, h1.getBoundingClientRect().left)
+    const backStyle = getComputedStyle(back)
+    await expect(backStyle.borderTopWidth).toBe('1px')
+    await expect(backStyle.borderRadius).not.toBe('0px')
+    await expect(backStyle.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
     const glyph = back.querySelector('svg') as SVGElement
     near(glyph.getBoundingClientRect().width, HEADER_GLYPH_PX)
-    near(glyph.getBoundingClientRect().left, h1.getBoundingClientRect().left)
+    near(
+      glyph.getBoundingClientRect().left,
+      h1.getBoundingClientRect().left + BUTTON_GLYPH_INSET,
+    )
     // The bar's copy is hidden from screen readers and from sight.
     const barTitle = part(canvasElement, 'bar-title')
     expect(barTitle.closest('[aria-hidden="true"]')).not.toBeNull()
@@ -445,7 +452,6 @@ export const WithOption: Story = {
     option: (
       <IconButton
         type="button"
-        variant="ghost"
         aria-label="Task options"
         {...HEADER_ICON_BUTTON}
       >
@@ -462,8 +468,15 @@ export const WithOption: Story = {
     near(box.width, 44)
     near(box.height, 44)
     const paneBox = pane(canvasElement).getBoundingClientRect()
+    // A bordered circle whose outer edge is the content's right edge (FE-673),
+    // with its glyph centred in it.
+    near(box.right, paneBox.right - GUTTER)
+    await expect(getComputedStyle(option).borderTopWidth).toBe('1px')
     const glyph = option.querySelector('svg') as SVGElement
-    near(glyph.getBoundingClientRect().right, paneBox.right - GUTTER)
+    near(
+      glyph.getBoundingClientRect().right,
+      paneBox.right - GUTTER - BUTTON_GLYPH_INSET,
+    )
     // Focus order follows the bar's row: Back, the option button, then the page.
     const back = canvas.getByRole('button', { name: 'Go back' })
     back.focus()
@@ -606,7 +619,6 @@ function MediaPage({
 const mediaOption = (
   <IconButton
     type="button"
-    variant="ghost"
     aria-label="Task options"
     {...HEADER_OVERLAY_BUTTON}
   >
@@ -663,7 +675,7 @@ export const OverMap: Story = {
     near(backBox.left, content.left + GUTTER)
     near(option.getBoundingClientRect().right, content.right - GUTTER)
     const glyph = back.querySelector('svg') as SVGElement
-    near(glyph.getBoundingClientRect().left, backBox.left + BUTTON_OVERHANG)
+    near(glyph.getBoundingClientRect().left, backBox.left + BUTTON_GLYPH_INSET)
     // The page's one h1 is under the map.
     const h1 = canvas.getByRole('heading', { level: 1, name: args.title })
     expect(h1.getBoundingClientRect().top).toBeGreaterThan(
@@ -714,7 +726,7 @@ export const OverMapPartWay: Story = {
       titlePosition(
         0.5,
         { x: h1.getBoundingClientRect().left, y: 0 },
-        { contentLeft, rowTop: 0, chips: true },
+        { contentLeft, rowTop: 0 },
       ).x,
     )
   },
@@ -745,7 +757,7 @@ export const OverMapCollapsed: Story = {
     // before the option chip.
     const content = pane(canvasElement).getBoundingClientRect()
     const copy = part(canvasElement, 'bar-title').getBoundingClientRect()
-    near(copy.left, content.left + GUTTER + BAR_TITLE_INSET_CHIP)
+    near(copy.left, content.left + GUTTER + BAR_TITLE_INSET)
     near(copy.right, option.left - 8)
   },
 }
@@ -764,7 +776,7 @@ export const OverMapNoOption: Story = {
       .getBoundingClientRect()
     near(back.left, content.left + GUTTER)
     const copy = part(canvasElement, 'bar-title').getBoundingClientRect()
-    near(copy.left, content.left + GUTTER + BAR_TITLE_INSET_CHIP)
+    near(copy.left, content.left + GUTTER + BAR_TITLE_INSET)
     near(copy.right, content.right - GUTTER)
   },
 }

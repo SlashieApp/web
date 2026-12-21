@@ -62,6 +62,7 @@ export function MyTasksFilters({
         <IconButton
           ref={buttonRef}
           type="button"
+          variant="outline"
           aria-label={
             count === 0
               ? f.button

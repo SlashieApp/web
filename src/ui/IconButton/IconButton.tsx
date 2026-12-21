@@ -36,8 +36,11 @@ import { Link } from '../Link'
  * - >=44px hit area (nav tiles are 56/60px; default enforces a 44px minimum).
  * - Transitions via `sdlMotion` (color/background). Pointer-down scales the
  *   control ~0.97 in 100ms; reduced motion skips the scale.
- * - Round at every size; the outline variant has a 1px `border.strong` hairline
- *   that steps to `border.hover` on hover.
+ * - Round at every size. `variant="outline"` is the look of a button that
+ *   stands alone on the page (back, close, menu, filter, more): a white circle
+ *   with a 1px `border.default` hairline, `bg.subtle` and `border.strong` on
+ *   hover. `ghost` (no border) is for a button inside another control, a card
+ *   row, a photo or a dark overlay.
  */
 
 /** Nav: icon (and optional caption) inside a route link. */
@@ -56,11 +59,19 @@ const ghostSurfaceHover = {
   color: 'text.default',
 } satisfies SystemStyleObject
 
-/** Outline variant: the hairline, and its hover (default shape). */
+/**
+ * Outline variant (default shape): the round Google and Apple buttons of Log
+ * in, for every icon button that stands alone on the page (FE-673). A white
+ * circle with a subtle hairline; hover tints it and steps the hairline up.
+ */
 const outlineBorder = {
+  bg: 'bg.surface',
+  borderColor: 'border.default',
+} satisfies SystemStyleObject
+const outlineHover = {
+  bg: 'bg.subtle',
   borderColor: 'border.strong',
 } satisfies SystemStyleObject
-const outlineHover = { borderColor: 'border.hover' } satisfies SystemStyleObject
 
 function navIconSurfaceInteraction(active: boolean) {
   const surface = {

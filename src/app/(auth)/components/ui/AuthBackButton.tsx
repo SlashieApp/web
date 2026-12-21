@@ -51,10 +51,10 @@ export function AuthBackButton() {
   if (isLogin && !somethingBehind) return null
 
   return (
-    <Box position="absolute" left={-2} top="50%" transform="translateY(-50%)">
+    <Box position="absolute" left={0} top="50%" transform="translateY(-50%)">
       <IconButton
         type="button"
-        variant="ghost"
+        variant="outline"
         aria-label={t.back}
         color="text.default"
         onClick={onBack}

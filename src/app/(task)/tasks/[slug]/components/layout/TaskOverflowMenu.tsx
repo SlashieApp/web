@@ -423,9 +423,10 @@ export function TaskHelpOverflowTrigger({
         trigger={
           <IconButton
             type="button"
-            variant="ghost"
             aria-label={t.nav.taskOptionsAria}
-            {...(overlay ? HEADER_OVERLAY_BUTTON : {})}
+            // A bordered circle on the page; the frosted chip over a map or cover.
+            variant="outline"
+            {...(overlay ? HEADER_OVERLAY_BUTTON : null)}
           >
             <LuEllipsisVertical />
           </IconButton>

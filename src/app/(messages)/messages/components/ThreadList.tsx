@@ -280,6 +280,7 @@ function InboxSearch({ t }: { t: Copy }) {
         <IconButton
           ref={buttonRef}
           type="button"
+          variant="outline"
           aria-label={filterOn ? t.inbox.filterActive : t.inbox.filter}
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}

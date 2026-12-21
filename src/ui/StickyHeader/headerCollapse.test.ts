@@ -4,17 +4,14 @@ import {
   BAR_H,
   BAR_TITLE_GAP,
   BAR_TITLE_INSET,
-  BAR_TITLE_INSET_CHIP,
   BAR_TITLE_PX,
   BAR_TITLE_TOP,
   BUTTON_BOX,
-  BUTTON_OVERHANG,
+  BUTTON_GLYPH_INSET,
   COLLAPSE_DISTANCE,
   TITLE_GAP,
   TITLE_PX,
-  barTitleLeft,
   barTitleRight,
-  buttonOutset,
   clamp01,
   collapseFrame,
   collapseProgress,
@@ -25,47 +22,34 @@ import {
 } from './headerCollapse'
 
 describe('header numbers', () => {
-  it('match the spec: a 56px bar, 48px of travel, buttons 10px off the edge', () => {
+  it('match the spec: a 56px bar, 48px of travel, round buttons inside the margin', () => {
     expect(BAR_H).toBe(56)
     expect(TITLE_GAP).toBe(8)
     expect(BAR_TITLE_TOP).toBe(16)
     expect(COLLAPSE_DISTANCE).toBe(48)
-    expect(BAR_TITLE_INSET).toBe(40)
+    expect(BAR_TITLE_INSET).toBe(52)
     expect(TITLE_PX).toBe(34)
     expect(BAR_TITLE_PX).toBe(18)
-    expect(BUTTON_OVERHANG).toBe(10)
+    expect(BUTTON_GLYPH_INSET).toBe(10)
     expect(BAR_TITLE_GAP).toBe(8)
-    expect(BAR_TITLE_INSET_CHIP).toBe(52)
   })
 })
 
-describe('chips inside the margin', () => {
-  it('puts a chip on the content edge and a plain arrow box 10px outside it', () => {
-    expect(buttonOutset(true)).toBe(0)
-    expect(buttonOutset(false)).toBe(10)
-  })
-
-  it('starts the bar copy 40 in after a plain arrow, 52 in after a chip', () => {
-    expect(barTitleLeft(false)).toBe(40)
-    expect(barTitleLeft(true)).toBe(52)
-    // The 44px chip, then 8px.
-    expect(barTitleLeft(true)).toBe(BUTTON_BOX + BAR_TITLE_GAP)
+describe('round buttons inside the margin (FE-673)', () => {
+  it('starts the bar copy 52 in: the 44px circle, then 8px', () => {
+    expect(BAR_TITLE_INSET).toBe(BUTTON_BOX + BAR_TITLE_GAP)
   })
 
   it('ends it on the content edge when there is no option button', () => {
-    expect(barTitleRight(false, false)).toBe(0)
-    expect(barTitleRight(true, false)).toBe(0)
+    expect(barTitleRight(false)).toBe(0)
   })
 
-  it('ends it 8px before the option button', () => {
-    // A plain box starts 34px in from the edge (44 less its 10px overhang).
-    expect(barTitleRight(false, true)).toBe(42)
-    // A chip is 44px wide and ends on the edge.
-    expect(barTitleRight(true, true)).toBe(52)
+  it('ends it 8px before the option button, a 44px circle that ends on the edge', () => {
+    expect(barTitleRight(true)).toBe(52)
   })
 
-  it('leaves a chip bar the same room either side', () => {
-    expect(barTitleLeft(true)).toBe(barTitleRight(true, true))
+  it('leaves the bar copy the same room either side', () => {
+    expect(BAR_TITLE_INSET).toBe(barTitleRight(true))
   })
 })
 
@@ -163,8 +147,8 @@ describe('titlePosition', () => {
     expect(titlePosition(0, rest, bar)).toEqual({ x: 16, y: 64 })
   })
 
-  it('ends 40px in and 16px into the row', () => {
-    expect(titlePosition(1, rest, bar)).toEqual({ x: 56, y: 16 })
+  it('ends 52px in, after Back, and 16px into the row', () => {
+    expect(titlePosition(1, rest, bar)).toEqual({ x: 68, y: 16 })
   })
 
   it('moves 1px up per px of scroll, so the page scroll carries it', () => {
@@ -175,62 +159,35 @@ describe('titlePosition', () => {
   })
 
   it('is halfway at p 0.5', () => {
-    expect(titlePosition(0.5, rest, bar)).toEqual({ x: 36, y: 40 })
+    expect(titlePosition(0.5, rest, bar)).toEqual({ x: 42, y: 40 })
   })
 
   it('stays within the ends', () => {
     expect(titlePosition(-1, rest, bar)).toEqual({ x: 16, y: 64 })
-    expect(titlePosition(3, rest, bar)).toEqual({ x: 56, y: 16 })
+    expect(titlePosition(3, rest, bar)).toEqual({ x: 68, y: 16 })
   })
 
   it('goes to the same place from a title that rests inset (a cover card)', () => {
     const inset = { x: 32, y: 64 }
     expect(titlePosition(0, inset, bar)).toEqual({ x: 32, y: 64 })
-    expect(titlePosition(1, inset, bar)).toEqual({ x: 56, y: 16 })
+    expect(titlePosition(1, inset, bar)).toEqual({ x: 68, y: 16 })
   })
 
   it('counts the row top, so a bar under a sticky header lines up', () => {
     const lower = { contentLeft: 24, rowTop: 58 }
-    expect(titlePosition(1, { x: 24, y: 122 }, lower)).toEqual({ x: 64, y: 74 })
+    expect(titlePosition(1, { x: 24, y: 122 }, lower)).toEqual({ x: 76, y: 74 })
   })
 
-  describe('with chips (over a map or cover)', () => {
-    const chipBar = { contentLeft: 16, rowTop: 0, chips: true }
+  it('lands at the same x from a title that rests lower and inset (a cover card)', () => {
+    const inset = { x: 33, y: 183 }
+    expect(titlePosition(1, inset, bar)).toEqual({ x: 68, y: 16 })
+  })
 
-    it('starts where it rests', () => {
-      expect(titlePosition(0, rest, chipBar)).toEqual({ x: 16, y: 64 })
-    })
-
-    it('ends 52px in, after Back chip, and 16px into the row', () => {
-      expect(titlePosition(1, rest, chipBar)).toEqual({ x: 68, y: 16 })
-    })
-
-    it('is halfway at p 0.5', () => {
-      expect(titlePosition(0.5, rest, chipBar)).toEqual({ x: 42, y: 40 })
-    })
-
-    it('moves up exactly as a plain bar does: only the end x differs', () => {
-      for (const p of [0, 0.25, 0.5, 1]) {
-        expect(titlePosition(p, rest, chipBar).y).toBe(
-          titlePosition(p, rest, bar).y,
-        )
-      }
-      expect(titlePosition(1, rest, chipBar).x).toBe(
-        titlePosition(1, rest, bar).x + 12,
-      )
-    })
-
-    it('lands at the same x from a title that rests inset (a cover card)', () => {
-      const inset = { x: 33, y: 183 }
-      expect(titlePosition(1, inset, chipBar)).toEqual({ x: 68, y: 16 })
-    })
-
-    it('counts the content left and the row top', () => {
-      const wide = { contentLeft: 75, rowTop: 66, chips: true }
-      expect(titlePosition(1, { x: 75, y: 340 }, wide)).toEqual({
-        x: 127,
-        y: 82,
-      })
+  it('counts the content left and the row top', () => {
+    const wide = { contentLeft: 75, rowTop: 66 }
+    expect(titlePosition(1, { x: 75, y: 340 }, wide)).toEqual({
+      x: 127,
+      y: 82,
     })
   })
 })

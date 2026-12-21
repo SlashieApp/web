@@ -112,7 +112,7 @@ export function LanguageSwitcher({
                 </DialogTitle>
                 <IconButton
                   aria-label={t.close}
-                  variant="ghost"
+                  variant="outline"
                   my={-2}
                   onClick={() => onOpenChange(false)}
                 >

@@ -27,6 +27,7 @@ import { IconButton } from '../IconButton/IconButton'
 import { attachHeaderCollapse } from './attachHeaderCollapse'
 import {
   BAR_H,
+  BAR_TITLE_INSET,
   BAR_TITLE_PX,
   BAR_TITLE_TOP,
   BUTTON_BOX,
@@ -34,9 +35,7 @@ import {
   TITLE_GAP,
   TITLE_SIZES,
   type TitleSize,
-  barTitleLeft,
   barTitleRight,
-  buttonOutset,
 } from './headerCollapse'
 
 type Length = string | number
@@ -86,10 +85,9 @@ export type StickyHeaderProps = {
   /**
    * A map or cover sits behind the bar (task details, a public profile): the
    * bar floats over it and is transparent until the title collapses into it,
-   * then fades to `background`. Back and the option button are round chips
-   * inside the margin, their outer edges on the content's, and the bar copy
-   * starts after Back's chip. The page then draws its own big title lower
-   * down, with `StickyHeaderTitle`.
+   * then fades to `background`. Back and the option button are frosted round
+   * chips, where a plain bar's are bordered circles. The page then draws its
+   * own big title lower down, with `StickyHeaderTitle`.
    */
   overMedia?: boolean
   /**
@@ -127,20 +125,24 @@ function titleStyle(size: TitleSize) {
 }
 
 /**
- * The bar's icon buttons hold a 24px glyph. Chakra sizes an icon button's svg
- * itself, so it has to be said in css. The bar gives it to its own back
- * button; a page spreads it onto the option button it passes.
+ * The bar's icon buttons are round 44px buttons holding a 24px glyph, their
+ * outer edges on the content's. On a plain bar they are the library's
+ * bordered circle (`variant="outline"`, FE-673). Chakra sizes an icon button's
+ * svg itself, so the glyph has to be said in css. The bar gives this to its
+ * own back button; a page spreads it onto the option button it passes.
  */
 export const HEADER_ICON_BUTTON = {
+  variant: 'outline',
   css: { '& svg': { width: `${GLYPH_PX}px`, height: `${GLYPH_PX}px` } },
 } as const
 
 /**
  * The same over a map or cover: the frosted white round chip task details
- * always had, for Back and the option button.
+ * always had, for Back and the option button, with no border.
  */
 export const HEADER_OVERLAY_BUTTON = {
   ...HEADER_ICON_BUTTON,
+  variant: 'ghost',
   bg: 'whiteAlpha.700',
   _hover: { bg: 'whiteAlpha.900', color: 'text.default' },
 } as const
@@ -405,11 +407,6 @@ export function StickyHeader({
     px: contained ? PAGE_GUTTER_X : undefined,
   }
   const buttonTop = `${(BAR_H - BUTTON_BOX) / 2}px`
-  // Over a map or cover Back and the option button are round chips inside the
-  // margin, their outer edges on the content's; on a plain bar the glyphs sit
-  // on the content's edges and the boxes start outside them.
-  const chips = overMedia
-  const outset = `${-buttonOutset(chips)}px`
 
   // Which title is open: a different title starts clamped again.
   const [openTitle, setOpenTitle] = useState<string | null>(null)
@@ -463,12 +460,11 @@ export function StickyHeader({
           {onBack ? (
             <IconButton
               type="button"
-              variant="ghost"
               data-sticky-header-back=""
               aria-label={backAriaLabel ?? 'Back'}
               position="absolute"
               top={buttonTop}
-              left={outset}
+              left={0}
               boxSize={`${BUTTON_BOX}px`}
               color="text.default"
               pointerEvents="auto"
@@ -484,8 +480,8 @@ export function StickyHeader({
               data-sticky-header-bar-title=""
               position="absolute"
               top={`${BAR_TITLE_TOP}px`}
-              left={`${barTitleLeft(chips)}px`}
-              right={`${barTitleRight(chips, Boolean(option))}px`}
+              left={`${BAR_TITLE_INSET}px`}
+              right={`${barTitleRight(Boolean(option))}px`}
               fontFamily="heading"
               fontSize={`${BAR_TITLE_PX}px`}
               fontWeight={500}
@@ -520,7 +516,7 @@ export function StickyHeader({
             <Box
               position="absolute"
               top={buttonTop}
-              right={outset}
+              right={0}
               boxSize={`${BUTTON_BOX}px`}
               display="flex"
               alignItems="center"

@@ -219,7 +219,10 @@ describe('dialog and drawer frames read the form tokens (FE-481 overlay-chrome)'
       expect(source).toContain('lineHeight="28px"')
       expect(source).toContain('unstyled')
       expect(source).toContain('my={-2}')
-      expect(source).toContain('me={-3}')
+      // The close button is a bordered circle on the content's right edge
+      // (FE-673), not a bare glyph whose target reaches into the padding.
+      expect(source).not.toContain('me={-3}')
+      expect(source).toContain('variant="outline"')
     }
   })
 

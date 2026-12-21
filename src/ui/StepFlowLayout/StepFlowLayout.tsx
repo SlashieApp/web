@@ -104,7 +104,7 @@ export function StepFlowHeader({
         minH: { base: '56px', md: '64px' },
       }}
     >
-      <IconButton asChild aria-label={closeLabel} variant="ghost">
+      <IconButton asChild aria-label={closeLabel} variant="outline">
         <Link href={exitHref} onClick={onExit}>
           <LuX size={20} aria-hidden />
         </Link>
@@ -282,6 +282,7 @@ export function StepFlowActions({
             <IconButton
               type="button"
               aria-label={backLabel}
+              variant="outline"
               color="text.link"
               flexShrink={0}
               onClick={onBack}

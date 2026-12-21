@@ -77,7 +77,7 @@ function ThreadMenu({ children }: { children: ReactNode }) {
       align="end"
       width="240px"
       trigger={
-        <IconButton variant="ghost" aria-label={t.threadMenu}>
+        <IconButton variant="outline" aria-label={t.threadMenu}>
           <LuEllipsis aria-hidden />
         </IconButton>
       }
@@ -315,7 +315,7 @@ function HeaderBar({
     >
       <IconButton
         asChild
-        variant="ghost"
+        variant="outline"
         aria-label={t.back}
         display={{ base: 'inline-flex', lg: 'none' }}
       >
