@@ -6,7 +6,11 @@ import { LuCalendar, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 
 import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFocusRing } from '@/theme/styles'
+import {
+  formControlInvalidUnderlineStyles,
+  formControlUnderlineShell,
+  sdlFocusRing,
+} from '@/theme/styles'
 
 import {
   useFormControlMinH,
@@ -132,18 +136,17 @@ export function DateTimePicker({
         w="full"
         maxW={{ md: '360px' }}
         minH={minH}
-        px={3}
-        borderRadius="md"
-        borderWidth="1px"
-        borderColor={
-          field['aria-invalid'] ? 'status.danger.fg' : 'border.strong'
-        }
-        bg="bg.surface"
+        px={0}
+        // An underline field, as Input is (FE-672).
+        {...formControlUnderlineShell}
+        {...formControlInvalidUnderlineStyles(Boolean(field['aria-invalid']))}
         color={label ? 'text.default' : 'text.subtle'}
         fontSize="md"
         textAlign="left"
         cursor="pointer"
-        _focusVisible={sdlFocusRing}
+        // The rule shows focus (the shell's `_focusWithin` matches the
+        // button itself), so the outline ring is not drawn as well.
+        outline="none"
       >
         <LuCalendar size={16} aria-hidden />
         <span id={valueId}>

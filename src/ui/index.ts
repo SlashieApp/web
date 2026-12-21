@@ -89,7 +89,6 @@ export {
   formControlInvalidShellProps,
   formControlLabelProps,
   formControlRootProps,
-  formControlTextareaProps,
   FormErrorDot,
   FormErrorText,
   FormField,

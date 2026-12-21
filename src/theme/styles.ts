@@ -551,7 +551,7 @@ export const hitAreaLinkFocusRing: SystemStyleObject = {
 }
 
 /**
- * Bordered form shells (`Input`, `Select`). SDL inputs: 8px corners, a 1px
+ * The search pill (`Input pill`), the one field that is a box: a 1px
  * `border.strong` hairline and no shadow; the border steps to `border.hover`.
  */
 export const formControlShellInteraction = {
@@ -567,14 +567,17 @@ export const formControlShellInteraction = {
 } satisfies SystemStyleObject
 
 /**
- * An underline field (Log in and Sign up, FE-668): no box, a 1px rule under
- * the text. Focus thickens the rule to 2 in the focus colour (the second
- * pixel is a shadow, so nothing moves).
+ * Every form field is an underline field (FE-668 on Log in, FE-672 for the
+ * whole library): no box, a 1px `border.strong` rule under the text. Focus
+ * thickens the rule to 2 in the focus colour (the second pixel is a shadow,
+ * so nothing moves). This is the shell of `Input`, `Select` and the date
+ * field, whose native control sits inside it.
  */
 export const formControlUnderlineShell = {
   borderRadius: 0,
   borderWidth: 0,
   borderBottomWidth: '1px',
+  borderColor: 'border.strong',
   bg: 'transparent',
   transitionProperty: 'border-color, box-shadow',
   transitionDuration: sdlMotion.duration.moderate,
@@ -601,7 +604,7 @@ export const formControlInvalidBorder = {
   _hover: { borderColor: 'status.danger.solid' },
 } satisfies SystemStyleObject
 
-/** Error border for bordered control shells (`Input`, `Select`). */
+/** Error border for the search pill ({@link formControlShellInteraction}). */
 export function formControlInvalidShellStyles(
   invalid: boolean,
 ): SystemStyleObject {
@@ -629,7 +632,7 @@ export function formControlInvalidUnderlineStyles(
   }
 }
 
-/** Error border for standalone bordered fields (`Textarea`, `OtpInput`). */
+/** Error rule for standalone underline fields (`Textarea`, `OtpInput`). */
 export function formControlInvalidFieldStyles(
   invalid: boolean,
 ): SystemStyleObject {
@@ -638,11 +641,23 @@ export function formControlInvalidFieldStyles(
     ...formControlInvalidBorder,
     _focusVisible: {
       borderColor: 'status.danger.solid',
-      boxShadow: '0 0 0 2px var(--chakra-colors-status-danger-solid)',
+      boxShadow: '0 1px 0 0 var(--chakra-colors-status-danger-solid)',
       outline: 'none',
     },
   }
 }
+
+/**
+ * A disabled underline field: a lighter, dashed rule (not colour alone) and
+ * no hover or focus change.
+ */
+export const formControlUnderlineDisabled = {
+  borderColor: 'border.default',
+  borderBottomStyle: 'dashed',
+  boxShadow: 'none',
+  cursor: 'not-allowed',
+  _hover: { borderColor: 'border.default' },
+} satisfies SystemStyleObject
 
 /**
  * Pointer-down scale for Button, IconButton, interactive Card, and the mobile
@@ -739,10 +754,19 @@ export function mergeSdlPressCss(
   }
 }
 
-/** Standalone bordered field (`Textarea`, `OtpInput`), as the shell above. */
+/**
+ * Standalone underline field (`Textarea`, an `OtpInput` cell): the native
+ * control carries the rule itself, as {@link formControlUnderlineShell} does
+ * for a shell.
+ */
 export const formControlFieldInteraction = {
   outline: 'none',
   fontSize: '16px',
+  borderRadius: 0,
+  borderWidth: 0,
+  borderBottomWidth: '1px',
+  borderColor: 'border.strong',
+  bg: 'transparent',
   transitionProperty: 'border-color, box-shadow',
   transitionDuration: sdlMotion.duration.moderate,
   _hover: {
@@ -752,6 +776,6 @@ export const formControlFieldInteraction = {
   _focusVisible: {
     borderColor: 'border.focus',
     outline: 'none',
-    boxShadow: '0 0 0 2px var(--chakra-colors-border-focus)',
+    boxShadow: '0 1px 0 0 var(--chakra-colors-border-focus)',
   },
 } satisfies SystemStyleObject

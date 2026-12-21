@@ -26,9 +26,10 @@ const lockIcon = (
 )
 
 /**
- * SDL bordered text field. The native control is borderless inside a bordered
- * shell; the visible focus ring is expressed on the shell via `border.focus`
- * (`formControlShellInteraction._focusWithin`). The shell is 48px tall inside a
+ * SDL text field: an underline field (FE-672, the Log in look). No box: the
+ * native control sits over a 1px rule, and focus thickens the rule in
+ * `border.focus` (`formControlUnderlineShell._focusWithin`). The search pill
+ * (`pill`) is the one boxed field. The shell is 48px tall inside a
  * `FormField` (the form control height) and 44px on its own, so both meet the
  * touch target. Pair with `FormField` for a persistent `<label>`, helper/error
  * text, and `aria-describedby` wiring -- never rely on the placeholder as the
@@ -72,7 +73,7 @@ export const Default: Story = {
   args: { placeholder: 'e.g. Assemble flat-pack wardrobe' },
 }
 
-/** With start element: a leading icon inside the bordered shell. */
+/** With start element: a leading icon, flush with the rule's left end. */
 export const WithStartElement: Story = {
   args: { placeholder: 'Search tasks near you...' },
   render: (args) => <Input {...args} startElement={searchIcon} />,
@@ -132,9 +133,9 @@ export const DisabledWithValue: Story = {
   args: { defaultValue: 'you@example.com', disabled: true },
 }
 
-/** Focus: Tab into the field (or click it) to see the `border.focus` ring on the shell. */
+/** Focus: Tab into the field (or click it) to see the rule thicken in `border.focus`. */
 export const Focus: Story = {
-  args: { placeholder: 'Tab here to see the focus ring' },
+  args: { placeholder: 'Tab here to see the focus state' },
 }
 
 /** With label: inside `FormField`, a real `<label>` plus helper text tied by `aria-describedby`. */
@@ -169,7 +170,10 @@ export const ErrorState: Story = {
   ),
 }
 
-/** Shape: a field has 8px corners and a 1px `border.strong` hairline on white; a search field (`pill`) is a pill. */
+/**
+ * Shape: a field has no box, only a 1px `border.strong` rule under the text
+ * (FE-672); a search field (`pill`) is a bordered white pill.
+ */
 export const Shape: Story = {
   render: () => (
     <Stack gap={3} maxW="320px">
@@ -183,39 +187,37 @@ export const Shape: Story = {
     const search = canvas.getByLabelText('Search').parentElement
     if (!field || !search) throw new Error('No field shell')
     const style = getComputedStyle(field)
-    await expect(style.borderTopLeftRadius).toBe('8px')
-    await expect(style.borderTopWidth).toBe('1px')
-    await expect(style.borderTopColor).toBe('rgb(212, 212, 216)')
-    await expect(style.backgroundColor).toBe('rgb(255, 255, 255)')
-    await expect(getComputedStyle(search).borderTopLeftRadius).toBe('9999px')
+    await expect(style.borderBottomWidth).toBe('1px')
+    await expect(style.borderBottomColor).toBe('rgb(212, 212, 216)')
+    await expect(style.borderTopWidth).toBe('0px')
+    await expect(style.borderLeftWidth).toBe('0px')
+    await expect(style.borderRightWidth).toBe('0px')
+    await expect(style.borderBottomLeftRadius).toBe('0px')
+    await expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    const pill = getComputedStyle(search)
+    await expect(pill.borderTopLeftRadius).toBe('9999px')
+    await expect(pill.borderTopWidth).toBe('1px')
+    await expect(pill.borderTopColor).toBe('rgb(212, 212, 216)')
+    await expect(pill.backgroundColor).toBe('rgb(255, 255, 255)')
   },
 }
 
 /**
- * Underline (Log in and Sign up, FE-668): no box, a rule under the text, the
- * slots flush with its ends. Still 48 in a `FormField`, and focus thickens
- * the rule in the focus colour. Its `FormField` keeps the `<label>` and hides
- * it from view (`labelHidden`), so the placeholder names the field on screen
- * and the label names it for assistive technology.
+ * Placeholder only (Log in and Sign up, FE-668): the `FormField` keeps the
+ * `<label>` and hides it from view (`labelHidden`), so the placeholder names
+ * the field on screen and the label names it for assistive technology. Every
+ * other form shows its labels. The slots are flush with the rule's ends, the
+ * field is still 48 in a `FormField`, and focus thickens the rule in the
+ * focus colour.
  */
-export const Underline: Story = {
+export const PlaceholderOnly: Story = {
   render: () => (
     <Stack gap={5} maxW="320px">
       <FormField label="Email" labelHidden>
-        <Input
-          variant="underline"
-          type="email"
-          placeholder="Email"
-          startElement={mailIcon}
-        />
+        <Input type="email" placeholder="Email" startElement={mailIcon} />
       </FormField>
       <FormField label="Password" labelHidden errorText="Password is required.">
-        <Input
-          variant="underline"
-          type="password"
-          placeholder="Password"
-          startElement={lockIcon}
-        />
+        <Input type="password" placeholder="Password" startElement={lockIcon} />
       </FormField>
     </Stack>
   ),
@@ -298,7 +300,7 @@ export const WholeShellIsTheTarget: Story = {
     const at = (x: number, y: number) =>
       canvasElement.ownerDocument.elementFromPoint(x, y)
 
-    // No slots: every edge, 2px inside the border, is the input.
+    // No slots: every edge, 2px inside the shell, is the input.
     const name = canvas.getByLabelText('Name')
     const shell = name.parentElement as HTMLElement
     const box = shell.getBoundingClientRect()
@@ -312,14 +314,14 @@ export const WholeShellIsTheTarget: Story = {
     ] as const) {
       await expect(at(x, y)).toBe(name)
     }
-    // The input fills the shell, and the text did not move.
+    // The input fills the shell down to the 1px rule, and its text is flush
+    // with the rule's ends (an underline field has no padding, FE-672).
     const input = name.getBoundingClientRect()
-    await expect(input.height).toBe(46)
-    await expect(input.left - box.left).toBe(1)
-    await expect(Number.parseFloat(getComputedStyle(name).paddingLeft)).toBe(16)
-    await expect(Number.parseFloat(getComputedStyle(name).paddingRight)).toBe(
-      16,
-    )
+    await expect(input.height).toBe(47)
+    await expect(input.left - box.left).toBe(0)
+    await expect(input.right).toBe(box.right)
+    await expect(Number.parseFloat(getComputedStyle(name).paddingLeft)).toBe(0)
+    await expect(Number.parseFloat(getComputedStyle(name).paddingRight)).toBe(0)
 
     // A pill keeps its 16 and 4: the text sits 21 from the border.
     const search = canvas.getByLabelText('Search')
@@ -337,10 +339,10 @@ export const WholeShellIsTheTarget: Story = {
       password.parentElement as HTMLElement
     ).getBoundingClientRect()
     const pw = password.getBoundingClientRect()
-    await expect(pw.height).toBe(46)
+    await expect(pw.height).toBe(47)
     await expect(
       Number.parseFloat(getComputedStyle(password).paddingLeft),
-    ).toBe(16)
+    ).toBe(0)
     await expect(
       Number.parseFloat(getComputedStyle(password).paddingRight),
     ).toBe(4)

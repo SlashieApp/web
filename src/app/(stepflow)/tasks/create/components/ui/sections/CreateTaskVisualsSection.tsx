@@ -162,12 +162,7 @@ export function CreateTaskVisualsSection({
             <HStack gap={2} justify="space-between">
               {labelled ? (
                 <HStack gap={2}>
-                  <Text
-                    fontSize="14px"
-                    fontWeight={500}
-                    color="text.default"
-                    px={1}
-                  >
+                  <Text fontSize="14px" fontWeight={500} color="text.default">
                     {f.photos}
                   </Text>
                   <Badge variant="neutral" shape="pill">
@@ -185,9 +180,7 @@ export function CreateTaskVisualsSection({
             </HStack>
           ) : null}
           {helper ? (
-            <Text {...formHelperTextStyle} px={1}>
-              {f.photosHelper}
-            </Text>
+            <Text {...formHelperTextStyle}>{f.photosHelper}</Text>
           ) : null}
 
           {/* A photo's remove button hangs 8 above it, so with photos the
@@ -261,7 +254,6 @@ export function CreateTaskVisualsSection({
                 fontSize="sm"
                 lineHeight="20px"
                 color="status.danger.fg"
-                px={1}
               >
                 {rejection(item)}
               </Text>

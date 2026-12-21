@@ -74,13 +74,15 @@ function TextareaWithCharCount({
         value={value}
         maxLength={maxLength}
         pb={10}
+        // The count sits in the bottom right corner, where the resize grip would be.
+        resize="none"
         onChange={onChange}
         {...rest}
       />
       <Text
         position="absolute"
         bottom={3}
-        right={4}
+        right={0}
         fontSize="xs"
         color="text.muted"
         pointerEvents="none"

@@ -239,7 +239,7 @@ export function CreateTaskBudgetSection({
           data-budget-unit={unitChoice}
         >
           <Stack gap={0} w="full">
-            <Text id={unitLabelId} {...formControlLabelProps} px={1}>
+            <Text id={unitLabelId} {...formControlLabelProps}>
               {f.budgetUnit}
             </Text>
             <Wrap

@@ -223,7 +223,6 @@ export function RegisterScreen() {
                 errorText={fieldError(errors.fullName?.message)}
               >
                 <NameInput
-                  variant="underline"
                   placeholder={t.fullNameLabel}
                   {...registerField('fullName')}
                 />
@@ -235,7 +234,6 @@ export function RegisterScreen() {
                 errorText={fieldError(errors.email?.message)}
               >
                 <EmailInput
-                  variant="underline"
                   placeholder={t.emailLabel}
                   autoComplete="email"
                   {...registerField('email')}
@@ -250,7 +248,6 @@ export function RegisterScreen() {
                 errorText={fieldError(errors.password?.message)}
               >
                 <PasswordInput
-                  variant="underline"
                   placeholder={t.passwordLabel}
                   autoComplete="new-password"
                   {...registerField('password')}
@@ -263,7 +260,6 @@ export function RegisterScreen() {
                 errorText={fieldError(errors.confirmPassword?.message)}
               >
                 <PasswordInput
-                  variant="underline"
                   placeholder={t.confirmPasswordLabel}
                   autoComplete="new-password"
                   {...registerField('confirmPassword')}

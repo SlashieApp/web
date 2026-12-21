@@ -86,9 +86,7 @@ export function useAcceptQuoteDialog({
         SafetyConfirmDialog stack puts 20 around the group.
       */}
       <Stack gap={0}>
-        <Text {...formControlLabelProps} px={1}>
-          {q.pickSlot}
-        </Text>
+        <Text {...formControlLabelProps}>{q.pickSlot}</Text>
         {futureSlots.length === 0 ? (
           <Text fontSize="sm" color="status.danger.fg" role="alert">
             {q.noFutureSlots}
@@ -119,7 +117,6 @@ export function useAcceptQuoteDialog({
               id={hintId}
               {...formControlHelperTextProps}
               mt="form.controlToHelper"
-              px={1}
             >
               {q.pickSlotHint}
             </Text>

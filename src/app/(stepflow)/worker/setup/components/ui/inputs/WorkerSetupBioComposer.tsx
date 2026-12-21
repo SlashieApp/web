@@ -12,7 +12,7 @@ import {
   sdlFocusRing,
   sdlMotion,
 } from '@/theme/styles'
-import { FormField, ProgressBar, Textarea, formControlTextareaProps } from '@ui'
+import { FormField, ProgressBar, Textarea } from '@ui'
 
 import {
   BIO_MAX_CHARS,
@@ -118,12 +118,14 @@ export function WorkerSetupBioComposer({
             placeholder={copy.placeholder}
             rows={6}
             pb={10}
-            {...formControlTextareaProps}
+            minH="140px"
+            // The count sits in the bottom right corner, where the resize grip would be.
+            resize="none"
           />
           <Text
             position="absolute"
             bottom={3}
-            right={4}
+            right={0}
             fontSize="xs"
             color="text.muted"
             pointerEvents="none"

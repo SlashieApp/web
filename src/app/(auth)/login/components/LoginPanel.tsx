@@ -163,7 +163,6 @@ export function LoginPanel({
                 errorText={fieldError(errors.email?.message)}
               >
                 <EmailInput
-                  variant="underline"
                   placeholder={t.emailLabel}
                   autoComplete="username"
                   {...register('email')}
@@ -176,7 +175,6 @@ export function LoginPanel({
                 errorText={fieldError(errors.password?.message)}
               >
                 <PasswordInput
-                  variant="underline"
                   placeholder={t.passwordLabel}
                   autoComplete="current-password"
                   {...register('password')}

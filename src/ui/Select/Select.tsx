@@ -7,10 +7,11 @@ import { LuChevronDown } from 'react-icons/lu'
 
 import {
   formControlFieldRingless,
-  formControlShellInteraction,
+  formControlInvalidUnderlineStyles,
+  formControlUnderlineDisabled,
+  formControlUnderlineShell,
 } from '@/theme/system'
 import {
-  formControlInvalidShellProps,
   useFormControlMinH,
   useFormFieldControlProps,
 } from '../FormField/formFieldContext'
@@ -31,8 +32,9 @@ export type SelectProps = NativeFieldProps & {
 }
 
 /**
- * Native `<select>` with the same bordered shell and focus treatment as {@link Input}:
- * `formControl*` tokens and green focus border via the wrapper.
+ * Native `<select>` with the same underline shell and focus treatment as
+ * {@link Input} (FE-672): no box, a rule under the value, the chevron flush
+ * right.
  *
  * Pair with {@link FormField} for labels and errors. Use `rootProps.disabled` /
  * `rootProps.invalid` when not wrapped in a field context. The shell is 48px
@@ -80,13 +82,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           alignItems="stretch"
           gap={1}
           minH={minH}
-          borderRadius="md"
-          borderWidth="1px"
-          borderColor="border.strong"
-          bg="bg.surface"
-          pl={startElement != null ? 3 : 0}
-          {...formControlShellInteraction}
-          {...formControlInvalidShellProps(invalid)}
+          {...formControlUnderlineShell}
+          {...formControlInvalidUnderlineStyles(invalid)}
+          {...(controlProps.disabled ? formControlUnderlineDisabled : null)}
         >
           {startElement != null ? (
             <Box
@@ -95,7 +93,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               alignItems="center"
               justifyContent="center"
               color="text.muted"
-              px={1}
+              pr={2}
             >
               {startElement}
             </Box>
@@ -106,8 +104,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             flex={1}
             minW={0}
             py={2.5}
-            pl={startElement != null ? 1 : 4}
-            pr={9}
+            pl={startElement != null ? 1 : 0}
+            pr={7}
             h="auto"
             minH={0}
             borderWidth={0}
@@ -132,7 +130,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             position="absolute"
             top={0}
             bottom={0}
-            right={2.5}
+            right={0}
             display="flex"
             alignItems="center"
             justifyContent="center"

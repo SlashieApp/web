@@ -119,7 +119,7 @@ export const Invalid: Story = {
   },
 }
 
-/** Focus: the field starts focused, showing the SDL focus ring. */
+/** Focus: the field starts focused, its rule thickened in the focus colour. */
 export const Focus: Story = {
   play: async ({ canvasElement }) => {
     const field = within(canvasElement).getByRole('textbox')

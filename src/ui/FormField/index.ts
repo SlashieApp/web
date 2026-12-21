@@ -2,7 +2,6 @@ export {
   formControlHelperTextProps,
   formControlLabelProps,
   formControlRootProps,
-  formControlTextareaProps,
   FormField,
 } from './FormField'
 export type { FormFieldProps } from './FormField'

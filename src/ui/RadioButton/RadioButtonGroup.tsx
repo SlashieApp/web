@@ -72,7 +72,7 @@ export function RadioButtonGroup<T extends string>({
           {label}
         </Text>
       ) : (
-        <Text id={labelId} {...formControlLabelProps} px={1}>
+        <Text id={labelId} {...formControlLabelProps}>
           {label}
         </Text>
       )}
@@ -102,12 +102,12 @@ export function RadioButtonGroup<T extends string>({
       {hasMeta ? (
         <Stack gap="form.helperGap" mt="form.controlToHelper">
           {helperText ? (
-            <Text id={helperId} {...formHelperTextStyle} px={1}>
+            <Text id={helperId} {...formHelperTextStyle}>
               {helperText}
             </Text>
           ) : null}
           {hints.map((option) => (
-            <Text key={option.value} {...formHelperTextStyle} px={1}>
+            <Text key={option.value} {...formHelperTextStyle}>
               {option.disabledHint}
             </Text>
           ))}

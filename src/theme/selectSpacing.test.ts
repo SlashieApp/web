@@ -80,8 +80,10 @@ describe('Select: the shell is 48 in a field and the whole shell is the target',
   it('the native control fills the shell and the chevron sits over it', () => {
     // Shell: the frame the chevron is placed in, stretching its children.
     expect(select).toMatch(/position="relative"[\s\S]*?alignItems="stretch"/)
-    // Control: no padding of the shell around it, room kept for the chevron.
-    expect(select).toContain('pr={9}')
+    // Control: no padding of the shell around it, room kept for the chevron
+    // (18 wide, flush with the rule's right end since FE-672).
+    expect(select).toContain('pr={7}')
+    expect(select).toMatch(/bottom=\{0\}\s*\n\s*right=\{0\}/)
     // Chevron: over the control and out of the hit test.
     expect(select).toMatch(
       /position="absolute"[\s\S]*?pointerEvents="none"[\s\S]*?aria-hidden/,

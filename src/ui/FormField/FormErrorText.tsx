@@ -19,7 +19,6 @@ export const formControlErrorTextProps = {
   display: 'flex',
   alignItems: 'center',
   gap: 1.5,
-  px: 1,
 } as const satisfies TextProps
 
 /** The dot before an error: a shape beside the colour. */

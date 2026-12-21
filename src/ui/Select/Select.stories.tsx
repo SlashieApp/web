@@ -40,9 +40,9 @@ const sortOptions = (
 )
 
 /**
- * SDL native `<select>`. The native control is borderless inside a bordered
- * shell; the visible focus ring is expressed on the shell via `border.focus`
- * (`formControlShellInteraction._focusWithin`). Pair with `FormField` for a
+ * SDL native `<select>`: an underline field (FE-672). The native control sits
+ * over a 1px rule with the chevron flush right; focus thickens the rule in
+ * `border.focus` (`formControlUnderlineShell._focusWithin`). Pair with `FormField` for a
  * persistent `<label>`, helper/error text, and `aria-describedby` wiring --
  * never rely on the first option as the label.
  *
@@ -89,7 +89,7 @@ export const Default: Story = {
   ),
 }
 
-/** With a leading icon inside the bordered shell. */
+/** With a leading icon, flush with the rule's left end. */
 export const WithStartElement: Story = {
   render: (args) => (
     <Select {...args} defaultValue="" startElement={tagIcon}>
@@ -108,7 +108,7 @@ export const Disabled: Story = {
   ),
 }
 
-/** Focus: the select starts focused, showing the SDL focus ring. */
+/** Focus: the select starts focused, its rule thickened in the focus colour. */
 export const Focus: Story = {
   render: (args) => (
     <Select {...args} defaultValue="">
@@ -268,12 +268,12 @@ async function expectSelectSpacing(canvasElement: HTMLElement) {
 
   for (const field of fields) {
     // Label to the control: 8. The shell is 48; the native control fills it
-    // inside its 1px border, so the whole height is the target.
+    // down to the 1px rule, so the whole height is the target.
     await expect(gapBelow(field.labelEl, field.shell)).toBe(
       formSpace.labelToControl,
     )
     await expect(heightOf(field.shell)).toBe(formSpace.controlHeight)
-    await expect(heightOf(field.select)).toBe(formSpace.controlHeight - 2)
+    await expect(heightOf(field.select)).toBe(formSpace.controlHeight - 1)
   }
 
   // Control to helper or error: 4. Helper to error: 4.

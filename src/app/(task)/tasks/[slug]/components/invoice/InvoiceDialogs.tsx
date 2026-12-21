@@ -174,7 +174,7 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
             />
           </FormField>
           {/* What an invoice is here, as the form's last, quiet line. */}
-          <Text {...formControlHelperTextProps} px={1}>
+          <Text {...formControlHelperTextProps}>
             {formatMessage(inv.note, {
               name: me?.profile?.name?.trim() || t.fallbackWorker,
             })}

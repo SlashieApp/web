@@ -9,7 +9,11 @@ import {
 } from '@chakra-ui/react'
 import * as React from 'react'
 
-import { formControlFieldInteraction, sdlMotion } from '@/theme/styles'
+import {
+  formControlFieldInteraction,
+  formControlUnderlineDisabled,
+  sdlMotion,
+} from '@/theme/styles'
 import {
   formControlInvalidFieldProps,
   useFormField,
@@ -79,9 +83,10 @@ const cellSizes: Record<OtpInputSize, SystemStyleObject> = {
 }
 
 /**
- * Shared cell shell. `formControlFieldInteraction` supplies the SDL green
- * `_focusVisible` ring (`border.focus`) + hover treatment + `sdlMotion`
- * transition, so each cell shows a visible keyboard focus ring.
+ * Shared cell. Each digit is an underline field (FE-672): a rule under the
+ * digit. `formControlFieldInteraction` supplies the rule, its hover step and
+ * the focus state (the rule thickens in `border.focus`), so each cell shows
+ * a visible keyboard focus.
  */
 const cellStyles: SystemStyleObject = {
   ...formControlFieldInteraction,
@@ -89,18 +94,12 @@ const cellStyles: SystemStyleObject = {
   // A code: Geist Mono at 500.
   fontFamily: 'mono',
   fontWeight: 500,
-  borderRadius: 'md',
-  borderWidth: '1px',
-  borderColor: 'border.strong',
-  bg: 'bg.surface',
   color: 'text.default',
   px: 0,
   transitionTimingFunction: sdlMotion.easing.standard,
   _disabled: {
-    bg: 'bg.subtle',
+    ...formControlUnderlineDisabled,
     color: 'text.subtle',
-    borderColor: 'border.default',
-    cursor: 'not-allowed',
     opacity: 1,
   },
 }

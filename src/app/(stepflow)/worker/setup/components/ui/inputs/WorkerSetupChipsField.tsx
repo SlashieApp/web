@@ -177,7 +177,6 @@ export function WorkerSetupChipsField({
                 fontSize="sm"
                 lineHeight="20px"
                 color="status.danger.fg"
-                px={1}
               >
                 {droppedText}
               </Text>
@@ -190,7 +189,6 @@ export function WorkerSetupChipsField({
               fontSize="xs"
               lineHeight="16px"
               color="text.muted"
-              px={1}
             >
               {countText}
             </Text>

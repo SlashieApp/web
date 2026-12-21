@@ -214,7 +214,7 @@ export function WorkerSetupPortfolioInput({
         </Wrap>
 
         {hasTiles || links.length > 0 ? (
-          <Text fontSize="sm" color="text.muted" px={1}>
+          <Text fontSize="sm" color="text.muted">
             {formatMessage(copy.count, { count, max: PORTFOLIO_URLS_MAX })}
           </Text>
         ) : null}
@@ -222,7 +222,7 @@ export function WorkerSetupPortfolioInput({
         {problems.length > 0 ? (
           <Stack gap="form.helperGap" role="alert">
             {problems.map((problem) => (
-              <Text key={problem} fontSize="sm" color="status.danger.fg" px={1}>
+              <Text key={problem} fontSize="sm" color="status.danger.fg">
                 {problem}
               </Text>
             ))}

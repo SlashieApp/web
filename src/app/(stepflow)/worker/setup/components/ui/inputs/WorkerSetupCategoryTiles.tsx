@@ -95,7 +95,7 @@ export function WorkerSetupCategoryTiles({
       }
       data-invalid={errorText ? '' : undefined}
     >
-      <Box as="legend" {...formControlLabelProps} px={1}>
+      <Box as="legend" {...formControlLabelProps}>
         {label}
       </Box>
       <Grid
@@ -155,7 +155,7 @@ export function WorkerSetupCategoryTiles({
       {helperText || errorText ? (
         <Stack gap="form.helperGap" mt="form.controlToHelper">
           {helperText ? (
-            <Text id={helperId} {...formHelperTextStyle} px={1}>
+            <Text id={helperId} {...formHelperTextStyle}>
               {helperText}
             </Text>
           ) : null}

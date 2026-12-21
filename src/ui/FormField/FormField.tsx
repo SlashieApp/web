@@ -171,6 +171,8 @@ export function FormField({
         Form spacing (FE-481): the label sits `labelToControl` above the control,
         and the messages sit `controlToHelper` below it, `helperGap` apart. The
         root has no gap of its own, so a one-line field is just label + control.
+        The label, the field's text, its rule and the messages share one left
+        edge (FE-672: an underline field has no box to inset them from).
       */}
       <FieldRoot
         invalid={invalid}
@@ -184,7 +186,6 @@ export function FormField({
           id={labelId}
           htmlFor={controlId}
           {...formControlLabelProps}
-          px={1}
           {...(labelHidden ? { srOnly: true } : null)}
           {...labelProps}
         >
@@ -201,19 +202,13 @@ export function FormField({
                     {...formControlHelperTextProps}
                     flex={1}
                     minW={0}
-                    px={1}
                     {...helperTextProps}
                   >
                     {helperText}
                   </Text>
                 ) : null}
                 {helperAction ? (
-                  <Box
-                    flexShrink={0}
-                    ml="auto"
-                    px={1}
-                    {...formControlHelperTextProps}
-                  >
+                  <Box flexShrink={0} ml="auto" {...formControlHelperTextProps}>
                     {helperAction}
                   </Box>
                 ) : null}
@@ -243,14 +238,13 @@ export function FormField({
 }
 
 /**
- * Shared bordered field shell: 8px radius and the form control height (48).
- * Spread it as `rootProps` on an `Input` that must not shrink below the field
- * height. An `Input` inside a {@link FormField} already has that height.
+ * A full-width field at the form control height (48). Spread it as
+ * `rootProps` on an `Input` that must not shrink below the field height. An
+ * `Input` inside a {@link FormField} already has that height.
  */
 export const formControlRootProps = {
   minH: 'form.controlHeight',
   w: 'full',
-  borderRadius: 'md',
 } satisfies ComponentProps<typeof Box>
 
 /**
@@ -273,12 +267,3 @@ export const formControlLabelProps = {
 export const formControlHelperTextProps = {
   ...formHelperTextStyle,
 } satisfies TextProps
-
-/** Multiline field shell aligned with inputs.md. */
-export const formControlTextareaProps = {
-  borderRadius: 'md',
-  px: 3,
-  py: 2.5,
-  fontSize: '14px',
-  minH: '140px',
-} as const

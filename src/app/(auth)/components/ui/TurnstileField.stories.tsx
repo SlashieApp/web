@@ -41,7 +41,8 @@ export const LabelIsTheFormLabel: Story = {
     await expect(style.lineHeight).toBe('20px')
     await expect(style.fontWeight).toBe('500')
     await expect(heightOf(label)).toBe(20)
-    await expect(style.paddingLeft).toBe('4px')
+    // On the form's left edge, as every field label (FE-672: no 4px inset).
+    await expect(style.paddingLeft).toBe('0px')
     await expect(
       gapBelow(label, widget.closest('[aria-labelledby]') as HTMLElement),
     ).toBe(formSpace.labelToControl)

@@ -446,19 +446,13 @@ export function PhoneVerificationModal({
                 >
                   <Text
                     id={codeHelpId}
-                    px={1}
                     flex="1 1 160px"
                     minW={0}
                     {...formControlHelperTextProps}
                   >
                     {t.codeHelp}
                   </Text>
-                  <Box
-                    flexShrink={0}
-                    ml="auto"
-                    px={1}
-                    {...formControlHelperTextProps}
-                  >
+                  <Box flexShrink={0} ml="auto" {...formControlHelperTextProps}>
                     <ResendLink
                       disabled={rateLimited || sending}
                       onResend={() => void saveAndSendCode()}

@@ -204,7 +204,7 @@ export const LargeFilled: Story = {
   render: (args) => <ControlledOtp {...args} initial="123456" />,
 }
 
-/** Auto focus: the first cell takes focus on mount and shows the focus ring. */
+/** Auto focus: the first cell takes focus on mount, its rule thickened in the focus colour. */
 export const AutoFocus: Story = {
   args: { autoFocus: true },
   render: (args) => <ControlledOtp {...args} />,

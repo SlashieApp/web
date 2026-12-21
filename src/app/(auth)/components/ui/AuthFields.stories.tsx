@@ -42,13 +42,13 @@ export const Underline: Story = {
   render: () => (
     <FormStack>
       <FormField label="Full name" labelHidden>
-        <NameInput variant="underline" placeholder="Full name" />
+        <NameInput placeholder="Full name" />
       </FormField>
       <FormField label="Email" labelHidden>
-        <EmailInput variant="underline" placeholder="Email" />
+        <EmailInput placeholder="Email" />
       </FormField>
       <FormField label="Password" labelHidden>
-        <PasswordInput variant="underline" placeholder="Password" />
+        <PasswordInput placeholder="Password" />
       </FormField>
     </FormStack>
   ),

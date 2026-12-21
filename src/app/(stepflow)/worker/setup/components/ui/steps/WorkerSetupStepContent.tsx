@@ -353,7 +353,9 @@ function HeadlineSection() {
           h="auto"
           minH={0}
           borderWidth={0}
+          // The words start on the field's left edge; the hover tint reaches 4 past them.
           px={1}
+          mx={-1}
           lineHeight="20px"
           color="text.link"
           fontWeight={500}

@@ -77,7 +77,7 @@ export function WorkerSetupAreaLocationInput() {
             height="160px"
             variant="approximate"
           />
-          <Text {...formHelperTextStyle} px={1}>
+          <Text {...formHelperTextStyle}>
             {town ? formatMessage(t.area.shownAs, { town }) : t.area.mapCaption}
           </Text>
         </Stack>

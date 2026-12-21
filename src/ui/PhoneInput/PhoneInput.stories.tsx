@@ -6,10 +6,10 @@ import { expect, within } from 'storybook/test'
 import { PhoneInput } from './PhoneInput'
 
 /**
- * SDL PhoneInput: a UK (+44) phone field. A non-interactive dialling-code
- * prefix sits beside the national-number {@link Input}, which carries the SDL
- * focus ring and the touch target (48px in a field, 44px on its own) via the
- * shared bordered shell.
+ * SDL PhoneInput: a UK (+44) phone field. One underline {@link Input}
+ * (FE-672): the non-interactive dialling code sits in its start slot, so the
+ * code and the number share one rule. The input carries the focus state and
+ * the touch target (48px in a field, 44px on its own).
  *
  * Pass `label` to wrap the field in a `FormField`: a persistent `<label>` plus
  * helper/error text tied to the input via `aria-describedby` (the placeholder is
@@ -82,7 +82,7 @@ export const ErrorState: Story = {
   },
 }
 
-/** Focus: the field starts focused, showing the SDL focus ring. */
+/** Focus: the field starts focused, its rule thickened in the focus colour. */
 export const Focus: Story = {
   args: { label: 'Mobile number' },
   play: async ({ canvasElement }) => {

@@ -167,12 +167,12 @@ export function TurnstileField({
   return (
     <Box w="full">
       {/* The form label: the FormField label's 14 on a 20 line, 8 above the
-          widget, inset 4 like the labels of the fields around it. */}
+          widget, on the same left edge as the labels of the fields around
+          it. */}
       <Text
         as="label"
         id="turnstile-label"
         {...formControlLabelProps}
-        px={1}
         display="block"
       >
         {label}

@@ -230,9 +230,9 @@ export const RenderProp: Story = {
   ),
 }
 
-/** Focus: the control is autofocused to show the SDL focus ring on the shell. */
+/** Focus: the control is autofocused to show the focus state: the rule thickens in the focus colour. */
 export const Focus: Story = {
-  args: { helperText: 'The shell expresses the focus ring.' },
+  args: { helperText: 'The rule under the field shows focus.' },
   render: (args) => (
     <FormField {...args}>
       <Input placeholder="you@example.com" type="email" autoFocus />
@@ -444,10 +444,11 @@ export const Heights: Story = {
     }
     const phone = fieldParts(canvas, 'Mobile number').shell
     await expect(heightOf(phone)).toBe(48)
-    // The dial prefix beside it is the same height.
-    await expect(
-      heightOf(canvas.getByText('+44').parentElement as Element),
-    ).toBe(48)
+    // The dial code is in the field's own shell, over the same rule (FE-672):
+    // it is not a box of its own.
+    const dial = canvas.getByText('+44')
+    await expect(phone.contains(dial)).toBe(true)
+    await expect(getComputedStyle(dial).borderBottomWidth).toBe('0px')
     const standalone = (canvas.getByLabelText('Standalone') as HTMLElement)
       .parentElement as HTMLElement
     await expect(heightOf(standalone)).toBe(44)
