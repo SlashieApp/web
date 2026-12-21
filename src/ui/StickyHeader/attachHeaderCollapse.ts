@@ -95,9 +95,9 @@ export function attachHeaderCollapse(frame: HTMLElement): () => void {
     if (barTitle) {
       setStyle(barTitle, 'opacity', fixed(state.barTitleOpacity, 3))
     }
-    if (bg && frame.hasAttribute('data-over-media')) {
+    if (bg && frame.hasAttribute('data-bar-fades')) {
       setStyle(bg, 'opacity', fixed(state.barBgOpacity, 3))
-      // Open to the map or cover until the bar has something to cover.
+      // Open to the map, cover or wave until the bar has something to cover.
       setStyle(bg, 'pointerEvents', state.barBgOpacity > 0 ? 'auto' : 'none')
     }
     setStyle(title, 'opacity', state.moving ? '0' : '')

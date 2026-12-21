@@ -38,6 +38,7 @@ export function AccountScreen() {
 
   return (
     <DashboardPageLayout
+      tone="wave"
       title={t.title}
       description={
         <>

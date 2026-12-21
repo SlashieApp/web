@@ -23,6 +23,7 @@ import { LuArrowLeft } from 'react-icons/lu'
 import { PAGE_CONTAINER_MAX_W, PAGE_GUTTER_X } from '@/theme/pageContainer'
 import { sdlFocusRing } from '@/theme/styles'
 
+import { BRAND_WAVE_HEADER_CLEAR, BrandWaveHeader } from '../BrandWave'
 import { IconButton } from '../IconButton/IconButton'
 import { attachHeaderCollapse } from './attachHeaderCollapse'
 import {
@@ -91,6 +92,15 @@ export type StickyHeaderProps = {
    */
   overMedia?: boolean
   /**
+   * `wave`: the header is the brand wave (FE-673). The big title and its
+   * description are white on the ink surface, the drifting bands run along
+   * its foot and a curved edge leads into the page. The bar is clear over it
+   * and fades to the ink as the title collapses, so the stuck bar is dark
+   * with a white title. Back and the option button are white circles. For a
+   * page's key screens (Account); not with `overMedia`.
+   */
+  tone?: 'wave'
+  /**
    * The big title shows at most this many lines and ends with an ellipsis. A
    * title longer than that is a toggle (click, Enter or Space, with
    * `aria-expanded`) that shows all of it, and back. The h1 always holds the
@@ -111,7 +121,7 @@ export type StickyHeaderProps = {
  * `heading-xl` (34/41, the app's PAGE_TITLE_LINE_HEIGHT), or `heading-lg`
  * (24/30) for the task page.
  */
-function titleStyle(size: TitleSize) {
+function titleStyle(size: TitleSize, onWave = false) {
   const { px, line, tracking } = TITLE_SIZES[size]
   return {
     fontFamily: 'heading',
@@ -119,7 +129,7 @@ function titleStyle(size: TitleSize) {
     fontWeight: 500,
     letterSpacing: tracking,
     lineHeight: `${line}px`,
-    color: 'text.default',
+    color: onWave ? 'text.onBrand' : 'text.default',
     overflowWrap: 'anywhere',
   } as const
 }
@@ -169,6 +179,8 @@ type TitleClamp = {
   maxLines?: number
   /** The big title's step of the type scale. */
   size: TitleSize
+  /** The title rests on the wave header: it is white. */
+  onWave?: boolean
   /** All of a clamped title shows. */
   expanded: boolean
   setExpanded: (expanded: boolean) => void
@@ -202,7 +214,7 @@ export function StickyHeaderTitle({
   after,
   ...rest
 }: Omit<HeadingProps, 'as'> & { after?: ReactNode }) {
-  const { maxLines, size, expanded, setExpanded } =
+  const { maxLines, size, onWave, expanded, setExpanded } =
     useContext(TitleClampContext)
   const [overflows, setOverflows] = useState(false)
   // With something after it, the heading is named by its title alone.
@@ -319,7 +331,7 @@ export function StickyHeaderTitle({
       // What follows the title is not part of its name: "Fix a tap", not
       // "Fix a tap Open".
       aria-labelledby={tail ? textId : undefined}
-      {...titleStyle(size)}
+      {...titleStyle(size, onWave)}
       {...rest}
     >
       {content}
@@ -391,10 +403,14 @@ export function StickyHeader({
   stickyTop = 0,
   contained = false,
   overMedia = false,
+  tone,
   titleMaxLines,
   titleSize = 'xl',
   children,
 }: StickyHeaderProps) {
+  const onWave = tone === 'wave' && !overMedia
+  // The bar lets what is behind it through until the title collapses into it.
+  const barFades = overMedia || onWave
   const detachRef = useRef<(() => void) | null>(null)
   const frameRef = useCallback((node: HTMLDivElement | null) => {
     detachRef.current?.()
@@ -415,10 +431,11 @@ export function StickyHeader({
     () => ({
       maxLines: titleMaxLines,
       size: titleSize,
+      onWave,
       expanded,
       setExpanded: (open) => setOpenTitle(open && hasTitle ? title : null),
     }),
-    [titleMaxLines, titleSize, expanded, hasTitle, title],
+    [titleMaxLines, titleSize, onWave, expanded, hasTitle, title],
   )
 
   return (
@@ -426,6 +443,8 @@ export function StickyHeader({
       ref={frameRef}
       data-sticky-header=""
       data-over-media={overMedia ? '' : undefined}
+      data-tone={onWave ? 'wave' : undefined}
+      data-bar-fades={barFades ? '' : undefined}
       display="grid"
       gridTemplateColumns="minmax(0, 1fr)"
       w="full"
@@ -452,9 +471,9 @@ export function StickyHeader({
           left="50%"
           w="100vw"
           transform="translateX(-50%)"
-          bg={background}
-          opacity={overMedia ? 0 : 1}
-          pointerEvents={overMedia ? 'none' : 'auto'}
+          bg={onWave ? 'wave.ink' : background}
+          opacity={barFades ? 0 : 1}
+          pointerEvents={barFades ? 'none' : 'auto'}
         />
         <BarRow {...column} main>
           {onBack ? (
@@ -487,7 +506,7 @@ export function StickyHeader({
               fontWeight={500}
               letterSpacing="-0.01em"
               lineHeight="24px"
-              color="text.default"
+              color={onWave ? 'text.onBrand' : 'text.default'}
               truncate
               opacity={0}
               pointerEvents="none"
@@ -533,16 +552,54 @@ export function StickyHeader({
         <TitleClampContext.Provider value={clamp}>
           {hasTitle && !overMedia ? (
             <Box
+              position="relative"
+              isolation={onWave ? 'isolate' : undefined}
               pt={`${TITLE_GAP}px`}
-              pb={{ base: 4, md: 6 }}
+              pb={onWave ? BRAND_WAVE_HEADER_CLEAR : { base: 4, md: 6 }}
+              mb={onWave ? { base: 4, md: 6 } : undefined}
               maxW={column.maxW}
               px={column.px}
               mx={column.px == null ? undefined : 'auto'}
             >
+              {onWave ? (
+                // The wave runs edge to edge and up behind the bar.
+                <Box
+                  aria-hidden
+                  position="absolute"
+                  top={`-${BAR_H}px`}
+                  bottom={0}
+                  left="50%"
+                  w="100vw"
+                  transform="translateX(-50%)"
+                  zIndex={-1}
+                >
+                  <BrandWaveHeader
+                    surface={
+                      typeof background === 'string' ? background : 'bg.canvas'
+                    }
+                  />
+                </Box>
+              ) : null}
               {eyebrow ? <Box mb={2}>{eyebrow}</Box> : null}
               <StickyHeaderTitle>{title}</StickyHeaderTitle>
               {description ? (
-                <Text mt={2} fontSize="sm" color="text.muted" maxW="3xl">
+                <Text
+                  mt={2}
+                  fontSize="sm"
+                  color={onWave ? 'text.onBrandMuted' : 'text.muted'}
+                  maxW="3xl"
+                  // A link in the line is white and underlined on the wave.
+                  css={
+                    onWave
+                      ? {
+                          '& a': {
+                            color: 'text.onBrand',
+                            textDecoration: 'underline',
+                          },
+                        }
+                      : undefined
+                  }
+                >
                   {description}
                 </Text>
               ) : null}
@@ -570,7 +627,7 @@ export function StickyHeader({
           transformOrigin="0 0"
           // The same lines as the heading shows.
           lineClamp={expanded ? undefined : titleMaxLines}
-          {...titleStyle(titleSize)}
+          {...titleStyle(titleSize, onWave)}
         >
           {title}
         </Box>

@@ -316,6 +316,47 @@ export const WithHeader: Story = {
   },
 }
 
+/**
+ * The header on the brand wave (FE-673, Post a task): the ink surface with the
+ * dark bands along its foot, the logo and the flow's name in white, and Close
+ * as a white circle. No rule under it.
+ */
+export const WithWaveHeader: Story = {
+  args: { ...TwoColumn.args },
+  render: (args) => (
+    <StepFlowLayout
+      {...args}
+      header={
+        <StepFlowHeader
+          tone="wave"
+          title="Post a task"
+          exitHref="/tasks/demo"
+          closeLabel="Close"
+        />
+      }
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const name = canvas.getByText('Post a task')
+    await expect(name).toBeVisible()
+    await expect(getComputedStyle(name).color).toBe('rgb(255, 255, 255)')
+    const header = canvasElement.querySelector('header') as HTMLElement
+    await expect(header).toHaveAttribute('data-tone', 'wave')
+    await expect(getComputedStyle(header).borderBottomWidth).toBe('0px')
+    await expect(header.querySelectorAll('[data-band]')).toHaveLength(5)
+    // Close is still a link, on a white circle.
+    const close = canvas.getByRole('link', { name: 'Close' })
+    await expect(close).toHaveAttribute('href', '/tasks/demo')
+    await expect(getComputedStyle(close).backgroundColor).toBe(
+      'rgb(255, 255, 255)',
+    )
+    // The name is drawn over the bands, never under them.
+    const row = name.parentElement as HTMLElement
+    await expect(getComputedStyle(row).zIndex).toBe('1')
+  },
+}
+
 /** Phones: the header drops the logo so the flow's name fits beside Close. */
 export const MobileWithHeader: Story = {
   args: { ...TwoColumn.args },

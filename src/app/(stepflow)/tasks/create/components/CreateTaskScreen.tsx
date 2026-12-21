@@ -760,6 +760,7 @@ export function CreateTaskScreen({
         banner={<AppStatusBanners />}
         header={
           <StepFlowHeader
+            tone="wave"
             title={t.eyebrow}
             exitHref={APP_HOME}
             closeLabel={t.closeLabel}

@@ -18,6 +18,8 @@ export {
   BrandWave,
   BrandWaveBands,
   BrandWaveEdge,
+  BrandWaveHeader,
+  BRAND_WAVE_HEADER_CLEAR,
   wavePath,
 } from './BrandWave'
 export { BrandLoading } from './BrandLoading'
@@ -201,7 +203,11 @@ export type {
   UiAvatarStatus,
 } from './Avatar'
 export type { BrandLoadingProps } from './BrandLoading'
-export type { BrandWaveProps, WavePathOptions } from './BrandWave'
+export type {
+  BrandWaveHeaderProps,
+  BrandWaveProps,
+  WavePathOptions,
+} from './BrandWave'
 export type {
   CameraCaptureProps,
   CameraFacing,

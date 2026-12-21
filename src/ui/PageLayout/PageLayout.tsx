@@ -17,6 +17,7 @@ type PageLayoutBase = Pick<
   | 'backAriaLabel'
   | 'option'
   | 'titleMaxLines'
+  | 'tone'
 > & {
   /** Between the header and the body (hero, notices); in the column on a `column` page. */
   afterHeader?: ReactNode
@@ -73,6 +74,7 @@ export function PageLayout({
   backAriaLabel,
   option,
   titleMaxLines,
+  tone,
   width = 'column',
   afterHeader,
   sidebar,
@@ -118,6 +120,7 @@ export function PageLayout({
         backAriaLabel={backAriaLabel}
         option={option}
         titleMaxLines={titleMaxLines}
+        tone={tone}
       >
         {width === 'column' ? (
           <Box

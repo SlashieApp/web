@@ -24,6 +24,7 @@ export function PricingHero({
       headingId={PRICING_HERO_HEADING_ID}
       heading={copy.heading}
       body={copy.body}
+      tone="wave"
       data-pricing-hero=""
       data-pricing-plans-section=""
     >

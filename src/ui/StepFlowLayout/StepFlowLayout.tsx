@@ -8,6 +8,7 @@ import {
   type BoxProps,
   HStack,
   Stack,
+  type SystemStyleObject,
   Text,
   VisuallyHidden,
   useBreakpointValue,
@@ -17,12 +18,13 @@ import { LuArrowLeft, LuArrowRight, LuX } from 'react-icons/lu'
 import { READABLE_COLUMN_MAX_W } from '@/theme/pageContainer'
 import { sdlMotion } from '@/theme/styles'
 
+import { BrandWaveBands } from '../BrandWave'
 import { Button } from '../Button/Button'
 import { FormStack } from '../FormStack/FormStack'
 import { IconButton } from '../IconButton/IconButton'
 import { Link } from '../Link/Link'
 import { Logo } from '../Logo/Logo'
-import { PageBleed, PageContainer } from '../PageContainer'
+import { PageContainer } from '../PageContainer'
 import { ProgressBar } from '../ProgressBar'
 import { useKeepFocusClearOfBar } from '../focusClearance'
 import { STEP_FLOW_BAR_ATTR } from './stepFlowBar'
@@ -78,6 +80,32 @@ export type StepFlowHeaderProps = {
   closeLabel: string
   /** Runs before leaving; call `preventDefault()` to stay (e.g. unsaved changes). */
   onExit?: (event: MouseEvent<HTMLAnchorElement>) => void
+  /**
+   * `wave`: the bar is the brand wave (FE-673, Post a task): the ink surface
+   * with the dark bands along its foot, a white logo and name, and Close as
+   * a white circle.
+   */
+  tone?: 'wave'
+}
+
+/**
+ * The wave in a bar one row tall: only the tops of the dark bands show, low
+ * along its foot and rising to the right, so the white name never meets the
+ * bright bands.
+ */
+const headerWaveCss: SystemStyleObject = {
+  position: 'relative',
+  overflow: 'hidden',
+  isolation: 'isolate',
+  '& [data-part=bands]': { zIndex: 0 },
+  '& [data-part=bandGroup]': {
+    top: 'auto',
+    bottom: '-126px',
+    height: '200px',
+    left: '-10%',
+    right: '-10%',
+    transform: 'rotate(-2deg)',
+  },
 }
 
 /**
@@ -90,49 +118,62 @@ export function StepFlowHeader({
   exitHref,
   closeLabel,
   onExit,
+  tone,
 }: StepFlowHeaderProps) {
+  const onWave = tone === 'wave'
   return (
-    <PageBleed
+    // A full-bleed bar with its row in the page container (R5). The wave
+    // runs the bar's whole width, behind the row.
+    <Box
       as="header"
-      bg="bg.surface"
-      borderBottomWidth="1px"
+      w="full"
+      data-tone={tone}
+      bg={onWave ? 'wave.ink' : 'bg.surface'}
+      borderBottomWidth={onWave ? 0 : '1px'}
       borderColor="border.default"
-      contentProps={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: { base: 2, md: 4 },
-        minH: { base: '56px', md: '64px' },
-      }}
+      css={onWave ? headerWaveCss : undefined}
     >
-      <IconButton asChild aria-label={closeLabel} variant="outline">
-        <Link href={exitHref} onClick={onExit}>
-          <LuX size={20} aria-hidden />
-        </Link>
-      </IconButton>
-      <Logo
-        containerProps={{
-          flexShrink: 0,
-          display: { base: 'none', md: 'flex' },
-        }}
-      />
-      <Text
-        flex={1}
-        minW={0}
-        fontSize="md"
-        fontWeight={500}
-        color="text.default"
-        textAlign={{ base: 'left', md: 'center' }}
-        truncate
+      <PageContainer
+        position="relative"
+        zIndex={1}
+        display="flex"
+        alignItems="center"
+        gap={{ base: 2, md: 4 }}
+        minH={{ base: '56px', md: '64px' }}
       >
-        {title}
-      </Text>
-      <Box
-        display={{ base: 'none', md: 'block' }}
-        w="44px"
-        flexShrink={0}
-        aria-hidden
-      />
-    </PageBleed>
+        <IconButton asChild aria-label={closeLabel} variant="outline">
+          <Link href={exitHref} onClick={onExit}>
+            <LuX size={20} aria-hidden />
+          </Link>
+        </IconButton>
+        <Logo
+          onDark={onWave}
+          containerProps={{
+            flexShrink: 0,
+            display: { base: 'none', md: 'flex' },
+          }}
+        />
+        <Text
+          flex={1}
+          minW={0}
+          fontSize="md"
+          fontWeight={500}
+          color={onWave ? 'text.onBrand' : 'text.default'}
+          textAlign={{ base: 'left', md: 'center' }}
+          truncate
+        >
+          {title}
+        </Text>
+        <Box
+          display={{ base: 'none', md: 'block' }}
+          w="44px"
+          flexShrink={0}
+          aria-hidden
+        />
+      </PageContainer>
+      {/* After the row in the page, behind it on screen (z-index). */}
+      {onWave ? <BrandWaveBands /> : null}
+    </Box>
   )
 }
 

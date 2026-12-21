@@ -236,3 +236,59 @@ export function BrandWave({ surface, ...props }: BrandWaveProps) {
     </Box>
   )
 }
+
+/**
+ * A wave header keeps this much clear under its title block: the two bright
+ * bands and the curved edge live there, so white text above it only ever lies
+ * on the ink and the dark bands, where it keeps AA contrast as they drift.
+ */
+export const BRAND_WAVE_HEADER_CLEAR = { base: '88px', lg: '104px' } as const
+
+const headerCss: SystemStyleObject = {
+  position: 'absolute',
+  inset: 0,
+  overflow: 'hidden',
+  isolation: 'isolate',
+  bg: 'wave.ink',
+  pointerEvents: 'none',
+  // The bands keep one size whatever the header's height: a strip along its
+  // foot, rising a little to the right, the bright bands just over the edge.
+  '& [data-part=bandGroup]': {
+    top: 'auto',
+    bottom: '-44px',
+    height: '260px',
+    left: '-10%',
+    right: '-10%',
+    transform: { base: 'rotate(-2.5deg)', lg: 'rotate(-1.5deg)' },
+  },
+  '& [data-part=edge]': {
+    position: 'absolute',
+    bottom: '-1px',
+    left: 0,
+    width: '200%',
+    transform: 'translateX(-14%)',
+  },
+}
+
+export type BrandWaveHeaderProps = {
+  /** The colour of the page under the header (a colour token). */
+  surface?: string
+}
+
+/**
+ * The brand wave behind a page's title: the ink surface, the drifting bands
+ * along its foot, and a curved edge into the page below. It fills its nearest
+ * positioned parent and sits behind what that parent holds. The title on it
+ * is white (`text.onBrand`), its supporting line `text.onBrandMuted`, and the
+ * block ends `BRAND_WAVE_HEADER_CLEAR` above the header's foot.
+ */
+export function BrandWaveHeader({
+  surface = 'bg.surface',
+}: BrandWaveHeaderProps) {
+  return (
+    <Box data-brand-wave-header="" aria-hidden color={surface} css={headerCss}>
+      <BrandWaveBands />
+      <BrandWaveEdge />
+    </Box>
+  )
+}

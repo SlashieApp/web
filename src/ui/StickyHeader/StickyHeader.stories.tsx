@@ -261,6 +261,70 @@ export const Collapsed: Story = {
   },
 }
 
+const WHITE = 'rgb(255, 255, 255)'
+
+/**
+ * On the brand wave (FE-673, Account): the title and its description are white
+ * on the ink surface, the bands drift along its foot and a curved edge leads
+ * into the page. The bar is clear over the wave, and Back is a white circle.
+ */
+export const OnWave: Story = {
+  args: { tone: 'wave' },
+  decorators: [withPane()],
+  render: (args) => (
+    <StickyHeader {...args}>
+      <PageBody />
+    </StickyHeader>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement)
+    const h1 = canvas.getByRole('heading', { level: 1, name: args.title })
+    await expect(getComputedStyle(h1).color).toBe(WHITE)
+    await expect(canvas.getAllByRole('heading')).toHaveLength(1)
+    // The wave sits behind the bar and the title, and is decorative.
+    const wave = canvasElement.querySelector(
+      '[data-brand-wave-header]',
+    ) as HTMLElement
+    await expect(wave).toHaveAttribute('aria-hidden', 'true')
+    await expect(wave.querySelectorAll('[data-band]')).toHaveLength(5)
+    const bar = part(canvasElement, 'bar')
+    near(wave.getBoundingClientRect().top, bar.getBoundingClientRect().top)
+    // The title block ends well above the wave's foot, clear of the bright bands.
+    const description = h1.nextElementSibling as HTMLElement
+    await expect(
+      wave.getBoundingClientRect().bottom -
+        description.getBoundingClientRect().bottom,
+    ).toBeGreaterThanOrEqual(88)
+    // The bar is clear at rest.
+    await expect(getComputedStyle(part(canvasElement, 'bar-bg')).opacity).toBe(
+      '0',
+    )
+    // Back: a white circle with a dark glyph.
+    const back = canvas.getByRole('button', { name: 'Go back' })
+    await expect(getComputedStyle(back).backgroundColor).toBe(WHITE)
+  },
+}
+
+/** Scrolled past the wave: the stuck bar is the ink, with the title in white. */
+export const OnWaveCollapsed: Story = {
+  ...OnWave,
+  decorators: [withPane(400)],
+  play: async ({ canvasElement }) => {
+    await settle()
+    await scrollTo(canvasElement, 400)
+    const bg = part(canvasElement, 'bar-bg')
+    const barTitle = part(canvasElement, 'bar-title')
+    await expect(getComputedStyle(bg).opacity).toBe('1')
+    await expect(getComputedStyle(barTitle).opacity).toBe('1')
+    await expect(getComputedStyle(barTitle).color).toBe(WHITE)
+    // The ink, not the page's colour.
+    await expect(getComputedStyle(bg).backgroundColor).not.toBe(
+      getComputedStyle(pane(canvasElement)).backgroundColor,
+    )
+    await expect(within(canvasElement).getAllByRole('heading')).toHaveLength(1)
+  },
+}
+
 /**
  * An eyebrow over the title (the marketing legal pages): it rests where the
  * title does without one, 8px under the bar, and the title under it. It is part
