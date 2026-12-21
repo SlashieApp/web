@@ -2,7 +2,7 @@
   "en": {
     "title": "Cookie Policy",
     "description": "The cookies and similar storage Slashie uses, and how to control them.",
-    "lastUpdated": "13 November 2026",
+    "lastUpdated": "21 December 2026",
     "intro": [
       "Cookies are small pieces of data stored in your browser. Slashie also uses similar browser storage (localStorage). This page lists what we set and why, and how you can control it."
     ],
@@ -12,8 +12,7 @@
         "body": [
           "These are required for the site to work and do not need consent. They are always on.",
           "auth (cookie): keeps you signed in after you log in or register. Lasts up to 7 days.",
-          "slashie.cookie-consent (localStorage): remembers whether you accepted or declined analytics cookies, so we do not ask you on every visit.",
-          "slashie.last-sign-in (localStorage): remembers whether you last signed in with email, so the email form opens straight away. It never holds your email address."
+          "slashie.cookie-consent (localStorage): remembers whether you accepted or declined analytics cookies, so we do not ask you on every visit."
         ]
       },
       {
@@ -46,7 +45,7 @@
   "zh_hk": {
     "title": "Cookie 政策",
     "description": "Slashie 使用的 cookie 和類似儲存方式，以及你如何控制它們。",
-    "lastUpdated": "2026 年 11 月 13 日",
+    "lastUpdated": "2026 年 12 月 21 日",
     "lastUpdatedLabel": "最後更新",
     "intro": [
       "Cookie 是儲存在瀏覽器中的小型資料。Slashie 也使用類似的瀏覽器儲存方式（localStorage）。本頁列出我們設定的內容、原因，以及你可以如何控制。"
@@ -57,8 +56,7 @@
         "body": [
           "這些項目是網站運作所必需，不需要同意，並會一直啟用。",
           "auth（cookie）：在你登入或註冊後保持登入狀態，最長保留 7 天。",
-          "slashie.cookie-consent（localStorage）：記住你接受或拒絕分析 cookie 的選擇，避免每次造訪都重新詢問。",
-          "slashie.last-sign-in（localStorage）：記住你上次是否以電郵登入，讓電郵表格直接打開。它不會儲存你的電郵地址。"
+          "slashie.cookie-consent（localStorage）：記住你接受或拒絕分析 cookie 的選擇，避免每次造訪都重新詢問。"
         ]
       },
       {

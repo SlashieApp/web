@@ -15,7 +15,6 @@ import {
   getGoogleClientId,
   isGoogleAuthConfigured,
 } from '@/app/(auth)/helpers/googleAuthConfig'
-import { rememberSignIn } from '@/app/(auth)/helpers/lastSignIn'
 import {
   GOOGLE_BUTTON_NATIVE_HEIGHT,
   SOCIAL_BUTTON_SCALE,
@@ -160,7 +159,6 @@ export function GoogleAuthButton({
 
       try {
         await loginWithGoogle(idToken, { consent })
-        rememberSignIn('google')
         await onSignedIn?.()
         const me = useUserStore.getState().me
         router.push(

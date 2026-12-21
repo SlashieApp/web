@@ -22,7 +22,6 @@ import {
   type AuthRedirectIntent,
   resolvePostAuthRedirect,
 } from '@/app/(auth)/helpers/authRedirect'
-import { rememberSignIn } from '@/app/(auth)/helpers/lastSignIn'
 import { socialButtonPx } from '@/app/(auth)/helpers/socialButton'
 import { useUserStore } from '@/app/(auth)/store/user'
 import { useLocale } from '@/i18n/LocaleProvider'
@@ -276,7 +275,6 @@ export function AppleAuthButton({
     }
     try {
       await loginWithApple(credential, { consent })
-      rememberSignIn('apple')
       await onSignedIn?.()
       const me = useUserStore.getState().me
       router.push(

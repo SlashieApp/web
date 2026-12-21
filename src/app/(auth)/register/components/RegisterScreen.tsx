@@ -34,7 +34,6 @@ import {
 } from '@/app/(auth)/helpers/authMessages'
 import { authSwitchHref } from '@/app/(auth)/helpers/authRedirect'
 import { captchaMutationContext } from '@/app/(auth)/helpers/captchaMutationContext'
-import { rememberSignIn } from '@/app/(auth)/helpers/lastSignIn'
 import { isSocialAuthConfigured } from '@/app/(auth)/helpers/socialAuthConfig'
 import { useCooldownSeconds } from '@/app/(auth)/helpers/useCooldownSeconds'
 import { useProgressiveCaptcha } from '@/app/(auth)/helpers/useProgressiveCaptcha'
@@ -152,7 +151,6 @@ export function RegisterScreen() {
       setAuthToken(token)
       await getUser()
       await applyMarketingOptIn()
-      rememberSignIn('email')
       clearRegisterFailCount()
       captcha.setFailCount(0)
       trackFlowSucceeded(EVENTS.register_success, {
