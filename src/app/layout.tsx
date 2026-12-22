@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
 import { getRequestLocale } from '@/i18n/getRequestLocale'
+import { loadPageI11n, metadataFromI11n } from '@/i18n/loadPageI11n'
 import { htmlLang } from '@/i18n/locales'
 import { BRAND_PRIMARY } from '@/theme/brand'
+import { MARKETING_HOME } from '@/utils/appRoutes'
+import messages from './(marketing)/i11n.json'
 import { Providers } from './providers'
 
 // The variables go on <html>, not <body>: Chakra resolves its font tokens
@@ -18,16 +21,27 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-export const metadata: Metadata = {
-  // Absolute base for canonical/og URLs + the opengraph-image route.
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
-      'https://www.slashie.app',
-  ),
-  title: 'Slashie App - Local Trades and Home Tasks Marketplace',
-  description:
-    'Slashie is a local trades and home tasks marketplace that connects homeowners with skilled professionals for home repairs, maintenance, and improvements.',
-  manifest: '/manifest.json',
+/**
+ * What a link shows when its page sets nothing of its own (the 404 page): the
+ * home page's card. No canonical, because such a page is not the home page.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getRequestLocale()
+  const { title, description, openGraph, twitter } = metadataFromI11n(
+    loadPageI11n(messages, locale).landing.metadata,
+    { locale, path: MARKETING_HOME },
+  )
+  return {
+    // Absolute base for canonical and share-picture URLs.
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
+        'https://www.slashie.app',
+    ),
+    title,
+    description,
+    openGraph,
+    twitter,
+  }
 }
 
 // App Router requires themeColor in the viewport export (a metadata-export

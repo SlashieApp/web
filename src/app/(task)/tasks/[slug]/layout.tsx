@@ -44,13 +44,13 @@ export async function generateMetadata({
       url: absoluteUrlFromEnv(canonicalPath),
       title,
       description,
-      images: ogImageUrl ? [{ url: ogImageUrl }] : undefined,
+      images: ogImageUrl ? [{ url: ogImageUrl }] : base.openGraph?.images,
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
-      images: ogImageUrl ? [ogImageUrl] : undefined,
+      images: ogImageUrl ? [ogImageUrl] : base.twitter?.images,
     },
   }
 }

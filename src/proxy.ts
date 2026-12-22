@@ -31,7 +31,6 @@ function shouldSkip(pathname: string): boolean {
   if (pathname.startsWith('/_next')) return true
   if (pathname.startsWith('/api')) return true
   if (pathname === '/favicon.ico') return true
-  if (pathname === '/manifest.json') return true
   if (pathname === '/robots.txt') return true
   if (pathname === '/sitemap.xml') return true
   if (PUBLIC_FILE.test(pathname)) return true

@@ -55,14 +55,18 @@ export async function generateMetadata({
       url: absoluteUrlFromEnv(canonicalPath),
       title,
       description,
-      images: avatarUrl ? [{ url: absoluteUrlFromEnv(avatarUrl) }] : undefined,
+      images: avatarUrl
+        ? [{ url: absoluteUrlFromEnv(avatarUrl) }]
+        : base.openGraph?.images,
     },
-    twitter: {
-      card: 'summary',
-      title,
-      description,
-      images: avatarUrl ? [absoluteUrlFromEnv(avatarUrl)] : undefined,
-    },
+    twitter: avatarUrl
+      ? {
+          card: 'summary',
+          title,
+          description,
+          images: [absoluteUrlFromEnv(avatarUrl)],
+        }
+      : { ...base.twitter, title, description },
   }
 }
 

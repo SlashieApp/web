@@ -30,6 +30,12 @@ type MetadataFields = {
   description?: string
 }
 
+/** The picture a shared link shows, in the page's language (1200 by 630). */
+const SHARE_PICTURE: Record<AppLocale, { url: string; alt: string }> = {
+  en: { url: '/images/share-en.png', alt: 'Slashie. Help around the corner.' },
+  'zh-hk': { url: '/images/share-zh-hk.png', alt: 'Slashie。幫手就在街角。' },
+}
+
 /**
  * Build Next.js metadata from a page i11n bundle + canonical path
  * (path without locale prefix, e.g. `/pricing`).
@@ -50,6 +56,7 @@ export function metadataFromI11n(
   const description = copy.description ?? ''
   const localizedPath = withLocale(opts.locale, opts.path)
   const siteName = opts.siteName ?? 'Slashie'
+  const images = [{ ...SHARE_PICTURE[opts.locale], width: 1200, height: 630 }]
 
   return {
     title,
@@ -68,11 +75,13 @@ export function metadataFromI11n(
       description,
       url: localizedPath,
       locale: opts.locale === 'zh-hk' ? 'zh_HK' : 'en_GB',
+      images,
     },
     twitter: {
       card: 'summary_large_image',
       title,
       description,
+      images,
     },
     ...(opts.noIndex ? { robots: { index: false, follow: false } } : {}),
   }
