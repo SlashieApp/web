@@ -130,3 +130,28 @@ both `rehearsal passed`.
 
 Not checked: as above, plus the phone demos only as stills and in their
 Storybook tests, not filmed.
+
+## FE-678: the Example tag and the dates (22 Dec)
+
+The scene wears the phone demos' "Example" tag (「例子」), and its dates name a
+day of the week, not a day in June. Beats and timing are unchanged.
+
+- The tag sits on the window's or the phone's top edge, over the stage and not
+  in it: the scene's script and its scaling do not touch it.
+- On the window it stands 15px over the edge (8px on the phone), to stay off
+  the address field, which starts 7px under it.
+
+Checked in the browser instead of filmed (the film tool was not at hand), on
+`/home` and `/zh-hk/home`:
+
+- The settled still, against a picture from before the change (390 and 1440,
+  and 1024 in English): only the tag, the dates and the chips beside a date
+  look different.
+- The window and the phone are where they were at 390, 768, 1024 and 1440, and
+  the page is as tall.
+- The tag keeps to its edge through the first 6 seconds of the loop.
+
+Not checked:
+
+- The film gate (`film.mjs --gate`), and the loop past its first 6 seconds.
+- A real iPhone or Android device, Safari and Firefox.

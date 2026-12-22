@@ -91,6 +91,14 @@ describe("the hero scene's copy", () => {
     }
   })
 
+  it('wears the tag the phone demos wear, in both languages', () => {
+    const [en, zh] = built
+    expect(en.exampleTag).toBe('Example')
+    expect(en.exampleTag).toBe(messages.en.landing.phone.exampleTag)
+    expect(zh.exampleTag).toBe('例子')
+    expect(zh.exampleTag).toBe(messages.zh_hk.landing.phone.exampleTag)
+  })
+
   it('has what the script plays, in both languages', () => {
     for (const copy of built) {
       // Two quotes arrive on the first task beside one already there; the

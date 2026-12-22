@@ -40,6 +40,7 @@ home/page.tsx                server shell: metadata, live pricing, section order
 components/ui/landing/
   LenisRoot.tsx              smooth scroll (skipped under reduced motion)
   Reveal.tsx · Magnetic.tsx  scroll reveal (fade, 8px rise, 400ms, once) · magnetic CTA
+  ExampleTag.tsx             the "Example" tag on every phone demo and on the hero scene
   hero/HeroSection.tsx       the centred hero: h1, body, task pill, trust checks, the worker's Browse tasks line, then the scene
   hero/HeroTaskCta.tsx       the 52px "What do you need done?" pill + green Post a task pill (sign-up, then Post a task with the text as its title)
   stage/
@@ -207,6 +208,10 @@ showed nothing of the product.
   nothing in it takes focus (the kit's buttons are spans) and its markup has
   no headings or landmarks. Its words are real copy (`landing.heroStage`, en
   and zh-HK), and `heroStage.test.ts` holds the copy to what the script plays.
+- **It says it is an example** (FE-678): the phone demos' tag (see How it
+  works) on the window's or the phone's top edge. The tag is outside the
+  stage, so it stays 12px where the stage is scaled down, and it stands higher
+  on the window, off the address field.
 - **It plays only on screen.** The kit's stage starts its script when it is in
   view and stops it when it is not (and when the tab is hidden). Reduced
   motion shows the still poster instead (the booked state, the frame that
@@ -393,6 +398,14 @@ it under the sticky header).
   (`landing.phone.demoStepLabel` with the index's label), so the eight inline
   phones are not eight figures with one name, and the pinned phone's name
   follows the step it shows; the hero's search screen keeps the plain name.
+- **A phone is tagged "Example"** (`ExampleTag`, FE-678; 「例子」): the names,
+  prices and dates in it are made up, and only a screen reader was told it is
+  a demo. The tag is the neutral `Badge` at 20px, centred on the phone's top
+  edge, outside the screen, so it does not read as part of the app and nothing
+  moves to make room for it. `PhoneFrame` and `PhoneCrop` ask for its words
+  (`landing.phone.exampleTag`), so no phone is drawn without one. Its place is
+  tight: on a short desktop window the pinned phone starts 10px under the
+  header, and in a cropped phone's well there are 16px over the phone.
 - **The screens are the app's own (FE-542, 11 Nov 2026).** Each is a replica
   of the real screen, laid out and worded as the app is: Search (the logo,
   the price pins with the selected one a card, the task card, the Dock); Post
@@ -793,7 +806,10 @@ UI references SDL semantic tokens only (`src/theme/chakraSystem.ts`).
   components (those pull in Apollo, auth and routing). Keep them close to the
   real UI when the app changes: bottom bar, price pins, task detail, thread.
 - Demo people, tasks and prices are fictional and live in the i11n bag
-  (`landing.phone`), in English and Traditional Chinese.
+  (`landing.phone`, `landing.heroStage`), in English and Traditional Chinese.
+  The phone demos and the hero scene wear the Example tag (FE-678; the bento's
+  snippets do not yet: FE-696). No demo's date names a month, which would read
+  as stale for most of the year (`demoCopy.test.ts`).
 - **Eyebrows: partly done, the rest needs Ryan.** The spec wants every
   left-aligned section head to carry an eyebrow with a green 600 icon, and also
   allows no new strings beyond the how-it-works index's labels. Heads with an

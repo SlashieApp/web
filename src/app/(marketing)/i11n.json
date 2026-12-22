@@ -45,7 +45,7 @@
           {
             "title": "Hedge trimming and garden tidy-up",
             "area": "Clapham",
-            "date": "Sat, 14 Jun",
+            "date": "Saturday",
             "kind": "Gardening",
             "budget": 80,
             "views": 24,
@@ -54,7 +54,7 @@
                 "name": "Sam R.",
                 "note": "Price includes green-waste bags.",
                 "price": 110,
-                "slot": "Sun, 15 Jun, 10:00–12:00"
+                "slot": "Sun, 10:00–12:00"
               }
             ],
             "pulses": [
@@ -62,20 +62,20 @@
                 "name": "Jordan K.",
                 "note": "Free on Sunday afternoon.",
                 "price": 95,
-                "slot": "Sun, 15 Jun, 14:00–16:00"
+                "slot": "Sun, 14:00–16:00"
               },
               {
                 "name": "Alex M.",
                 "note": "I can come on Saturday morning.",
                 "price": 80,
-                "slot": "Sat, 14 Jun, 09:00–11:00"
+                "slot": "Sat, 09:00–11:00"
               }
             ]
           },
           {
             "title": "Help moving two boxes",
             "area": "Camden",
-            "date": "Wed, 11 Jun",
+            "date": "Wednesday",
             "kind": "Moving",
             "budget": 45,
             "views": 9,
@@ -85,7 +85,7 @@
                 "name": "Dan W.",
                 "note": "Can be there within the hour.",
                 "price": 40,
-                "slot": "Wed, 11 Jun, 15:00"
+                "slot": "Wed, 15:00"
               }
             ]
           }
@@ -175,6 +175,7 @@
       "phone": {
         "demoLabel": "Slashie app demo",
         "demoStepLabel": "Slashie app demo: {step}",
+        "exampleTag": "Example",
         "nav": {
           "search": "Search",
           "myTasks": "My tasks",
@@ -196,7 +197,7 @@
             "quotes": 3,
             "kind": "Moving",
             "distance": "1.2 miles",
-            "when": "Wed, 11 Jun"
+            "when": "Wednesday"
           },
           "wardrobe": {
             "title": "Assemble a wardrobe",
@@ -205,7 +206,7 @@
             "quotes": 2,
             "kind": "Assembly",
             "distance": "0.9 miles",
-            "when": "Thu, 12 Jun"
+            "when": "Thursday"
           },
           "paint": {
             "title": "Paint a bedroom wall",
@@ -223,7 +224,7 @@
             "quotes": 3,
             "kind": "Gardening",
             "distance": "0.8 miles",
-            "when": "Sat, 14 Jun"
+            "when": "Saturday"
           },
           "clean": {
             "title": "End of tenancy clean",
@@ -232,7 +233,7 @@
             "quotes": 4,
             "kind": "Cleaning",
             "distance": "1.6 miles",
-            "when": "Fri, 13 Jun"
+            "when": "Friday"
           }
         },
         "post": {
@@ -297,7 +298,7 @@
             "preview": "Preview",
             "category": "Gardening",
             "area": "Clapham",
-            "whenValue": "Sat, 14 Jun at 09:00",
+            "whenValue": "Saturday at 09:00",
             "budgetAmount": "80"
           }
         },
@@ -321,7 +322,7 @@
               "jobs": 48,
               "price": "£80",
               "note": "I can come on Saturday morning and take all the cuttings away.",
-              "slot": "Sat, 14 Jun, 09:00–11:00"
+              "slot": "Sat, 09:00–11:00"
             },
             {
               "name": "Jordan K.",
@@ -331,7 +332,7 @@
               "jobs": 27,
               "price": "£95",
               "note": "Free on Sunday afternoon.",
-              "slot": "Sun, 15 Jun, 14:00–16:00"
+              "slot": "Sun, 14:00–16:00"
             },
             {
               "name": "Sam R.",
@@ -341,7 +342,7 @@
               "jobs": 9,
               "price": "£110",
               "note": "Price includes green-waste bags.",
-              "slot": "Sun, 15 Jun, 10:00–12:00"
+              "slot": "Sun, 10:00–12:00"
             }
           ]
         },
@@ -360,8 +361,8 @@
         },
         "hire": {
           "price": "£80",
-          "slot": "Sat, 14 Jun, 09:00–11:00",
-          "otherSlot": "Sat, 14 Jun, 14:00–16:00",
+          "slot": "Sat, 09:00–11:00",
+          "otherSlot": "Sat, 14:00–16:00",
           "acceptedTitle": "Quote accepted",
           "acceptTitle": "Accept this quote?",
           "acceptHint": "You will book this worker on Slashie. Payment stays between you. Read the safety notes before inviting someone to your home.",
@@ -443,7 +444,7 @@
             "sentSubline": "The customer has your quote. We will notify you of any response.",
             "yourQuote": "Your quote",
             "proposedTimes": "Proposed times",
-            "slot": "Thu, 12 Jun, 18:00",
+            "slot": "Thu 12, 18:00",
             "editQuote": "Edit quote"
           }
         },
@@ -465,23 +466,23 @@
           "reviewCount": 32,
           "jobs": "48",
           "years": "5",
-          "joined": "Mar 2023",
+          "joined": "2023",
           "skills": ["Gardening", "Hedge trimming", "Fencing"],
           "items": [
             {
               "author": "Priya S.",
               "text": "Arrived on time and left the garden spotless.",
-              "date": "12 Jun"
+              "date": "2 days ago"
             },
             {
               "author": "Tom W.",
               "text": "Fair price and careful work.",
-              "date": "3 Jun"
+              "date": "1 week ago"
             },
             {
               "author": "Leah B.",
               "text": "Would book again in a heartbeat.",
-              "date": "27 May"
+              "date": "2 weeks ago"
             }
           ]
         }
@@ -534,7 +535,7 @@
           {
             "title": "修剪樹籬及整理花園",
             "area": "Clapham",
-            "date": "6月14日（週六）",
+            "date": "週六",
             "kind": "園藝",
             "budget": 80,
             "views": 24,
@@ -543,7 +544,7 @@
                 "name": "Sam R.",
                 "note": "價錢已包括園藝垃圾袋。",
                 "price": 110,
-                "slot": "6月15日（週日）10:00–12:00"
+                "slot": "週日 10:00–12:00"
               }
             ],
             "pulses": [
@@ -551,20 +552,20 @@
                 "name": "Jordan K.",
                 "note": "星期日下午有空。",
                 "price": 95,
-                "slot": "6月15日（週日）14:00–16:00"
+                "slot": "週日 14:00–16:00"
               },
               {
                 "name": "Alex M.",
                 "note": "我星期六早上可以過來。",
                 "price": 80,
-                "slot": "6月14日（週六）09:00–11:00"
+                "slot": "週六 09:00–11:00"
               }
             ]
           },
           {
             "title": "幫忙搬兩個箱",
             "area": "Camden",
-            "date": "6月11日（週三）",
+            "date": "週三",
             "kind": "搬運",
             "budget": 45,
             "views": 9,
@@ -574,7 +575,7 @@
                 "name": "Dan W.",
                 "note": "一小時內可以到。",
                 "price": 40,
-                "slot": "6月11日（週三）15:00"
+                "slot": "週三 15:00"
               }
             ]
           }
@@ -664,6 +665,7 @@
       "phone": {
         "demoLabel": "Slashie 應用程式示範",
         "demoStepLabel": "Slashie 應用程式示範：{step}",
+        "exampleTag": "例子",
         "nav": {
           "search": "搜尋",
           "myTasks": "我的任務",
@@ -685,7 +687,7 @@
             "quotes": 3,
             "kind": "搬運",
             "distance": "1.2 英里",
-            "when": "6月11日（週三）"
+            "when": "週三"
           },
           "wardrobe": {
             "title": "組裝衣櫃",
@@ -694,7 +696,7 @@
             "quotes": 2,
             "kind": "組裝",
             "distance": "0.9 英里",
-            "when": "6月12日（週四）"
+            "when": "週四"
           },
           "paint": {
             "title": "油一幅睡房牆",
@@ -712,7 +714,7 @@
             "quotes": 3,
             "kind": "園藝",
             "distance": "0.8 英里",
-            "when": "6月14日（週六）"
+            "when": "週六"
           },
           "clean": {
             "title": "退租清潔",
@@ -721,7 +723,7 @@
             "quotes": 4,
             "kind": "清潔",
             "distance": "1.6 英里",
-            "when": "6月13日（週五）"
+            "when": "週五"
           }
         },
         "post": {
@@ -786,7 +788,7 @@
             "preview": "預覽",
             "category": "園藝",
             "area": "Clapham",
-            "whenValue": "6月14日（週六）09:00",
+            "whenValue": "週六 09:00",
             "budgetAmount": "80"
           }
         },
@@ -810,7 +812,7 @@
               "jobs": 48,
               "price": "£80",
               "note": "我星期六早上可以過來，並把剪下的枝葉全部帶走。",
-              "slot": "6月14日（週六）09:00–11:00"
+              "slot": "週六 09:00–11:00"
             },
             {
               "name": "Jordan K.",
@@ -820,7 +822,7 @@
               "jobs": 27,
               "price": "£95",
               "note": "星期日下午有空。",
-              "slot": "6月15日（週日）14:00–16:00"
+              "slot": "週日 14:00–16:00"
             },
             {
               "name": "Sam R.",
@@ -830,7 +832,7 @@
               "jobs": 9,
               "price": "£110",
               "note": "價錢已包括園藝垃圾袋。",
-              "slot": "6月15日（週日）10:00–12:00"
+              "slot": "週日 10:00–12:00"
             }
           ]
         },
@@ -849,8 +851,8 @@
         },
         "hire": {
           "price": "£80",
-          "slot": "6月14日（週六）09:00–11:00",
-          "otherSlot": "6月14日（週六）14:00–16:00",
+          "slot": "週六 09:00–11:00",
+          "otherSlot": "週六 14:00–16:00",
           "acceptedTitle": "已接受報價",
           "acceptTitle": "接受此報價？",
           "acceptHint": "你會在 Slashie 預訂此工作者。付款仍由你們自行安排。邀請對方到府前，請先閱讀安全提示。",
@@ -932,7 +934,7 @@
             "sentSubline": "顧客已收到你的報價。有回覆時我們會通知你。",
             "yourQuote": "你的報價",
             "proposedTimes": "建議時間",
-            "slot": "6月12日（週四）18:00",
+            "slot": "12日（週四）18:00",
             "editQuote": "編輯報價"
           }
         },
@@ -954,23 +956,23 @@
           "reviewCount": 32,
           "jobs": "48",
           "years": "5",
-          "joined": "2023年3月",
+          "joined": "2023年",
           "skills": ["園藝", "修剪樹籬", "圍欄"],
           "items": [
             {
               "author": "Priya S.",
               "text": "準時到達，花園清理得一塵不染。",
-              "date": "6月12日"
+              "date": "2 天前"
             },
             {
               "author": "Tom W.",
               "text": "價錢公道，做事細心。",
-              "date": "6月3日"
+              "date": "1 週前"
             },
             {
               "author": "Leah B.",
               "text": "一定會再預約。",
-              "date": "5月27日"
+              "date": "2 週前"
             }
           ]
         }
