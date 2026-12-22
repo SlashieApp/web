@@ -20,6 +20,8 @@ export function storyVerification(
     },
     rightToWork: {
       status: 'NOT_STARTED',
+      method: null,
+      pendingMethod: null,
       shareCode: null,
       expiresAt: null,
       recheckAt: null,

@@ -33,6 +33,8 @@ function checksFor(over: Over = {}, identityProviderAvailable = false) {
       },
       rightToWork: {
         status: 'NOT_STARTED',
+        method: null,
+        pendingMethod: null,
         expiresAt: null,
         recheckDue: false,
         renewalPending: false,
@@ -102,6 +104,50 @@ export const BeingChecked: Story = {
   },
 }
 
+/** A passport check was asked for (BE-174): the card says who gets in touch. */
+export const PassportBeingChecked: Story = {
+  args: {
+    checks: checksFor({
+      rightToWork: { status: 'PENDING', pendingMethod: 'MANUAL_PASSPORT' },
+      taxDetails: { complete: true },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Being checked')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'We have your request. A Slashie admin will reach out to complete the quick manual check of your passport.',
+      ),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'View checks' }),
+    ).toBeVisible()
+  },
+}
+
+/** The passport check did not pass: either way can be tried again. */
+export const PassportNotPassed: Story = {
+  args: {
+    checks: checksFor({
+      rightToWork: { status: 'FAILED', method: 'MANUAL_PASSPORT' },
+      taxDetails: { complete: true },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Not passed')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'We could not confirm your right to work with your passport. Send a share code or ask for another check.',
+      ),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Finish checks' }),
+    ).toBeVisible()
+  },
+}
+
 /** Passed, with a time-limited right: the end date shows. */
 export const VerifiedWithEndDate: Story = {
   args: {
@@ -139,7 +185,7 @@ export const RecheckNeeded: Story = {
     await expect(await canvas.findByText('Recheck needed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'Your right to work ends soon. Send a new share code to keep quoting after that date.',
+        'Your right to work ends soon. To keep quoting after that date, send a new share code or ask for a passport check.',
       ),
     ).toBeVisible()
     await expect(
@@ -186,7 +232,7 @@ export const Expired: Story = {
     await expect(await canvas.findByText('Expired')).toBeVisible()
     await expect(
       canvas.getByText(
-        'Your right to work on record has ended. Send a new share code.',
+        'Your right to work on record has ended. Send a new share code or ask for a passport check.',
       ),
     ).toBeVisible()
   },

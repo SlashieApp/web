@@ -466,21 +466,30 @@
         }
       },
       "rightToWork": {
+        "method": "Which one do you have?",
+        "SHARE_CODE": "Share code",
+        "MANUAL_PASSPORT": "British or Irish passport: request a manual check",
         "shareCode": "Share code",
         "shareCodeHelper": "Nine characters starting with W, for example W12 345 678. Get one at gov.uk/prove-right-to-work. We check it with your date of birth.",
         "newShareCode": "New share code",
         "onFile": "Share code sent: {code}",
         "renewalOnFile": "New share code sent: {code}",
         "expires": "Your right to work is recorded until {date}.",
-        "passportNote": "British or Irish passport? Passport checks are not open yet. We will tell you when they are.",
+        "passportNote": "When you continue, a Slashie admin will reach out to complete the quick manual check. We do not keep a photo or a copy of your passport.",
+        "passportRequestedTitle": "Passport check requested",
+        "passportRequestedBody": "A Slashie admin will reach out to complete the quick manual check.",
         "states": {
           "notStarted": {
             "badge": "Not started",
-            "body": "Send us a share code from the Home Office and we will check it."
+            "body": "Send us a share code from the Home Office, or ask for a manual check if you have a British or Irish passport."
           },
           "pending": {
             "badge": "Being checked",
             "body": "We are checking your share code. This can take a couple of working days. You can correct the code below if you made a mistake."
+          },
+          "passportPending": {
+            "badge": "Being checked",
+            "body": "We have your request. A Slashie admin will reach out to complete the quick manual check of your passport."
           },
           "verified": {
             "badge": "Verified",
@@ -488,19 +497,27 @@
           },
           "recheckDue": {
             "badge": "Recheck needed",
-            "body": "Your right to work ends soon. Send a new share code to keep quoting after that date."
+            "body": "Your right to work ends soon. To keep quoting after that date, send a new share code or ask for a passport check."
           },
           "renewalPending": {
             "badge": "Being checked",
             "body": "We are checking your new share code. You stay verified until the date below."
           },
+          "passportRenewalPending": {
+            "badge": "Being checked",
+            "body": "We have your request. A Slashie admin will reach out to complete the quick manual check of your passport. You stay verified in the meantime."
+          },
           "failed": {
             "badge": "Not passed",
             "body": "We could not confirm your right to work with that share code. Get a new code and send it again."
           },
+          "passportFailed": {
+            "badge": "Not passed",
+            "body": "We could not confirm your right to work with your passport. Send a share code or ask for another check."
+          },
           "expired": {
             "badge": "Expired",
-            "body": "Your right to work on record has ended. Send a new share code."
+            "body": "Your right to work on record has ended. Send a new share code or ask for a passport check."
           }
         }
       },
@@ -983,21 +1000,30 @@
         }
       },
       "rightToWork": {
+        "method": "你有哪一項？",
+        "SHARE_CODE": "分享碼（share code）",
+        "MANUAL_PASSPORT": "英國或愛爾蘭護照：申請人手核實",
         "shareCode": "分享碼（share code）",
         "shareCodeHelper": "九個字元，以 W 開頭，例如 W12 345 678。可在 gov.uk/prove-right-to-work 取得。我們會連同你的出生日期一併查核。",
         "newShareCode": "新的分享碼",
         "onFile": "已提交的分享碼：{code}",
         "renewalOnFile": "已提交的新分享碼：{code}",
         "expires": "你的工作權紀錄有效至 {date}。",
-        "passportNote": "持有英國或愛爾蘭護照？護照核實尚未開放，開放時我們會通知你。",
+        "passportNote": "按「繼續」後，Slashie 管理員會聯絡你，完成簡單的人手核實。我們不會保存你護照的相片或副本。",
+        "passportRequestedTitle": "已申請護照核實",
+        "passportRequestedBody": "Slashie 管理員會聯絡你，完成簡單的人手核實。",
         "states": {
           "notStarted": {
             "badge": "未開始",
-            "body": "向我們提交英國內政部的分享碼，我們會為你查核。"
+            "body": "向我們提交英國內政部的分享碼；如果你持有英國或愛爾蘭護照，可以申請人手核實。"
           },
           "pending": {
             "badge": "核實中",
             "body": "我們正在查核你的分享碼，可能需要一至兩個工作天。如果輸入有誤，可以在下方更正。"
+          },
+          "passportPending": {
+            "badge": "核實中",
+            "body": "我們已收到你的申請。Slashie 管理員會聯絡你，完成護照的人手核實。"
           },
           "verified": {
             "badge": "已核實",
@@ -1005,19 +1031,27 @@
           },
           "recheckDue": {
             "badge": "需要重新核實",
-            "body": "你的工作權即將到期。請提交新的分享碼，到期後才可以繼續報價。"
+            "body": "你的工作權即將到期。請提交新的分享碼或申請護照核實，到期後才可以繼續報價。"
           },
           "renewalPending": {
             "badge": "核實中",
             "body": "我們正在查核你的新分享碼。在以下日期前，你仍然是已核實。"
           },
+          "passportRenewalPending": {
+            "badge": "核實中",
+            "body": "我們已收到你的申請。Slashie 管理員會聯絡你，完成護照的人手核實。在此期間，你仍然是已核實。"
+          },
           "failed": {
             "badge": "未通過",
             "body": "我們未能用這個分享碼確認你的工作權。請取得新的分享碼再提交。"
           },
+          "passportFailed": {
+            "badge": "未通過",
+            "body": "我們未能用你的護照確認你的工作權。請提交分享碼，或再次申請核實。"
+          },
           "expired": {
             "badge": "已過期",
-            "body": "你紀錄中的工作權已到期。請提交新的分享碼。"
+            "body": "你紀錄中的工作權已到期。請提交新的分享碼或申請護照核實。"
           }
         }
       },

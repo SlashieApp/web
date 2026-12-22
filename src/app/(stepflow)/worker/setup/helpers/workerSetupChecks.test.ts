@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import bag from '../i11n.json'
 import {
+  RIGHT_TO_WORK_VIEWS,
   getIdentityCheckView,
   getRightToWorkView,
   getTaxDetailsView,
@@ -13,10 +15,12 @@ import {
   isShareCode,
   isUtr,
   passableCheckSteps,
+  rightToWorkToSend,
   validateCheckScreen,
   workerSetupFlow,
 } from './workerSetupChecks'
 import { storyVerification } from './workerSetupChecks.fixtures'
+import { formStateFromMeWorkerSetup } from './workerSetupFormState'
 import {
   isScreenUnlocked,
   nextScreen,
@@ -167,6 +171,7 @@ describe('what a worker may type (FE-643)', () => {
   })
 
   const form = (patch: object) => ({
+    rightToWorkMethod: 'SHARE_CODE' as const,
     shareCode: '',
     taxKind: 'NI_NUMBER' as const,
     taxValue: '',
@@ -250,5 +255,127 @@ describe('what each check shows (FE-643)', () => {
     expect(getTaxDetailsView(null)).toBe('notStarted')
     expect(getTaxDetailsView({ complete: false })).toBe('notStarted')
     expect(getTaxDetailsView({ complete: true })).toBe('complete')
+  })
+})
+
+describe('a British or Irish passport, checked by hand (BE-174)', () => {
+  const WAITING = { pendingMethod: 'MANUAL_PASSPORT' }
+  const right = (patch: Record<string, unknown>) =>
+    storyVerification({ rightToWork: patch }).rightToWork
+  const form = (patch: object = {}) => ({
+    rightToWorkMethod: 'MANUAL_PASSPORT' as const,
+    shareCode: '',
+    taxKind: 'NI_NUMBER' as const,
+    taxValue: '',
+    ...patch,
+  })
+
+  it('has its own state while it waits, and when it did not pass', () => {
+    const view = (patch: Record<string, unknown>) =>
+      getRightToWorkView(right(patch))
+    expect(view({ status: 'PENDING', ...WAITING })).toBe('passportPending')
+    expect(
+      view({
+        status: 'VERIFIED',
+        method: 'SHARE_CODE',
+        recheckDue: true,
+        renewalPending: true,
+        ...WAITING,
+      }),
+    ).toBe('passportRenewalPending')
+    expect(view({ status: 'FAILED', method: 'MANUAL_PASSPORT' })).toBe(
+      'passportFailed',
+    )
+    expect(view({ status: 'FAILED', method: 'SHARE_CODE' })).toBe('failed')
+  })
+
+  it('reads the same as any other check once it has passed or run out', () => {
+    const method = 'MANUAL_PASSPORT'
+    expect(getRightToWorkView(right({ status: 'VERIFIED', method }))).toBe(
+      'verified',
+    )
+    expect(getRightToWorkView(right({ status: 'EXPIRED', method }))).toBe(
+      'expired',
+    )
+  })
+
+  it('a right that ran out while its new check waits is being checked', () => {
+    const waiting = { status: 'EXPIRED', renewalPending: true }
+    const code = right({ ...waiting, pendingMethod: 'SHARE_CODE' })
+    const passport = right({ ...waiting, ...WAITING })
+    expect(getRightToWorkView(code)).toBe('pending')
+    expect(getRightToWorkView(passport)).toBe('passportPending')
+    expect(doneCheckSteps(storyVerification({ rightToWork: code }))).toEqual([
+      'check.rightToWork',
+    ])
+  })
+
+  it('every state has its words, in English and Traditional Chinese', () => {
+    const states = Object.keys(RIGHT_TO_WORK_VIEWS).sort()
+    for (const copy of [bag.en, bag.zh_hk]) {
+      expect(Object.keys(copy.checks.rightToWork.states).sort()).toEqual(states)
+    }
+  })
+
+  it('needs nothing typed, even when the check is needed', () => {
+    expect(validateCheckScreen('rightToWork', form(), [])).toEqual({})
+    expect(
+      validateCheckScreen('rightToWork', form({ shareCode: 'W12' }), []),
+    ).toEqual({})
+  })
+
+  it('Continue asks for the check once', () => {
+    expect(rightToWorkToSend(form(), right({}))).toEqual({
+      method: 'MANUAL_PASSPORT',
+    })
+    // A code left in the field is not sent: the passport is what they chose.
+    expect(
+      rightToWorkToSend(form({ shareCode: 'W12345678' }), right({})),
+    ).toEqual({ method: 'MANUAL_PASSPORT' })
+    // It takes the place of a share code that is waiting.
+    expect(
+      rightToWorkToSend(
+        form(),
+        right({ status: 'PENDING', pendingMethod: 'SHARE_CODE' }),
+      ),
+    ).toEqual({ method: 'MANUAL_PASSPORT' })
+    // One is with us already.
+    expect(
+      rightToWorkToSend(form(), right({ status: 'PENDING', ...WAITING })),
+    ).toBeNull()
+  })
+
+  it('Continue sends a typed share code, and nothing when it is empty', () => {
+    const code = (shareCode: string) =>
+      form({ rightToWorkMethod: 'SHARE_CODE', shareCode })
+    expect(rightToWorkToSend(code(' W12 345 678 '), right({}))).toEqual({
+      method: 'SHARE_CODE',
+      shareCode: 'W12 345 678',
+    })
+    expect(rightToWorkToSend(code('  '), right({}))).toBeNull()
+    // A code takes the place of a passport check that is waiting.
+    expect(
+      rightToWorkToSend(
+        code('W12345678'),
+        right({ status: 'PENDING', ...WAITING }),
+      ),
+    ).toEqual({ method: 'SHARE_CODE', shareCode: 'W12345678' })
+  })
+
+  it('the step starts on the passport only while that check is waiting', () => {
+    const start = (patch: Record<string, unknown>) =>
+      formStateFromMeWorkerSetup({
+        worker: { verification: storyVerification({ rightToWork: patch }) },
+      } as unknown as Parameters<typeof formStateFromMeWorkerSetup>[0])
+        .rightToWorkMethod
+    expect(start({})).toBe('SHARE_CODE')
+    expect(start({ status: 'PENDING', ...WAITING })).toBe('MANUAL_PASSPORT')
+    expect(start({ status: 'PENDING', pendingMethod: 'SHARE_CODE' })).toBe(
+      'SHARE_CODE',
+    )
+    // Not after it failed: going past the step must not ask again by itself.
+    expect(start({ status: 'FAILED', method: 'MANUAL_PASSPORT' })).toBe(
+      'SHARE_CODE',
+    )
   })
 })

@@ -29,6 +29,8 @@ const verification = (
   },
   rightToWork: {
     status: 'NOT_STARTED',
+    method: null,
+    pendingMethod: null,
     expiresAt: null,
     recheckDue: false,
     renewalPending: false,
@@ -90,7 +92,7 @@ describe('getProfileChecks', () => {
     })
     expect(checks?.rightToWork).toMatchObject({
       state: 'notStarted',
-      needsCode: false,
+      explain: false,
       expiresAt: null,
     })
     expect(checks?.taxDetails.state).toBe('notStarted')
@@ -124,7 +126,7 @@ describe('getProfileChecks', () => {
     )
     expect(checks?.rightToWork).toMatchObject({
       state: 'verified',
-      needsCode: false,
+      explain: false,
       expiresAt: '2027-03-04T00:00:00Z',
     })
     expect(checks?.action).toBe('view')
@@ -144,7 +146,7 @@ describe('getProfileChecks', () => {
     expect(checks?.rightToWork).toMatchObject({
       state: 'recheckDue',
       tone: 'warning',
-      needsCode: true,
+      explain: true,
       expiresAt: '2027-03-04T00:00:00Z',
     })
     expect(checks?.action).toBe('finish')
@@ -163,7 +165,7 @@ describe('getProfileChecks', () => {
     )
     expect(checks?.rightToWork).toMatchObject({
       state: 'renewalPending',
-      needsCode: false,
+      explain: false,
     })
     expect(checks?.action).toBe('view')
   })
@@ -181,7 +183,59 @@ describe('getProfileChecks', () => {
     expect(checks?.rightToWork).toMatchObject({
       state,
       tone: 'danger',
-      needsCode: true,
+      explain: true,
+    })
+    expect(checks?.action).toBe('finish')
+  })
+
+  it('says who gets in touch while a passport check waits (BE-174)', () => {
+    const checks = checksFor(
+      verification({
+        rightToWork: { status: 'PENDING', pendingMethod: 'MANUAL_PASSPORT' },
+        taxDetails: { complete: true },
+      }),
+    )
+    expect(checks?.rightToWork).toMatchObject({
+      state: 'passportPending',
+      tone: 'info',
+      explain: true,
+    })
+    // Nothing for the worker to do: it is with us.
+    expect(checks?.action).toBe('view')
+  })
+
+  it('keeps the end date while a passport check for a renewal waits', () => {
+    const checks = checksFor(
+      verification({
+        rightToWork: {
+          status: 'VERIFIED',
+          recheckDue: true,
+          renewalPending: true,
+          pendingMethod: 'MANUAL_PASSPORT',
+          expiresAt: '2027-03-04T00:00:00Z',
+        },
+        taxDetails: { complete: true },
+      }),
+    )
+    expect(checks?.rightToWork).toMatchObject({
+      state: 'passportRenewalPending',
+      explain: true,
+      expiresAt: '2027-03-04T00:00:00Z',
+    })
+    expect(checks?.action).toBe('view')
+  })
+
+  it('asks the worker to try again when a passport check did not pass', () => {
+    const checks = checksFor(
+      verification({
+        rightToWork: { status: 'FAILED', method: 'MANUAL_PASSPORT' },
+        taxDetails: { complete: true },
+      }),
+    )
+    expect(checks?.rightToWork).toMatchObject({
+      state: 'passportFailed',
+      tone: 'danger',
+      explain: true,
     })
     expect(checks?.action).toBe('finish')
   })

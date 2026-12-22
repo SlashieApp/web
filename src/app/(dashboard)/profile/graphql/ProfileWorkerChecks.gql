@@ -12,6 +12,8 @@ query ProfileWorkerChecks {
         }
         rightToWork {
           status
+          method
+          pendingMethod
           expiresAt
           recheckDue
           renewalPending

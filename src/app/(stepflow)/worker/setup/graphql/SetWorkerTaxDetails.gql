@@ -11,6 +11,8 @@ mutation SetWorkerTaxDetails($input: SetWorkerTaxDetailsInput!) {
       }
       rightToWork {
         status
+        method
+        pendingMethod
         shareCode
         expiresAt
         recheckAt

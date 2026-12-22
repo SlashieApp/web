@@ -24,6 +24,8 @@ export type WorkerSetupFormState = {
   travelRadiusMiles: string
   /** Portfolio item URLs — the same string[] shape as the `portfolioUrls` payload. */
   portfolioUrls: string[]
+  /** How the worker shows their right to work: a share code, or a manual passport check (BE-174). */
+  rightToWorkMethod: 'SHARE_CODE' | 'MANUAL_PASSPORT'
   /** Right to work share code, as typed (FE-643). Sent on Continue; never loaded back into the field. */
   shareCode: string
   /** Which tax number the worker is giving. */
@@ -47,6 +49,7 @@ export const emptyWorkerSetupFormState = (): WorkerSetupFormState => ({
   locationLng: null,
   travelRadiusMiles: '',
   portfolioUrls: [],
+  rightToWorkMethod: 'SHARE_CODE',
   shareCode: '',
   taxKind: 'NI_NUMBER',
   taxValue: '',
@@ -110,6 +113,12 @@ export function formStateFromMeWorkerSetup(
     portfolioUrls: (worker?.portfolioUrls ?? [])
       .map((url) => url.trim())
       .filter(Boolean),
+    // The passport only while that check waits. After it failed, going past the
+    // step must not ask for another one by itself.
+    rightToWorkMethod:
+      worker?.verification?.rightToWork.pendingMethod === 'MANUAL_PASSPORT'
+        ? 'MANUAL_PASSPORT'
+        : 'SHARE_CODE',
     shareCode: '',
     taxKind: worker?.verification?.taxDetails.kind ?? 'NI_NUMBER',
     taxValue: '',
