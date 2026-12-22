@@ -19,6 +19,7 @@ import {
   takeTaskPosted,
 } from '@/app/(task)/helpers/postedMoment/postedMoment'
 
+import { greenButtons } from '@/app/(task)/helpers/taskPageRules.testing'
 import type { OrderItem } from '@/utils/orderHelpers'
 
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
@@ -756,8 +757,8 @@ export const WorkerBookedReady: Story = {
 }
 /**
  * Invoice sent: Mark as paid is the main button, and the invoice carries Mark
- * as paid and Change invoice. Marking it paid asks first: it completes the
- * job for good.
+ * as paid and Change invoice, outlined: one green button (FE-684). Marking it
+ * paid asks first: it completes the job for good.
  */
 export const WorkerBookedInvoiceSent: Story = {
   ...worker(workerOrders.invoiceSent),
@@ -778,10 +779,23 @@ export const WorkerBookedInvoiceSent: Story = {
     await expect(
       invoice.queryByRole('button', { name: 'Dispute invoice' }),
     ).toBeNull()
+    const body = canvasElement.ownerDocument.body
+    await expect(greenButtons(body)).toEqual(['Mark as paid'])
     await userEvent.click(invoice.getByRole('button', { name: 'Mark as paid' }))
-    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+    await within(body).findByRole('dialog', {
       name: 'Mark this invoice as paid?',
     })
+  },
+}
+/** The same on a phone: the green one is held at the bottom of the screen. */
+export const WorkerBookedInvoiceSentPhone: Story = {
+  ...worker(workerOrders.invoiceSent),
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: 'Change invoice' })
+    const body = canvasElement.ownerDocument.body
+    await expect(greenButtons(body)).toEqual(['Mark as paid'])
+    await expect(greenButtons(canvasElement)).toEqual([])
   },
 }
 /**
@@ -802,6 +816,9 @@ export const WorkerBookedInvoiceDisputed: Story = {
     )
     const buttons = invoice.getAllByRole('button').map((b) => b.textContent)
     await expect(buttons).toEqual(['Send corrected invoice', 'Mark as paid'])
+    await expect(greenButtons(canvasElement.ownerDocument.body)).toEqual([
+      'Send corrected invoice',
+    ])
   },
 }
 /** Booked worker asked to move the booking and waits. */

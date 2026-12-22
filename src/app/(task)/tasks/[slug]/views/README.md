@@ -96,9 +96,11 @@ are retired (wiki: Invoices-and-Job-Completion).
 - The `invoice` fact (`InvoiceFact`) draws it under the "Invoice" heading:
   total, when it was sent or paid, how to pay, the note, the dispute reason,
   its buttons, and the line "A payment request from {name}. Slashie does not
-  take or hold payment. Not a VAT invoice." The total and its date lead the
-  summary instead while there is a stage bar (`total={false}`); a cancelled
-  booking and the Messages sheet keep them here.
+  take or hold payment. Not a VAT invoice." The buttons are outlined: the
+  page's one green button is the main button, which does the first of them
+  (FE-684). In Messages, where nothing else does, the first one is green. The
+  total and its date lead the summary instead while there is a stage bar
+  (`total={false}`); a cancelled booking and the Messages sheet keep them here.
 - The dialogs (`InvoiceDialogs`) are mounted once by `TaskDetailProvider`
   (`InvoiceDialogHost`, `openInvoiceDialog`), so the main button, the summary
   and the Messages thread open the same one and a data refresh cannot close

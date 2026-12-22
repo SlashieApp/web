@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { TASK_DETAIL_VIEWS } from '../views'
 import { invoiceActions, invoiceSendLabel } from './invoiceActions'
 
 const none = {
@@ -51,5 +52,42 @@ describe('invoiceActions', () => {
     expect(invoiceActions(order, false)).toEqual([])
     expect(invoiceActions(null, true)).toEqual([])
     expect(invoiceActions({ ...none, invoice: null }, true)).toEqual([])
+  })
+})
+
+/**
+ * A page has one green button (FE-684). The invoice's own buttons are outlined
+ * on the task page because its main button already does the first of them.
+ */
+describe('the invoice on the task page', () => {
+  it('has the main button do what the invoice asks of the worker first', () => {
+    const waiting = {
+      ...none,
+      canSendInvoice: true,
+      canMarkInvoicePaid: true,
+    }
+    const sent = { ...waiting, invoice: { paidAt: null, dispute: null } }
+    expect(invoiceActions(sent, true)[0]).toBe('paid')
+    expect(TASK_DETAIL_VIEWS['worker.booked.invoiceSent'].primaryAction).toBe(
+      'markPaid',
+    )
+    const disputed = {
+      ...waiting,
+      invoice: { paidAt: null, dispute: { reason: 'Too high' } },
+    }
+    expect(invoiceActions(disputed, true)[0]).toBe('send')
+    expect(
+      TASK_DETAIL_VIEWS['worker.booked.invoiceDisputed'].primaryAction,
+    ).toBe('sendInvoice')
+  })
+
+  it('always has a main button beside an invoice', () => {
+    const views = Object.entries(TASK_DETAIL_VIEWS).filter(([, view]) =>
+      view.facts.includes('invoice'),
+    )
+    expect(views.length).toBeGreaterThan(0)
+    for (const [name, view] of views) {
+      expect(view.primaryAction, name).not.toBeNull()
+    }
   })
 })

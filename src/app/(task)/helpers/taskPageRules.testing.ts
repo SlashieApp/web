@@ -9,9 +9,23 @@ import {
 } from '@/ui/PageContainer/pageLines.testing'
 
 /**
- * Story helpers for the layout rules on the task pages (R2, R4, R5). Not part
- * of any barrel.
+ * Story helpers for the layout rules on the task pages (R2, R4, R5), and for
+ * the one green button. Not part of any barrel.
  */
+
+/** `action.primary`: the green a main button is filled with. */
+const GREEN_400 = 'rgb(0, 220, 130)'
+
+/** What each green button on screen says. A page has one (FE-684). */
+export function greenButtons(root: Element) {
+  return [...root.querySelectorAll('button, a')]
+    .filter(
+      (control) =>
+        control.getClientRects().length > 0 &&
+        getComputedStyle(control).backgroundColor === GREEN_400,
+    )
+    .map((control) => control.textContent)
+}
 
 /** The desktop list column in px. */
 const SEARCH_LIST_COLUMN_PX = Number.parseFloat(SEARCH_LIST_COLUMN_W)

@@ -7,6 +7,7 @@ import type { ThreadFieldsFragment } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { greenButtons } from '@/app/(task)/helpers/taskPageRules.testing'
 import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import {
   STORY_OWNER_ID,
@@ -171,6 +172,8 @@ export const MarkPaid: Story = {
     await expect(
       canvas.getAllByRole('button').map((button) => button.textContent),
     ).toEqual(['Mark as paid', 'Change invoice'])
+    // Nothing else on screen marks it paid, so here it is green (FE-684).
+    await expect(greenButtons(canvasElement)).toEqual(['Mark as paid'])
   },
 }
 
@@ -189,6 +192,9 @@ export const InvoiceDisputed: Story = {
     await expect(
       canvas.getAllByRole('button').map((button) => button.textContent),
     ).toEqual(['Send corrected invoice', 'Mark as paid'])
+    await expect(greenButtons(canvasElement)).toEqual([
+      'Send corrected invoice',
+    ])
   },
 }
 

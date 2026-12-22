@@ -4,7 +4,7 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { TaskDetailSplitCta } from './TaskDetailSplitCta'
 
-/** Text half joined to the primary action, read as one control. */
+/** The main action with its context: a label and a value, then the button. */
 const meta = {
   title: 'Task detail/Parts/TaskDetailSplitCta',
   component: TaskDetailSplitCta,
@@ -20,7 +20,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The action navigates: a link joined to the budget. */
+/** The action navigates: a link beside the budget. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('link', { name: 'Send a quote' })
@@ -38,7 +38,7 @@ export const ButtonAction: Story = {
   },
 }
 
-/** Information only: no action half. */
+/** Information only: no button. */
 export const NoAction: Story = {
   args: { action: undefined },
   play: async ({ canvasElement }) => {
@@ -68,7 +68,11 @@ export const LongMeta: Story = {
   ],
 }
 
-/** Compact pin: stretches across the phone width. */
+/**
+ * Compact pin: stretches across the phone width. The card is the app's
+ * (FE-684): 12px corners, 12 inside its edge, and a pill 36 tall in the middle
+ * of its height that takes a 44 tall tap.
+ */
 export const FullWidth: Story = {
   args: { fullWidth: true },
   decorators: [
@@ -78,4 +82,47 @@ export const FullWidth: Story = {
       </Box>
     ),
   ],
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole('link', {
+      name: 'Send a quote',
+    })
+    const card = button.parentElement as HTMLElement
+    const [pill, box] = [button, card].map((el) => el.getBoundingClientRect())
+    await expect(getComputedStyle(card).borderRadius).toBe('12px')
+    await expect(pill.height).toBe(36)
+    // 12, and the card's 1px edge.
+    await expect(box.right - pill.right).toBe(13)
+    await expect(pill.top - box.top).toBeCloseTo(box.bottom - pill.bottom, 0)
+    await expect(getComputedStyle(button, '::before').minHeight).toBe('44px')
+  },
+}
+
+/** The longest action on the smallest phone: the label ends in dots, never mid-word. */
+export const LongActionSmallPhone: Story = {
+  args: {
+    eyebrow: 'Invoice disputed',
+    value: '£92.50',
+    meta: 'Alex Chen',
+    action: { label: 'Send corrected invoice', onClick: fn() },
+    fullWidth: true,
+  },
+  decorators: [
+    (Story) => (
+      <Box maxW="304px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole('button', {
+      name: 'Send corrected invoice',
+    })
+    const card = button.parentElement as HTMLElement
+    await expect(card.scrollWidth).toBe(card.clientWidth)
+    // One line of 16.
+    await expect(
+      canvas.getByText('Invoice disputed').getBoundingClientRect().height,
+    ).toBe(16)
+  },
 }

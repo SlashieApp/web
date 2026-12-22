@@ -1,9 +1,9 @@
 'use client'
 
-import { Box, HStack, Stack, Text } from '@chakra-ui/react'
+import { HStack, Stack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 
-import { sdlEyebrow, sdlFigure } from '@/theme/styles'
+import { hitAreaOverlayCss, sdlEyebrow, sdlFigure } from '@/theme/styles'
 import { Button, Link } from '@ui'
 
 export type TaskDetailSplitCtaProps = {
@@ -14,7 +14,7 @@ export type TaskDetailSplitCtaProps = {
   meta?: ReactNode
   /** One muted line under the value, such as who asked for the quote. */
   note?: ReactNode
-  /** Right half. `href` navigates; `onClick` runs in place. */
+  /** The button on the right. `href` navigates; `onClick` runs in place. */
   action?: { label: string; href?: string; onClick?: () => void }
   /** Stretch to the container (compact pin). */
   fullWidth?: boolean
@@ -27,13 +27,22 @@ export type TaskDetailSplitCtaProps = {
 }
 
 /**
- * Two-part main CTA: a white text half joined to the primary action, read
- * as one control. Used when the pricing card is the main CTA.
- *
- * The primary half is square on purpose (`borderRadius={0}`): it is flush with
- * the panel, whose `overflow="hidden"` and 16px corners give the pair its
- * outline. A pill would break the fused shape, so this is the one button that
- * is not a standalone pill (FE-469 review, kept).
+ * The action's button: a pill, as every button is. It is 36 tall, so the text
+ * beside it has room on a small phone, and 44 to tap.
+ */
+const ACTION = {
+  variant: 'primary',
+  size: 'sm',
+  h: '36px',
+  flexShrink: 0,
+  css: hitAreaOverlayCss,
+} as const
+
+/**
+ * The main action with its context: a label, then the value with its detail
+ * beside it (under it when there is no room), and the action's button on the
+ * right. The same card as the app's `TaskDetailPinCard` (FE-684), to the
+ * pixel: change both together.
  */
 export function TaskDetailSplitCta({
   eyebrow,
@@ -46,27 +55,22 @@ export function TaskDetailSplitCta({
 }: TaskDetailSplitCtaProps) {
   return (
     <HStack
-      gap={0}
-      align="stretch"
+      gap={3}
       w={fullWidth ? 'full' : 'fit-content'}
       maxW="full"
       minW={0}
+      p={3}
       bg="bg.surface"
-      borderRadius="xl"
+      borderRadius="lg"
       boxShadow={raised ? 'e3' : 'none'}
-      borderWidth={raised ? 0 : '1px'}
-      borderColor="border.default"
-      overflow="hidden"
+      // The shadow carries its own ring: the border stays for the size, clear.
+      borderWidth="1px"
+      borderColor={raised ? 'transparent' : 'border.default'}
     >
-      <Stack
-        gap={0.5}
-        flex="1 1 auto"
-        minW={0}
-        px={4}
-        py={2.5}
-        justify="center"
-      >
-        <Text {...sdlEyebrow}>{eyebrow}</Text>
+      <Stack gap={0.5} flex="1 1 auto" minW={0}>
+        <Text {...sdlEyebrow} truncate>
+          {eyebrow}
+        </Text>
         <HStack
           columnGap={2}
           rowGap={0}
@@ -75,11 +79,12 @@ export function TaskDetailSplitCta({
           minW={0}
         >
           <Text
-            fontSize="lg"
+            fontSize="md"
             {...sdlFigure}
             color="text.default"
-            lineHeight="short"
-            flexShrink={0}
+            lineHeight="shorter"
+            minW={0}
+            truncate
           >
             {value}
           </Text>
@@ -87,7 +92,8 @@ export function TaskDetailSplitCta({
             <Text
               fontSize="sm"
               color="text.muted"
-              lineHeight="short"
+              lineHeight="moderate"
+              minW={0}
               // Contact details (phone · email) wrap rather than clip (FE-271).
               overflowWrap="anywhere"
             >
@@ -96,40 +102,21 @@ export function TaskDetailSplitCta({
           ) : null}
         </HStack>
         {note ? (
-          <Text fontSize="xs" color="text.muted" lineHeight="short">
+          <Text fontSize="xs" color="text.muted" lineHeight="moderate">
             {note}
           </Text>
         ) : null}
       </Stack>
-      {action ? (
-        <Box display="flex" flexShrink={0}>
-          {action.href ? (
-            <Button
-              asChild
-              variant="primary"
-              h="auto"
-              minH="full"
-              px={5}
-              borderRadius={0}
-            >
-              <Link href={action.href} _hover={{ textDecoration: 'none' }}>
-                {action.label}
-              </Link>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="primary"
-              h="auto"
-              minH="full"
-              px={5}
-              borderRadius={0}
-              onClick={action.onClick}
-            >
-              {action.label}
-            </Button>
-          )}
-        </Box>
+      {action?.href ? (
+        <Button asChild {...ACTION}>
+          <Link href={action.href} _hover={{ textDecoration: 'none' }}>
+            {action.label}
+          </Link>
+        </Button>
+      ) : action ? (
+        <Button {...ACTION} onClick={action.onClick}>
+          {action.label}
+        </Button>
       ) : null}
     </HStack>
   )
