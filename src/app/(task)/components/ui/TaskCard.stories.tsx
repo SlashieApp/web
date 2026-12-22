@@ -132,6 +132,49 @@ export const HomeCard: Story = {
 }
 
 /**
+ * On the laptop list (FE-703) the price comes back, first in the tag row, and
+ * the card is no taller for it. Still no distance.
+ */
+export const HomeCardWithPrice: Story = {
+  render: () => (
+    <Stack maxW="460px" w="full" gap={3}>
+      {HOME_CASES.map(({ name, task }) => (
+        <Box key={name} data-case={name}>
+          <TaskCard task={task} detailsHref="/tasks/task-1" showPrice />
+        </Box>
+      ))}
+      <Box data-case="without">
+        <TaskCard task={homeTask} detailsHref="/tasks/task-1" />
+      </Box>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const host = (name: string) =>
+      canvasElement.querySelector(`[data-case="${name}"]`) as HTMLElement
+    const height = (name: string) =>
+      rect(host(name).firstElementChild as HTMLElement).height
+    const plain = within(host('plain'))
+    const price = host('plain').querySelector('[data-task-card-price]')
+    await expect(price).toHaveTextContent('£120Fixed price')
+    await expect(
+      rect(plain.getByText('Tech setup')).left,
+    ).toBeGreaterThanOrEqual(rect(price as Element).right)
+    await expect(plain.queryByText('1.2 miles')).toBeNull()
+    await expect(
+      host('without').querySelector('[data-task-card-price]'),
+    ).toBeNull()
+    for (const { name } of HOME_CASES) {
+      await expect(Math.abs(height(name) - height('without'))).toBeLessThan(0.5)
+      // Every price starts at the same place, so they read down the list.
+      await expect(
+        rect(host(name).querySelector('[data-task-card-price]') as Element)
+          .left,
+      ).toBe(rect(price as Element).left)
+    }
+  },
+}
+
+/**
  * A task marked urgent (FE-603): the time eyebrow is purple, above the title.
  * There is no separate Urgent pill.
  */

@@ -1,38 +1,30 @@
 'use client'
 
-import {
-  Box,
-  Center,
-  HStack,
-  Heading,
-  Stack,
-  Text,
-  chakra,
-} from '@chakra-ui/react'
+import { Box, HStack, Heading, Stack, Text } from '@chakra-ui/react'
+import Image from 'next/image'
+import { useState } from 'react'
 import { LuMapPin } from 'react-icons/lu'
 
 import { ReportControl } from '@/content/trust/ReportControl'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import {
+  sdlFocusRing,
   sdlMotion,
   sdlPressActiveCss,
   sdlTransitionWithPress,
 } from '@/theme/styles'
-import { Badge, Card, Link, Rating, VerifiedTick } from '@ui'
+import { Avatar, Badge, Card, Link, Rating, VerifiedTick } from '@ui'
 
 import bag from '../../i11n.json'
 
 const MAX_SKILL_CHIPS = 3
 
-function portraitInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const first = parts[0]
-  const second = parts[1]
-  if (!first) return '?'
-  if (!second) return first.slice(0, 2).toUpperCase()
-  return `${first[0] ?? ''}${second[0] ?? ''}`.toUpperCase()
-}
+/** The photo's top corners: the card's radius, less its 1px border. */
+const PHOTO_RADIUS = 'calc({radii.lg} - 1px)'
+
+/** On a card with a photo of their work: the grid gives it two rows. */
+export const WORK_PHOTO_ATTR = 'data-worker-work-photo'
 
 export type WorkerSearchCardProps = {
   workerId: string
@@ -41,7 +33,7 @@ export type WorkerSearchCardProps = {
   verified?: boolean
   /**
    * The worker's title (BE-130, Slashie Pro), e.g. "Plumber". Shown as a pill
-   * under the name; nothing without one (everyone here is a worker).
+   * under the person; nothing without one (everyone here is a worker).
    */
   title?: string | null
   /**
@@ -50,16 +42,26 @@ export type WorkerSearchCardProps = {
    */
   pro?: boolean
   subtitle?: string | null
+  /** "4.9 (128)", from three reviews. */
   ratingLabel?: string | null
+  /** "1.2 miles away", from the area searched; nothing until one is chosen. */
+  distanceLabel?: string | null
   experienceLabel?: string | null
   serviceAreaLabel?: string | null
   skills?: readonly string[]
+  /** A photo of their work: only a worker with one gets the tall card. */
+  workPhotoUrl?: string | null
   profileHref: string
 }
 
 /**
- * Portrait worker directory card: cover photo on top, name and public-safe
- * details stacked below.
+ * Worker directory card (FE-703). It leads with the person: a round photo or
+ * their initials, the name, then the rating and how far away they are. What
+ * they do follows. A worker with photos of their work gets a tall card with
+ * one of them on top; nobody gets an empty picture.
+ *
+ * The name is the link and covers the card. Report is a button beside it, not
+ * inside it.
  */
 export function WorkerSearchCard({
   workerId,
@@ -70,26 +72,30 @@ export function WorkerSearchCard({
   pro = false,
   subtitle,
   ratingLabel,
+  distanceLabel,
   experienceLabel,
   serviceAreaLabel,
   skills = [],
+  workPhotoUrl,
   profileHref,
 }: WorkerSearchCardProps) {
   const t = useI11n(bag).card
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null)
   const visibleSkills = skills.slice(0, MAX_SKILL_CHIPS)
   const extraSkillCount = skills.length - visibleSkills.length
-  const showPhoto = Boolean(avatarUrl?.trim())
+  // A photo that will not load leaves the plain card, not an empty picture.
+  const workPhoto =
+    workPhotoUrl && workPhotoUrl !== failedPhoto ? workPhotoUrl : null
+  const area = serviceAreaLabel
+    ? formatMessage(t.servesArea, { area: serviceAreaLabel })
+    : t.serviceAreaUnset
 
   return (
-    <Link
-      href={profileHref}
-      display="block"
+    <Box
       h="full"
-      color="text.default"
-      _hover={{ textDecoration: 'none', color: 'text.default' }}
       // A press is answered (motion group D): the card gives a little, as
-      // every other card does.
-      css={sdlPressActiveCss('[data-worker-card]')}
+      // every other card does. Not for a press on Report, which has its own.
+      css={sdlPressActiveCss('[data-worker-card]:not(:has(button:active))')}
     >
       <Card
         data-worker-card=""
@@ -97,7 +103,9 @@ export function WorkerSearchCard({
         maxW="full"
         w="full"
         h="full"
-        overflow="hidden"
+        position="relative"
+        display="flex"
+        flexDirection="column"
         bg="bg.surface"
         css={sdlTransitionWithPress(
           'background-color, border-color, box-shadow',
@@ -105,152 +113,160 @@ export function WorkerSearchCard({
         )}
         _hover={{ boxShadow: 'e2' }}
       >
-        <Box
-          position="relative"
-          w="full"
-          aspectRatio={3 / 4}
-          bg="bg.subtle"
-          overflow="hidden"
-        >
-          {showPhoto ? (
-            <chakra.img
-              src={avatarUrl ?? undefined}
-              alt=""
-              w="full"
-              h="full"
-              objectFit="cover"
-            />
-          ) : (
-            <Center h="full">
-              <Text
-                fontSize="3xl"
-                fontWeight={500}
-                letterSpacing="-0.025em"
-                color="text.muted"
-              >
-                {portraitInitials(name)}
-              </Text>
-            </Center>
-          )}
+        {workPhoto ? (
           <Box
-            position="absolute"
-            top={2}
-            left={2}
-            zIndex={1}
-            onClick={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-            }}
-            onPointerDown={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-            }}
+            {...{ [WORK_PHOTO_ATTR]: '' }}
+            position="relative"
+            w="full"
+            // Alone in its row on a phone; in columns it fills what the two
+            // rows leave above the person.
+            aspectRatio={{ base: 3 / 2, md: 'auto' }}
+            flex={{ md: 1 }}
+            minH={{ md: '200px' }}
+            bg="bg.subtle"
+            borderTopRadius={PHOTO_RADIUS}
+            overflow="hidden"
           >
-            <ReportControl
-              kind="worker"
-              targetId={workerId}
-              targetTitle={name}
-              variant="overflow"
+            <Image
+              src={workPhoto}
+              alt={formatMessage(t.workPhotoAlt, { name })}
+              fill
+              sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+              style={{ objectFit: 'cover' }}
+              onError={() => setFailedPhoto(workPhoto)}
             />
           </Box>
-        </Box>
+        ) : null}
 
-        <Stack gap={1.5} p={3} flex={1} minW={0}>
-          <HStack gap={1} minW={0} align="center">
-            <Heading size="sm" lineHeight="short" lineClamp={1}>
-              {name}
-            </Heading>
-            {verified ? <VerifiedTick label={t.verified} size={14} /> : null}
-          </HStack>
-
-          {title || pro ? (
-            <HStack minW={0} gap={1.5}>
-              {title ? (
-                <Badge
-                  variant="neutral"
-                  shape="pill"
-                  size="sm"
+        <Stack gap={3} p={4} minW={0}>
+          <HStack gap={3} minW={0} align="center">
+            <Avatar name={name} src={avatarUrl ?? undefined} size="person" />
+            <Stack gap={0.5} flex={1} minW={0}>
+              <HStack gap={1} minW={0} align="center">
+                <Heading as="h3" size="sm" lineHeight="1.4" lineClamp={1}>
+                  <Link
+                    href={profileHref}
+                    color="text.default"
+                    _hover={{ textDecoration: 'none', color: 'text.default' }}
+                    _after={{
+                      content: '""',
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: 'lg',
+                    }}
+                    _focusVisible={{ outline: 'none', _after: sdlFocusRing }}
+                  >
+                    {name}
+                  </Link>
+                </Heading>
+                {verified ? (
+                  <VerifiedTick label={t.verified} size={14} />
+                ) : null}
+              </HStack>
+              {ratingLabel || distanceLabel ? (
+                <HStack
+                  columnGap={2}
+                  rowGap={0}
+                  flexWrap="wrap"
+                  color="text.muted"
                   minW={0}
-                  maxW="full"
-                  data-worker-title=""
                 >
-                  {/* The badge is a flex box, so the "…" goes on this span. */}
-                  <Box as="span" minW={0} truncate>
-                    {title}
-                  </Box>
-                </Badge>
+                  {ratingLabel ? (
+                    <Rating value={ratingLabel} label={t.rating} />
+                  ) : null}
+                  {distanceLabel ? (
+                    <Text fontSize="sm">{distanceLabel}</Text>
+                  ) : null}
+                </HStack>
               ) : null}
-              {pro ? (
-                <Badge
-                  variant="premium"
-                  shape="pill"
-                  size="sm"
-                  flexShrink={0}
-                  aria-label={t.proLabel}
-                  data-worker-pro=""
-                >
-                  {t.pro}
-                </Badge>
-              ) : null}
-            </HStack>
-          ) : null}
-
-          {subtitle ? (
-            <Text
-              fontSize="sm"
-              color="text.muted"
-              lineClamp={2}
-              lineHeight="1.4"
+            </Stack>
+            {/* Above the link that covers the card. Its 44px reaches into the
+                card's padding, so it takes no room from the name. */}
+            <Box
+              data-worker-report=""
+              position="relative"
+              zIndex={1}
+              flexShrink={0}
+              alignSelf="flex-start"
+              mt={-3}
+              me={-3}
+              ms={-2}
             >
-              {subtitle}
-            </Text>
-          ) : null}
-
-          {ratingLabel || experienceLabel ? (
-            <HStack gap={1.5} color="text.muted" fontSize="xs" minW={0}>
-              {ratingLabel ? (
-                <Rating value={ratingLabel} size="sm" label={t.rating} />
-              ) : null}
-              {ratingLabel && experienceLabel ? (
-                <Text as="span" fontSize="xs" aria-hidden>
-                  ·
-                </Text>
-              ) : null}
-              {experienceLabel ? (
-                <Text fontSize="xs" lineClamp={1}>
-                  {experienceLabel}
-                </Text>
-              ) : null}
-            </HStack>
-          ) : null}
-
-          <HStack gap={1} color="text.muted" fontSize="xs" minW={0}>
-            <Box as="span" aria-hidden display="inline-flex" flexShrink={0}>
-              <LuMapPin size={12} strokeWidth={2} />
+              <ReportControl
+                kind="worker"
+                targetId={workerId}
+                targetTitle={name}
+                variant="overflow"
+              />
             </Box>
-            <Text lineClamp={1}>
-              {serviceAreaLabel
-                ? formatMessage(t.servesArea, { area: serviceAreaLabel })
-                : t.serviceAreaUnset}
-            </Text>
           </HStack>
 
-          {visibleSkills.length > 0 ? (
-            <HStack gap={1.5} flexWrap="wrap" pt={0.5}>
-              {visibleSkills.map((skill) => (
-                <Badge key={skill} variant="neutral" shape="pill" size="sm">
-                  {skill}
-                </Badge>
-              ))}
-              {extraSkillCount > 0 ? (
-                <Badge variant="neutral" shape="pill" size="sm">
-                  +{extraSkillCount}
-                </Badge>
-              ) : null}
-            </HStack>
-          ) : null}
+          <Stack gap={2} minW={0}>
+            {title || pro ? (
+              <HStack minW={0} gap={1.5}>
+                {title ? (
+                  <Badge
+                    variant="neutral"
+                    shape="pill"
+                    size="sm"
+                    minW={0}
+                    maxW="full"
+                    data-worker-title=""
+                  >
+                    {/* The badge is a flex box, so the "…" goes on this span. */}
+                    <Box as="span" minW={0} truncate>
+                      {title}
+                    </Box>
+                  </Badge>
+                ) : null}
+                {pro ? (
+                  <Badge
+                    variant="premium"
+                    shape="pill"
+                    size="sm"
+                    flexShrink={0}
+                    aria-label={t.proLabel}
+                    data-worker-pro=""
+                  >
+                    {t.pro}
+                  </Badge>
+                ) : null}
+              </HStack>
+            ) : null}
+
+            {subtitle ? (
+              <Text fontSize="sm" lineClamp={2} lineHeight="1.4">
+                {subtitle}
+              </Text>
+            ) : null}
+
+            <Stack gap={1} color="text.muted" fontSize="xs" minW={0}>
+              {experienceLabel ? <Text>{experienceLabel}</Text> : null}
+              <HStack gap={1} minW={0}>
+                <Box as="span" aria-hidden display="inline-flex" flexShrink={0}>
+                  <LuMapPin size={12} strokeWidth={2} />
+                </Box>
+                <Text lineClamp={1}>{area}</Text>
+              </HStack>
+            </Stack>
+
+            {visibleSkills.length > 0 ? (
+              <HStack gap={1.5} flexWrap="wrap" pt={0.5}>
+                {visibleSkills.map((skill) => (
+                  <Badge key={skill} variant="neutral" shape="pill" size="sm">
+                    {skill}
+                  </Badge>
+                ))}
+                {extraSkillCount > 0 ? (
+                  <Badge variant="neutral" shape="pill" size="sm">
+                    +{extraSkillCount}
+                  </Badge>
+                ) : null}
+              </HStack>
+            ) : null}
+          </Stack>
         </Stack>
       </Card>
-    </Link>
+    </Box>
   )
 }

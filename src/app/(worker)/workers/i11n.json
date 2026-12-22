@@ -53,7 +53,11 @@
       "experienceMany": "{count} yrs exp",
       "rating": "Worker rating",
       "pro": "Pro",
-      "proLabel": "Slashie Pro"
+      "proLabel": "Slashie Pro",
+      "distance": "{miles} miles away",
+      "distanceOne": "1 mile away",
+      "nearby": "Nearby",
+      "workPhotoAlt": "Work by {name}"
     }
   },
   "zh_hk": {
@@ -110,7 +114,11 @@
       "experienceMany": "{count} 年經驗",
       "rating": "工作者評分",
       "pro": "Pro",
-      "proLabel": "Slashie Pro"
+      "proLabel": "Slashie Pro",
+      "distance": "距離 {miles} 英里",
+      "distanceOne": "距離 1 英里",
+      "nearby": "就在附近",
+      "workPhotoAlt": "{name} 的工作相片"
     }
   }
 }

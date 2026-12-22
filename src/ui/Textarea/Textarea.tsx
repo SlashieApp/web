@@ -20,7 +20,8 @@ export type TextareaProps = ChakraTextareaProps
 
 /**
  * SDL multiline text field. An underline field like {@link Input} (FE-672):
- * no box, the text flush with the label, a rule under the last line.
+ * no box, the text flush with the label, a rule under the last line. A chat's
+ * message box is the exception: it adds `messageBoxField` (FE-703).
  *
  * Focus thickens the rule in `border.focus` (`formControlFieldInteraction`),
  * so keyboard users get WCAG 2.2 AA focus visibility. Errors are tied to the field via `aria-describedby` /

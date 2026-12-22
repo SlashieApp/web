@@ -1,3 +1,5 @@
+import { workerMilesAwayLabel } from '@/utils/geoDistance'
+
 import type bag from '../i11n.json'
 
 /**
@@ -47,19 +49,6 @@ const fill = (template: string, values: Record<string, string | number>) =>
     key in values ? String(values[key]) : `{${key}}`,
   )
 
-/** "Nearby" under a tenth of a mile; else the miles to one decimal place. */
-export function findWorkerDistanceLabel(
-  miles: number,
-  copy: FindWorkerCopy,
-): string {
-  if (!Number.isFinite(miles) || miles < 0.1) return copy.nearby
-  const rounded = Math.round(miles * 10) / 10
-  if (rounded === 1) return copy.distanceOne
-  return fill(copy.distance, {
-    miles: Number.isInteger(rounded) ? rounded : rounded.toFixed(1),
-  })
-}
-
 /** The rows in the API's order: it sorts by fit, then distance, then name. */
 export function findWorkerRows(
   matches: readonly FindWorkerMatch[] | null | undefined,
@@ -81,7 +70,7 @@ export function findWorkerRows(
       matchesLabel: fill(copy.matches, {
         categories: match.matchedCategories.join(', '),
       }),
-      distanceLabel: findWorkerDistanceLabel(match.distanceMiles, copy),
+      distanceLabel: workerMilesAwayLabel(match.distanceMiles, copy),
       ratingLabel:
         count > 0 && typeof rating?.average === 'number'
           ? fill(copy.rating, { average: rating.average.toFixed(1), count })

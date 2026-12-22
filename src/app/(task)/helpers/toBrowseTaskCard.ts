@@ -27,7 +27,8 @@ export function taskViewerRole(
 /**
  * Home-list view model for TaskCard + the listing→detail handoff. The card
  * draws the time as a tag and no budget or distance (Ryan 22 Nov: the map
- * pills show both); the price (the amount and its unit, or "Open budget",
+ * pills show both), except that the laptop list shows the price (Ryan 22 Dec,
+ * `showPrice`); the price (the amount and its unit, or "Open budget",
  * FE-584) and the distance are still carried for the task page it opens.
  */
 export function toBrowseTaskCard(

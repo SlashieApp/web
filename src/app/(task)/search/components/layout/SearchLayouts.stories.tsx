@@ -57,6 +57,12 @@ export const WebResults: Story = {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: '5 tasks near London' })
     await canvas.findByRole('button', { name: /Mount a 55-inch TV/ })
+    // Beside the map, every card says its price (FE-703).
+    await expect(
+      [...canvasElement.querySelectorAll('[data-task-card-price]')].map(
+        (price) => price.firstChild?.textContent,
+      ),
+    ).toEqual(['£120', '£18', '£60', 'Open budget', '£25'])
   },
 }
 
@@ -231,7 +237,14 @@ export const MobileSheetOpen: Story = {
     await userEvent.click(
       await canvas.findByRole('textbox', { name: 'Search a task' }),
     )
-    await within(canvasElement.ownerDocument.body).findByRole('dialog')
+    const sheet = await within(canvasElement.ownerDocument.body).findByRole(
+      'dialog',
+    )
+    // The phone's list and carousel leave the price to the pins (Ryan 22 Dec).
+    await within(sheet).findByRole('button', { name: /Mount a 55-inch TV/ })
+    await expect(
+      canvasElement.ownerDocument.querySelector('[data-task-card-price]'),
+    ).toBeNull()
   },
 }
 

@@ -23,8 +23,9 @@ import bag from '../../i11n.json'
 
 /**
  * Search results, nearest first (FE-201). Desktop: the first tap highlights
- * the pin, the second opens the task. In the mobile sheet (`onOpenTask`),
- * tapping a card opens the task straight away (FE-263).
+ * the pin, the second opens the task, and each card shows its pin's price
+ * (FE-703). In the mobile sheet (`onOpenTask`), tapping a card opens the task
+ * straight away (FE-263).
  */
 export function TaskList({
   header,
@@ -162,6 +163,9 @@ export function TaskList({
                       isActive={selectedTaskId === task.id}
                       isExpanded={selectedTaskId === task.id}
                       showDetailsCta={!sheetMode && selectedTaskId === task.id}
+                      // Beside the map on a laptop; the phone's sheet lies
+                      // over it, and its carousel is right under the pins.
+                      showPrice={!sheetMode}
                       navigateOnActivate={
                         sheetMode || selectedTaskId === task.id
                       }

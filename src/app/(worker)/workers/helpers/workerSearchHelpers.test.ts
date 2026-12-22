@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   CURRENT_LOCATION_LABEL,
+  DEFAULT_BROWSE_REFERENCE,
   URL_SEEDED_AREA_LABEL,
 } from '@/app/(task)/helpers/browseReferenceLocation'
 
@@ -13,10 +14,12 @@ import {
   type WorkerSearchItem,
   formatWorkersListTitle,
   workerDisplayName,
+  workerDistanceLabel,
   workerExperienceShortLabel,
   workerRatingLabel,
   workerServiceAreaLabel,
   workerSubtitle,
+  workerWorkPhoto,
   workersAreaFieldText,
   workersCoverAreaLabel,
   workersDistanceLabel,
@@ -37,6 +40,65 @@ describe('workerRatingLabel', () => {
     expect(workerRatingLabel(item({ average: 5, count: 2 }))).toBeNull()
     expect(workerRatingLabel(item({ average: 4.5, count: 3 }))).toBe('4.5 (3)')
     expect(workerRatingLabel(item({ average: null, count: 4 }))).toBeNull()
+  })
+})
+
+describe('how far away a worker is (FE-703)', () => {
+  const camden = { lat: 51.539, lng: -0.1426, label: 'Camden' }
+  const at = (lat: number | null, lng: number | null) =>
+    ({ preferredLocation: { name: null, lat, lng } }) as WorkerSearchItem
+  const peckham = at(51.474, -0.069)
+
+  it('is measured from the area someone chose, however they chose it', () => {
+    for (const source of ['manual', 'geolocation', 'preferred'] as const) {
+      expect(
+        workerDistanceLabel(peckham, { ...camden, source }, bag.en.card),
+      ).toBe('5.5 miles away')
+    }
+    expect(
+      workerDistanceLabel(
+        peckham,
+        { ...camden, source: 'manual' },
+        bag.zh_hk.card,
+      ),
+    ).toBe('距離 5.5 英里')
+    expect(
+      workerDistanceLabel(
+        at(51.539, -0.1427),
+        { ...camden, source: 'manual' },
+        bag.en.card,
+      ),
+    ).toBe('Nearby')
+  })
+
+  it('is left out until someone chooses an area', () => {
+    expect(
+      workerDistanceLabel(peckham, DEFAULT_BROWSE_REFERENCE, bag.en.card),
+    ).toBeNull()
+  })
+
+  it('is left out for a worker with no place saved', () => {
+    expect(
+      workerDistanceLabel(
+        at(null, null),
+        { ...camden, source: 'manual' },
+        bag.en.card,
+      ),
+    ).toBeNull()
+  })
+})
+
+describe('the photo of their work on a tall card (FE-703)', () => {
+  const photo = `https://cdn.slashie.app/users/${'a'.repeat(24)}/portfolio/${'b'.repeat(8)}-1111-1111-1111-${'c'.repeat(12)}.jpg`
+
+  it('is the first one they uploaded, never a link to another host', () => {
+    const worker = (portfolioUrls: string[]) =>
+      ({ portfolioUrls }) as WorkerSearchItem
+    expect(workerWorkPhoto(worker(['https://example.com/me.jpg', photo]))).toBe(
+      photo,
+    )
+    expect(workerWorkPhoto(worker(['https://example.com/me.jpg']))).toBeNull()
+    expect(workerWorkPhoto(worker([]))).toBeNull()
   })
 })
 
@@ -217,7 +279,7 @@ describe('Find workers card lines in the reader’s language', () => {
     expect(card).toContain(
       'formatMessage(t.servesArea, { area: serviceAreaLabel })',
     )
-    expect(card).toContain(': t.serviceAreaUnset}')
+    expect(card).toContain(': t.serviceAreaUnset\n')
     expect(card).toContain('label={t.rating}')
     expect(card).not.toMatch(/'Service area not set'|`Serves |"Worker rating"/)
     expect(bag.zh_hk.card.servesArea).toBe('服務{area}')

@@ -44,7 +44,7 @@ import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetail
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlMotion } from '@/theme/styles'
+import { messageBoxField, sdlMotion } from '@/theme/styles'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
 import { Button, Link, Textarea } from '@ui'
@@ -132,6 +132,7 @@ function Composer({
         minH="44px"
         maxH="160px"
         autoresize
+        {...messageBoxField}
         {...{ [THREAD_COMPOSER_ATTR]: '' }}
         placeholder={t.composerPlaceholder}
         aria-label={formatMessage(t.composerLabel, { name })}

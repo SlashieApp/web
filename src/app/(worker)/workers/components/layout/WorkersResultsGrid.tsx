@@ -5,6 +5,7 @@ import {
   HStack,
   Heading,
   SimpleGrid,
+  type SimpleGridProps,
   Skeleton,
   Stack,
 } from '@chakra-ui/react'
@@ -31,16 +32,32 @@ import {
   formatWorkersListTitle,
   workerAvatarUrl,
   workerDisplayName,
+  workerDistanceLabel,
   workerExperienceShortLabel,
   workerRatingLabel,
   workerServiceAreaLabel,
   workerSubtitle,
+  workerWorkPhoto,
   workersCoverAreaLabel,
   workersDistanceLabel,
 } from '../../helpers/workerSearchHelpers'
 import bag from '../../i11n.json'
 
-import { WorkerSearchCard } from '../ui/WorkerSearchCard'
+import { WORK_PHOTO_ATTR, WorkerSearchCard } from '../ui/WorkerSearchCard'
+
+/**
+ * One card per row on a phone, as tall as what it says. In columns the cards
+ * of a row are as tall as the tallest one, and a card with a photo of their
+ * work takes two rows: the cards stay nearest first, with no holes between.
+ */
+const GRID: SimpleGridProps = {
+  columns: { base: 1, md: 2, lg: 3 },
+  gap: { base: 3, md: 4 },
+}
+
+const TWO_ROWS_WITH_PHOTO = {
+  [`&:has([${WORK_PHOTO_ATTR}])`]: { gridRow: 'span 2' },
+}
 
 /** Nobody covers the area yet: say so, and invite people to be first (FE-697). */
 function NoWorkersYet() {
@@ -166,6 +183,7 @@ function WorkersResultsTitle() {
 
 export function WorkersResultsGrid() {
   const { workers, listState, retryWorkers } = useWorkerSearch()
+  const { referenceLocation } = useTaskBrowseData()
   const t = useI11n(bag)
   const trades = useI11n(setupBag).trades
   const card = t.card
@@ -179,9 +197,9 @@ export function WorkersResultsGrid() {
       )}
 
       {listState === 'loading' ? (
-        <SimpleGrid columns={{ base: 2, md: 3, xl: 4 }} gap={4}>
+        <SimpleGrid {...GRID}>
           {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
-            <Skeleton key={key} h="320px" borderRadius="lg" />
+            <Skeleton key={key} h="206px" borderRadius="lg" />
           ))}
         </SimpleGrid>
       ) : listState === 'error' ? (
@@ -199,12 +217,13 @@ export function WorkersResultsGrid() {
       ) : (
         // The worker cards arrive one after another (motion group D), once.
         <SimpleGrid
-          columns={{ base: 2, md: 3, xl: 4 }}
-          gap={4}
+          {...GRID}
+          as="ul"
+          listStyleType="none"
           css={sdlStaggerChildrenCss}
         >
           {workers.map((worker) => (
-            <Box key={worker.id} minW={0}>
+            <Box as="li" key={worker.id} minW={0} css={TWO_ROWS_WITH_PHOTO}>
               <WorkerSearchCard
                 workerId={worker.id}
                 name={workerDisplayName(worker, card.nameFallback)}
@@ -214,12 +233,18 @@ export function WorkersResultsGrid() {
                 pro={Boolean(worker.hasPro)}
                 subtitle={workerSubtitle(worker, card.subtitleFallback)}
                 ratingLabel={workerRatingLabel(worker)}
+                distanceLabel={workerDistanceLabel(
+                  worker,
+                  referenceLocation,
+                  card,
+                )}
                 experienceLabel={workerExperienceShortLabel(worker, card)}
                 serviceAreaLabel={workerServiceAreaLabel(
                   worker,
                   card.areaWithRadius,
                 )}
                 skills={worker.skills ?? []}
+                workPhotoUrl={workerWorkPhoto(worker)}
                 profileHref={publicProfilePath(worker.user.id)}
               />
             </Box>

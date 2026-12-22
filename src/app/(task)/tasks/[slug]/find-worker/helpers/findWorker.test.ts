@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { workerMilesAwayLabel } from '@/utils/geoDistance'
 import bag from '../i11n.json'
 import {
   type FindWorkerMatch,
   displacedMainActions,
-  findWorkerDistanceLabel,
   findWorkerLeftLabel,
   findWorkerRows,
   findWorkerState,
@@ -145,13 +145,13 @@ describe('the Find worker list', () => {
   })
 
   it('says how far: nearby, one mile, a decimal, a whole number', () => {
-    expect(findWorkerDistanceLabel(0, en)).toBe('Nearby')
-    expect(findWorkerDistanceLabel(0.04, en)).toBe('Nearby')
-    expect(findWorkerDistanceLabel(1, en)).toBe('1 mile away')
-    expect(findWorkerDistanceLabel(0.96, en)).toBe('1 mile away')
-    expect(findWorkerDistanceLabel(2.34, en)).toBe('2.3 miles away')
-    expect(findWorkerDistanceLabel(12, en)).toBe('12 miles away')
-    expect(findWorkerDistanceLabel(3.2, bag.zh_hk)).toBe('距離 3.2 英里')
+    expect(workerMilesAwayLabel(0, en)).toBe('Nearby')
+    expect(workerMilesAwayLabel(0.04, en)).toBe('Nearby')
+    expect(workerMilesAwayLabel(1, en)).toBe('1 mile away')
+    expect(workerMilesAwayLabel(0.96, en)).toBe('1 mile away')
+    expect(workerMilesAwayLabel(2.34, en)).toBe('2.3 miles away')
+    expect(workerMilesAwayLabel(12, en)).toBe('12 miles away')
+    expect(workerMilesAwayLabel(3.2, bag.zh_hk)).toBe('距離 3.2 英里')
   })
 
   it('an empty answer is an empty list', () => {

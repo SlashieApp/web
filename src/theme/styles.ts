@@ -552,8 +552,9 @@ export const hitAreaLinkFocusRing: SystemStyleObject = {
 }
 
 /**
- * The search pill (`Input pill`), the one field that is a box: a 1px
- * `border.strong` hairline and no shadow; the border steps to `border.hover`.
+ * The search pill (`Input pill`), one of the two fields that are a box (the
+ * other is a chat's {@link messageBoxField}): a 1px `border.strong` hairline
+ * and no shadow; the border steps to `border.hover`.
  */
 export const formControlShellInteraction = {
   transitionProperty: 'border-color, box-shadow',
@@ -588,6 +589,29 @@ export const formControlUnderlineShell = {
   _focusWithin: {
     borderColor: 'border.focus',
     boxShadow: '0 1px 0 0 var(--chakra-colors-border-focus)',
+  },
+} satisfies SystemStyleObject
+
+/**
+ * The message box in a chat (FE-703): rounded, so it reads as a place to write
+ * to someone and not as a form. Only a chat uses it: every field in a form
+ * keeps the underline. One line is 44 tall, and it stays rounded as it grows.
+ * Focus thickens the edge to 2, as it does the underline.
+ */
+export const messageBoxField = {
+  borderWidth: '1px',
+  borderRadius: '22px',
+  borderColor: 'border.strong',
+  bg: 'bg.surface',
+  px: 4,
+  py: '11px',
+  _hover: {
+    borderColor: 'border.hover',
+  },
+  _focusVisible: {
+    borderColor: 'border.focus',
+    outline: 'none',
+    boxShadow: '0 0 0 1px var(--chakra-colors-border-focus)',
   },
 } satisfies SystemStyleObject
 

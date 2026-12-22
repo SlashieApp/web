@@ -106,7 +106,19 @@ export const Conversation: Story = {
     await expect(within(log).getByText('Today')).toBeVisible()
     const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
     await expect(composer).toBeEnabled()
-    await expect(composer.getBoundingClientRect().height).toBeLessThan(56)
+    // The one text field that is a box: rounded, one line 44 tall, level with
+    // Send, and as rounded when it grows (FE-703).
+    const send = canvas.getByRole('button', { name: 'Send' })
+    const shape = () => composer.getBoundingClientRect()
+    await expect(shape().height).toBe(44)
+    await expect(shape().bottom).toBe(send.getBoundingClientRect().bottom)
+    const style = getComputedStyle(composer)
+    await expect(style.borderTopWidth).toBe('1px')
+    await expect(style.borderRadius).toBe('22px')
+    await userEvent.type(composer, 'One line{Shift>}{Enter}{/Shift}and another')
+    await expect(shape().height).toBeGreaterThan(44)
+    await expect(style.borderRadius).toBe('22px')
+    await userEvent.clear(composer)
     await expect(canvas.getByRole('button', { name: 'Send' })).toBeDisabled()
   },
 }

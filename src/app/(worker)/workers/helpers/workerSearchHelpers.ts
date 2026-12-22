@@ -1,6 +1,8 @@
 import type { WorkersSearchQuery } from '@codegen/schema'
 
+import { isUploadedPortfolioPhoto } from '@/app/(stepflow)/worker/setup/helpers/workerSetupPortfolio'
 import {
+  type BrowseReferenceLocation,
   CURRENT_LOCATION_LABEL,
   DEFAULT_BROWSE_REFERENCE,
   URL_SEEDED_AREA_LABEL,
@@ -9,6 +11,11 @@ import { DEFAULT_BROWSE_SUBMITTED_RADIUS_MILES } from '@/app/(task)/helpers/task
 import { browseNearPlaceLabel } from '@/app/(task)/search/helpers/searchResultsListTitle'
 import { publicRatingAverage } from '@/content/reviews/reviewModel'
 import { formatMessage } from '@/i18n/loadPageI11n'
+import {
+  distanceMilesBetween,
+  parseGeoCoord,
+  workerMilesAwayLabel,
+} from '@/utils/geoDistance'
 
 export type WorkerSearchItem = WorkersSearchQuery['workers'][number]
 
@@ -60,6 +67,35 @@ export function workerRatingLabel(worker: WorkerSearchItem): string | null {
   const average = publicRatingAverage(summary)
   if (!summary || average == null) return null
   return `${average.toFixed(1)} (${summary.count})`
+}
+
+/**
+ * How far they are from the area searched: "1.2 miles away" (FE-703). Null
+ * while nobody has chosen an area, as the page then starts from a place the
+ * reader never picked, and for a worker with no place saved.
+ */
+export function workerDistanceLabel(
+  worker: WorkerSearchItem,
+  reference: BrowseReferenceLocation,
+  copy: Parameters<typeof workerMilesAwayLabel>[1],
+): string | null {
+  if (reference.source === 'default') return null
+  const lat = parseGeoCoord(worker.preferredLocation?.lat)
+  const lng = parseGeoCoord(worker.preferredLocation?.lng)
+  if (lat == null || lng == null) return null
+  return workerMilesAwayLabel(
+    distanceMilesBetween(reference.lat, reference.lng, lat, lng),
+    copy,
+  )
+}
+
+/**
+ * The photo of their work a tall card leads with: the first one they uploaded.
+ * A worker sees their own old links to other hosts here too; those are not
+ * photos Slashie can show.
+ */
+export function workerWorkPhoto(worker: WorkerSearchItem): string | null {
+  return worker.portfolioUrls?.find(isUploadedPortfolioPhoto)?.trim() ?? null
 }
 
 /** "8 yrs exp" / 8 年經驗 (FE-577); none without years. */

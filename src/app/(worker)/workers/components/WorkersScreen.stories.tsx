@@ -111,9 +111,10 @@ async function expectResultsOnTheLines(
   expectPx(boxOf(title).left, logo, 'the title is on the logo line')
   expectPx(boxOf(container).left + gutter, logo, 'the container starts there')
   expectPx(boxOf(container).right - gutter, menu, 'and ends on the menu line')
-  const card = (await canvas.findAllByRole('link')).find((link) =>
-    link.getAttribute('href')?.startsWith('/profile/'),
-  )
+  // The card's edge: its link is the worker's name, inside it (FE-703).
+  const card = (await canvas.findAllByRole('link'))
+    .find((link) => link.getAttribute('href')?.startsWith('/profile/'))
+    ?.closest('[data-worker-card]')
   if (!card) throw new Error('No worker card found')
   expectPx(boxOf(card).left, logo, 'the first card is on the logo line')
 }

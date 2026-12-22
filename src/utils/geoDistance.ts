@@ -30,6 +30,23 @@ export function parseGeoCoord(value: unknown): number | null {
   return null
 }
 
+/**
+ * How far away a worker is, in the reader's words: "Nearby" under a tenth of a
+ * mile, "1 mile away", else the miles to one decimal place.
+ */
+export function workerMilesAwayLabel(
+  miles: number,
+  copy: { nearby: string; distanceOne: string; distance: string },
+): string {
+  if (!Number.isFinite(miles) || miles < 0.1) return copy.nearby
+  const rounded = Math.round(miles * 10) / 10
+  if (rounded === 1) return copy.distanceOne
+  return copy.distance.replace(
+    '{miles}',
+    Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1),
+  )
+}
+
 /** Under this many miles a place is just "nearby". */
 const NEARBY_MILES = 0.05
 

@@ -32,9 +32,9 @@ import bag from './i11n.json'
  * Interactive avatars (`onClick` / `href`) meet a 44px touch target and use
  * `sdlFocusRing` for WCAG 2.2 AA focus visibility.
  */
-export type UiAvatarSize = 'sm' | 'md' | 'lg' | 'xs' | 'xl'
+export type UiAvatarSize = 'sm' | 'md' | 'lg' | 'xs' | 'xl' | 'person'
 
-type SdlSize = 'sm' | 'md' | 'lg' | 'xl'
+type SdlSize = 'sm' | 'md' | 'lg' | 'person' | 'xl'
 
 /** Presence/status families — always rendered as dot + accessible label. */
 export type UiAvatarStatus = 'online' | 'away' | 'busy' | 'offline'
@@ -84,14 +84,20 @@ const sizeAlias: Record<UiAvatarSize, SdlSize> = {
   sm: 'sm',
   md: 'md',
   lg: 'lg',
+  person: 'person',
   xl: 'xl',
 }
 
-/** Pixel diameter per SDL size. `md` mirrors the legacy responsive 24/28px; `xl` is the profile-hero size. */
+/**
+ * Pixel diameter per SDL size. `md` mirrors the legacy responsive 24/28px;
+ * `person` is for a card that is about one person (Find workers); `xl` is the
+ * profile-hero size.
+ */
 const avatarBox: Record<SdlSize, BoxProps['w']> = {
   sm: 6,
   md: { base: 6, md: 7 },
   lg: 10,
+  person: 14,
   xl: 24,
 }
 
@@ -99,6 +105,7 @@ const avatarFontSize: Record<SdlSize, TextProps['fontSize']> = {
   sm: 'xs',
   md: 'xs',
   lg: 'sm',
+  person: 'lg',
   xl: '2xl',
 }
 
@@ -107,6 +114,7 @@ const avatarImageSizes: Record<SdlSize, string> = {
   sm: '28px',
   md: '28px',
   lg: '40px',
+  person: '56px',
   xl: '96px',
 }
 
@@ -114,6 +122,7 @@ const avatarIconSize: Record<SdlSize, number> = {
   sm: 14,
   md: 16,
   lg: 22,
+  person: 28,
   xl: 44,
 }
 

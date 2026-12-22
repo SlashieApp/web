@@ -12,6 +12,8 @@ query WorkersSearch($filter: WorkerFilter, $sort: WorkerSort) {
     isVerified
     yearsExperience
     skills
+    # Photos of their work. Other people only get the ones Slashie hosts (BE-120).
+    portfolioUrls
     serviceAreaLabel
     ratingSummary {
       average

@@ -102,7 +102,7 @@ answers FORBIDDEN (`extensions.code`, or nothing) for a conversation you're not 
 | `thread.loadError` | Network or server error | Couldn't load your messages · Try again · Back to messages | none |
 | `thread.notFound` | Not your conversation, removed, or a bad id | This conversation isn't available · Back to messages | none |
 | `thread.system` | Slashie announcements | Header, timeline, no pins (`pins: false`) | You can't reply here |
-| `thread.open` | `canSend` | Header, top pin (the booking card once booked), timeline, and the sheet when something is tapped (`pins: true`) | One-line composer (44px, grows to 160px) |
+| `thread.open` | `canSend` | Header, top pin (the booking card once booked), timeline, and the sheet when something is tapped (`pins: true`) | One-line composer in a rounded box (`messageBoxField`, 44px, grows to 160px), the one text field in the app that is not underlined |
 | `thread.blocked` | You blocked them | Same | Unblock them to send |
 | `thread.suspended` | The task or booking is frozen by a suspension (task detail's `permissions.isFrozen`, BE-108) | Same | Messaging is paused while this account or task is suspended. |
 | `thread.bookedByOther` | The viewer's quote is still PENDING while someone else is booked (task detail's `worker.bookedByOther`, BE-113) | Same | Booked by someone else. You can't message here. |

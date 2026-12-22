@@ -172,7 +172,7 @@ function BookingCard({
 }
 
 /**
- * The composer, as the app draws it: the message box (the draft before the
+ * The composer, as the app draws it: the rounded message box (the draft before the
  * beat, "Write a message" after) and Send, which is green only while there is
  * something to send.
  */
@@ -196,11 +196,11 @@ function Composer({
         flex={1}
         minW={0}
         minH="44px"
-        px="12px"
-        py={compact ? '5px' : '10px'}
-        borderRadius="8px"
+        px={compact ? '14px' : '16px'}
+        py={compact ? '5px' : '9px'}
+        borderRadius="22px"
         borderWidth="1px"
-        borderColor="border.default"
+        borderColor="border.strong"
         bg="bg.surface"
         display="flex"
         alignItems="center"

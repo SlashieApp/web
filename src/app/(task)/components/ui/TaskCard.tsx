@@ -94,9 +94,10 @@ export type TaskCardTask = {
   /**
    * `home`: the home list and its carousel (Ryan 22 Nov). The time is a tag at
    * the top of the card, and the card draws no budget and no distance: the map
-   * pills above already show both. With no scan line left to wrap, every home
-   * card is the same height (the tag row and one title line). `priceLabel` and
-   * `distanceLabel` are still carried, for the task page the card opens.
+   * pills above already show both. The laptop list asks for the price back
+   * (`showPrice`). With no scan line left to wrap, every home card is the same
+   * height (the tag row and one title line). `priceLabel` and `distanceLabel`
+   * are still carried, for the task page the card opens.
    */
   layout?: 'home'
 }
@@ -131,6 +132,12 @@ type TaskCardShared = {
    */
   navigateOnActivate?: boolean
   onActivate?: () => void
+  /**
+   * The price on a home card, first in the tag row (FE-703): for the laptop
+   * search list, where the pins are apart from the cards. On a phone the pin
+   * is right above its card, so the card leaves it out.
+   */
+  showPrice?: boolean
   /** Status pills after the role pill, e.g. Closed (My Tasks). */
   tags?: readonly string[]
   /** Replaces the default ⋮ menu (Report task). */
@@ -281,6 +288,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
   // The home card (22 Nov): the time is a tag at the top, and there is no
   // budget or distance line.
   const isHome = cardTask.layout === 'home'
+  const homePrice = isHome && props.showPrice ? priceLabel.trim() : ''
   const timeEyebrow = timingLabel?.trim() || (urgent ? t.urgentTag : '')
   const metaParts = isHome
     ? []
@@ -465,6 +473,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
                 flexWrap="nowrap"
                 align="center"
                 css={
+                  homePrice ||
                   viewerRole === 'quoted' ||
                   tags.length > 0 ||
                   categories.length > 0
@@ -472,6 +481,29 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
                     : undefined
                 }
               >
+                {homePrice ? (
+                  <Text
+                    data-task-card-price=""
+                    flexShrink={0}
+                    me={1}
+                    fontSize="sm"
+                    lineHeight="18px"
+                    {...META_PART_STYLE.budget}
+                  >
+                    {homePrice}
+                    {priceUnitLabel ? (
+                      <Text
+                        as="span"
+                        ms={1}
+                        fontSize="xs"
+                        fontWeight={500}
+                        color="text.muted"
+                      >
+                        {priceUnitLabel}
+                      </Text>
+                    ) : null}
+                  </Text>
+                ) : null}
                 {viewerRole === 'quoted' ? (
                   <TaskRolePill {...thinTag} role={viewerRole} />
                 ) : null}

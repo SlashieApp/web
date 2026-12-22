@@ -4,6 +4,7 @@ import { expect, userEvent, within } from 'storybook/test'
 
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { withWorkersStory } from '../workersStoryDecorator'
 import { storyWorkers } from '../workersStoryFixtures'
@@ -37,10 +38,87 @@ export const Default: Story = {
       await canvas.findByRole('heading', { name: '8 workers near London' }),
     ).toBeVisible()
     await expect(await canvas.findByText('Maya Okafor')).toBeVisible()
+    // Nobody has chosen an area, so no card says how far away anyone is.
+    expect(canvas.queryByText(/away|Nearby/)).toBeNull()
     // BE-130: Maya is on Unlimited with a title; no one else has one.
     const titles = canvasElement.querySelectorAll('[data-worker-title]')
     await expect(titles).toHaveLength(1)
     await expect(titles[0]).toHaveTextContent('Handyman')
+  },
+}
+
+/**
+ * Someone chose an area: each card says how far away the worker is. Tom has no
+ * place saved, so his card says nothing about it.
+ */
+export const FromAChosenArea: Story = {
+  decorators: [
+    withWorkersStory({
+      area: { label: 'Camden', lat: 51.539, lng: -0.1426 },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: '8 workers near Camden' })
+    const card = (name: string) =>
+      within(canvas.getByRole('link', { name }).closest('li') as HTMLElement)
+    await expect(card('Maya Okafor').getByText('Nearby')).toBeVisible()
+    await expect(card('Daniel Reyes').getByText('3.7 miles away')).toBeVisible()
+    expect(card('Tom Hargreaves').queryByText(/away|Nearby/)).toBeNull()
+  },
+}
+
+/** The same in Chinese. */
+export const FromAChosenAreaZhHk: Story = {
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/workers' } } },
+  decorators: [
+    withWorkersStory({
+      area: { label: 'Camden', lat: 51.539, lng: -0.1426 },
+    }),
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('就在附近')
+    await canvas.findByText('距離 3.7 英里')
+  },
+}
+
+/**
+ * On a laptop the plain cards of a row are the same height, and the card with
+ * a photo of their work (Sofia, fifth) takes two rows, so there are no holes
+ * and the cards still read nearest first.
+ */
+export const TallCardTakesTwoRows: Story = {
+  parameters: { ...viewportAt(1280).parameters, layout: 'fullscreen' },
+  globals: viewportAt(1280).globals,
+  decorators: [withWorkersStory()],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Maya Okafor')
+    const boxes = canvas
+      .getAllByRole('listitem')
+      .map((card) => card.getBoundingClientRect())
+    const [first, second, third, fourth, tall, sixth, seventh, eighth] = boxes
+    for (const row of [
+      [first, second, third],
+      [fourth, sixth],
+      [seventh, eighth],
+    ]) {
+      for (const box of row) {
+        await expect(box.top).toBe(row[0].top)
+        await expect(box.bottom).toBe(row[0].bottom)
+      }
+    }
+    // Second row: Tom, Sofia, Kwame. Third: Hannah, (Sofia), Omar.
+    await expect(tall.top).toBe(fourth.top)
+    await expect(tall.bottom).toBe(seventh.bottom)
+    await expect(seventh.left).toBe(first.left)
+    await expect(eighth.left).toBe(sixth.left)
   },
 }
 
@@ -56,7 +134,7 @@ export const SingleResult: Story = {
   },
 }
 
-/** Phone: the grid drops to two columns. */
+/** Phone: one card to a row, each as tall as what it says. */
 export const Phone: Story = {
   globals: { viewport: { value: 'mobile1' } },
   decorators: [withWorkersStory()],

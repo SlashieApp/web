@@ -23,6 +23,7 @@ function storyWorker(
     isVerified: false,
     yearsExperience: null,
     skills: [],
+    portfolioUrls: [],
     serviceAreaLabel: null,
     ratingSummary: { average: null, count: 0 },
     serviceArea: { radiusMiles: null },
@@ -47,6 +48,7 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
       id: 'user-worker-1',
       profile: { name: 'Maya Okafor', avatarUrl: storyPhoto(150) },
     },
+    preferredLocation: { name: 'Camden', lat: 51.54, lng: -0.143 },
   }),
   storyWorker('worker-2', 'Daniel Reyes', {
     tagline: 'Plumber, boiler checks and bathroom refits',
@@ -55,6 +57,7 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
     skills: ['Plumbing', 'Heating', 'Bathrooms'],
     serviceAreaLabel: 'Southwark & Lambeth (~8 miles)',
     ratingSummary: { average: 4.7, count: 41 },
+    preferredLocation: { name: 'Southwark', lat: 51.503, lng: -0.08 },
   }),
   storyWorker('worker-3', 'Priya Anand', {
     tagline: 'Deep cleans and end-of-tenancy',
@@ -62,6 +65,7 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
     skills: ['Cleaning'],
     serviceAreaLabel: 'Hackney (~3 miles)',
     ratingSummary: { average: null, count: 2 },
+    preferredLocation: { name: 'Hackney', lat: 51.545, lng: -0.055 },
   }),
   storyWorker('worker-4', 'Tom Hargreaves', {
     isVerified: true,
@@ -80,6 +84,9 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
     skills: ['Electrical', 'Lighting', 'Smart home'],
     serviceAreaLabel: 'Haringey (~6 miles)',
     ratingSummary: { average: 5, count: 17 },
+    // Photos of their work: the tall card.
+    portfolioUrls: [storyPhoto(200), storyPhoto(90)],
+    preferredLocation: { name: 'Haringey', lat: 51.59, lng: -0.11 },
     user: {
       id: 'user-worker-5',
       profile: { name: 'Sofia Lindqvist', avatarUrl: storyPhoto(280) },
@@ -91,6 +98,7 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
     skills: ['Removals', 'Delivery'],
     serviceAreaLabel: 'Lewisham (~10 miles)',
     ratingSummary: { average: 4.4, count: 9 },
+    preferredLocation: { name: 'Lewisham', lat: 51.46, lng: -0.01 },
   }),
   storyWorker('worker-7', 'Hannah Whitfield', {
     tagline: 'Tutor for maths and physics, GCSE and A level',
@@ -99,6 +107,7 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
     skills: ['Maths', 'Physics', 'Exam prep'],
     serviceAreaLabel: 'Islington (~4 miles)',
     ratingSummary: { average: 4.8, count: 33 },
+    preferredLocation: { name: 'Islington', lat: 51.538, lng: -0.103 },
   }),
   storyWorker('worker-8', 'Omar Haddad', {
     tagline: 'Carpentry, built-in wardrobes and bespoke shelving',
@@ -106,5 +115,6 @@ export const storyWorkers: readonly WorkerSearchItem[] = [
     skills: ['Carpentry', 'Joinery', 'Wardrobes', 'Flooring'],
     serviceAreaLabel: 'Camden (~7 miles)',
     ratingSummary: { average: 4.6, count: 22 },
+    preferredLocation: { name: 'Camden', lat: 51.55, lng: -0.15 },
   }),
 ]

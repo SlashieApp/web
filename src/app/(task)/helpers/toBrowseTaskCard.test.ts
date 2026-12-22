@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { TaskListItem } from '@/graphql/tasks-query.types'
 
 import type { BrowseReferenceLocation } from './browseReferenceLocation'
+import { taskBudgetPinLabel } from './taskBudget/taskBudget'
 import { taskCardWords } from './taskCardWords/taskCardWords'
 import { taskViewerRole, toBrowseTaskCard } from './toBrowseTaskCard'
 
@@ -52,6 +53,33 @@ describe('toBrowseTaskCard', () => {
     // Still carried for the task page the card opens, not drawn on the card.
     expect(card.priceLabel).toBe('£85')
     expect(card.distanceLabel).toBeTruthy()
+  })
+
+  it('carries the price its pin shows, for the laptop list (FE-703)', () => {
+    for (const locale of ['en', 'zh-hk'] as const) {
+      const words = taskCardWords(locale)
+      for (const unit of Object.values(TaskBudgetUnit)) {
+        const budget = {
+          amount: 1250,
+          currency: Currency.Gbp,
+          unit,
+          customUnit: unit === TaskBudgetUnit.Custom ? 'per room' : null,
+        }
+        expect(
+          toBrowseTaskCard(
+            listTask({ budget } as Partial<TaskListItem>),
+            reference,
+            null,
+            words,
+          ).priceLabel,
+        ).toBe(taskBudgetPinLabel(budget, words.budget))
+      }
+      // The pin has room for "Open"; the card says "Open budget".
+      expect(
+        toBrowseTaskCard(listTask({ budget: null }), reference, null, words)
+          .priceLabel,
+      ).toContain(taskBudgetPinLabel(null, words.budget))
+    }
   })
 
   it('an open budget reads "Open budget", with no unit (FE-584)', () => {
