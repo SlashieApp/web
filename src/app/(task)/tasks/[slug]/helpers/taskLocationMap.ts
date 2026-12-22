@@ -1,8 +1,6 @@
+import type { TaskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 import type { TaskMapTask } from '@/app/(task)/helpers/taskMap/types'
-import {
-  distanceMilesBetween,
-  formatDistanceAwayLabel,
-} from '@/utils/geoDistance'
+import { distanceMilesBetween, formatMilesLabel } from '@/utils/geoDistance'
 import {
   type TaskBudgetViewerContext,
   type TaskDetailRecord,
@@ -14,20 +12,21 @@ export function buildTaskDetailMapPinTask(
   task: TaskDetailRecord,
   coords: { lat: number; lng: number },
   viewer: TaskBudgetViewerContext,
-  /** The pin's word for no budget: "Open". */
-  openLabel: string,
+  /** The pin's words: "Open" for no budget, and the distance's. */
+  words: Pick<TaskCardWords, 'budget' | 'card'>,
   viewerUserId?: string | null,
   origin?: { lat: number; lng: number } | null,
 ): TaskMapTask {
   const priceLabel = taskBudgetDisplayLine(
     task,
     viewer,
-    openLabel,
+    words.budget.openShort,
     viewerUserId,
   )
   const distanceLabel = origin
-    ? formatDistanceAwayLabel(
+    ? formatMilesLabel(
         distanceMilesBetween(origin.lat, origin.lng, coords.lat, coords.lng),
+        { nearby: words.card.nearby, text: words.card.milesAway },
       )
     : undefined
   return {

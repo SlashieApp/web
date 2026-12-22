@@ -200,9 +200,9 @@ export function orderRequestView(
   }
 }
 
+/** A step of the booking record; its words are `order.steps` in the page's copy. */
 export type OrderTimelineStep = {
-  key: string
-  label: string
+  key: 'created' | 'booked' | 'closed' | 'cancelled'
   at?: unknown
   done: boolean
   current: boolean
@@ -212,14 +212,12 @@ export function orderTimelineSteps(order: OrderItem): OrderTimelineStep[] {
   const status = order.status
   const created: OrderTimelineStep = {
     key: 'created',
-    label: 'Order created',
     at: order.createdAt,
     done: true,
     current: false,
   }
   const booked: OrderTimelineStep = {
     key: 'booked',
-    label: 'Booked',
     at: order.bookedStart,
     // Open until it is completed or cancelled. That includes a booking still
     // stored in the retired CONFLICT, which waits for an invoice (BE-155).
@@ -233,7 +231,6 @@ export function orderTimelineSteps(order: OrderItem): OrderTimelineStep[] {
       booked,
       {
         key: 'cancelled',
-        label: 'Order cancelled',
         at: order.closedAt,
         done: true,
         current: true,
@@ -247,7 +244,6 @@ export function orderTimelineSteps(order: OrderItem): OrderTimelineStep[] {
     booked,
     {
       key: 'closed',
-      label: 'Order completed',
       at: order.closedAt,
       done: completed,
       current: completed,
@@ -255,13 +251,10 @@ export function orderTimelineSteps(order: OrderItem): OrderTimelineStep[] {
   ]
 }
 
-export function orderLocationLabel(order: OrderItem): string {
+/** The booked address, else the place's name, else `fallback`. */
+export function orderLocationLabel(order: OrderItem, fallback: string): string {
   const loc = order.snapshot?.location
-  return (
-    loc?.address?.trim() ||
-    loc?.name?.trim() ||
-    'Location shared when your quote was accepted'
-  )
+  return loc?.address?.trim() || loc?.name?.trim() || fallback
 }
 
 export function formatOrderAgreedPrice(order: OrderItem): string {

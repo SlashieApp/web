@@ -45,15 +45,31 @@ export function tasksMarkerSig(tasks: TaskMapTask[]): string {
     .join('|')
 }
 
+/** The pill of a `referenceMarkerElement`, found again when its words change. */
+const REFERENCE_PILL_ATTR = 'data-reference-label'
+
+/** Writes the words on the search centre's pill; none hides the pill. */
+export function setReferenceMarkerLabel(
+  root: HTMLElement,
+  label: string | undefined,
+) {
+  const pill = root.querySelector<HTMLElement>(`[${REFERENCE_PILL_ATTR}]`)
+  if (!pill) return
+  const text = label?.trim() ?? ''
+  if (pill.textContent !== text) pill.textContent = text
+  pill.style.display = text ? 'block' : 'none'
+}
+
 /**
- * Viewer's search-reference / current-location marker: brand dot with a "You"
- * pill hanging below it. Task price pills and cluster counts sit above or on
- * their dots, so below is the side where "You" does not cover a task at the
+ * The search centre's marker: a brand dot with a pill hanging below it. The
+ * pill says "You" when the visitor shared their location, else the area's name
+ * (`searchPinLabel`, FE-675). Task price pills and cluster counts sit above or
+ * on their dots, so below is the side where it does not cover a task at the
  * same spot (FE-622). The pill is absolutely positioned so the root's layout
  * box stays the 18px dot — the Mapbox `center` anchor keeps the dot exactly
  * on the coordinate.
  */
-export function referenceMarkerElement(): HTMLDivElement {
+export function referenceMarkerElement(label?: string): HTMLDivElement {
   const root = document.createElement('div')
   root.setAttribute('aria-hidden', 'true')
   Object.assign(root.style, {
@@ -77,8 +93,10 @@ export function referenceMarkerElement(): HTMLDivElement {
   // Same pill chrome as the task price pill, inverted: green fill, ink label
   // (500, as the app). White on green 400 is 1.8:1, so it is never used.
   const pill = document.createElement('div')
-  pill.textContent = 'You'
+  pill.setAttribute(REFERENCE_PILL_ATTR, '')
+  pill.textContent = label?.trim() ?? ''
   Object.assign(pill.style, {
+    display: pill.textContent ? 'block' : 'none',
     position: 'absolute',
     top: 'calc(100% + 6px)',
     left: '50%',
@@ -92,6 +110,10 @@ export function referenceMarkerElement(): HTMLDivElement {
     fontWeight: '500',
     lineHeight: '1.2',
     whiteSpace: 'nowrap',
+    // A place can have a long name; "You" never reaches this.
+    maxWidth: '160px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
     boxShadow: PIN.shadow,
   })
 

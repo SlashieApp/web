@@ -1,0 +1,12 @@
+{
+  "en": {
+    "label": "Rating",
+    "score": "{label}: {value}",
+    "stars": "{label}: {count} out of 5 stars"
+  },
+  "zh_hk": {
+    "label": "評分",
+    "score": "{label}：{value}",
+    "stars": "{label}：5 星中的 {count} 星"
+  }
+}

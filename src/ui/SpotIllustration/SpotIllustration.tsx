@@ -27,9 +27,8 @@ function QuotesSpot() {
       height="84"
       viewBox="0 0 120 84"
       fill="none"
-      role="presentation"
+      aria-hidden="true"
     >
-      <title>No quotes illustration</title>
       <g
         stroke="currentColor"
         strokeWidth="2"
@@ -66,9 +65,8 @@ function ReviewsSpot() {
       height="104"
       viewBox="0 0 140 104"
       fill="none"
-      role="presentation"
+      aria-hidden="true"
     >
-      <title>No reviews illustration</title>
       {/* ground */}
       <path
         d="M14 92h112"
@@ -132,9 +130,8 @@ function NoWorkSpot() {
       height="104"
       viewBox="0 0 140 104"
       fill="none"
-      role="presentation"
+      aria-hidden="true"
     >
-      <title>No completed jobs illustration</title>
       {/* ground */}
       <path
         d="M18 90h104"

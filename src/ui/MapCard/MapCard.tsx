@@ -2,6 +2,7 @@
 
 import { Box } from '@chakra-ui/react'
 
+import { useI11n } from '@/i18n/useI11n'
 import {
   type MapboxStaticMapVariant,
   buildMapboxStaticImageUrl,
@@ -9,6 +10,7 @@ import {
 } from '@/utils/mapboxStaticImageUrl'
 import { Button } from '../Button/Button'
 import { Link } from '../Link/Link'
+import bag from './i11n.json'
 
 /**
  * SDL MapCard — a static map snapshot with a single brand pin and an
@@ -39,6 +41,7 @@ export function MapCard({
   variant = 'approximate',
   showOpenInMaps,
 }: MapCardProps) {
+  const t = useI11n(bag)
   const token = accessToken?.trim()
   const heightPx = parseMapHeightPx(height)
   const openInMaps =
@@ -69,11 +72,7 @@ export function MapCard({
       {mapImage ? (
         <img
           src={mapImage}
-          alt={
-            variant === 'exact'
-              ? 'Map showing task location'
-              : 'Map showing approximate task area'
-          }
+          alt={variant === 'exact' ? t.exactAlt : t.approximateAlt}
           style={{
             width: '100%',
             height,
@@ -95,7 +94,7 @@ export function MapCard({
           color="text.muted"
           textAlign="center"
         >
-          Map preview unavailable
+          {t.unavailable}
         </Box>
       )}
       {openInMaps ? (
@@ -110,7 +109,7 @@ export function MapCard({
             bg="bg.surface"
             _hover={{ textDecoration: 'none', bg: 'bg.subtle' }}
           >
-            Open in Maps
+            {t.openInMaps}
           </Link>
         </Button>
       ) : null}

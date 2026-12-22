@@ -1,6 +1,7 @@
 import { Currency } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
+import bag from '../i11n.json'
 import {
   STORY_WORKER_ID,
   storyPublicQuote,
@@ -103,6 +104,7 @@ describe('where the page draws a task (FE-472)', () => {
         task,
         myOrder: order,
         showExactLocation: false,
+        copy: bag.en.details,
       }),
     ).toBe('Westminster')
     expect(
@@ -110,7 +112,25 @@ describe('where the page draws a task (FE-472)', () => {
         task,
         myOrder: order,
         showExactLocation: true,
+        copy: bag.en.details,
       }),
     ).toBe('12 Example Street, London SW1A 1AA')
+  })
+
+  it('says what is missing in the reader’s language when there is no address', () => {
+    const bare = storyTaskDetail({ location: null } as never)
+    const read = (copy: typeof bag.en.details, exact: boolean) =>
+      taskDetailLocationLabel({
+        task: bare,
+        myOrder: null,
+        showExactLocation: exact,
+        copy,
+      })
+    expect(read(bag.en.details, false)).toBe('Approximate area')
+    expect(read(bag.zh_hk.details, false)).toBe('大概位置')
+    expect(read(bag.en.details, true)).toBe(
+      'Address shared when your quote is accepted',
+    )
+    expect(read(bag.zh_hk.details, true)).toBe('接受報價後會顯示地址')
   })
 })

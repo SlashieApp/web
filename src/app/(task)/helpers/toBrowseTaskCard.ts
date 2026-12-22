@@ -8,7 +8,8 @@ import {
   taskDistanceShortLabelFromReference,
   taskScheduleCompactLabel,
 } from './taskBrowseHelpers'
-import { type TaskBudgetCopy, taskBudgetPrice } from './taskBudget/taskBudget'
+import { taskBudgetPrice } from './taskBudget/taskBudget'
+import type { TaskCardWords } from './taskCardWords/taskCardWords'
 import { taskCategoryLabels } from './taskCategories'
 
 /** Hosted when you posted it, Quoted when you've sent a quote; guests get neither. */
@@ -33,21 +34,26 @@ export function toBrowseTaskCard(
   task: TaskListItem,
   referenceLocation: BrowseReferenceLocation,
   viewerId: string | null | undefined,
-  budgetCopy: TaskBudgetCopy,
+  words: TaskCardWords,
 ): TaskCardTask {
-  const price = taskBudgetPrice(task.budget, budgetCopy)
+  const price = taskBudgetPrice(task.budget, words.budget)
   return {
     id: task.id,
     title: task.title,
     description: task.description,
-    location: taskPublicLocationLabel(task).trim() || 'Location on request',
+    location:
+      taskPublicLocationLabel(task).trim() || words.card.locationOnRequest,
     priceLabel: price.amount,
     priceUnitLabel: price.unitLabel ?? undefined,
     categories: taskCategoryLabels(task.categories),
     viewerRole: taskViewerRole(task, viewerId),
     thumbnailSrc: task.images?.[0] ?? undefined,
-    distanceLabel: taskDistanceShortLabelFromReference(task, referenceLocation),
-    timingLabel: taskScheduleCompactLabel(task.datetime) ?? undefined,
+    distanceLabel: taskDistanceShortLabelFromReference(
+      task,
+      referenceLocation,
+      words,
+    ),
+    timingLabel: taskScheduleCompactLabel(task.datetime, words) ?? undefined,
     viewsLabel: taskPublicViewsLabel(task.views) ?? undefined,
     urgent: task.isUrgent === true,
     layout: 'home',

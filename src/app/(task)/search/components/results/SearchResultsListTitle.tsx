@@ -2,11 +2,15 @@
 
 import { Skeleton, Text } from '@chakra-ui/react'
 
+import { useI11n } from '@/i18n/useI11n'
+
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
 import { formatTasksListTitle } from '../../helpers/searchResultsListTitle'
+import bag from '../../i11n.json'
 
 /** /search list heading: “24 tasks near London”, or “100+” with more pages. */
 export function SearchResultsListTitle() {
+  const t = useI11n(bag)
   const {
     filteredSorted,
     isInitialTasksLoad,
@@ -21,6 +25,7 @@ export function SearchResultsListTitle() {
   const title = formatTasksListTitle(
     filteredSorted.length,
     referenceLocation.label,
+    t,
     hasMoreTasks,
   )
 

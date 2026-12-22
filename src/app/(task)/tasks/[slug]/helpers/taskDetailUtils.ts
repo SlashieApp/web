@@ -222,18 +222,19 @@ export function taskDetailLocationLabel(input: {
   task: TaskDetailRecord
   myOrder?: OrderItem | null
   showExactLocation: boolean
+  copy: { areaFallback: string; addressFallback: string }
 }): string {
   if (!input.showExactLocation) {
-    return taskPublicLocationLabel(input.task) || 'Approximate area'
+    return taskPublicLocationLabel(input.task) || input.copy.areaFallback
   }
   if (input.myOrder) {
-    return orderLocationLabel(input.myOrder)
+    return orderLocationLabel(input.myOrder, input.copy.addressFallback)
   }
   return (
     input.task.location?.address?.trim() ||
     input.task.location?.name?.trim() ||
     taskPublicLocationLabel(input.task) ||
-    'Address shared when your quote is accepted'
+    input.copy.addressFallback
   )
 }
 

@@ -1,3 +1,4 @@
+import { TaskDateTimeType } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
 import type { TaskListItem } from '@/graphql/tasks-query.types'
@@ -8,7 +9,11 @@ import {
   buildActiveBrowseFilterTags,
   parseBrowseBudget,
   taskCardMetaParts,
+  taskDistanceLabelFromReference,
+  taskDistanceShortLabelFromReference,
+  taskScheduleCompactLabel,
 } from './taskBrowseHelpers'
+import { taskCardWords } from './taskCardWords/taskCardWords'
 
 function listTask(overrides: Partial<TaskListItem> = {}): TaskListItem {
   return {
@@ -177,5 +182,67 @@ describe('browseCoverageMiles', () => {
   it('skips tasks without a map point', () => {
     const noPoint = listTask({ id: 'none', location: null })
     expect(browseCoverageMiles([near, noPoint], true, 51.5, -0.1)).toBe(0)
+  })
+})
+
+describe('time and distance in the reader’s language (FE-675)', () => {
+  const en = taskCardWords('en')
+  const zh = taskCardWords('zh-hk')
+  const from = { lat: 51.5, lng: -0.12 }
+  const at = (lat: number) =>
+    listTask({ location: { lat, lng: -0.12, name: 'Camden' } })
+
+  it('distance: nearby, a tenth of a mile under ten, then whole miles', () => {
+    expect(taskDistanceLabelFromReference(at(51.5), from, en)).toBe('Nearby')
+    expect(taskDistanceLabelFromReference(at(51.5), from, zh)).toBe('就在附近')
+    expect(taskDistanceLabelFromReference(at(51.53), from, en)).toBe(
+      '2.1 miles away',
+    )
+    expect(taskDistanceLabelFromReference(at(51.53), from, zh)).toBe(
+      '距離 2.1 英里',
+    )
+    expect(taskDistanceShortLabelFromReference(at(51.53), from, en)).toBe(
+      '2.1 miles',
+    )
+    expect(taskDistanceShortLabelFromReference(at(51.8), from, zh)).toBe(
+      '21 英里',
+    )
+  })
+
+  it('no map point: no distance', () => {
+    expect(taskDistanceLabelFromReference(listTask(), from, en)).toBeUndefined()
+  })
+
+  it('time: flexible, today, tomorrow, before a date, and a date', () => {
+    const now = new Date('2026-06-15T09:00:00')
+    const when = (type: TaskDateTimeType, date: string | null = null) => ({
+      type,
+      date,
+      time: null,
+    })
+    const read = (datetime: ReturnType<typeof when>) => [
+      taskScheduleCompactLabel(datetime, en, now),
+      taskScheduleCompactLabel(datetime, zh, now),
+    ]
+    expect(read(when(TaskDateTimeType.Flexible))).toEqual([
+      'Flexible',
+      '時間彈性',
+    ])
+    expect(read(when(TaskDateTimeType.Exact, '2026-06-15'))).toEqual([
+      'Today',
+      '今天',
+    ])
+    expect(read(when(TaskDateTimeType.Exact, '2026-06-16'))).toEqual([
+      'Tomorrow',
+      '明天',
+    ])
+    expect(read(when(TaskDateTimeType.Before, '2026-06-21'))).toEqual([
+      'Before 21 Jun',
+      '6月21日前',
+    ])
+    const [english, chinese] = read(when(TaskDateTimeType.Exact, '2026-07-04'))
+    expect(english).toContain('Jul')
+    expect(chinese).toContain('7月4日')
+    expect(chinese).not.toMatch(/[A-Za-z]/)
   })
 })

@@ -2,15 +2,13 @@
 
 import { useCallback } from 'react'
 
-import { useI11n } from '@/i18n/useI11n'
-
 import {
   useTaskBrowseData,
   useTaskBrowseLayout,
 } from '../context/TaskBrowseProvider'
 import { mapPinTapAction } from './mapPinTapAction'
-import { taskBudgetBag } from './taskBudget/taskBudget'
 import { setTaskHandoff } from './taskCardHandoff'
+import { useTaskCardWords } from './taskCardWords/useTaskCardWords'
 import { toBrowseTaskCard } from './toBrowseTaskCard'
 import { useOpenTaskDetailFromBrowse } from './useOpenTaskDetailFromBrowse'
 
@@ -24,7 +22,7 @@ export function useOpenBrowseTaskFromMap() {
   const { setIsFilterOpen } = useTaskBrowseLayout()
   const { filteredSorted, referenceLocation } = useTaskBrowseData()
   const { openTaskDetail } = useOpenTaskDetailFromBrowse()
-  const budgetCopy = useI11n(taskBudgetBag)
+  const words = useTaskCardWords()
 
   return useCallback(
     (id: string) => {
@@ -32,18 +30,12 @@ export function useOpenBrowseTaskFromMap() {
       const task = filteredSorted.find((row) => row.id === id)
       if (task) {
         setTaskHandoff(
-          toBrowseTaskCard(task, referenceLocation, undefined, budgetCopy),
+          toBrowseTaskCard(task, referenceLocation, undefined, words),
         )
       }
       openTaskDetail(id, 'map')
     },
-    [
-      budgetCopy,
-      filteredSorted,
-      openTaskDetail,
-      referenceLocation,
-      setIsFilterOpen,
-    ],
+    [filteredSorted, openTaskDetail, referenceLocation, setIsFilterOpen, words],
   )
 }
 

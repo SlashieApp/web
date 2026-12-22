@@ -7,11 +7,13 @@ import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlMotion } from '@/theme/styles'
-import { milesToKmRounded } from '@/utils/geoDistance'
 import { Button, Card } from '@ui'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
-import { buildWorkerActiveFilterTags } from '../../helpers/workerSearchHelpers'
+import {
+  buildWorkerActiveFilterTags,
+  workersDistanceLabel,
+} from '../../helpers/workerSearchHelpers'
 import bag from '../../i11n.json'
 import {
   WorkersAreaInput,
@@ -54,9 +56,7 @@ export function WorkersSearchBar({ stuck = false }: { stuck?: boolean }) {
     submittedVerifiedOnly,
     submittedRadiusMiles,
     verifiedLabel: t.verifiedOnly,
-    distanceLabel: formatMessage(t.distanceValue, {
-      km: String(milesToKmRounded(submittedRadiusMiles)),
-    }),
+    distanceLabel: workersDistanceLabel(submittedRadiusMiles, t),
   }).length
 
   return (

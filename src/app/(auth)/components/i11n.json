@@ -2,6 +2,7 @@
   "en": {
     "sessionLoading": "Just a moment…",
     "sessionLoadingTrack": "Loading",
+    "securityCheck": "Security check",
     "suspended": {
       "ariaLabel": "Account suspension notice",
       "beforeEmail": "Your account has been suspended. Contact ",
@@ -80,6 +81,7 @@
   "zh_hk": {
     "sessionLoading": "請稍候…",
     "sessionLoadingTrack": "載入中",
+    "securityCheck": "安全檢查",
     "suspended": {
       "ariaLabel": "帳戶暫停通知",
       "beforeEmail": "你的帳戶已被暫停，請聯絡 ",

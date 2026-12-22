@@ -1,6 +1,7 @@
+import { TaskDateTimeType } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
-import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { taskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 
 import bag from '../i11n.json'
 import {
@@ -87,7 +88,7 @@ describe("the task's card in the worker's thread (FE-608)", () => {
   }
 
   it('is the home card: the time as a tag, Urgent, categories and the title', () => {
-    const card = threadTaskCard(task, taskBudgetBag.en)
+    const card = threadTaskCard(task, taskCardWords('en'))
     expect(card).toMatchObject({
       id: 'task-1',
       title: 'Fix a leaking kitchen tap',
@@ -103,12 +104,25 @@ describe("the task's card in the worker's thread (FE-608)", () => {
   it('copes with a task that has no photo, categories or urgent mark', () => {
     const card = threadTaskCard(
       { id: 't2', title: 'Paint a fence' },
-      taskBudgetBag.en,
+      taskCardWords('en'),
     )
     expect(card.thumbnailSrc).toBeUndefined()
     expect(card.urgent).toBe(false)
     expect(card.categories).toEqual([])
     expect(card.description).toBe('')
+  })
+
+  it('tags the time in the reader’s language (FE-675)', () => {
+    const flexible = {
+      ...task,
+      datetime: { type: TaskDateTimeType.Flexible, date: null, time: null },
+    }
+    expect(threadTaskCard(flexible, taskCardWords('en')).timingLabel).toBe(
+      'Flexible',
+    )
+    expect(threadTaskCard(flexible, taskCardWords('zh-hk')).timingLabel).toBe(
+      '時間彈性',
+    )
   })
 })
 

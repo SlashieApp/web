@@ -80,7 +80,7 @@ export const SkillsInputFilled: Story = {
   ),
 }
 
-/** Distance as an inline slider with a km label, as in the desktop bar. */
+/** Distance as an inline slider with its miles beside it, as in the desktop bar. */
 export const DistanceInline: Story = {
   decorators: [withWorkersStory()],
   render: () => (
@@ -90,7 +90,7 @@ export const DistanceInline: Story = {
   ),
 }
 
-/** Distance as a block with the label above, as in the phone filters drawer (25 miles = 40 km). */
+/** Distance as a block with the label above, as in the phone filters drawer (25 miles). */
 export const DistanceBlock: Story = {
   decorators: [withWorkersStory({ radiusMiles: 25 })],
   render: () => (

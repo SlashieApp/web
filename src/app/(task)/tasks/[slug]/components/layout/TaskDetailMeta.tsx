@@ -196,6 +196,7 @@ export function TaskDetailMeta() {
     task,
     myOrder,
     showExactLocation: locationAccess === 'exact',
+    copy: t.details,
   })
   const time = taskDetailTimeTag(
     task,

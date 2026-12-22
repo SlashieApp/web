@@ -21,12 +21,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Nothing matches and no filter is applied: just the message. */
+/**
+ * Nothing typed and no filter, so there are no open tasks at all: the card says
+ * that and offers Post a task, and does not blame a search (FE-675).
+ */
 export const NoFilters: Story = {
   decorators: [withTaskBrowseStory({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('No tasks match your search')
+    await canvas.findByText('No open tasks right now')
+    await expect(
+      canvas.getByRole('link', { name: 'Post a task' }),
+    ).toHaveAttribute('href', '/tasks/create')
+    expect(canvas.queryByText('No tasks match your search')).toBeNull()
     expect(canvas.queryByRole('button', { name: 'Clear filters' })).toBeNull()
   },
 }
@@ -41,6 +48,7 @@ export const WithFilters: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await canvas.findByText('No tasks match your search')
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Clear filters' }),
     )

@@ -36,7 +36,8 @@ export function timeFromUnknown(value: unknown): number {
   return d && !Number.isNaN(d.getTime()) ? d.getTime() : 0
 }
 
-export function formatDate(iso: unknown) {
+/** "5 Jun 2026, 10:00", in the reader's language when `dateLocale` says so. */
+export function formatDate(iso: unknown, dateLocale = 'en-GB') {
   const d =
     typeof iso === 'string' || typeof iso === 'number'
       ? new Date(iso)
@@ -46,7 +47,7 @@ export function formatDate(iso: unknown) {
 
   if (!d || Number.isNaN(d.getTime())) return '—'
 
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale, {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(d)

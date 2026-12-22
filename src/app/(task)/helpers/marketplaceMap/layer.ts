@@ -199,6 +199,8 @@ export function publishedMarketplaceLayerSig(
     p.visible ?? true,
     p.navRouteEnabled ?? true,
     p.showReferenceMarker ?? true,
+    p.referenceLabel ?? '',
+    p.mapAriaLabel ?? '',
     p.logoPosition ?? '',
     tasksMarkerSig(p.tasks),
   ].join('\x1e')

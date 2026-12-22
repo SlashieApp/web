@@ -1,0 +1,14 @@
+{
+  "en": {
+    "exactAlt": "Map of the exact location",
+    "approximateAlt": "Map of the approximate area",
+    "unavailable": "Map preview unavailable",
+    "openInMaps": "Open in Maps"
+  },
+  "zh_hk": {
+    "exactAlt": "確切位置的地圖",
+    "approximateAlt": "大概位置的地圖",
+    "unavailable": "地圖預覽無法使用",
+    "openInMaps": "在地圖開啟"
+  }
+}

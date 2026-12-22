@@ -2,10 +2,8 @@ import type { PublicProfileQuery } from '@codegen/schema'
 
 import type { TaskCardTask } from '@/app/(task)/components/ui/TaskCard'
 import { taskScheduleCompactLabel } from '@/app/(task)/helpers/taskBrowseHelpers'
-import {
-  type TaskBudgetCopy,
-  taskBudgetPrice,
-} from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { taskBudgetPrice } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import type { TaskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 import { taskCategoryLabels } from '@/app/(task)/helpers/taskCategories'
 import { taskPublicViewsLabel } from '@/app/(task)/helpers/taskViewLabels'
 import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
@@ -21,9 +19,9 @@ export type PublicUserOpenTask = NonNullable<
  */
 export function toPublicUserTaskCard(
   task: PublicUserOpenTask,
-  budgetCopy: TaskBudgetCopy,
+  words: TaskCardWords,
 ): TaskCardTask {
-  const price = taskBudgetPrice(task.budget, budgetCopy)
+  const price = taskBudgetPrice(task.budget, words.budget)
   return {
     id: task.id,
     title: task.title,
@@ -33,7 +31,7 @@ export function toPublicUserTaskCard(
     priceUnitLabel: price.unitLabel ?? undefined,
     categories: taskCategoryLabels(task.categories),
     thumbnailSrc: task.images[0],
-    timingLabel: taskScheduleCompactLabel(task.datetime) ?? undefined,
+    timingLabel: taskScheduleCompactLabel(task.datetime, words) ?? undefined,
     viewsLabel: taskPublicViewsLabel(task.views) ?? undefined,
   }
 }

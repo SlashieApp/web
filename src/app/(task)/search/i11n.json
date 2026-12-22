@@ -6,8 +6,12 @@
     },
     "title": "Search tasks",
     "description": "Find open tasks and nearby opportunities on the map.",
-    "emptyTitle": "No tasks match your search",
-    "emptyDescription": "Clear filters or widen the area to see more tasks.",
+    "headingOne": "1 task near {place}",
+    "headingMany": "{count} tasks near {place}",
+    "headingMore": "{count}+ tasks near {place}",
+    "nearYou": "you",
+    "thisArea": "this area",
+    "defaultPlace": "London",
     "refreshLabel": "Slashie: refresh tasks"
   },
   "zh_hk": {
@@ -17,8 +21,12 @@
     },
     "title": "搜尋任務",
     "description": "在地圖上尋找公開任務和附近機會。",
-    "emptyTitle": "沒有符合搜尋的任務",
-    "emptyDescription": "清除篩選或擴大範圍，睇更多任務。",
+    "headingOne": "{place}附近有 1 個任務",
+    "headingMany": "{place}附近有 {count} 個任務",
+    "headingMore": "{place}附近有 {count}+ 個任務",
+    "nearYou": "你",
+    "thisArea": "此區域",
+    "defaultPlace": "倫敦",
     "refreshLabel": "Slashie：重新載入任務"
   }
 }

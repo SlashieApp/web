@@ -33,6 +33,7 @@ import {
   PIN_MAPBOX_ANCHOR,
   PIN_MAPBOX_OFFSET,
   referenceMarkerElement,
+  setReferenceMarkerLabel,
   taskLngLat,
   taskMarkerElement,
   taskPinContentSig,
@@ -307,7 +308,7 @@ export function createTaskMapController(args: {
     }
     if (!referenceMarker) {
       referenceMarker = new mapboxMod.Marker({
-        element: referenceMarkerElement(),
+        element: referenceMarkerElement(p.referenceLabel),
         anchor: 'center',
       })
         .setLngLat([p.centerLng, p.centerLat])
@@ -315,6 +316,7 @@ export function createTaskMapController(args: {
       return
     }
     referenceMarker.setLngLat([p.centerLng, p.centerLat])
+    setReferenceMarkerLabel(referenceMarker.getElement(), p.referenceLabel)
   }
 
   // ---------------------------------------------------------------- camera
@@ -433,6 +435,7 @@ export function createTaskMapController(args: {
         queueMicrotask(() => {
           getProps().onSelectTask?.(task.id)
         }),
+      getProps().copy,
     )
     if (selected) setExpanded(true)
 
@@ -606,8 +609,10 @@ export function createTaskMapController(args: {
       if (existing?.count === cluster.count) continue
       existing?.marker.remove()
       const marker = new mapboxMod.Marker({
-        element: clusterMarkerElement(cluster.count, () =>
-          openCluster(cluster),
+        element: clusterMarkerElement(
+          cluster.count,
+          () => openCluster(cluster),
+          p.copy,
         ),
         anchor: 'center',
       })
@@ -887,12 +892,18 @@ export function createTaskMapController(args: {
         minZoom: MAP_MIN_ZOOM,
         maxZoom: mapMaxZoomFor(initial.cameraMode ?? 'browse'),
         logoPosition: initial.logoPosition ?? 'bottom-left',
+        // Mapbox's own map and zoom buttons are named in the reader's language.
+        locale: {
+          'Map.Title': initial.copy.mapTitle,
+          'NavigationControl.ZoomIn': initial.copy.zoomIn,
+          'NavigationControl.ZoomOut': initial.copy.zoomOut,
+        },
       })
       m.addControl(
         new mapboxgl.default.NavigationControl({ showCompass: false }),
         'top-right',
       )
-      m.addControl(createCompassControl(), 'top-right')
+      m.addControl(createCompassControl(initial.copy), 'top-right')
       map = m
       unmountFade = mountMapFadeOverlay(m.getContainer())
 

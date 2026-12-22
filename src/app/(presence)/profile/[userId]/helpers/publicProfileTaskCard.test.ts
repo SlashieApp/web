@@ -7,7 +7,7 @@ import {
 } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
-import budgetBag from '@/app/(task)/helpers/taskBudget/i11n.json'
+import { taskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 
 import {
   type PublicUserOpenTask,
@@ -39,7 +39,7 @@ function openTask(
 
 describe('toPublicUserTaskCard', () => {
   it('maps public task fields onto the browse card', () => {
-    const card = toPublicUserTaskCard(openTask(), budgetBag.en)
+    const card = toPublicUserTaskCard(openTask(), taskCardWords('en'))
     expect(card).toMatchObject({
       id: 'task-1',
       title: 'Fix a leaking tap',
@@ -57,14 +57,36 @@ describe('toPublicUserTaskCard', () => {
       null,
       { amount: 0, currency: Currency.Gbp, unit: TaskBudgetUnit.Total },
     ]) {
-      const card = toPublicUserTaskCard(openTask({ budget }), budgetBag.en)
+      const card = toPublicUserTaskCard(
+        openTask({ budget }),
+        taskCardWords('en'),
+      )
       expect(card.priceLabel).toBe('Open budget')
       expect(card.priceUnitLabel).toBeUndefined()
     }
     expect(
-      toPublicUserTaskCard(openTask({ budget: null }), budgetBag.zh_hk)
+      toPublicUserTaskCard(openTask({ budget: null }), taskCardWords('zh-hk'))
         .priceLabel,
     ).toBe('開放預算')
+  })
+
+  it('writes the time in the reader’s language (FE-675)', () => {
+    const before = openTask({
+      datetime: {
+        date: '2026-06-21',
+        time: null,
+        type: TaskDateTimeType.Before,
+      },
+    })
+    expect(toPublicUserTaskCard(before, taskCardWords('en')).timingLabel).toBe(
+      'Before 21 Jun',
+    )
+    expect(
+      toPublicUserTaskCard(before, taskCardWords('zh-hk')).timingLabel,
+    ).toBe('6月21日前')
+    expect(
+      toPublicUserTaskCard(openTask(), taskCardWords('zh-hk')).timingLabel,
+    ).toBe('時間彈性')
   })
 
   it('the poster’s own unit, as typed', () => {
@@ -77,7 +99,7 @@ describe('toPublicUserTaskCard', () => {
           customUnit: 'per room',
         },
       }),
-      budgetBag.en,
+      taskCardWords('en'),
     )
     expect(card.priceUnitLabel).toBe('per room')
   })

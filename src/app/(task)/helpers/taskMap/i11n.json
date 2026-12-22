@@ -1,0 +1,28 @@
+{
+  "en": {
+    "searchMapLabel": "Map of tasks near the search area",
+    "taskMapLabel": "Map of this task location",
+    "mapTitle": "Map",
+    "pinOpensTask": "{pin}. View task details.",
+    "cluster": "{count} tasks here",
+    "resetNorth": "Reset map to north",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "you": "You",
+    "thisArea": "This area",
+    "defaultPlace": "London"
+  },
+  "zh_hk": {
+    "searchMapLabel": "搜尋範圍附近的任務地圖",
+    "taskMapLabel": "這項任務的位置地圖",
+    "mapTitle": "地圖",
+    "pinOpensTask": "{pin}。查看任務詳情。",
+    "cluster": "這裏有 {count} 個任務",
+    "resetNorth": "將地圖轉回正北",
+    "zoomIn": "放大",
+    "zoomOut": "縮小",
+    "you": "你",
+    "thisArea": "此區域",
+    "defaultPlace": "倫敦"
+  }
+}

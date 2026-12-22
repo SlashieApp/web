@@ -9,6 +9,7 @@ import type {
   MarketplaceMapPublishedLayer,
   TaskLocationMapAccess,
 } from '@/app/(task)/helpers/marketplaceMap'
+import type { TaskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 import type { TaskLocationAccess } from '@/app/(task)/helpers/taskLocationAccess'
 import type { OrderItem } from '@/utils/orderHelpers'
 
@@ -56,19 +57,23 @@ export function buildTaskLocationMapAccess(
 /**
  * The layer for the host, or null when it should draw none for this viewer:
  * - pending: nothing, the host keeps every pin off until the viewer is known.
- * - approximate: no pin, no route, no You marker, centred on `location`; or,
- *   opened from /search (`keepBrowse`), nothing: the live canvas stays and the
- *   host draws the circle on it.
- * - exact: the task's pin, with the route and the You marker when opened from
- *   /search (`origin`).
+ * - approximate: no pin, no route, no search-centre marker, centred on
+ *   `location`; or, opened from /search (`keepBrowse`), nothing: the live
+ *   canvas stays and the host draws the circle on it.
+ * - exact: the task's pin, with the route and the search-centre marker when
+ *   opened from /search (`origin`).
  */
 export function buildTaskDetailMapLayer(
   input: TaskDetailMapInput & {
     isOwner: boolean
     meId?: string | null
     approxLabel: string
-    /** The pin's word for an open budget: "Open" (FE-584). */
-    openLabel: string
+    /** The pin's words: "Open" for an open budget (FE-584), and the distance's. */
+    words: Pick<TaskCardWords, 'budget' | 'card'>
+    /** The map's own name for a screen reader. */
+    mapLabel: string
+    /** What Search called its centre ("You", "London"), kept on this map's marker. */
+    referenceLabel?: string
     /** The live Search canvas is kept (opened from /search). */
     keepBrowse: boolean
     /** The Search page's centre from the URL; only an exact viewer's route uses it. */
@@ -108,7 +113,7 @@ export function buildTaskDetailMapLayer(
     task,
     coords,
     input.isOwner ? 'owner' : 'visitor',
-    input.openLabel,
+    input.words,
     input.meId,
     input.origin,
   )
@@ -128,8 +133,9 @@ export function buildTaskDetailMapLayer(
       selectedTaskId: task.id,
       logoPosition: 'bottom-right',
       showReferenceMarker: Boolean(input.origin),
+      referenceLabel: input.referenceLabel,
       navRouteEnabled: Boolean(input.origin),
-      mapAriaLabel: 'Map of this task location',
+      mapAriaLabel: input.mapLabel,
     },
   }
 }

@@ -10,6 +10,7 @@ import {
 } from '@/app/(task)/helpers/taskPayment/taskPayment'
 import { type C2CReview, reviewCanEdit } from '@/content/reviews/reviewModel'
 import { ReportControl } from '@/content/trust/ReportControl'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { formatDate } from '@/utils/dashboardHelpers'
 import {
@@ -81,11 +82,13 @@ export function AgreedPriceFact() {
 }
 
 /**
- * The booking record: created, booked, then completed or cancelled, each with
- * its date at the end of the row. Plain rows: the card's own line already
+ * The booking record: quote accepted, booked, then completed or cancelled,
+ * each with its date at the end of the row, in the reader's language (FE-675). Plain rows: the card's own line already
  * runs down the left (FE-638), so the record draws no rail of its own.
  */
 function OrderRecordSteps({ steps }: { steps: OrderTimelineStep[] }) {
+  const labels = useI11n(bag).order.steps
+  const dateLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
   return (
     <Stack as="ol" gap={2} m={0} p={0} listStyleType="none">
       {steps.map((step) => (
@@ -115,11 +118,11 @@ function OrderRecordSteps({ steps }: { steps: OrderTimelineStep[] }) {
             fontWeight={500}
             color={step.done ? 'text.default' : 'text.muted'}
           >
-            {step.label}
+            {labels[step.key]}
           </Text>
           {step.at ? (
             <Text fontSize="sm" color="text.muted" flexShrink={0}>
-              {formatDate(step.at)}
+              {formatDate(step.at, dateLocale)}
             </Text>
           ) : null}
         </HStack>

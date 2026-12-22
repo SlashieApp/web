@@ -1,17 +1,20 @@
 'use client'
 
 import { Box, HStack, Stack, Text } from '@chakra-ui/react'
-import type { ChangeEvent, KeyboardEvent } from 'react'
+import { type ChangeEvent, type KeyboardEvent, useState } from 'react'
 import { LuCheck, LuLocateFixed, LuSearch } from 'react-icons/lu'
 
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
-import { formatMessage } from '@/i18n/loadPageI11n'
+import { MAX_SEARCH_RADIUS_MILES } from '@/app/(task)/helpers/taskMap'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlEyebrow, sdlFigure, sdlFocusRing } from '@/theme/styles'
-import { kmToMilesRounded, milesToKmRounded } from '@/utils/geoDistance'
 import { Button, Input, Slider } from '@ui'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
+import {
+  workersAreaFieldText,
+  workersDistanceLabel,
+} from '../../helpers/workerSearchHelpers'
 import bag from '../../i11n.json'
 
 export const WORKERS_FILTER_LABEL = sdlEyebrow
@@ -24,6 +27,12 @@ export function WorkersAreaInput() {
     commitAreaLocationSearch,
     requestUseMyLocation,
   } = useTaskBrowseData()
+  // Their own typing is shown as typed; a place Slashie named is translated.
+  const [typing, setTyping] = useState(false)
+  const commit = () => {
+    setTyping(false)
+    commitAreaLocationSearch()
+  }
 
   return (
     <Input
@@ -57,21 +66,24 @@ export function WorkersAreaInput() {
           <LuLocateFixed size={18} strokeWidth={2} aria-hidden />
         </Button>
       }
-      value={areaLocationInput}
+      value={
+        typing ? areaLocationInput : workersAreaFieldText(areaLocationInput, t)
+      }
       placeholder={t.areaPlaceholder}
       type="search"
       inputMode="search"
       autoComplete="off"
       aria-label={t.areaAriaLabel}
-      onChange={(e: ChangeEvent<HTMLInputElement>) =>
+      onChange={(e: ChangeEvent<HTMLInputElement>) => {
+        setTyping(true)
         setAreaLocationInput(e.target.value)
-      }
+      }}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key !== 'Enter') return
         e.preventDefault()
-        commitAreaLocationSearch()
+        commit()
       }}
-      onBlur={commitAreaLocationSearch}
+      onBlur={commit}
     />
   )
 }
@@ -114,19 +126,18 @@ export function WorkersDistanceControl({
 }) {
   const t = useI11n(bag)
   const { radiusMiles, setRadiusMiles } = useTaskBrowseData()
-  const radiusKm = milesToKmRounded(radiusMiles)
-  const valueLabel = formatMessage(t.distanceValue, { km: String(radiusKm) })
+  const valueLabel = workersDistanceLabel(radiusMiles, t)
 
   const slider = (
     <Slider
       min={1}
-      max={80}
+      max={MAX_SEARCH_RADIUS_MILES}
       step={1}
-      value={[radiusKm]}
+      value={[radiusMiles]}
       aria-label={[t.distanceLabel]}
       onValueChange={(d) => {
         const next = d.value[0]
-        if (typeof next === 'number') setRadiusMiles(kmToMilesRounded(next))
+        if (typeof next === 'number') setRadiusMiles(next)
       }}
     />
   )
@@ -137,7 +148,7 @@ export function WorkersDistanceControl({
         <Text
           fontSize="sm"
           {...sdlFigure}
-          color="text.link"
+          color="text.default"
           whiteSpace="nowrap"
           flexShrink={0}
         >
@@ -159,7 +170,12 @@ export function WorkersDistanceControl({
         <Text {...WORKERS_FILTER_LABEL} mb={0}>
           {t.distanceLabel}
         </Text>
-        <Text fontSize="sm" lineHeight="16px" {...sdlFigure} color="text.link">
+        <Text
+          fontSize="sm"
+          lineHeight="16px"
+          {...sdlFigure}
+          color="text.default"
+        >
           {valueLabel}
         </Text>
       </HStack>

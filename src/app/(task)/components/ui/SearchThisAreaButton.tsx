@@ -1,8 +1,9 @@
 'use client'
 
-import { Box } from '@chakra-ui/react'
-
+import { useI11n } from '@/i18n/useI11n'
 import { Button } from '@ui'
+
+import bag from '../i11n.json'
 
 export type SearchThisAreaButtonProps = {
   visible: boolean
@@ -19,6 +20,7 @@ export function SearchThisAreaButton({
 
   onClick,
 }: SearchThisAreaButtonProps) {
+  const t = useI11n(bag)
   if (!visible || !enabled) return null
 
   return (
@@ -33,7 +35,7 @@ export function SearchThisAreaButton({
       mx="auto"
       onClick={onClick}
     >
-      Search this area
+      {t.searchThisArea}
     </Button>
   )
 }

@@ -9,6 +9,8 @@ import {
 } from '@chakra-ui/react'
 import * as React from 'react'
 
+import { formatMessage } from '@/i18n/loadPageI11n'
+import { useI11n } from '@/i18n/useI11n'
 import {
   formControlFieldInteraction,
   formControlUnderlineDisabled,
@@ -19,6 +21,7 @@ import {
   useFormField,
   useFormFieldControlProps,
 } from '../FormField/formFieldContext'
+import bag from './i11n.json'
 
 export type OtpInputSize = 'md' | 'lg'
 
@@ -168,6 +171,7 @@ export const OtpInput = React.forwardRef<HTMLDivElement, OtpInputProps>(
     const invalid = invalidProp ?? fieldInvalid
     const isDisabled = controlProps.disabled
 
+    const t = useI11n(bag)
     const inputRefs = React.useRef<Array<HTMLInputElement | null>>([])
     const cells = digitsToCells(value, length)
     const indices = Array.from({ length }, (_, i) => i)
@@ -301,7 +305,10 @@ export const OtpInput = React.forwardRef<HTMLDivElement, OtpInputProps>(
         autoComplete={index === 0 ? 'one-time-code' : 'off'}
         maxLength={1}
         disabled={isDisabled}
-        aria-label={`Digit ${index + 1} of ${length}`}
+        aria-label={formatMessage(t.digit, {
+          number: index + 1,
+          total: length,
+        })}
         aria-invalid={invalid ? true : undefined}
         {...cellStyles}
         {...cellSizes[size]}

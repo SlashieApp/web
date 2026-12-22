@@ -30,22 +30,21 @@ export function parseGeoCoord(value: unknown): number | null {
   return null
 }
 
-/** Human-readable distance from a reference point (e.g. "2.1 miles away"). */
-export function formatDistanceAwayLabel(
+/** Under this many miles a place is just "nearby". */
+const NEARBY_MILES = 0.05
+
+/**
+ * A distance in the reader's words: `nearby`, else `text` with `{miles}`
+ * filled in ("2.1 miles away"), to a tenth of a mile below ten.
+ */
+export function formatMilesLabel(
   miles: number | null,
+  copy: { nearby: string; text: string },
 ): string | undefined {
   if (miles == null || !Number.isFinite(miles)) return undefined
-  if (miles < 0.05) return 'Nearby'
-  if (miles < 10) return `${miles.toFixed(1)} miles away`
-  return `${Math.round(miles)} miles away`
-}
-
-/** Search radius in whole kilometres, from miles (the radius is stored in miles). */
-export function milesToKmRounded(miles: number): number {
-  return Math.round(miles * 1.60934)
-}
-
-/** Search radius in miles, from kilometres: whole miles, at least 1. */
-export function kmToMilesRounded(km: number): number {
-  return Math.max(1, Math.round(km / 1.60934))
+  if (miles < NEARBY_MILES) return copy.nearby
+  return copy.text.replace(
+    '{miles}',
+    miles < 10 ? miles.toFixed(1) : String(Math.round(miles)),
+  )
 }

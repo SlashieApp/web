@@ -6,6 +6,7 @@ import { LuCalendarDays, LuCamera, LuExternalLink } from 'react-icons/lu'
 import { MeAvatar } from '@/app/(auth)/components/ui/MeAvatar'
 import type { MeSnapshot } from '@/app/(auth)/store/user'
 import { publicProfilePath } from '@/app/helpers/publicProfilePath'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { Badge, Button, Card, IconButton, Link } from '@ui'
@@ -37,7 +38,8 @@ export function ProfileIdentityHero({
   const copy = useI11n(bag)
   const t = copy.hero
   const name = displayNameFromMe(me)
-  const joined = joinMonthYear(me.createdAt)
+  const dateLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
+  const joined = joinMonthYear(me.createdAt, dateLocale)
 
   return (
     <Card layout="section" framed p={{ base: 4, md: 5 }} bg="bg.subtle">

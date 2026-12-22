@@ -1,28 +1,51 @@
+import { formatMessage } from '@/i18n/loadPageI11n'
+
 import {
   CURRENT_LOCATION_LABEL,
+  DEFAULT_BROWSE_REFERENCE,
   URL_SEEDED_AREA_LABEL,
 } from '../../helpers/browseReferenceLocation'
 
-/** Short place label for “near …” list headings. */
+/** Names for the places Slashie labels itself; any other is a map result. */
+export type NearPlaceCopy = {
+  nearYou: string
+  thisArea: string
+  /** London, where the map starts. */
+  defaultPlace: string
+}
+
+/** Short place label for “near …” list headings, in the reader's language. */
 export function browseNearPlaceLabel(
   areaLabel: string,
-  /** Find workers passes its own words; /search is still English (FE-422). */
-  words: { you: string; thisArea: string } = {
-    you: 'you',
-    thisArea: 'this area',
-  },
+  copy: NearPlaceCopy,
 ): string {
-  if (areaLabel === CURRENT_LOCATION_LABEL) return words.you
-  if (areaLabel === URL_SEEDED_AREA_LABEL) return words.thisArea
+  if (areaLabel === CURRENT_LOCATION_LABEL) return copy.nearYou
+  if (areaLabel === URL_SEEDED_AREA_LABEL) return copy.thisArea
+  if (areaLabel === DEFAULT_BROWSE_REFERENCE.label) return copy.defaultPlace
   return areaLabel
 }
 
-/** `hasMore`: another page exists, so the count reads as `100+`. */
+/**
+ * "24 tasks near London" / 「倫敦附近有 24 個任務」, the app's words (FE-422).
+ * `hasMore`: another page exists, so the count reads as `100+`.
+ */
 export function formatTasksListTitle(
   count: number,
   areaLabel: string,
+  copy: NearPlaceCopy & {
+    headingOne: string
+    headingMany: string
+    headingMore: string
+  },
   hasMore = false,
 ): string {
-  const noun = count === 1 && !hasMore ? 'task' : 'tasks'
-  return `${count}${hasMore ? '+' : ''} ${noun} near ${browseNearPlaceLabel(areaLabel)}`
+  const text = hasMore
+    ? copy.headingMore
+    : count === 1
+      ? copy.headingOne
+      : copy.headingMany
+  return formatMessage(text, {
+    count,
+    place: browseNearPlaceLabel(areaLabel, copy),
+  })
 }

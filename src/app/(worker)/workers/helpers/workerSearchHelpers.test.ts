@@ -17,6 +17,9 @@ import {
   workerRatingLabel,
   workerServiceAreaLabel,
   workerSubtitle,
+  workersAreaFieldText,
+  workersCoverAreaLabel,
+  workersDistanceLabel,
 } from './workerSearchHelpers'
 
 const dir = dirname(fileURLToPath(import.meta.url))
@@ -128,6 +131,42 @@ describe('Find workers card lines in the reader’s language', () => {
     expect(formatWorkersListTitle(2, URL_SEEDED_AREA_LABEL, bag.zh_hk)).toBe(
       '此區域附近有 2 位工作者',
     )
+    expect(formatWorkersListTitle(2, 'London', bag.zh_hk)).toBe(
+      '倫敦附近有 2 位工作者',
+    )
+  })
+
+  it('the distance filter, in miles like the cards (FE-675)', () => {
+    expect(workersDistanceLabel(10, bag.en)).toBe('10 miles')
+    expect(workersDistanceLabel(1, bag.en)).toBe('1 mile')
+    expect(workersDistanceLabel(50, bag.zh_hk)).toBe('50 英里')
+    expect(workersDistanceLabel(1, bag.zh_hk)).toBe('1 英里')
+    for (const copy of [bag.en, bag.zh_hk]) {
+      expect(copy.distanceValue).not.toMatch(/km|公里/)
+    }
+  })
+
+  it('the Area field and the empty card name Slashie’s own places in their language (FE-675)', () => {
+    const field = (label: string) => [
+      workersAreaFieldText(label, bag.en),
+      workersAreaFieldText(label, bag.zh_hk),
+    ]
+    expect(field(CURRENT_LOCATION_LABEL)).toEqual([
+      'Current location',
+      '目前位置',
+    ])
+    expect(field(URL_SEEDED_AREA_LABEL)).toEqual(['Shared area', '此區域'])
+    expect(field('London')).toEqual(['London', '倫敦'])
+    expect(field('Camden')).toEqual(['Camden', 'Camden'])
+    expect(workersCoverAreaLabel(CURRENT_LOCATION_LABEL, bag.en)).toBe(
+      'your area',
+    )
+    expect(workersCoverAreaLabel('London', bag.zh_hk)).toBe('倫敦')
+  })
+
+  it('makes no claim about how many workers join', () => {
+    expect(bag.en.emptyDescription).not.toMatch(/every week/i)
+    expect(bag.zh_hk.emptyDescription).not.toMatch(/每週/)
   })
 
   it('the card reads Serves, Service area not set and the rating label from copy', () => {

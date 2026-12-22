@@ -1,6 +1,8 @@
 import { Currency, OrderRequestKind, OrderStatus } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
+import bag from '@/app/(task)/tasks/[slug]/i11n.json'
+
 import type { OrderItem } from './orderHelpers'
 import {
   cancelRequestLapses,
@@ -56,6 +58,26 @@ describe('orderTimelineSteps', () => {
       'closed',
     ])
     expect(steps.find((step) => step.key === 'booked')?.current).toBe(true)
+  })
+
+  // "Order" is the code's word, never the reader's (FE-675).
+  it('has words for every step, in both languages, and none says order', () => {
+    const read = (status: OrderStatus, copy: typeof bag.en.order.steps) =>
+      orderTimelineSteps(order({ status })).map((step) => copy[step.key])
+    expect(read(OrderStatus.Completed, bag.en.order.steps)).toEqual([
+      'Quote accepted',
+      'Booked',
+      'Job completed',
+    ])
+    expect(read(OrderStatus.Cancelled, bag.en.order.steps)).toContain(
+      'Booking cancelled',
+    )
+    for (const words of [
+      ...read(OrderStatus.Completed, bag.zh_hk.order.steps),
+      ...read(OrderStatus.Cancelled, bag.zh_hk.order.steps),
+    ]) {
+      expect(words).not.toMatch(/訂單|[A-Za-z]/)
+    }
   })
 })
 

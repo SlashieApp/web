@@ -277,7 +277,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
 
   const detailsCtaLabel = props.detailsCtaLabel ?? t.detailsCta
   const activateAriaLabel =
-    props.activateAriaLabel ?? `${title}. Select to highlight on map.`
+    props.activateAriaLabel ?? formatMessage(t.selectOnMap, { title })
   // The home card (22 Nov): the time is a tag at the top, and there is no
   // budget or distance line.
   const isHome = cardTask.layout === 'home'
@@ -372,7 +372,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
           borderLeftRadius={PHOTO_RADIUS}
         >
           <Thumbnail
-            alt={`${title} thumbnail`}
+            alt={formatMessage(t.photoAlt, { title })}
             src={thumbnailSrc}
             size="md"
             position="absolute"

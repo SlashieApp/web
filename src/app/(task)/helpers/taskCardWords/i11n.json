@@ -1,0 +1,22 @@
+{
+  "en": {
+    "flexible": "Flexible",
+    "before": "Before {date}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "nearby": "Nearby",
+    "miles": "{miles} miles",
+    "milesAway": "{miles} miles away",
+    "locationOnRequest": "Location on request"
+  },
+  "zh_hk": {
+    "flexible": "時間彈性",
+    "before": "{date}前",
+    "today": "今天",
+    "tomorrow": "明天",
+    "nearby": "就在附近",
+    "miles": "{miles} 英里",
+    "milesAway": "距離 {miles} 英里",
+    "locationOnRequest": "地點可向對方查詢"
+  }
+}

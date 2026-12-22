@@ -1,5 +1,10 @@
 import type { WorkersSearchQuery } from '@codegen/schema'
 
+import {
+  CURRENT_LOCATION_LABEL,
+  DEFAULT_BROWSE_REFERENCE,
+  URL_SEEDED_AREA_LABEL,
+} from '@/app/(task)/helpers/browseReferenceLocation'
 import { DEFAULT_BROWSE_SUBMITTED_RADIUS_MILES } from '@/app/(task)/helpers/taskBrowseHelpers'
 import { browseNearPlaceLabel } from '@/app/(task)/search/helpers/searchResultsListTitle'
 import { publicRatingAverage } from '@/content/reviews/reviewModel'
@@ -78,15 +83,54 @@ export function formatWorkersListTitle(
     resultsTitleOne: string
     nearYou: string
     nearThisArea: string
+    defaultPlace: string
   },
 ): string {
   return formatMessage(count === 1 ? copy.resultsTitleOne : copy.resultsTitle, {
     count,
     area: browseNearPlaceLabel(areaLabel, {
-      you: copy.nearYou,
+      nearYou: copy.nearYou,
       thisArea: copy.nearThisArea,
+      defaultPlace: copy.defaultPlace,
     }),
   })
+}
+
+/** The area the empty card says nobody covers: "your area", "London". */
+export function workersCoverAreaLabel(
+  areaLabel: string,
+  copy: { coverYourArea: string; nearThisArea: string; defaultPlace: string },
+): string {
+  return browseNearPlaceLabel(areaLabel, {
+    nearYou: copy.coverYourArea,
+    thisArea: copy.nearThisArea,
+    defaultPlace: copy.defaultPlace,
+  })
+}
+
+/**
+ * What the Area field shows for the places Slashie names itself, in the
+ * reader's language (FE-675). Anything else is a map result or their own words.
+ */
+export function workersAreaFieldText(
+  areaLabel: string,
+  copy: { currentLocation: string; sharedArea: string; defaultPlace: string },
+): string {
+  if (areaLabel === CURRENT_LOCATION_LABEL) return copy.currentLocation
+  if (areaLabel === URL_SEEDED_AREA_LABEL) return copy.sharedArea
+  if (areaLabel === DEFAULT_BROWSE_REFERENCE.label) return copy.defaultPlace
+  return areaLabel
+}
+
+/** The distance filter, in miles like the worker cards (FE-675): "12 miles". */
+export function workersDistanceLabel(
+  miles: number,
+  copy: { distanceValue: string; distanceValueOne: string },
+): string {
+  const whole = Math.round(miles)
+  return whole === 1
+    ? copy.distanceValueOne
+    : formatMessage(copy.distanceValue, { miles: whole })
 }
 
 export type WorkerFilterTag =

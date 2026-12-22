@@ -52,6 +52,7 @@ export function taskDetailLocationTag(input: {
   task: TaskDetailRecord
   myOrder?: OrderItem | null
   showExactLocation: boolean
+  copy: { areaFallback: string; addressFallback: string }
 }): TaskDetailLinkTag | null {
   const label = taskDetailLocationTown(taskDetailLocationLabel(input))
   if (!label) return null

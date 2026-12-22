@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { taskMapBag } from '../../helpers/taskMap/taskMapCopy'
+
 const dir = dirname(fileURLToPath(import.meta.url))
 
 describe('search mobile map chrome', () => {
@@ -126,7 +128,11 @@ describe('the map container’s accessible name (FE-472)', () => {
     // not exposed, so a label a page sets goes with a group role.
     expect(src).toContain("role={props.mapAriaLabel ? 'group' : undefined}")
     expect(src).toContain(
-      "aria-label={props.mapAriaLabel ?? 'Map of tasks near the search area'}",
+      'aria-label={props.mapAriaLabel ?? copy.searchMapLabel}',
     )
+    expect(taskMapBag.en.searchMapLabel).toBe(
+      'Map of tasks near the search area',
+    )
+    expect(taskMapBag.zh_hk.searchMapLabel).toBe('搜尋範圍附近的任務地圖')
   })
 })

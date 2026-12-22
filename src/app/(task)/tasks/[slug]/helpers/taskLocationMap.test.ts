@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { taskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 import { TaskStatus } from '@codegen/schema'
 import { offsetPaddingForMobile } from '../../../helpers/marketplaceMap/offset/offset'
 
@@ -99,7 +100,7 @@ describe('buildTaskDetailMapPinTask', () => {
       task,
       { lat: 51.5085, lng: -0.1278 },
       'visitor',
-      'Open',
+      taskCardWords('en'),
       null,
       { lat: 51.5074, lng: -0.1278 },
     )
@@ -112,7 +113,7 @@ describe('buildTaskDetailMapPinTask', () => {
       task,
       { lat: 51.5074, lng: -0.1278 },
       'visitor',
-      'Open',
+      taskCardWords('en'),
     )
     expect(pin.distanceLabel).toBeUndefined()
   })

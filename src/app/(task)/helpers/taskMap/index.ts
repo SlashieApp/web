@@ -1,3 +1,6 @@
+export { searchPinLabel, taskMapBag } from './taskMapCopy'
+export type { TaskMapCopy } from './taskMapCopy'
+
 export type {
   TaskMapApproxZone,
   TaskMapPropsSnapshot,

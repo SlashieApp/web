@@ -131,12 +131,13 @@ export const LoadFailed: Story = {
   },
 }
 
-/** Nothing matches, and no filter is applied. */
+/** No filter and no tasks: there are none open, and the card offers Post a task. */
 export const NoResults: Story = {
   decorators: [withTaskBrowseStory({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('No tasks match your search')
+    await canvas.findByText('No open tasks right now')
+    await canvas.findByRole('link', { name: 'Post a task' })
     expect(canvas.queryByRole('button', { name: 'Clear filters' })).toBeNull()
   },
 }

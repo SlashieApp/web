@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { TaskListItem } from '@/graphql/tasks-query.types'
 
 import type { BrowseReferenceLocation } from './browseReferenceLocation'
-import budgetBag from './taskBudget/i11n.json'
+import { taskCardWords } from './taskCardWords/taskCardWords'
 import { taskViewerRole, toBrowseTaskCard } from './toBrowseTaskCard'
 
 const reference: BrowseReferenceLocation = {
@@ -44,7 +44,7 @@ describe('toBrowseTaskCard', () => {
       } as Partial<TaskListItem>),
       reference,
       null,
-      budgetBag.en,
+      taskCardWords('en'),
     )
     expect(card.layout).toBe('home')
     // The time the tag shows.
@@ -59,7 +59,7 @@ describe('toBrowseTaskCard', () => {
       listTask({ budget: null }),
       reference,
       null,
-      budgetBag.en,
+      taskCardWords('en'),
     )
     expect(card.priceLabel).toBe('Open budget')
     expect(card.priceUnitLabel).toBeUndefined()
@@ -69,14 +69,31 @@ describe('toBrowseTaskCard', () => {
         listTask({ budget: null }),
         reference,
         null,
-        budgetBag.zh_hk,
+        taskCardWords('zh-hk'),
       ).priceLabel,
     ).toBe('開放預算')
   })
 
+  it('has no English on it in Chinese (FE-675)', () => {
+    const card = toBrowseTaskCard(
+      listTask({
+        location: { lat: 51.53, lng: -0.1419, name: '' },
+        datetime: { type: 'FLEXIBLE' },
+      } as Partial<TaskListItem>),
+      reference,
+      null,
+      taskCardWords('zh-hk'),
+    )
+    expect(card.timingLabel).toBe('時間彈性')
+    expect(card.distanceLabel).toBe('2.0 英里')
+    expect(card.location).toBe('地點可向對方查詢')
+  })
+
   it('a priced task: the amount, and its unit in the reader’s language or as typed', () => {
-    const card = (budget: TaskListItem['budget'], copy = budgetBag.en) =>
-      toBrowseTaskCard(listTask({ budget }), reference, null, copy)
+    const card = (
+      budget: TaskListItem['budget'],
+      words = taskCardWords('en'),
+    ) => toBrowseTaskCard(listTask({ budget }), reference, null, words)
     const total = card({
       amount: 85,
       currency: Currency.Gbp,
@@ -87,7 +104,7 @@ describe('toBrowseTaskCard', () => {
     expect(
       card(
         { amount: 20, currency: Currency.Gbp, unit: TaskBudgetUnit.PerHour },
-        budgetBag.zh_hk,
+        taskCardWords('zh-hk'),
       ).priceUnitLabel,
     ).toBe('按小時')
     expect(
@@ -114,7 +131,7 @@ describe('taskViewerRole', () => {
     const task = listTask({ poster: { id: 'me' } })
     expect(taskViewerRole(task, 'me')).toBe('hosted')
     expect(
-      toBrowseTaskCard(task, reference, 'me', budgetBag.en).viewerRole,
+      toBrowseTaskCard(task, reference, 'me', taskCardWords('en')).viewerRole,
     ).toBe('hosted')
   })
 
@@ -131,7 +148,7 @@ describe('taskViewerRole', () => {
     expect(taskViewerRole(task, 'me')).toBeUndefined()
     expect(taskViewerRole(task, null)).toBeUndefined()
     expect(
-      toBrowseTaskCard(task, reference, null, budgetBag.en).viewerRole,
+      toBrowseTaskCard(task, reference, null, taskCardWords('en')).viewerRole,
     ).toBeUndefined()
   })
 })

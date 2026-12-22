@@ -68,12 +68,13 @@ export const Selected: Story = {
   },
 }
 
-/** Nothing matches and no filter is applied: the empty-state card. */
+/** No filter and no tasks: there are none open, and the card offers Post a task. */
 export const NoResults: Story = {
   decorators: [withTaskBrowseStory({ ...phone, tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('No tasks match your search')
+    await canvas.findByText('No open tasks right now')
+    await canvas.findByRole('link', { name: 'Post a task' })
   },
 }
 

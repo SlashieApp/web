@@ -46,7 +46,19 @@ function hoursToQuoteLabel(
   return formatMessage(copy.manyHours, { count: rounded })
 }
 
-/** Owner snapshot: views, quotes, interest, time to quote (FE-258). */
+/** The phone row's line once the task no longer takes quotes: "2 quotes". */
+function quoteCountLabel(
+  count: number,
+  copy: { none: string; one: string; many: string },
+): string {
+  if (count === 0) return copy.none
+  return count === 1 ? copy.one : formatMessage(copy.many, { count })
+}
+
+/**
+ * Owner snapshot: views, quotes, interest, time to quote (FE-258). Interest and
+ * its next step show only while the task takes quotes.
+ */
 function AnalyticsRows() {
   const { task } = useTaskDetail()
   const a = useI11n(bag).analytics
@@ -73,16 +85,24 @@ function AnalyticsRows() {
       label: a.quotes,
       value: String(stats.quoteCount),
     },
-    {
-      icon: <LuFlame />,
-      label: a.interest,
-      value: (
-        <Badge variant={INTEREST_BADGE[stats.interest]} size="sm" shape="pill">
-          {a.interestLevel[stats.interest]}
-        </Badge>
-      ),
-      subLine: a.interestHint[stats.interest],
-    },
+    ...(stats.interest
+      ? [
+          {
+            icon: <LuFlame />,
+            label: a.interest,
+            value: (
+              <Badge
+                variant={INTEREST_BADGE[stats.interest]}
+                size="sm"
+                shape="pill"
+              >
+                {a.interestLevel[stats.interest]}
+              </Badge>
+            ),
+            subLine: a.interestHint[stats.interest],
+          },
+        ]
+      : []),
     {
       icon: <LuTimer />,
       label: a.timeToQuote.heading,
@@ -142,9 +162,13 @@ export function TaskAnalyticsTrigger() {
     <TaskSectionSheet
       icon={<LuChartColumn size={18} />}
       title={a.heading}
-      summary={formatMessage(a.overallTitle, {
-        level: a.interestLevel[stats.interest],
-      })}
+      summary={
+        stats.interest
+          ? formatMessage(a.overallTitle, {
+              level: a.interestLevel[stats.interest],
+            })
+          : quoteCountLabel(stats.quoteCount, a.quoteCount)
+      }
       defaultOpen={
         TASK_ANALYTICS_HASHES.has(readTaskDetailHash()) &&
         !window.matchMedia(`screen and ${WEB_MQ}`).matches

@@ -1,0 +1,8 @@
+{
+  "en": {
+    "digit": "Digit {number} of {total}"
+  },
+  "zh_hk": {
+    "digit": "第 {number} 位數字，共 {total} 位"
+  }
+}

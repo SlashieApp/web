@@ -6,7 +6,7 @@ import { useContext } from 'react'
 import { LuChevronRight } from 'react-icons/lu'
 
 import { TaskCard } from '@/app/(task)/components/ui/TaskCard'
-import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { useTaskCardWords } from '@/app/(task)/helpers/taskCardWords/useTaskCardWords'
 import { TaskDetailContext } from '@/app/(task)/tasks/[slug]/context/TaskDetailContext'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
@@ -125,7 +125,7 @@ export function ThreadWorkerCard({
  */
 export function ThreadTaskCard() {
   const t = useI11n(bag)
-  const budgetCopy = useI11n(taskBudgetBag)
+  const words = useTaskCardWords()
   const router = useRouter()
   const localize = useLocalizedHref()
   const task = useContext(TaskDetailContext)?.task ?? null
@@ -133,7 +133,7 @@ export function ThreadTaskCard() {
   return (
     <Stack data-thread-task-card={task.id} gap={0} w="full">
       <TaskCard
-        task={threadTaskCard(task, budgetCopy)}
+        task={threadTaskCard(task, words)}
         activateAriaLabel={formatMessage(t.invitation.viewTask, {
           title: task.title,
         })}

@@ -434,7 +434,12 @@ export function LocationFact() {
   const t = useI11n(bag)
   const exact = locationAccess === 'exact'
   const label = task
-    ? taskDetailLocationLabel({ task, myOrder, showExactLocation: exact })
+    ? taskDetailLocationLabel({
+        task,
+        myOrder,
+        showExactLocation: exact,
+        copy: t.details,
+      })
     : seed?.location
   // Directions to the booked address: only inside the exact branch.
   const lat = exact ? myOrder?.snapshot.location?.lat : undefined

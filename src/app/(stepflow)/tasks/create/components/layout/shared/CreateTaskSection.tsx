@@ -40,13 +40,13 @@ export function CreateTaskSection({
       header={
         headingSubtext ? (
           <Stack gap={1}>
-            <Heading size="lg" color="text.link">
+            <Heading size="lg" color="text.default">
               {heading}
             </Heading>
             {headingSubtext}
           </Stack>
         ) : (
-          <Heading size="lg" color="text.link">
+          <Heading size="lg" color="text.default">
             {heading}
           </Heading>
         )

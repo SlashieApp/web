@@ -1,3 +1,4 @@
+import type { TaskMapCopy } from '../taskMapCopy'
 import type { TaskMapTask } from '../types'
 
 /** Price for the always-visible pill; falls back to detailLine before `·`. */
@@ -21,12 +22,16 @@ export function pinMilesText(task: TaskMapTask): string | null {
 /**
  * Accessible label for a task pin. The first tap on a pin selects its task, so
  * the label only says what the pin is. Once the task is selected another tap
- * opens it, and the label says so.
+ * opens it, and the label says so (`copy.pinOpensTask`).
  */
-export function pinAriaLabel(task: TaskMapTask, selected = false): string {
+export function pinAriaLabel(
+  task: TaskMapTask,
+  copy: Pick<TaskMapCopy, 'pinOpensTask'>,
+  selected = false,
+): string {
   const miles = pinMilesText(task)
   const summary = miles ? `${pinPriceText(task)}, ${miles}` : pinPriceText(task)
-  return selected ? `${summary}. View task details.` : summary
+  return selected ? copy.pinOpensTask.replace('{pin}', summary) : summary
 }
 
 /** Initials for `person` pin avatar fallback (from the pin title). */

@@ -3,6 +3,7 @@
 import { Box, Text } from '@chakra-ui/react'
 import { useCallback, useRef } from 'react'
 
+import { useI11n } from '@/i18n/useI11n'
 import { useColorMode } from '@/ui/color-mode'
 import { formControlLabelProps } from '@ui'
 
@@ -11,6 +12,7 @@ import {
   getTurnstileSiteKey,
   isTurnstileConfigured,
 } from '../../helpers/turnstileConfig'
+import bag from '../i11n.json'
 
 type TurnstileApi = {
   render: (
@@ -37,6 +39,7 @@ type TurnstileFieldProps = {
   onTokenChange: (token: string | null) => void
   /** Change to force a fresh challenge (e.g. after API CAPTCHA rejection). */
   resetSignal?: number
+  /** Another label than "Security check". */
   label?: string
 }
 
@@ -157,8 +160,9 @@ function TurnstileMount({ theme, onTokenChange }: TurnstileMountProps) {
 export function TurnstileField({
   onTokenChange,
   resetSignal = 0,
-  label = 'Security check',
+  label,
 }: TurnstileFieldProps) {
+  const t = useI11n(bag)
   const { colorMode } = useColorMode()
   const theme = colorMode === 'dark' ? 'dark' : 'light'
 
@@ -175,7 +179,7 @@ export function TurnstileField({
         {...formControlLabelProps}
         display="block"
       >
-        {label}
+        {label ?? t.securityCheck}
       </Text>
       <Box aria-labelledby="turnstile-label">
         <TurnstileMount

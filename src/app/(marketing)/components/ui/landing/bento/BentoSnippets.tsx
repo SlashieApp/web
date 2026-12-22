@@ -326,9 +326,7 @@ function QuoteCard({
             <Rating
               value={quote.rating}
               size="sm"
-              // The score alone, as the phone demo reads it ("4.9 (32)"): the
-              // component's default name is the English "Rating: 4.9", which
-              // would be read out on the zh-HK page, and there is no string.
+              // The score alone, as the phone demo reads it ("4.9 (32)").
               aria-label={quote.rating}
             />
             <Text textStyle="text-xs" color="text.muted">

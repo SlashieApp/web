@@ -253,7 +253,9 @@
       "editLocation": "Edit location",
       "editTask": "Edit task details",
       "editWhen": "Edit timing",
-      "editBudget": "Edit budget"
+      "editBudget": "Edit budget",
+      "areaFallback": "Approximate area",
+      "addressFallback": "Address shared when your quote is accepted"
     },
     "analytics": {
       "heading": "Analytics",
@@ -280,7 +282,12 @@
         "oneHour": "1 hour",
         "manyHours": "{count} hours"
       },
-      "accepted": "Accepted"
+      "accepted": "Accepted",
+      "quoteCount": {
+        "none": "No quotes",
+        "one": "1 quote",
+        "many": "{count} quotes"
+      }
     },
     "trust": {
       "linkLabel": "How payments work",
@@ -355,7 +362,13 @@
     },
     "order": {
       "agreedTotal": "Agreed total",
-      "timeline": "Timeline"
+      "timeline": "Timeline",
+      "steps": {
+        "created": "Quote accepted",
+        "booked": "Booked",
+        "closed": "Job completed",
+        "cancelled": "Booking cancelled"
+      }
     },
     "provider": {
       "taskNotLoaded": "Task details are not loaded yet.",
@@ -826,7 +839,9 @@
       "editLocation": "編輯地點",
       "editTask": "編輯任務內容",
       "editWhen": "編輯時間",
-      "editBudget": "編輯預算"
+      "editBudget": "編輯預算",
+      "areaFallback": "大概位置",
+      "addressFallback": "接受報價後會顯示地址"
     },
     "analytics": {
       "heading": "數據分析",
@@ -853,7 +868,12 @@
         "oneHour": "1 小時",
         "manyHours": "{count} 小時"
       },
-      "accepted": "已接受"
+      "accepted": "已接受",
+      "quoteCount": {
+        "none": "沒有報價",
+        "one": "1 個報價",
+        "many": "{count} 個報價"
+      }
     },
     "trust": {
       "linkLabel": "付款方式說明",
@@ -928,7 +948,13 @@
     },
     "order": {
       "agreedTotal": "議定總額",
-      "timeline": "時間線"
+      "timeline": "時間線",
+      "steps": {
+        "created": "報價已接受",
+        "booked": "已預約",
+        "closed": "工作已完成",
+        "cancelled": "預約已取消"
+      }
     },
     "provider": {
       "taskNotLoaded": "任務詳情尚未載入。",

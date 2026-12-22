@@ -14,7 +14,6 @@ import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlStaggerChildrenCss } from '@/theme/styles'
-import { milesToKmRounded } from '@/utils/geoDistance'
 import { Button, Card, SpotIllustration } from '@ui'
 
 import { workerTitleLabel } from '@/app/(stepflow)/worker/setup/helpers/workerSetupCategories'
@@ -30,6 +29,8 @@ import {
   workerRatingLabel,
   workerServiceAreaLabel,
   workerSubtitle,
+  workersCoverAreaLabel,
+  workersDistanceLabel,
 } from '../../helpers/workerSearchHelpers'
 import bag from '../../i11n.json'
 
@@ -50,7 +51,7 @@ function WorkersEmptyState() {
           </Text>
           <Text fontSize="sm" color="text.muted" maxW="360px">
             {formatMessage(t.emptyDescription, {
-              area: referenceLocation.label,
+              area: workersCoverAreaLabel(referenceLocation.label, t),
             })}
           </Text>
         </Stack>
@@ -87,9 +88,7 @@ function WorkersResultsTitle() {
     submittedVerifiedOnly,
     submittedRadiusMiles,
     verifiedLabel: t.verifiedOnly,
-    distanceLabel: formatMessage(t.distanceValue, {
-      km: String(milesToKmRounded(submittedRadiusMiles)),
-    }),
+    distanceLabel: workersDistanceLabel(submittedRadiusMiles, t),
   })
 
   const openFilters = () => {

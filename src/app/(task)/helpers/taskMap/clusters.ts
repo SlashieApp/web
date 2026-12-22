@@ -3,6 +3,7 @@ import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl'
 import { SDL_PRESS_SCALE, sdlMotion } from '@/theme/styles'
 
 import { PIN, PIN_FONT, PIN_Z_INDEX } from './pin/styles'
+import type { TaskMapCopy } from './taskMapCopy'
 
 /**
  * Task pin clustering (FE-200). Mapbox's GeoJSON source does the grouping;
@@ -144,6 +145,7 @@ function mountClusterStyles() {
 export function clusterMarkerElement(
   count: number,
   onActivate: () => void,
+  copy: Pick<TaskMapCopy, 'cluster'>,
 ): HTMLDivElement {
   mountClusterStyles()
   const size = clusterSize(count)
@@ -156,7 +158,10 @@ export function clusterMarkerElement(
   button.type = 'button'
   button.className = CLUSTER_CLASS
   button.textContent = String(count)
-  button.setAttribute('aria-label', `${count} tasks here`)
+  button.setAttribute(
+    'aria-label',
+    copy.cluster.replace('{count}', String(count)),
+  )
   Object.assign(button.style, {
     display: 'flex',
     alignItems: 'center',

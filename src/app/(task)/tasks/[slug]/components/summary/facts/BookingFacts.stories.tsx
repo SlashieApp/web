@@ -9,6 +9,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import type { ComponentType } from 'react'
 import { expect, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { Card } from '@ui'
 
 import { withTaskDetailStory } from '../../../helpers/taskDetailStoryDecorator'
@@ -172,21 +173,21 @@ export const AgreedPriceBankTransfer: Story = {
 
 // ------------------------------------------------------------ order record
 
-/** Booking under way: created, then Booked as the current step. */
+/** Booking under way: quote accepted, then Booked as the current step. */
 export const RecordActive: Story = booking(RecordFact, {
   viewer: 'owner',
   task: bookedTask(),
   order: storyTaskOrder(),
 })
 
-/** Finished: created, booked and completed, all done. */
+/** Finished: quote accepted, booked and job completed, all done. */
 export const RecordCompleted: Story = booking(RecordFact, {
   viewer: 'owner',
   task: bookedTask(),
   order: completedOrder,
 })
 
-/** Cancelled: the record ends on "Order cancelled". */
+/** Cancelled: the record ends on "Booking cancelled". */
 export const RecordCancelled: Story = {
   ...booking(RecordFact, {
     viewer: 'owner',
@@ -197,7 +198,29 @@ export const RecordCancelled: Story = {
     }),
   }),
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByText('Order cancelled')
+    await within(canvasElement).findByText('Booking cancelled')
+  },
+}
+
+/** In Chinese: the steps and their dates, with no English in the row (FE-675). */
+export const RecordCompletedChinese: Story = {
+  ...RecordCompleted,
+  parameters: {
+    ...RecordCompleted.parameters,
+    nextjs: { navigation: { pathname: '/zh-hk/task/task-detail-1' } },
+  },
+  render: () => (
+    <LocaleProvider>
+      <FactsCard facts={[RecordFact]} />
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const last = await canvas.findByText('工作已完成')
+    await canvas.findByText('報價已接受')
+    await canvas.findByText('已預約')
+    const record = last.closest('ol, ul, [data-fact]') ?? canvasElement
+    await expect(record.textContent ?? '').not.toMatch(/[A-Za-z]{2,}/)
   },
 }
 

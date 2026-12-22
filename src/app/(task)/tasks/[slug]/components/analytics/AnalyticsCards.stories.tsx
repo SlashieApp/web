@@ -1,3 +1,4 @@
+import { TaskStatus } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -102,6 +103,25 @@ export const ViewsColdStart: Story = {
   },
 }
 
+/**
+ * Booked: views, quotes and time to quote stay; interest and its "Compare and
+ * accept one" go, since the task no longer takes quotes (FE-675).
+ */
+export const Booked: Story = {
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'owner',
+      task: storyTaskDetail({ status: TaskStatus.Awarded }),
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Time to quote')
+    await expect(canvas.queryByText('Interest')).toBeNull()
+    await expect(canvas.queryByText(/Compare and accept one/)).toBeNull()
+  },
+}
+
 /** Only the owner sees analytics: a visitor gets nothing. */
 export const NotOwner: Story = {
   decorators: [withTaskDetailStory({ viewer: 'visitor' })],
@@ -119,6 +139,23 @@ export const PhoneTrigger: Story = {
   decorators: [withTaskDetailStory({ viewer: 'owner' })],
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('Medium interest')
+  },
+}
+
+/** Phone, booked: the row says how many quotes came in, not an interest level. */
+export const PhoneTriggerBooked: Story = {
+  ...phone,
+  render: () => <TaskAnalyticsTrigger />,
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'owner',
+      task: storyTaskDetail({ status: TaskStatus.Awarded }),
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText(/^\d+ quotes?$/)
+    await expect(canvas.queryByText(/interest/i)).toBeNull()
   },
 }
 

@@ -4,7 +4,10 @@ import { Box, type BoxProps, Center, chakra } from '@chakra-ui/react'
 import Image from 'next/image'
 import { useState } from 'react'
 
+import { useI11n } from '@/i18n/useI11n'
 import { sdlFocusRing, sdlMotion } from '@/theme/styles'
+
+import bag from './i11n.json'
 
 /** Interactive shell — a real <button> so it is keyboard + screen-reader native. */
 const InteractiveShell = chakra('button')
@@ -190,6 +193,7 @@ export function Thumbnail({
 
 /** Error fallback: icon + label so the failure is not signalled by color alone. */
 function ErrorState() {
+  const t = useI11n(bag)
   return (
     <>
       <Box asChild aria-hidden width="32%" maxW="40px" color="status.danger.fg">
@@ -216,7 +220,7 @@ function ErrorState() {
         px={1}
         textAlign="center"
       >
-        Image unavailable
+        {t.unavailable}
       </Box>
     </>
   )

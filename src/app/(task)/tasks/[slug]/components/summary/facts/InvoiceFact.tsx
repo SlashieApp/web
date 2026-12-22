@@ -3,6 +3,7 @@
 import { Box, HStack, Stack, Text, Wrap } from '@chakra-ui/react'
 
 import { taskPaymentBag } from '@/app/(task)/helpers/taskPayment/taskPayment'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { formatDate } from '@/utils/dashboardHelpers'
@@ -33,6 +34,7 @@ export function InvoiceFact({ actions = true }: { actions?: boolean }) {
   const t = useI11n(bag)
   const inv = t.invoice
   const payment = useI11n(taskPaymentBag)
+  const dateLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
   const state = orderInvoiceState(myOrder)
   if (!task || !myOrder?.invoice || !state) return null
 
@@ -51,8 +53,12 @@ export function InvoiceFact({ actions = true }: { actions?: boolean }) {
         amount={formatOrderInvoiceTotal(myOrder)}
         detail={
           invoice.paidAt
-            ? formatMessage(inv.paidOn, { date: formatDate(invoice.paidAt) })
-            : formatMessage(inv.sent, { date: formatDate(invoice.sentAt) })
+            ? formatMessage(inv.paidOn, {
+                date: formatDate(invoice.paidAt, dateLocale),
+              })
+            : formatMessage(inv.sent, {
+                date: formatDate(invoice.sentAt, dateLocale),
+              })
         }
         strong
       />

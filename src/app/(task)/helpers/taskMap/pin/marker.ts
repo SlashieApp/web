@@ -1,3 +1,4 @@
+import type { TaskMapCopy } from '../taskMapCopy'
 import type { TaskMapTask } from '../types'
 import {
   HOVER_CLOSE_DELAY_MS,
@@ -213,6 +214,7 @@ export function taskMarkerElement(
   task: TaskMapTask,
   selected: boolean,
   onSelect: () => void,
+  copy: Pick<TaskMapCopy, 'pinOpensTask'>,
 ): TaskMapPinHandle {
   const motion = pinMotionEnabled()
   const dom = createPinDom(task)
@@ -229,7 +231,10 @@ export function taskMarkerElement(
     const opening = state.expanded && !wasExpanded
 
     applyPinVisualState(dom, state, motion)
-    dom.pricePill.setAttribute('aria-label', pinAriaLabel(task, isSelected))
+    dom.pricePill.setAttribute(
+      'aria-label',
+      pinAriaLabel(task, copy, isSelected),
+    )
     if (opening) pulsePinDot(dom.pinDot, motion)
     wasExpanded = state.expanded
   }

@@ -56,21 +56,21 @@ export function TaskQuoteReviewStep({ photoUrls }: TaskQuoteReviewStepProps) {
   return (
     <FormStack>
       <Stack gap="form.labelToControl">
-        <Text fontWeight={500} fontSize="sm" color="text.link">
+        <Text fontWeight={500} fontSize="sm" color="text.muted">
           {copy.review.price}
         </Text>
-        <Text fontSize="md" color="text.link">
+        <Text fontSize="md" color="text.default">
           {reviewPriceLabel}
         </Text>
       </Stack>
 
       {times.length > 0 ? (
         <Stack gap="form.labelToControl">
-          <Text fontWeight={500} fontSize="sm" color="text.link">
+          <Text fontWeight={500} fontSize="sm" color="text.muted">
             {copy.proposedTimes}
           </Text>
           {times.map((label) => (
-            <Text key={label} fontSize="sm" color="text.link">
+            <Text key={label} fontSize="sm" color="text.default">
               {label}
             </Text>
           ))}
@@ -78,17 +78,17 @@ export function TaskQuoteReviewStep({ photoUrls }: TaskQuoteReviewStepProps) {
       ) : null}
 
       <Stack gap="form.labelToControl">
-        <Text fontWeight={500} fontSize="sm" color="text.link">
+        <Text fontWeight={500} fontSize="sm" color="text.muted">
           {copy.review.message}
         </Text>
-        <Text fontSize="sm" color="text.link" whiteSpace="pre-wrap">
+        <Text fontSize="sm" color="text.default" whiteSpace="pre-wrap">
           {message || copy.review.noMessage}
         </Text>
       </Stack>
 
       {photoUrls.length > 0 ? (
         <Stack gap="form.labelToControl">
-          <Text fontWeight={500} fontSize="sm" color="text.link">
+          <Text fontWeight={500} fontSize="sm" color="text.muted">
             {copy.review.photos}
           </Text>
           <HStack gap={2} flexWrap="wrap">

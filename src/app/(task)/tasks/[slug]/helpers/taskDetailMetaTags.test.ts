@@ -1,6 +1,7 @@
 import { TaskDateTimeType } from '@codegen/schema'
 import { describe, expect, it } from 'vitest'
 
+import bag from '../i11n.json'
 import {
   taskDetailCategoryChips,
   taskDetailDurationTag,
@@ -26,6 +27,7 @@ describe('task detail meta tags', () => {
       taskDetailLocationTag({
         task,
         showExactLocation: false,
+        copy: bag.en.details,
       }),
     ).toEqual({
       // The fixture's public name is town-only since BE-72.

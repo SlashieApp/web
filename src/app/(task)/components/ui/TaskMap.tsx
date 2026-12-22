@@ -3,6 +3,7 @@
 import { Box, Text } from '@chakra-ui/react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
+import { useI11n } from '@/i18n/useI11n'
 import { HEADER_MIN_HEIGHT } from '@/ui/Header/shell/headerShell'
 import { useColorMode } from '@/ui/color-mode'
 
@@ -19,6 +20,7 @@ import {
   type TaskMapStack,
   type TaskMapTask,
   createTaskMapController,
+  taskMapBag,
   tasksMarkerSig,
 } from '../../helpers/taskMap'
 import { approxZoneKey } from '../../helpers/taskMap/approxZone'
@@ -123,8 +125,14 @@ export type TaskMapProps = {
     bottom?: number
     left?: number
   }
-  /** Hide the You / search-center marker (direct task-detail loads). */
+  /** Hide the search-centre marker (direct task-detail loads). */
   showReferenceMarker?: boolean
+  /**
+   * What the search centre's pin says: "You" for someone who shared their
+   * location, else the area's name (`searchPinLabel`). Without it the marker
+   * is only a dot: the map never calls a place "You" on its own.
+   */
+  referenceLabel?: string
   /**
    * `all` — every task pin (browse).
    * `solo` — only the selected task pin.
@@ -153,6 +161,7 @@ export type TaskMapProps = {
  */
 export function TaskMap(props: TaskMapProps) {
   const { colorMode } = useColorMode()
+  const copy = useI11n(taskMapBag)
   const hideZoomControls = useIsTouchMobileDevice()
   const effectiveSearchRadiusMiles = Math.max(
     0,
@@ -161,6 +170,7 @@ export function TaskMap(props: TaskMapProps) {
 
   const snapshot: TaskMapPropsSnapshot = {
     ...props,
+    copy,
     effectiveSearchRadiusMiles,
     themeMode: colorMode === 'dark' ? 'dark' : 'light',
   }
@@ -215,6 +225,7 @@ export function TaskMap(props: TaskMapProps) {
     props.cameraMode ?? 'browse',
     props.taskPinMode ?? 'all',
     props.showReferenceMarker ?? true,
+    props.referenceLabel ?? '',
     props.mapInteractions ?? true,
     approxZoneKey(props.approxZone),
     props.approxZone?.zoom ?? '',
@@ -309,7 +320,7 @@ export function TaskMap(props: TaskMapProps) {
         ref={mapContainerRef}
         w="full"
         h="full"
-        aria-label={props.mapAriaLabel ?? 'Map of tasks near the search area'}
+        aria-label={props.mapAriaLabel ?? copy.searchMapLabel}
         // A name needs a role to be announced: Mapbox puts only its own
         // "Map" label on the canvas inside. A page that sets its own label
         // (task detail's approximate area) gets a group; Search keeps today's

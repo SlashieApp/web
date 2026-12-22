@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clusterMarkerElement } from './clusters'
 import { referenceMarkerElement } from './pin'
 import { PIN } from './pin/styles'
+import { taskMapBag } from './taskMapCopy'
 
 /**
  * Just enough DOM for the marker builders. The unit run is `node`; the real
@@ -56,7 +57,7 @@ describe('labels on a green map fill (FE-469)', () => {
   // app and as `text.onGreen`.
   it('draws the ink label on the green "You" pill, at 500 like the app', () => {
     stubDocument()
-    const root = referenceMarkerElement() as unknown as FakeEl
+    const root = referenceMarkerElement('You') as unknown as FakeEl
     const pill = root.children.find((child) => child.textContent === 'You')
     expect(pill).toBeDefined()
     expect(pill?.style.background).toBe(PIN.green)
@@ -67,7 +68,11 @@ describe('labels on a green map fill (FE-469)', () => {
 
   it('draws the ink count on a green cluster bubble, as a 600 figure', () => {
     stubDocument()
-    const root = clusterMarkerElement(12, () => {}) as unknown as FakeEl
+    const root = clusterMarkerElement(
+      12,
+      () => {},
+      taskMapBag.en,
+    ) as unknown as FakeEl
     const bubble = root.children[0]
     expect(bubble.textContent).toBe('12')
     expect(bubble.style.background).toBe(PIN.green)

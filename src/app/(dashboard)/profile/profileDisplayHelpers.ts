@@ -9,7 +9,8 @@ export function displayNameFromMe(me: {
   return getDisplayNameFromEmail(me.email)
 }
 
-export function joinMonthYear(iso: unknown) {
+/** "June 2026", in the reader's language when `dateLocale` says so. */
+export function joinMonthYear(iso: unknown, dateLocale = 'en-GB') {
   const d =
     typeof iso === 'string' || typeof iso === 'number'
       ? new Date(iso)
@@ -17,7 +18,7 @@ export function joinMonthYear(iso: unknown) {
         ? iso
         : null
   if (!d || Number.isNaN(d.getTime())) return null
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale, {
     month: 'long',
     year: 'numeric',
   }).format(d)

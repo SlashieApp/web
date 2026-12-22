@@ -14,7 +14,11 @@ import Image from 'next/image'
 import { useState } from 'react'
 import { LuUser } from 'react-icons/lu'
 
+import { formatMessage } from '@/i18n/loadPageI11n'
+import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlFocusRing, sdlMotion } from '@/theme/styles'
+
+import bag from './i11n.json'
 
 /**
  * SDL Avatar. Rounded list/profile avatar with load fallbacks:
@@ -199,6 +203,7 @@ export function Avatar({
   href,
   rootProps,
 }: AvatarProps) {
+  const t = useI11n(bag)
   const sdlSize = sizeAlias[size]
   const box = avatarBox[sdlSize]
   const interactive = Boolean(onClick || href)
@@ -246,7 +251,7 @@ export function Avatar({
       ) : activeSrc ? (
         <Image
           src={activeSrc}
-          alt={`${name} avatar`}
+          alt={formatMessage(t.photoAlt, { name })}
           fill
           sizes={avatarImageSizes[sdlSize]}
           style={{ objectFit: 'cover' }}

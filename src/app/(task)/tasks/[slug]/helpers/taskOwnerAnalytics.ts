@@ -1,3 +1,5 @@
+import { TaskStatus } from '@codegen/schema'
+
 import { isAcceptedQuoteStatus } from '@/utils/taskJobSchedule'
 
 import {
@@ -11,7 +13,12 @@ export type TaskOwnerAnalytics = {
   views: number | null
   quoteCount: number
   acceptedCount: number
-  interest: OwnerInterestLevel
+  /**
+   * Only while the task takes quotes. Its line tells the poster what to do
+   * next ("Compare and accept one"), which is wrong once they have booked,
+   * finished or cancelled (FE-675).
+   */
+  interest: OwnerInterestLevel | null
   averageHoursToQuote: number | null
 }
 
@@ -23,7 +30,8 @@ export function taskOwnerAnalytics(task: TaskDetailRecord): TaskOwnerAnalytics {
     acceptedCount: task.quotes.filter((quote) =>
       isAcceptedQuoteStatus(quote.status),
     ).length,
-    interest: ownerInterestLevel(quoteCount),
+    interest:
+      task.status === TaskStatus.Open ? ownerInterestLevel(quoteCount) : null,
     averageHoursToQuote: averageHoursToQuotes(task),
   }
 }

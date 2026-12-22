@@ -360,6 +360,20 @@ describe('resolveMarketplaceMapLayer, default deny on task detail (FE-472)', () 
     expect(resolved?.taskPinMode).toBe('all')
   })
 
+  it('publishes again when the search centre is renamed or the language changes (FE-675)', () => {
+    const named = (props: Partial<TaskMapProps>) =>
+      publishedMarketplaceLayerSig({
+        ...browseLayer,
+        props: { ...browseProps, ...props },
+      })
+    expect(named({ referenceLabel: 'London' })).not.toBe(
+      named({ referenceLabel: 'You' }),
+    )
+    expect(named({ mapAriaLabel: 'Map of this task location' })).not.toBe(
+      named({ mapAriaLabel: '這項任務的位置地圖' }),
+    )
+  })
+
   it('keeps the exact and approximate detail layers apart in the publish signature', () => {
     expect(publishedMarketplaceLayerSig(detailLayer('exact'))).not.toBe(
       publishedMarketplaceLayerSig(detailLayer('approximate')),

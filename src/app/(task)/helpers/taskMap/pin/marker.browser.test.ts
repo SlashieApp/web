@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { taskMapBag } from '../taskMapCopy'
 import type { TaskMapTask } from '../types'
+import { referenceMarkerElement, setReferenceMarkerLabel } from './index'
 import { taskMarkerElement } from './marker'
 
 const task = {
@@ -14,7 +16,7 @@ const mounted: HTMLElement[] = []
 
 function mountPin(selected = false) {
   const onSelect = vi.fn()
-  const handle = taskMarkerElement(task, selected, onSelect)
+  const handle = taskMarkerElement(task, selected, onSelect, taskMapBag.en)
   document.body.appendChild(handle.el)
   mounted.push(handle.el)
   // popup shell > popup (`popupReveal`), pill wrap > pill, then the dot.
@@ -87,5 +89,45 @@ describe('task pin label', () => {
     expect(pill.getAttribute('aria-label')).toBe(
       '£120, 1.2 mi away. View task details.',
     )
+  })
+})
+
+/**
+ * The search centre's pill (FE-675): "You" or the area's name, rewritten in
+ * place when the area changes, and gone when there is nothing true to say.
+ */
+describe('search centre pill', () => {
+  function mountReference(label?: string) {
+    const el = referenceMarkerElement(label)
+    document.body.appendChild(el)
+    mounted.push(el)
+    const pill = el.querySelector<HTMLElement>('[data-reference-label]')
+    if (!pill) throw new Error('no pill')
+    return { el, pill }
+  }
+
+  it('shows its words, and new ones when the area changes', () => {
+    const { el, pill } = mountReference('London')
+    expect(pill.textContent).toBe('London')
+    expect(getComputedStyle(pill).display).toBe('block')
+    setReferenceMarkerLabel(el, 'You')
+    expect(pill.textContent).toBe('You')
+  })
+
+  it('is only a dot without words', () => {
+    const { el, pill } = mountReference()
+    expect(getComputedStyle(pill).display).toBe('none')
+    setReferenceMarkerLabel(el, 'London')
+    expect(getComputedStyle(pill).display).toBe('block')
+    setReferenceMarkerLabel(el, undefined)
+    expect(getComputedStyle(pill).display).toBe('none')
+  })
+
+  it('cuts a long name instead of covering the map', () => {
+    const { pill } = mountReference(
+      'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch',
+    )
+    expect(pill.getBoundingClientRect().width).toBeLessThanOrEqual(180)
+    expect(pill.scrollWidth).toBeGreaterThan(pill.clientWidth)
   })
 })

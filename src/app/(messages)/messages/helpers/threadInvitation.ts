@@ -5,10 +5,8 @@ import type {
 
 import type { TaskCardTask } from '@/app/(task)/components/ui/TaskCard'
 import { taskScheduleCompactLabel } from '@/app/(task)/helpers/taskBrowseHelpers'
-import {
-  type TaskBudgetCopy,
-  taskBudgetPrice,
-} from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { taskBudgetPrice } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import type { TaskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 import { taskCategoryLabels } from '@/app/(task)/helpers/taskCategories'
 import { publicProfilePath } from '@/app/helpers/publicProfilePath'
 import { publicRatingAverage } from '@/content/reviews/reviewModel'
@@ -87,9 +85,9 @@ type ThreadTask = Pick<TaskListItem, 'id' | 'title'> &
  */
 export function threadTaskCard(
   task: ThreadTask,
-  budgetCopy: TaskBudgetCopy,
+  words: TaskCardWords,
 ): TaskCardTask {
-  const price = taskBudgetPrice(task.budget, budgetCopy)
+  const price = taskBudgetPrice(task.budget, words.budget)
   return {
     id: task.id,
     title: task.title,
@@ -99,7 +97,7 @@ export function threadTaskCard(
     priceUnitLabel: price.unitLabel ?? undefined,
     categories: taskCategoryLabels(task.categories),
     thumbnailSrc: task.images?.[0] ?? undefined,
-    timingLabel: taskScheduleCompactLabel(task.datetime) ?? undefined,
+    timingLabel: taskScheduleCompactLabel(task.datetime, words) ?? undefined,
     urgent: task.isUrgent === true,
     layout: 'home',
   }

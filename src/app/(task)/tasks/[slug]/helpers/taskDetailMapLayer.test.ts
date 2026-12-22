@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { taskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
 import type { TaskLocationAccess } from '@/app/(task)/helpers/taskLocationAccess'
 
 import {
@@ -47,7 +48,9 @@ function layerFor(
     isOwner: false,
     meId: 'worker-detail-1',
     approxLabel: LABEL,
-    openLabel: 'Open',
+    words: taskCardWords('en'),
+    mapLabel: 'Map of this task location',
+    referenceLabel: 'London',
     keepBrowse: false,
     origin: SEARCH_ORIGIN,
     ...overrides,
@@ -140,6 +143,16 @@ describe('buildTaskDetailMapLayer, exact', () => {
     const direct = layerFor('exact', { origin: null })
     expect(direct?.props.navRouteEnabled).toBe(false)
     expect(direct?.props.showReferenceMarker).toBe(false)
+  })
+
+  it('keeps the words Search had on that marker, and its own map name (FE-675)', () => {
+    const props = layerFor('exact')?.props
+    expect(props?.referenceLabel).toBe('London')
+    expect(props?.mapAriaLabel).toBe('Map of this task location')
+    expect(
+      layerFor('exact', { words: taskCardWords('zh-hk') })?.props.tasks[0]
+        ?.distanceLabel,
+    ).toMatch(/^距離 [\d.]+ 英里$/)
   })
 
   it('draws the pin even when the Search canvas is kept: the detail layer replaces it', () => {

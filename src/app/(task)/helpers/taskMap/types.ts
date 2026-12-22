@@ -1,4 +1,5 @@
 import type { SearchThisAreaButtonProps } from '../../components/ui/SearchThisAreaButton'
+import type { TaskMapCopy } from './taskMapCopy'
 
 export type TaskMapTask = {
   id: string
@@ -41,6 +42,8 @@ export type TaskMapStack = { taskIds: string[]; x: number; y: number }
 
 export type TaskMapPropsSnapshot = {
   accessToken: string | undefined
+  /** The map's own words, in the reader's language. */
+  copy: TaskMapCopy
   centerLat: number
   centerLng: number
   radiusMiles: number
@@ -89,8 +92,10 @@ export type TaskMapPropsSnapshot = {
     bottom?: number
     left?: number
   }
-  /** Hide the You / search-center marker (direct task-detail loads). */
+  /** Hide the search-centre marker (direct task-detail loads). */
   showReferenceMarker?: boolean
+  /** See `TaskMapProps.referenceLabel`. */
+  referenceLabel?: string
   /**
    * `all` — every task pin (browse).
    * `solo` — only the selected task pin.
@@ -104,8 +109,8 @@ export type TaskMapPropsSnapshot = {
   mapInteractions?: boolean
   /**
    * Task detail, approximate viewers: draw a circle (and frame it) instead of
-   * a pin. Only on `cameraMode: 'detail'`; it never draws a route, the You
-   * marker or a pin for that task.
+   * a pin. Only on `cameraMode: 'detail'`; it never draws a route, the
+   * search-centre marker or a pin for that task.
    */
   approxZone?: TaskMapApproxZone | null
 }

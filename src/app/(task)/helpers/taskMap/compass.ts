@@ -3,6 +3,7 @@ import type { IControl, Map as MapboxMap } from 'mapbox-gl'
 import { SDL_PRESS_SCALE, sdlMotion } from '@/theme/styles'
 
 import { pinMotionEnabled } from './pin/animation'
+import type { TaskMapCopy } from './taskMapCopy'
 
 /** Marks the compass group so touch layouts can hide only the zoom buttons. */
 export const COMPASS_CONTROL_CLASS = 'slashie-map-compass'
@@ -39,7 +40,9 @@ const NEEDLE_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden=
  * map faces north and is flat; a tap turns it back to north and flattens
  * the tilt, keeping the centre and zoom.
  */
-export function createCompassControl(): IControl {
+export function createCompassControl(
+  copy: Pick<TaskMapCopy, 'resetNorth'>,
+): IControl {
   let map: MapboxMap | null = null
   let container: HTMLDivElement | null = null
   let needle: SVGSVGElement | null = null
@@ -61,8 +64,8 @@ export function createCompassControl(): IControl {
       container.className = `mapboxgl-ctrl mapboxgl-ctrl-group ${COMPASS_CONTROL_CLASS}`
       const button = document.createElement('button')
       button.type = 'button'
-      button.setAttribute('aria-label', 'Reset map to north')
-      button.title = 'Reset map to north'
+      button.setAttribute('aria-label', copy.resetNorth)
+      button.title = copy.resetNorth
       button.style.display = 'flex'
       button.style.alignItems = 'center'
       button.style.justifyContent = 'center'

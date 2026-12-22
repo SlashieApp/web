@@ -29,7 +29,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Open with the default filters: empty skills, 16 km, identity toggle off. */
+/** Open with the default filters: empty skills, 10 miles, identity toggle off. */
 export const Open: Story = {
   decorators: [withWorkersStory({ filtersOpen: true })],
   play: async ({ canvasElement }) => {
@@ -40,7 +40,7 @@ export const Open: Story = {
   },
 }
 
-/** Open with filters already applied: skills text, a 25 mile (40 km) radius and the identity toggle on. */
+/** Open with filters already applied: skills text, a 25 mile radius and the identity toggle on. */
 export const OpenWithFilters: Story = {
   decorators: [
     withWorkersStory({

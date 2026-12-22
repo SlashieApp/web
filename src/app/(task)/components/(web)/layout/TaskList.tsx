@@ -7,11 +7,12 @@ import { useCallback, useMemo, useRef } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { LIST_ENTER, listEnterDelay } from '@/app/(task)/helpers/listEnter'
-import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
 import { taskHandoffFor } from '@/app/(task)/helpers/taskCardHandoff'
+import { useTaskCardWords } from '@/app/(task)/helpers/taskCardWords/useTaskCardWords'
 import { toBrowseTaskCard } from '@/app/(task)/helpers/toBrowseTaskCard'
 import { useOpenTaskDetailFromBrowse } from '@/app/(task)/helpers/useOpenTaskDetailFromBrowse'
 import { captureSearchCardImpression } from '@/app/(task)/search/components/analytics/searchCardImpression'
+import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
 import { TaskCard } from '../../ui/TaskCard'
@@ -51,7 +52,7 @@ export function TaskList({
     loadMoreTasks,
   } = useTaskBrowseData()
   const viewerId = useUserStore((state) => state.user?.id)
-  const budgetCopy = useI11n(taskBudgetBag)
+  const words = useTaskCardWords()
   const sheetMode = Boolean(onOpenTask)
   const showError = Boolean(error) && !loading
   const cardRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
@@ -115,7 +116,7 @@ export function TaskList({
               task,
               referenceLocation,
               viewerId,
-              budgetCopy,
+              words,
             )
             // Reverse morph needs this card opaque in the same commit as
             // the back navigation. An enter fade would snapshot a ghost.
@@ -163,11 +164,12 @@ export function TaskList({
                       navigateOnActivate={
                         sheetMode || selectedTaskId === task.id
                       }
-                      activateAriaLabel={
+                      activateAriaLabel={formatMessage(
                         sheetMode || selectedTaskId === task.id
-                          ? `${task.title}. View task details.`
-                          : `${task.title}. Select to highlight on map.`
-                      }
+                          ? t.viewTaskDetails
+                          : t.selectOnMap,
+                        { title: task.title },
+                      )}
                       onOpenDetails={() => captureDetailsLink(task.id, 'list')}
                       onActivate={() => handleActivateTask(task.id)}
                     />

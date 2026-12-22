@@ -33,4 +33,19 @@ describe('taskOwnerAnalytics', () => {
     expect(stats.acceptedCount).toBe(1)
     expect(stats.interest).toBe('medium')
   })
+
+  // "Compare and accept one" is wrong once they have (FE-675).
+  it('has no interest level once the task no longer takes quotes', () => {
+    // A finished task stays Awarded: its booking is what completes.
+    for (const status of [
+      TaskStatus.Awarded,
+      TaskStatus.Cancelled,
+      TaskStatus.Draft,
+    ]) {
+      const stats = taskOwnerAnalytics({ ...task, status })
+      expect(stats.interest).toBeNull()
+      expect(stats.quoteCount).toBe(2)
+      expect(stats.views).toBe(12)
+    }
+  })
 })

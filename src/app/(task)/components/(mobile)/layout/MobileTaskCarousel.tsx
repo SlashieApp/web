@@ -6,10 +6,11 @@ import { useMemo, useRef } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { LIST_ENTER } from '@/app/(task)/helpers/listEnter'
-import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { useTaskCardWords } from '@/app/(task)/helpers/taskCardWords/useTaskCardWords'
 import { toBrowseTaskCard } from '@/app/(task)/helpers/toBrowseTaskCard'
 import { useOpenTaskDetailFromBrowse } from '@/app/(task)/helpers/useOpenTaskDetailFromBrowse'
 import { captureSearchCardImpression } from '@/app/(task)/search/components/analytics/searchCardImpression'
+import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { PAGE_GUTTER_X } from '@/theme/pageContainer'
 import { MobileCarousel } from '@ui'
@@ -36,15 +37,15 @@ export function MobileTaskCarousel() {
     isInitialTasksLoad,
   } = useTaskBrowseData()
   const viewerId = useUserStore((state) => state.user?.id)
-  const budgetCopy = useI11n(taskBudgetBag)
+  const words = useTaskCardWords()
   const seenImpressionsRef = useRef(new Set<string>())
 
   const tasks = useMemo(
     () =>
       filteredSorted.map((task) =>
-        toBrowseTaskCard(task, referenceLocation, viewerId, budgetCopy),
+        toBrowseTaskCard(task, referenceLocation, viewerId, words),
       ),
-    [budgetCopy, filteredSorted, referenceLocation, viewerId],
+    [filteredSorted, referenceLocation, viewerId, words],
   )
 
   if (isInitialTasksLoad) {
@@ -105,11 +106,14 @@ export function MobileTaskCarousel() {
             isActive={state.isActive}
             showDetailsCta={false}
             navigateOnActivate={!state.isPeekAdjacent}
-            activateAriaLabel={
-              state.isPeekAdjacent
-                ? `${task.title}. Show ${state.peekDirection === 'next' ? 'next' : 'previous'} task.`
-                : `${task.title}. View task details.`
-            }
+            activateAriaLabel={formatMessage(
+              !state.isPeekAdjacent
+                ? t.viewTaskDetails
+                : state.peekDirection === 'next'
+                  ? t.showNextTask
+                  : t.showPreviousTask,
+              { title: task.title },
+            )}
             onActivate={state.activate}
           />
         </Box>

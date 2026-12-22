@@ -2,7 +2,11 @@
 
 import { HStack, type StackProps, Text } from '@chakra-ui/react'
 
+import { formatMessage } from '@/i18n/loadPageI11n'
+import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure } from '@/theme/styles'
+
+import bag from './i11n.json'
 
 /**
  * SDL Rating. Compact, read-only star + score used on task/profile cards.
@@ -57,6 +61,7 @@ export function RatingStars({
   size = 'md',
   ...rest
 }: RatingStarsProps) {
+  const t = useI11n(bag)
   const filled = Math.min(5, Math.max(0, Math.round(value)))
   const { star } = ratingSizes[size]
 
@@ -65,7 +70,10 @@ export function RatingStars({
       gap={0.5}
       flexShrink={0}
       role="img"
-      aria-label={`${label ?? 'Rating'}: ${filled} out of 5 stars`}
+      aria-label={formatMessage(t.stars, {
+        label: label ?? t.label,
+        count: filled,
+      })}
       {...rest}
     >
       {[1, 2, 3, 4, 5].map((position) => (
@@ -85,6 +93,7 @@ export function RatingStars({
 }
 
 export function Rating({ value, size = 'md', label, ...rest }: RatingProps) {
+  const t = useI11n(bag)
   const { star, score, gap } = ratingSizes[size]
 
   return (
@@ -92,7 +101,7 @@ export function Rating({ value, size = 'md', label, ...rest }: RatingProps) {
       gap={gap}
       flexShrink={0}
       role="img"
-      aria-label={label ? `${label}: ${value}` : `Rating: ${value}`}
+      aria-label={formatMessage(t.score, { label: label || t.label, value })}
       {...rest}
     >
       <Text

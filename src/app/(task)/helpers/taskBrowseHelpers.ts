@@ -3,7 +3,7 @@ import { TaskDateTimeType } from '@codegen/schema'
 import type { TaskListItem } from '@/graphql/tasks-query.types'
 import {
   distanceMilesBetween,
-  formatDistanceAwayLabel,
+  formatMilesLabel,
   parseGeoCoord,
 } from '@/utils/geoDistance'
 import { formatGbpMajor } from '@/utils/price'
@@ -14,6 +14,7 @@ import {
 } from '@/utils/taskJobSchedule'
 
 import type { BrowseReferenceLocation } from './browseReferenceLocation'
+import type { TaskCardWords } from './taskCardWords/taskCardWords'
 
 /** Public display name for a worker (`profile.name`). */
 export function workerDisplayName(
@@ -56,53 +57,63 @@ export function taskDistanceMilesFromReference(
   return distanceMilesBetween(reference.lat, reference.lng, lat, lng)
 }
 
+/** The pin's distance: "2.1 miles away" / 距離 2.1 英里. */
 export function taskDistanceLabelFromReference(
   task: TaskListItem,
   reference: Pick<BrowseReferenceLocation, 'lat' | 'lng'>,
+  { card }: Pick<TaskCardWords, 'card'>,
 ): string | undefined {
-  return formatDistanceAwayLabel(
-    taskDistanceMilesFromReference(task, reference),
-  )
+  return formatMilesLabel(taskDistanceMilesFromReference(task, reference), {
+    nearby: card.nearby,
+    text: card.milesAway,
+  })
 }
 
 /**
- * Short distance for the card pin row ("1.2 miles"); the standalone "away"
- * phrasing stays in {@link formatDistanceAwayLabel}.
+ * Short distance for the card's scan row ("1.2 miles"); the standalone "away"
+ * phrasing is {@link taskDistanceLabelFromReference}.
  */
 export function taskDistanceShortLabelFromReference(
   task: TaskListItem,
   reference: Pick<BrowseReferenceLocation, 'lat' | 'lng'>,
+  { card }: Pick<TaskCardWords, 'card'>,
 ): string | undefined {
-  const miles = taskDistanceMilesFromReference(task, reference)
-  if (miles == null || !Number.isFinite(miles)) return undefined
-  if (miles < 0.05) return 'Nearby'
-  if (miles < 10) return `${miles.toFixed(1)} miles`
-  return `${Math.round(miles)} miles`
+  return formatMilesLabel(taskDistanceMilesFromReference(task, reference), {
+    nearby: card.nearby,
+    text: card.miles,
+  })
 }
 
-/** Compact card schedule label: "Flexible", "Today", "Tomorrow", "Before 21 Jun" or "Sat 21 Jun". */
+/**
+ * Compact card schedule label in the reader's language: "Flexible", "Today",
+ * "Tomorrow", "Before 21 Jun" or "Sat 21 Jun".
+ */
 export function taskScheduleCompactLabel(
   datetime: TaskDatetimeLike | null | undefined,
+  { card, dateLocale }: Pick<TaskCardWords, 'card' | 'dateLocale'>,
   now = new Date(),
 ): string | null {
   if (!datetime) return null
-  if (datetime.type === TaskDateTimeType.Flexible) return 'Flexible'
+  if (datetime.type === TaskDateTimeType.Flexible) return card.flexible
   if (datetime.type === TaskDateTimeType.Before) {
     const date = datetime.date?.trim()
-    if (!date) return 'Flexible'
+    if (!date) return card.flexible
     const parsed = new Date(`${date}T00:00`)
-    if (Number.isNaN(parsed.getTime())) return 'Flexible'
-    return `Before ${new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'short',
-    }).format(parsed)}`
+    if (Number.isNaN(parsed.getTime())) return card.flexible
+    return card.before.replace(
+      '{date}',
+      new Intl.DateTimeFormat(dateLocale, {
+        day: 'numeric',
+        month: 'short',
+      }).format(parsed),
+    )
   }
   const chip = scheduleChipForTask(datetime, now)
-  if (chip === 'today') return 'Today'
-  if (chip === 'tomorrow') return 'Tomorrow'
+  if (chip === 'today') return card.today
+  if (chip === 'tomorrow') return card.tomorrow
   const when = parseTaskScheduleDate(datetime)
   if (!when) return null
-  return new Intl.DateTimeFormat('en-GB', {
+  return new Intl.DateTimeFormat(dateLocale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

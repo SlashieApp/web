@@ -15,13 +15,12 @@ import {
 import { useMe } from '@/app/(auth)/store/user'
 import Tasks from '@/app/(task)/graphql/Tasks.gql'
 import {
-  type TaskBudgetCopy,
-  taskBudgetBag,
   taskBudgetPinLabel,
   taskBudgetPrice,
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import type { TaskCardWords } from '@/app/(task)/helpers/taskCardWords/taskCardWords'
+import { useTaskCardWords } from '@/app/(task)/helpers/taskCardWords/useTaskCardWords'
 import type { TaskListItem, TasksQueryData } from '@/graphql/tasks-query.types'
-import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, capture } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
@@ -57,6 +56,7 @@ import {
   parseBrowseBudget,
   taskDistanceLabelFromReference,
 } from '../helpers/taskBrowseHelpers'
+import { searchPinLabel, taskMapBag } from '../helpers/taskMap'
 import {
   DESKTOP_MAP_CENTER_LEFT_INSET_PX,
   MOBILE_MAP_CENTER_LEFT_INSET_PX,
@@ -235,9 +235,9 @@ function subscribeWindowResize(onStoreChange: () => void) {
 function toBrowseMapTask(
   task: TaskListItem,
   reference: BrowseReferenceLocation,
-  budgetCopy: TaskBudgetCopy,
+  words: TaskCardWords,
 ): BrowseMapTask {
-  const price = taskBudgetPrice(task.budget, budgetCopy)
+  const price = taskBudgetPrice(task.budget, words.budget)
   return {
     id: task.id,
     title: task.title,
@@ -246,11 +246,11 @@ function toBrowseMapTask(
     location: taskPublicLocationLabel(task),
     locationLat: task.location?.lat ?? null,
     locationLng: task.location?.lng ?? null,
-    priceLabel: taskBudgetPinLabel(task.budget, budgetCopy),
+    priceLabel: taskBudgetPinLabel(task.budget, words.budget),
     detailLine: price.unitLabel
       ? `${price.amount} · ${price.unitLabel}`
       : price.amount,
-    distanceLabel: taskDistanceLabelFromReference(task, reference),
+    distanceLabel: taskDistanceLabelFromReference(task, reference, words),
   }
 }
 
@@ -264,8 +264,8 @@ export function TaskBrowseProvider({
   const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
   const hasMapboxToken = Boolean(mapboxToken?.trim())
   const t = useI11n(bag)
-  const budgetCopy = useI11n(taskBudgetBag)
-  const dateLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
+  const words = useTaskCardWords()
+  const { dateLocale } = words
   const me = useMe()
 
   // Mount-only URL hydration snapshot — later prop changes are ignored.
@@ -555,9 +555,9 @@ export function TaskBrowseProvider({
   const effectiveMapTasksForBox = useMemo(
     () =>
       filteredSorted.map((task) =>
-        toBrowseMapTask(task, referenceLocation, budgetCopy),
+        toBrowseMapTask(task, referenceLocation, words),
       ),
-    [budgetCopy, filteredSorted, referenceLocation],
+    [filteredSorted, referenceLocation, words],
   )
 
   const confirmSearchThisAreaFromMap = useCallback(
@@ -587,6 +587,9 @@ export function TaskBrowseProvider({
     const q = areaLocationInput.trim()
     const token = mapboxToken?.trim()
     if (q.length < 2 || !token) return
+    // The name of the area already searched is not a new search. Without this,
+    // Search after "Use current location" looked for a place of that name.
+    if (q === referenceLocation.label) return
     if (pendingAreaSearchQueryRef.current === q) return
     if (lastResolvedAreaSearchQueryRef.current === q) return
 
@@ -614,6 +617,7 @@ export function TaskBrowseProvider({
     applyReference,
     areaLocationInput,
     mapboxToken,
+    referenceLocation.label,
     referenceLocation.lat,
     referenceLocation.lng,
   ])
@@ -907,12 +911,15 @@ type SharedTaskMapBindings = Pick<
   | 'onSelectTask'
   | 'onSearchThisAreaUiChange'
   | 'searchCoverageMiles'
+  | 'referenceLabel'
 >
 
 export function useTaskMapBindings(): SharedTaskMapBindings {
   const data = useTaskBrowseData()
   const layout = useTaskBrowseLayout()
+  const mapCopy = useI11n(taskMapBag)
   return {
+    referenceLabel: searchPinLabel(data.referenceLocation, mapCopy),
     accessToken: process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN,
     centerLat: data.searchCenterLat,
     centerLng: data.searchCenterLng,
