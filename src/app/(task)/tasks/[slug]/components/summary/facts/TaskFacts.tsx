@@ -85,6 +85,15 @@ function useClientMinute(): number | null {
   )
 }
 
+/** The time to the minute, and whether it is the reader's own clock yet. */
+export function useClientNow(): { now: Date; known: boolean } {
+  const minute = useClientMinute()
+  return {
+    now: minute == null ? new Date() : new Date(minute * MINUTE_MS),
+    known: minute != null,
+  }
+}
+
 /** `Intl` locale for dates and times. */
 export function useDateLocale(): string {
   return DATE_LOCALE[useLocale()]

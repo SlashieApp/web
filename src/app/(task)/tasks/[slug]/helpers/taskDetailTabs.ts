@@ -7,6 +7,12 @@ export type TaskDetailTab =
 
 const TAB_VALUES = new Set<string>(Object.values(TASK_DETAIL_TAB))
 
+/**
+ * The quotes' anchor: My tasks links to it, and Compare quotes goes to it
+ * (FE-682).
+ */
+export const TASK_QUOTES_SECTION_ID = 'task-quotes'
+
 /** Old Analytics tab links: the owner card (desktop) or drawer (phones). */
 export const TASK_ANALYTICS_HASHES = new Set([
   'analytics',

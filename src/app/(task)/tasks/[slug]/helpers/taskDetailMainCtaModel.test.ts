@@ -86,6 +86,35 @@ describe('buildTaskDetailMainCta', () => {
     })
   })
 
+  it('owner with quotes to choose from gets Compare quotes, which stays on the page (FE-682)', () => {
+    const quotes = (statuses: string[]) =>
+      ({
+        ...task,
+        quotes: statuses.map((status, at) => ({
+          ...worker,
+          id: `q${at}`,
+          status,
+        })),
+      }) as TaskDetailRecord
+    const compare = (statuses: string[], copy: typeof bag.en = bag.en) =>
+      cta('compareQuotes', { isOwner: true, task: quotes(statuses), copy })
+    expect(compare(['PENDING', 'PENDING'])).toEqual({
+      action: 'compareQuotes',
+      presentation: 'button',
+      buttonLabel: 'Compare 2 quotes',
+    })
+    // Only the live ones count, as in the panel's heading.
+    expect(compare(['PENDING', 'CLOSED', 'PENDING'])?.buttonLabel).toBe(
+      'Compare 2 quotes',
+    )
+    // One quote is nothing to compare.
+    expect(compare(['PENDING'])?.buttonLabel).toBe('View 1 quote')
+    expect(compare(['PENDING', 'PENDING'], bag.zh_hk)?.buttonLabel).toBe(
+      '比較 2 個報價',
+    )
+    expect(compare(['PENDING'], bag.zh_hk)?.buttonLabel).toBe('查看 1 個報價')
+  })
+
   it('worker who can quote sees the budget beside Send quote', () => {
     expect(cta('sendQuote')).toMatchObject({
       presentation: 'quoted',

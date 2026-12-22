@@ -60,6 +60,9 @@ const competitorQuote = storyTaskQuote({
   } as never,
 })
 
+/** An open task before its first quote. */
+const noQuotesYet = storyTaskDetail({ quotes: [] })
+
 const bookedTask = storyTaskDetail({
   status: TaskStatus.Awarded,
   bookingStatus: TaskBookingStatus.Booked,
@@ -81,10 +84,10 @@ const pin = (canvasElement: HTMLElement) =>
 
 // ----------------------------------------------------------------- web
 
-/** Owner of an open task: Preview the page as a visitor sees it. */
+/** Owner of an open task with no quotes yet: Preview the page as a visitor sees it. */
 export const OwnerPreview: Story = {
   ...desktop,
-  ...cta({ viewer: 'owner' }),
+  ...cta({ viewer: 'owner', task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('link', { name: 'Preview' })
   },
@@ -96,13 +99,66 @@ export const OwnerPreview: Story = {
  */
 export const OwnerFindWorker: Story = {
   ...desktop,
-  ...cta({ viewer: 'owner', pro: true }),
+  ...cta({ viewer: 'owner', pro: true, task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole('link', { name: 'Find worker' }),
     ).toHaveAttribute('href', `/tasks/${STORY_TASK_ID}/find-worker`)
     await expect(canvas.queryByRole('link', { name: 'Preview' })).toBeNull()
+  },
+}
+
+/**
+ * From the first quote until they book (FE-682, Ryan 22 Dec 2026): Compare
+ * quotes. It is a button, not a link: the quotes are on this page.
+ */
+export const OwnerCompareQuotes: Story = {
+  ...desktop,
+  ...cta({ viewer: 'owner' }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Compare 2 quotes' })
+    await expect(canvas.queryByRole('link', { name: 'Preview' })).toBeNull()
+  },
+}
+
+/** Every owner gets it: with Slashie Pro it takes over from Find worker too. */
+export const OwnerCompareQuotesWithPro: Story = {
+  ...desktop,
+  ...cta({ viewer: 'owner', pro: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Compare 2 quotes' })
+    await expect(canvas.queryByRole('link', { name: 'Find worker' })).toBeNull()
+  },
+}
+
+/** One quote is nothing to compare. */
+export const OwnerViewOneQuote: Story = {
+  ...desktop,
+  ...cta({
+    viewer: 'owner',
+    task: storyTaskDetail({ quotes: [competitorQuote] }),
+  }),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: 'View 1 quote' })
+  },
+}
+
+/** Suspended by Slashie: no quote can be accepted, so Preview stays. */
+export const OwnerSuspendedWithQuotes: Story = {
+  ...desktop,
+  ...cta({
+    viewer: 'owner',
+    task: storyTaskDetail({
+      suspension: { bySlashie: true, posterSuspended: false },
+    }),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('link', { name: 'Preview' })
+    await expect(canvas.queryByRole('button', { name: /quotes/ })).toBeNull()
   },
 }
 
@@ -315,8 +371,8 @@ export const OwnerReopen: Story = {
 }
 
 /**
- * Reopen task confirmed: "Task reopened", and the task is open again, so
- * the main button becomes Preview.
+ * Reopen task confirmed: "Task reopened", and the task is open again. Its
+ * quotes were closed when it was cancelled, so the main button is Preview.
  */
 export const OwnerReopened: Story = {
   ...desktop,
@@ -329,7 +385,10 @@ export const OwnerReopened: Story = {
     ),
     withTaskDetailStory({
       viewer: 'owner',
-      task: cancelledTask,
+      task: {
+        ...cancelledTask,
+        quotes: [storyTaskQuote({ status: QuoteStatus.Closed })],
+      },
       responses: {
         ReopenTask: {
           kind: 'data',
@@ -452,9 +511,10 @@ export const OwnerReopenAfterCancelledBooking: Story = {
     )
     await expect(dialog.queryByText(/will be cancelled/)).toBeNull()
     await userEvent.click(dialog.getByRole('button', { name: 'Reopen task' }))
-    // The dialog closes only once reopened, and the task is open again.
+    // The dialog closes only once reopened, and the task is open again, with
+    // the other worker's quote still live.
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
-    await within(canvasElement).findByRole('link', { name: 'Preview' })
+    await within(canvasElement).findByRole('button', { name: /quote/ })
   },
 }
 
@@ -611,9 +671,26 @@ export const NoMainButton: Story = {
 /** Phone, owner: Preview pinned to the bottom. */
 export const PhoneOwnerPreview: Story = {
   ...phone,
-  ...cta({ viewer: 'owner' }),
+  ...cta({ viewer: 'owner', task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     await pin(canvasElement).findByRole('link', { name: 'Preview' })
+  },
+}
+
+/**
+ * Phone, owner with quotes: Compare quotes pinned to the bottom, full width.
+ * It steps aside while the quotes are in front (see the whole page's
+ * `PhoneOwnerOpenWithQuotes`).
+ */
+export const PhoneOwnerCompareQuotes: Story = {
+  ...phone,
+  ...cta({ viewer: 'owner' }),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await pin(canvasElement).findByRole('button', {
+        name: 'Compare 2 quotes',
+      }),
+    ).toBeVisible()
   },
 }
 

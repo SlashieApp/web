@@ -5,7 +5,7 @@ export const ownerBookedBeforeStart: TaskDetailViewConfig = {
   pill: 'AWARDED',
   headline: 'ownerBookedHeadline',
   subline: 'ownerBookedSubline',
-  facts: ['bookedTime', 'otherParty', 'agreedPrice', 'description', 'photos'],
+  facts: ['progress', 'otherParty', 'agreedPrice', 'description', 'photos'],
   actions: ['reschedule', 'cancelBooking'],
   primaryAction: 'message',
 }

@@ -37,6 +37,10 @@ export function availablePrimaryAction(
     case 'sendQuote':
     case 'editQuote':
       return state.isSuspended ? null : action
+    // Its quotes can be read but not accepted, so there is nothing to compare
+    // them for (FE-682).
+    case 'compareQuotes':
+      return state.isSuspended ? 'preview' : action
     case 'reopen':
       return state.canReopen ? action : null
     case 'repost':

@@ -9,6 +9,7 @@ import type { TimeSlotDraft } from '@/utils/timeSlots'
 
 import type { TaskCardTask } from '@/app/(task)/components/ui/TaskCard'
 import type { TaskLocationAccess } from '@/app/(task)/helpers/taskLocationAccess'
+import type { DisplacedMainAction } from '@/app/(task)/tasks/[slug]/find-worker/helpers/findWorker'
 import type { TaskDetailPermissions } from '../helpers/getTaskDetailPermissions'
 import type { InvoiceActionKind } from '../helpers/invoiceActions'
 import type { TaskDetailMainCtaModel } from '../helpers/taskDetailMainCtaModel'
@@ -160,6 +161,8 @@ export type TaskDetailContextValue = TaskDetailData &
     activeTab: TaskDetailTab
     /** The view's primary action. Null when it has none. */
     mainCta: TaskDetailMainCtaModel | null
+    /** What gave the main button up, for the options menu, in order (FE-682). */
+    menuActions: readonly DisplacedMainAction[]
     /** The task's Messages thread, or the inbox until it is known (FE-271). */
     taskThreadHref: string
     viewerHasSubmittedReview: boolean

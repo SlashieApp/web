@@ -6,6 +6,7 @@ export const ownerBookedInvoiceSent: TaskDetailViewConfig = {
   headline: 'invoiceSentOwnerHeadline',
   subline: 'invoiceSentOwnerSubline',
   facts: [
+    'progress',
     'invoice',
     'agreedPrice',
     'otherParty',

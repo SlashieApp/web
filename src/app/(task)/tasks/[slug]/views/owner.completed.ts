@@ -6,6 +6,7 @@ export const ownerCompleted: TaskDetailViewConfig = {
   headline: 'completedHeadline',
   subline: 'completedSubline',
   facts: [
+    'progress',
     'record',
     'invoice',
     'otherParty',

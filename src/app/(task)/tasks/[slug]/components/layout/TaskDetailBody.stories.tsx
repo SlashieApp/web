@@ -8,7 +8,7 @@ import {
   TaskStatus,
 } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectTaskDetailOnLines } from '@/app/(task)/helpers/taskPageRules.testing'
 import {
@@ -28,6 +28,10 @@ import {
   storyTaskOrder,
   storyTaskQuote,
 } from '../../helpers/taskDetailStoryFixtures'
+import {
+  expectAtTheQuotes,
+  expectQuotesLead,
+} from '../quotes/quotesLead.testing'
 import { TaskDetailBody } from './TaskDetailBody'
 
 /**
@@ -240,12 +244,20 @@ export const OwnerOpenNoQuotes: Story = {
     expectView(canvasElement, 'Your task is live - reaching workers'),
 }
 
-/** Owner with quotes: compare them and accept one. */
+/**
+ * Owner with quotes (FE-682): they lead the page, right under the title, and
+ * Compare quotes hands the keyboard and the screen reader to them.
+ */
 export const OwnerOpenWithQuotes: Story = {
   ...desktop,
   ...page({ viewer: 'owner', task: openTask }),
-  play: async ({ canvasElement }) =>
-    expectView(canvasElement, '2 quotes - compare and accept'),
+  play: async ({ canvasElement }) => {
+    const quotes = await expectQuotesLead(canvasElement, '2 quotes')
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Compare 2 quotes' }),
+    )
+    await expectAtTheQuotes(quotes)
+  },
 }
 
 /** Owner with a booking before the start time: Message the worker. */
@@ -364,12 +376,9 @@ export const OwnerTaskSuspended: Story = {
     }),
   }),
   play: async ({ canvasElement }) => {
-    await expectNoticeFirst(
-      canvasElement,
-      'This task is suspended',
-      /quotes? - compare and accept/,
-    )
+    await expectNoticeFirst(canvasElement, 'This task is suspended', '2 quotes')
     const canvas = within(canvasElement)
+    await canvas.findByRole('link', { name: 'Preview' })
     await canvas.findByRole('link', { name: 'Contact support' })
     await canvas.findByRole('button', { name: 'Share task' })
     await expect(canvas.queryByRole('link', { name: 'Edit task' })).toBeNull()
@@ -546,12 +555,31 @@ export const PhoneVisitorOpen: Story = {
   play: async ({ canvasElement }) => expectView(canvasElement, /You can earn/),
 }
 
-/** Phone, owner with quotes: Analytics and Activity open as sheets. */
+/**
+ * Phone, owner with quotes: Compare quotes is pinned to the bottom, and steps
+ * aside once the quotes are in front, off their Accept buttons and out of the
+ * tab order. Past the quotes it comes back. Analytics and Activity open as
+ * sheets.
+ */
 export const PhoneOwnerOpenWithQuotes: Story = {
   ...phone,
   ...page({ viewer: 'owner', task: openTask }),
-  play: async ({ canvasElement }) =>
-    expectView(canvasElement, '2 quotes - compare and accept'),
+  play: async ({ canvasElement }) => {
+    const quotes = await expectQuotesLead(canvasElement, '2 quotes')
+    const compare = await within(canvasElement.ownerDocument.body).findByRole(
+      'button',
+      { name: 'Compare 2 quotes' },
+    )
+    await expect(compare).toBeVisible()
+    await userEvent.click(compare)
+    await expectAtTheQuotes(quotes)
+    await waitFor(() => expect(compare).not.toBeVisible())
+
+    within(canvasElement)
+      .getByRole('button', { name: /Activity/ })
+      .scrollIntoView({ block: 'end' })
+    await waitFor(() => expect(compare).toBeVisible())
+  },
 }
 
 /** Phone, booked worker: slide to Done pinned at the bottom. */

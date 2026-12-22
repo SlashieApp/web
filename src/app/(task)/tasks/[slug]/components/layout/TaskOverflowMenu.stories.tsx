@@ -61,6 +61,9 @@ const phone = { globals: { viewport: { value: 'mobile1' } } } as const
 const FUTURE_START = '2030-06-10T09:00:00.000Z'
 const FUTURE_END = '2030-06-10T11:00:00.000Z'
 
+/** An open task before its first quote: the main button is Preview. */
+const noQuotesYet = storyTaskDetail({ quotes: [] })
+
 const bookedTask = storyTaskDetail({
   status: TaskStatus.Awarded,
   quotes: [storyTaskQuote({ status: QuoteStatus.Accepted })],
@@ -96,7 +99,7 @@ export const Closed: Story = {
 /** Owner of an open task: share, edit, safety and Cancel task. */
 export const OwnerOpenTask: Story = {
   ...desktop,
-  ...menu({ viewer: 'owner' }),
+  ...menu({ viewer: 'owner', task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     const panel = await openMenu(canvasElement)
     await panel.findByRole('button', { name: 'Share task' })
@@ -114,7 +117,7 @@ export const OwnerOpenTask: Story = {
  */
 export const OwnerWithProHasPreview: Story = {
   ...desktop,
-  ...menu({ viewer: 'owner', pro: true }),
+  ...menu({ viewer: 'owner', pro: true, task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     const panel = await openMenu(canvasElement)
     const preview = await panel.findByRole('link', { name: 'Preview task' })
@@ -126,13 +129,51 @@ export const OwnerWithProHasPreview: Story = {
     await expect(
       edit.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    // Find worker is the main button, so it is not a row as well.
+    await expect(panel.queryByRole('link', { name: 'Find worker' })).toBeNull()
+  },
+}
+
+/**
+ * Quotes to choose from (FE-682): Compare quotes took the main button, so
+ * Preview task is a row here, for every owner.
+ */
+export const OwnerWithQuotesHasPreview: Story = {
+  ...desktop,
+  ...menu({ viewer: 'owner' }),
+  play: async ({ canvasElement }) => {
+    const panel = await openMenu(canvasElement)
+    await expect(
+      await panel.findByRole('link', { name: 'Preview task' }),
+    ).toHaveAttribute('href', `/tasks/${STORY_TASK_ID}/preview`)
+    await expect(panel.queryByRole('link', { name: 'Find worker' })).toBeNull()
+  },
+}
+
+/** The same with Slashie Pro: Find worker is a row too, above Preview task. */
+export const OwnerWithQuotesAndProHasFindWorker: Story = {
+  ...desktop,
+  ...menu({ viewer: 'owner', pro: true }),
+  play: async ({ canvasElement }) => {
+    const panel = await openMenu(canvasElement)
+    const find = await panel.findByRole('link', { name: 'Find worker' })
+    await expect(find).toHaveAttribute(
+      'href',
+      `/tasks/${STORY_TASK_ID}/find-worker`,
+    )
+    await expect(
+      panel
+        .getAllByRole('link')
+        .map((row) => row.textContent)
+        .slice(0, 3),
+    ).toEqual(['Edit task', 'Find worker', 'Preview task'])
   },
 }
 
 /** Without Pro the main button is Preview, so the menu has no such row. */
 export const OwnerWithoutProHasNoPreviewRow: Story = {
   ...desktop,
-  ...menu({ viewer: 'owner' }),
+  ...menu({ viewer: 'owner', task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     const panel = await openMenu(canvasElement)
     await panel.findByRole('link', { name: 'Edit task' })
@@ -202,7 +243,7 @@ export const ShareCopiesTheTaskLink: Story = {
  */
 export const OwnerOpenTaskSpacing: Story = {
   ...desktop,
-  ...menu({ viewer: 'owner' }),
+  ...menu({ viewer: 'owner', task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     const trigger = await within(canvasElement).findByRole('button', {
       name: 'Task options',
@@ -466,7 +507,7 @@ export const PhoneOwnerOpenTask: Story = {
  */
 export const PhoneOwnerOpenTaskSpacing: Story = {
   ...phone390,
-  ...menu({ viewer: 'owner' }),
+  ...menu({ viewer: 'owner', task: noQuotesYet }),
   play: async ({ canvasElement }) => {
     await userEvent.click(
       await within(canvasElement).findByRole('button', {

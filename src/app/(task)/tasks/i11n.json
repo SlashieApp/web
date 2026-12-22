@@ -43,6 +43,7 @@
     },
     "actions": {
       "compareQuotes": "Compare quotes",
+      "viewQuote": "View quote",
       "answerReschedule": "Reply to reschedule",
       "answerCancel": "Reply to cancellation",
       "sendInvoice": "Send invoice",
@@ -178,6 +179,7 @@
     },
     "actions": {
       "compareQuotes": "比較報價",
+      "viewQuote": "查看報價",
       "answerReschedule": "回覆改期",
       "answerCancel": "回覆取消",
       "sendInvoice": "傳送發票",

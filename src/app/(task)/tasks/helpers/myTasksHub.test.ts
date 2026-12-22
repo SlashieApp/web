@@ -486,6 +486,80 @@ describe('buildMyTasksHub buttons', () => {
   })
 })
 
+// Ryan, 22 Dec 2026 (FE-682): what waits on you comes first. No new heading.
+describe('buildMyTasksHub order', () => {
+  const REPLY = {
+    status: 'RESCHEDULING',
+    pendingRequest: { kind: 'RESCHEDULE', requestedByUserId: 'w' },
+  } as const
+
+  it('puts the rows with a button first in Upcoming, soonest first in each part', () => {
+    const sections = hubOf(
+      hostedBooking('today', { bookedStart: local(10, 22, 18) }),
+      hostedBooking('friday', { bookedStart: local(10, 23, 10) }),
+      hostedBooking('reply-late', { ...REPLY, bookedStart: local(10, 30, 9) }),
+      hostedBooking('reply-soon', { ...REPLY, bookedStart: local(10, 26, 9) }),
+    )
+    expect(idsIn(sections, 'upcoming')).toEqual([
+      'reply-soon',
+      'reply-late',
+      'today',
+      'friday',
+    ])
+  })
+
+  it('puts tasks with quotes to choose from first in Open, and the rest by date', () => {
+    const open = (id: string, date: string | null, quotes = 0) =>
+      task({
+        id,
+        title: id,
+        status: 'OPEN',
+        datetime: date ? { type: 'EXACT', date, time: '09:00' } : null,
+        quotes: Array.from({ length: quotes }, (_, at) => ({
+          id: `${id}-${at}`,
+          workerUserId: `w${at}`,
+          status: 'PENDING',
+        })),
+      })
+    const sections = buildMyTasksHub({
+      now: NOW,
+      userId: ME,
+      posted: [
+        open('soon', '2026-10-24'),
+        open('no-date', null),
+        open('quotes-late', '2026-11-20', 2),
+        open('quotes-soon', '2026-11-02', 1),
+      ],
+      sentQuotes: [],
+      orders: [],
+    })
+    expect(idsIn(sections, 'open')).toEqual([
+      'quotes-soon',
+      'quotes-late',
+      'soon',
+      'no-date',
+    ])
+  })
+
+  it('leaves Past in the order things ended, whichever still wants a review', () => {
+    const sections = hubOf(
+      hostedBooking('older-review', {
+        status: 'COMPLETED',
+        closedAt: local(10, 10, 12),
+        reviewState: { canSubmit: true },
+      }),
+      hostedBooking('newer', {
+        status: 'COMPLETED',
+        closedAt: local(10, 20, 12),
+        reviewState: { canSubmit: false },
+      }),
+    )
+    expect(rowFor(sections, 'older-review')?.action).toBe('review')
+    expect(rowFor(sections, 'newer')?.action).toBeNull()
+    expect(idsIn(sections, 'past')).toEqual(['newer', 'older-review'])
+  })
+})
+
 describe('buildMyTasksHub reopened and suspended tasks (BE-108)', () => {
   const pendingQuotes = [
     { id: 'q-a', workerUserId: 'w2', status: 'PENDING' },

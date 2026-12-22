@@ -14,6 +14,7 @@ import { taskDetailHrefFromMyTasks } from '@/app/(task)/helpers/openTaskDetailFr
 import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
 import { setTaskHandoff } from '@/app/(task)/helpers/taskCardHandoff'
 import { TaskStatusPill } from '@/app/(task)/tasks/[slug]/components/ui/TaskStatusPill'
+import { TASK_QUOTES_SECTION_ID } from '@/app/(task)/tasks/[slug]/helpers/taskDetailTabs'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
@@ -32,9 +33,6 @@ import { MyTaskCardMenu } from './MyTaskCardMenu'
 type Copy = (typeof bag)['en']
 
 type Layout = 'card' | 'row'
-
-/** Task detail's quotes list (`QuotesModule`). */
-const TASK_QUOTES_SECTION_ID = 'task-quotes'
 
 function formatDate(
   at: string,
@@ -274,6 +272,12 @@ export function MyTaskCard({ row, layout }: MyTaskCardProps) {
   )
   // Only Upcoming rows have a time.
   const time = row.when ? upcomingTime(row.when, t, locale) : ''
+  // One quote is nothing to compare (FE-682), as task detail's button says.
+  const actionLabel = row.action
+    ? row.action === 'compareQuotes' && row.liveQuoteCount === 1
+      ? t.actions.viewQuote
+      : t.actions[row.action]
+    : ''
   // Every row can have one, so its name says which task.
   const end = row.action ? (
     <Button
@@ -288,12 +292,12 @@ export function MyTaskCard({ row, layout }: MyTaskCardProps) {
       <Link
         href={actionHref(row, row.action)}
         aria-label={formatMessage(t.actions.label, {
-          action: t.actions[row.action],
+          action: actionLabel,
           title: row.title,
         })}
         _hover={{ textDecoration: 'none' }}
       >
-        {t.actions[row.action]}
+        {actionLabel}
       </Link>
     </Button>
   ) : (

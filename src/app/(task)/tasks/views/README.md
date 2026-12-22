@@ -3,7 +3,8 @@
 `/tasks` lists the tasks you posted (Hosted) and the tasks you quoted on
 (Quoted), like Uber's Activity screen: **Upcoming**, then **Open**, then
 **Past**. There is no separate "Needs you" group: what a task waits on you
-for is its button. A worker who can't quote right now sees a "Before you can
+for is its button, and in Upcoming and Open the rows with a button come first
+(Ryan, 22 Dec 2026, FE-682). A worker who can't quote right now sees a "Before you can
 quote" strip above the list. `getMyTasksView({ hasTasks, hasMatches,
 loading, failed, filtered })` picks what the list column shows; each view has
 one config file in this folder (filters on or off, body, message, buttons)
@@ -60,8 +61,8 @@ Guests never reach the page: `AccountAuthGate` sends them to log in.
 
 | Section | Rows | Order | Looks |
 |---|---|---|---|
-| Upcoming | Hosted tasks with a booking, and quotes that won, not finished (a CONFLICT still counts) | Soonest first by the booked start; untimed last | Cards: the day ("Today", "Tomorrow", "On Wednesday" for 2 to 6 days out, "Thu 5 Nov", "Overdue" in red once the day has passed, "Before 5 Nov" or "Flexible"), the title, then "28 Oct, 16:25 · area · price" |
-| Open | Your open tasks, and your pending quotes on open tasks nobody else won | Soonest first by the task's time; flexible last | Rows: photo (or a category icon), the title, "3 quotes · £60" or "Quote sent · £75" |
+| Upcoming | Hosted tasks with a booking, and quotes that won, not finished (a CONFLICT still counts) | Rows with a button first, then the rest; soonest first by the booked start in each, untimed last | Cards: the day ("Today", "Tomorrow", "On Wednesday" for 2 to 6 days out, "Thu 5 Nov", "Overdue" in red once the day has passed, "Before 5 Nov" or "Flexible"), the title, then "28 Oct, 16:25 · area · price" |
+| Open | Your open tasks, and your pending quotes on open tasks nobody else won | Rows with a button first, then the rest; soonest first by the task's time in each, flexible last | Rows: photo (or a category icon), the title, "3 quotes · £60" or "Quote sent · £75" |
 | Past | Completed, cancelled, your pending quote on a task someone else booked or finished (Booked by someone else, Task completed), and anything else that is over (Closed: your quote closed) | Newest first by when the booking closed, else when you quoted, else when you posted it | The newest is a card with no photo (title, date and price, how it ended); the rest are rows ("Completed · 28 Oct · £95"). The newest 3, then "Show all (n)" (all of them while filtering) |
 
 Without filters every section shows, with a line when it is empty. While
@@ -76,7 +77,7 @@ other row shows the ⋮ menu instead. The button's name says which task
 
 | Task detail view | Button | Opens |
 |---|---|---|
-| `owner.open.quotes` | Compare quotes | `#task-quotes` |
+| `owner.open.quotes` | Compare quotes (View quote for one) | `#task-quotes` |
 | `*.booked.rescheduleByThem` | Answer reschedule | `#task-order` |
 | `*.booked.cancelByThem` | Answer cancellation | `#task-order` |
 | `worker.booked.ready` | Send invoice | `#task-order` |

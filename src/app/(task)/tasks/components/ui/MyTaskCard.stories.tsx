@@ -182,6 +182,26 @@ export const OpenCompareQuotes: Story = {
   },
 }
 
+/** Open, your task with one quote in: nothing to compare, so View quote (to the quote), as task detail's button says (FE-682). */
+export const OpenViewQuote: Story = {
+  args: { row: { ...storyRows.openCompare, liveQuoteCount: 1 }, layout: 'row' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('1 quote · £80')).toBeVisible()
+    const view = canvas.getByRole('link', {
+      name: 'View quote: Fix a leaking kitchen tap',
+    })
+    await expect(view).toHaveTextContent('View quote')
+    await expect(view).toHaveAttribute(
+      'href',
+      '/tasks/open-compare?from=tasks#task-quotes',
+    )
+    await expect(
+      canvas.queryByRole('link', { name: /^Compare quotes/ }),
+    ).toBeNull()
+  },
+}
+
 /** Open, your task with no photo and no quotes yet: the category icon and the ⋮ menu with Edit task. */
 export const OpenNoQuotes: Story = {
   args: { row: storyRows.openNoQuotes, layout: 'row' },

@@ -56,7 +56,15 @@ export type TaskSummaryFact =
   | 'myQuote'
   /** The task's preferred time, with a countdown when close. */
   | 'preferredTime'
-  /** The booked slot, with a countdown before it starts. */
+  /**
+   * How far the booking has got (FE-682): its one large figure, the booked
+   * time and then the invoice total once it is sent, over the four stages.
+   */
+  | 'progress'
+  /**
+   * The booked slot, with a countdown before it starts. Left out while
+   * `progress` leads with it.
+   */
   | 'bookedTime'
   /** "Near {town}" with the info icon, or the exact address for the parties. */
   | 'location'
@@ -99,6 +107,12 @@ export type TaskDetailPrimaryAction =
    * (FE-603; `withFindWorker`). No view names it: the provider swaps it in.
    */
   | 'findWorker'
+  /**
+   * Go to the quotes on this page (FE-682, Ryan 22 Dec 2026): the owner's
+   * button from the first live quote until they book. Preview and Find worker
+   * are in the options menu meanwhile (`displacedMainActions`).
+   */
+  | 'compareQuotes'
   | 'sendQuote'
   | 'editQuote'
   | 'becomeWorker'
@@ -150,6 +164,11 @@ export type TaskDetailViewConfig = {
   headline: TaskSummaryCopy | null
   subline: TaskSummaryCopy | null
   facts: readonly TaskSummaryFact[]
+  /**
+   * What comes right under the title, before the summary (FE-682). Only the
+   * owner's open task with a live quote has one: what they came for.
+   */
+  lead?: 'quotes'
   primaryAction: TaskDetailPrimaryAction | null
   /** Booking actions in Help & actions, before the task-level ones. */
   actions?: readonly TaskDetailAction[]

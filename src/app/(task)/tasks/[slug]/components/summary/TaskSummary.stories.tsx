@@ -208,6 +208,32 @@ async function expectGroups(canvasElement: HTMLElement, headings: string[]) {
   }
 }
 
+/**
+ * How far the booking has got (FE-682): its one large figure over the bar,
+ * and the stage it is at.
+ */
+async function expectProgress(
+  canvasElement: HTMLElement,
+  figure: string | RegExp,
+  stage: string,
+) {
+  await waitFor(() =>
+    expect(canvasElement.querySelector('[data-fact=progress]')).not.toBeNull(),
+  )
+  const lead = within(
+    canvasElement.querySelector('[data-fact=progress]') as HTMLElement,
+  )
+  await lead.findByText(figure)
+  const bar = lead.getByRole('list', { name: 'How far the job has got' })
+  await expect(bar.querySelector('[aria-current=step]')?.textContent).toBe(
+    stage,
+  )
+  return lead
+}
+
+/** A booked time as the card's large figure: "Mon 10 Jun, 15:00–17:00". */
+const BOOKED_TIME = /^\w{3} \d+ \w{3}, \d{2}:\d{2}–\d{2}:\d{2}$/
+
 /** The pencils: the poster's, on the groups Edit task changes, while it can be edited. */
 const EDIT_LINKS = /^Edit (location|task details|timing|budget)$/
 
@@ -417,15 +443,17 @@ export const MomentOnTheWrongView: Story = {
   },
 }
 
-/** Owner with pending quotes: compare and accept. */
 /**
- * The facts are headed groups down a left line (FE-638): Location, Task,
- * When, Budget. The poster gets a pencil on each, and each opens Edit task.
+ * Owner with pending quotes: the quotes lead the page (FE-682), so this card
+ * is headed "Your task". The facts are headed groups down a left line
+ * (FE-638): Location, Task, When, Budget. The poster gets a pencil on each,
+ * and each opens Edit task.
  */
 export const OwnerOpenQuotes: Story = {
   ...view({ viewer: 'owner', task: openTask }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 2, name: 'Your task' })
     await expectGroups(canvasElement, ['Location', 'Task', 'When', 'Budget'])
     const pencils = canvas.getAllByRole('link', { name: EDIT_LINKS })
     await expect(
@@ -452,17 +480,16 @@ export const OwnerOpenQuotes: Story = {
     await expect(budget?.textContent).toBe('Fixed price£120')
   },
 }
-/** Owner, booked, before the start: coordinate, reschedule or cancel. */
-/** Booked: the people and price groups swap in, in the order the state lists. No pencils. */
+/**
+ * Owner, booked, before the start: the booked time leads over the bar, at
+ * Booked, and no Schedule group says it again. The people and price groups
+ * swap in, in the order the state lists. No pencils.
+ */
 export const OwnerBookedBeforeStart: Story = {
   ...owner(ownerOrders.beforeStart),
   play: async ({ canvasElement }) => {
-    await expectGroups(canvasElement, [
-      'Schedule',
-      'Your worker',
-      'Agreed price',
-      'Task',
-    ])
+    await expectGroups(canvasElement, ['Your worker', 'Agreed price', 'Task'])
+    await expectProgress(canvasElement, BOOKED_TIME, 'Booked')
     await expect(
       within(canvasElement).queryByRole('link', { name: EDIT_LINKS }),
     ).toBeNull()
@@ -481,6 +508,7 @@ export const OwnerBookedReady: Story = {
     await canvas.findByText(
       'When the work is done, Jordan Lee sends you an invoice here. You pay them directly.',
     )
+    await expectProgress(canvasElement, BOOKED_TIME, 'Job day')
     await canvas.findByRole('button', { name: 'Ask to cancel booking' })
     await expect(canvas.queryByText('Slide to mark Done')).toBeNull()
     await expect(canvas.queryByRole('button', { name: /invoice/i })).toBeNull()
@@ -505,10 +533,13 @@ export const OwnerBookedInvoiceSent: Story = {
       'Schedule',
       'Task',
     ])
+    // The total leads, over the bar, and the invoice below does not repeat it.
+    const lead = await expectProgress(canvasElement, '£110', 'Invoice sent')
+    await lead.findByText(/^Invoice sent \d/)
     const invoice = within(
       canvasElement.querySelector('[data-fact=invoice]') as HTMLElement,
     )
-    await invoice.findByText('£110')
+    await expect(invoice.queryByText('£110')).toBeNull()
     await invoice.findByText('Cash')
     await invoice.findByText('Bank transfer')
     await invoice.findByText(
@@ -550,7 +581,10 @@ export const OwnerBookedInvoiceDisputed: Story = {
       'Reviews',
       'Task',
     ])
-    await canvas.findByText('Disputed')
+    // A dispute does not move the bar: the badge by the total says it, once.
+    const lead = await expectProgress(canvasElement, '£110', 'Invoice sent')
+    await lead.findByText('Disputed')
+    await expect(canvas.getAllByText('Disputed')).toHaveLength(1)
     await canvas.findByText('Your reason')
     await canvas.findByRole('link', { name: /Review/ })
     // Already disputed: nothing more to do with the invoice.
@@ -566,12 +600,9 @@ export const OwnerBookedRescheduleByMe = owner(ownerOrders.rescheduleByMe)
 export const OwnerBookedRescheduleByThem: Story = {
   ...owner(ownerOrders.rescheduleByThem),
   play: async ({ canvasElement }) => {
-    await expectGroups(canvasElement, [
-      'Schedule',
-      'Your worker',
-      'Agreed price',
-      'Task',
-    ])
+    await expectGroups(canvasElement, ['Your worker', 'Agreed price', 'Task'])
+    // The time that still stands leads, under the request to move it.
+    await expectProgress(canvasElement, BOOKED_TIME, 'Booked')
     const request = await within(canvasElement).findByRole('button', {
       name: 'Use this time',
     })
@@ -601,7 +632,8 @@ export const OwnerCompleted: Story = {
       'Task',
     ])
     // The paid invoice is the record of what was paid for.
-    await within(canvasElement).findByText('Paid')
+    const lead = await expectProgress(canvasElement, '£110', 'Paid')
+    await lead.findByText(/^Marked paid \d/)
     // The record is plain rows: the card's line is the only rail.
     const steps = canvasElement.querySelectorAll('[data-group=record] li')
     await expect(steps).toHaveLength(3)
@@ -617,6 +649,8 @@ export const OwnerBookingCancelled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: 'Booking cancelled' })
+    // It went no further: there is no bar.
+    await expect(canvasElement.querySelector('[data-fact=progress]')).toBeNull()
     await canvas.findByText(/Reopen the task to take quotes again\.$/)
     await expect(canvas.queryByText(/Post the task again/)).toBeNull()
     await canvas.findByRole('button', { name: 'Reopen task' })
@@ -701,9 +735,9 @@ export const WorkerBookedReady: Story = {
       'Location',
       'Your customer',
       'Agreed price',
-      'Schedule',
       'Task',
     ])
+    await expectProgress(canvasElement, BOOKED_TIME, 'Job day')
     const canvas = within(canvasElement)
     await userEvent.click(
       await canvas.findByRole('button', { name: 'Send invoice' }),

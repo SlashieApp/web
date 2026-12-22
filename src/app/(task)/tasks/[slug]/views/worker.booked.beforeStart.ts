@@ -6,7 +6,7 @@ export const workerBookedBeforeStart: TaskDetailViewConfig = {
   headline: 'workerBookedHeadline',
   subline: 'workerBookedSubline',
   facts: [
-    'bookedTime',
+    'progress',
     'otherParty',
     'agreedPrice',
     'location',

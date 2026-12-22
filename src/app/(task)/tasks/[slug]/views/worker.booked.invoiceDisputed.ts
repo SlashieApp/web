@@ -9,6 +9,7 @@ export const workerBookedInvoiceDisputed: TaskDetailViewConfig = {
   headline: 'invoiceDisputedWorkerHeadline',
   subline: 'invoiceDisputedWorkerSubline',
   facts: [
+    'progress',
     'invoice',
     'agreedPrice',
     'otherParty',

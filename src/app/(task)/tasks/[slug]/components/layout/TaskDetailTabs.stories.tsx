@@ -38,8 +38,7 @@ async function expectView(
 /** Owner of an open task with two quotes. */
 export const OwnerWithQuotes: Story = {
   decorators: [withTaskDetailStory({ viewer: 'owner' }, wide)],
-  play: async ({ canvasElement }) =>
-    expectView(canvasElement, '2 quotes - compare and accept'),
+  play: async ({ canvasElement }) => expectView(canvasElement, 'Your task'),
 }
 
 /** Owner of an open task with no quotes yet. */

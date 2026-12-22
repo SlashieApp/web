@@ -33,6 +33,7 @@ import {
 } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
+import { bookingFigure } from '../../helpers/bookingProgress'
 import { orderReviewsOpen } from '../../helpers/reviewEligibility'
 import { TASK_DETAIL_SECTION_CARD } from '../../helpers/taskDetailLayout'
 import { taskDetailCategoryChips } from '../../helpers/taskDetailMetaTags'
@@ -56,6 +57,7 @@ import {
   RecordFact,
   ReviewsFact,
 } from './facts/BookingFacts'
+import { BookingProgressFact } from './facts/BookingProgressFact'
 import { InvoiceFact } from './facts/InvoiceFact'
 import {
   BookedTimeFact,
@@ -78,18 +80,25 @@ import {
   taskSummaryLayout,
 } from './summaryGroups'
 
+/** The invoice, without its total while that leads the card (FE-682). */
+function SummaryInvoiceFact() {
+  const { myOrder } = useTaskDetail()
+  return <InvoiceFact total={bookingFigure(myOrder) !== 'invoiceTotal'} />
+}
+
 const SUMMARY_FACTS: Record<TaskSummaryFact, ComponentType> = {
   budget: BudgetFact,
   payment: PaymentFact,
   myQuote: MyQuoteFact,
   preferredTime: PreferredTimeFact,
+  progress: BookingProgressFact,
   bookedTime: BookedTimeFact,
   location: LocationFact,
   categories: CategoriesFact,
   postedBy: PostedByFact,
   otherParty: OtherPartyFact,
   agreedPrice: AgreedPriceFact,
-  invoice: InvoiceFact,
+  invoice: SummaryInvoiceFact,
   description: DescriptionFact,
   photos: PhotosFact,
   request: RequestFact,
@@ -142,6 +151,7 @@ function useSummaryFactState(): TaskSummaryFactState {
     loaded: Boolean(task),
     hasOrder: Boolean(myOrder),
     hasInvoice: Boolean(myOrder?.invoice),
+    leadFigure: bookingFigure(myOrder),
     reviewsOpen: orderReviewsOpen(myOrder),
     hasMyQuote: Boolean(task && myQuote?.price),
     hasPayment: taskPaymentMethods(task).length > 0,
@@ -247,9 +257,13 @@ function useTaskMoment(
  * Location, Task, Posted by, When, Budget on an open task; Your worker or Your
  * customer, Schedule and Agreed price once booked. `taskSummaryLayout` sorts
  * the view's facts into them, in the view's order, and leaves out a group with
- * nothing to show. A pending request stays under the headline. The poster
- * gets a pencil on the groups Edit task changes, while the task can be
- * edited.
+ * nothing to show. A pending request stays under the headline, and so does
+ * how far a booking has got: its one large figure over the stage bar
+ * (FE-682). The poster gets a pencil on the groups Edit task changes, while
+ * the task can be edited.
+ *
+ * On the owner's open task with quotes the quotes come first (FE-682), and
+ * this card is headed "Your task" under them.
  *
  * After posting the task, sending a quote, accepting one or leaving a review
  * (Ryan 22 Nov), the block plays the moment once: it settles in and a tick

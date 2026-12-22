@@ -43,7 +43,10 @@ import {
   markTaskMoment,
   postedMomentStorage,
 } from '@/app/(task)/helpers/postedMoment/postedMoment'
-import { withFindWorker } from '@/app/(task)/tasks/[slug]/find-worker/helpers/findWorker'
+import {
+  displacedMainActions,
+  withFindWorker,
+} from '@/app/(task)/tasks/[slug]/find-worker/helpers/findWorker'
 import AcceptOrderCancellation from '@/app/(task)/tasks/[slug]/graphql/AcceptOrderCancellation.gql'
 import AcceptQuote from '@/app/(task)/tasks/[slug]/graphql/AcceptQuote.gql'
 import AddQuote from '@/app/(task)/tasks/[slug]/graphql/AddQuote.gql'
@@ -1135,7 +1138,9 @@ export function TaskDetailProvider({
             // Not one the API would refuse: a suspension (BE-108), or a
             // reopen it doesn't offer (BE-113).
             // An owner with Slashie Pro gets Find worker in place of
-            // Preview (FE-603); Preview moves to Help & actions.
+            // Preview (FE-603), and any owner Compare quotes once a quote
+            // arrives (FE-682). What gives way moves to Help & actions
+            // (`menuActions`).
             action: withFindWorker(
               availablePrimaryAction(TASK_DETAIL_VIEWS[view].primaryAction, {
                 isSuspended: permissions.isSuspended,
@@ -1178,12 +1183,19 @@ export function TaskDetailProvider({
     ],
   )
 
+  const mainAction = mainCta?.action ?? null
+  const menuActions = useMemo(
+    () => displacedMainActions(mainAction, { hasPro: accountPro }),
+    [mainAction, accountPro],
+  )
+
   const value = useMemo(
     () => ({
       permissions,
       view,
       activeTab,
       mainCta,
+      menuActions,
       taskThreadHref,
       viewerHasSubmittedReview,
       orderReview,
@@ -1245,6 +1257,7 @@ export function TaskDetailProvider({
       view,
       activeTab,
       mainCta,
+      menuActions,
       taskThreadHref,
       viewerHasSubmittedReview,
       orderReview,

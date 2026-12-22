@@ -150,6 +150,9 @@ export const C2CustomerList: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    // It leads the page, so its heading is the count (FE-682).
+    await canvas.findByRole('heading', { level: 2, name: '3 quotes' })
+    expect(canvas.queryByText('Quotes')).toBeNull()
     await canvas.findByRole('link', { name: 'Maria L.' })
     await canvas.findByRole('link', { name: 'Sam K.' })
     await expect(
@@ -164,11 +167,28 @@ export const C2CustomerList: Story = {
   },
 }
 
+/** C2 · owner, one quote: its heading says so, and there is nothing to sort. */
+export const C2CustomerOneQuote: Story = {
+  decorators: [
+    withTaskDetailStory(
+      { viewer: 'owner', task: storyTaskDetail({ quotes: [competitorA] }) },
+      QUOTE_LIST,
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 2, name: '1 quote' })
+    await canvas.findByRole('button', { name: 'Accept' })
+    expect(canvas.queryByLabelText('Sort:')).toBeNull()
+  },
+}
+
 /**
  * The sort is the shared Select with its "Sort:" label beside it (a list
  * control, not a form field): the label is a real `<label>` for the select, 8
  * from the shell, level with it, and the shell is the 44px touch target, at
- * most 220 wide, with the chevron the old raw select did not show.
+ * most 220 wide, with the chevron the old raw select did not show. It shares
+ * the heading's line, so the first quote starts higher (FE-682).
  */
 async function expectSortControl(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)
@@ -185,6 +205,8 @@ async function expectSortControl(canvasElement: HTMLElement) {
     return box.top + box.height / 2
   }
   await expect(Math.abs(centre(label) - centre(shell))).toBeLessThan(1)
+  const heading = canvas.getByRole('heading', { level: 2, name: '3 quotes' })
+  await expect(Math.abs(centre(heading) - centre(shell))).toBeLessThan(1)
   // The chevron is drawn (it is not a native appearance), over the select.
   await expect(shell.querySelector('svg')).not.toBeNull()
 

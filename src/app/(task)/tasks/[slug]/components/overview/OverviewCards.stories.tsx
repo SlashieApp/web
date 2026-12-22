@@ -10,10 +10,12 @@ import {
   storyTaskOrder,
   storyTaskQuote,
 } from '../../helpers/taskDetailStoryFixtures'
+import { expectQuotesLead } from '../quotes/quotesLead.testing'
 import { OverviewCards } from './OverviewCards'
 
 /**
- * Overview: the Task summary, then the quotes. Phones also get the Analytics
+ * Overview: the Task summary, then the quotes; for the owner with quotes to
+ * choose from, the quotes first (FE-682). Phones also get the Analytics
  * (owner) and Activity cards that open as sheets; web shows both in the rail.
  */
 const meta = {
@@ -51,12 +53,13 @@ async function expectView(
   )
 }
 
-/** Owner with two quotes: the summary, then the Quotes list to accept from. */
+/** Owner with two quotes: the quotes to accept from, then their task. */
 export const OwnerWithQuotes: Story = {
   decorators: [withTaskDetailStory({ viewer: 'owner' }, wide)],
   play: async ({ canvasElement }) => {
-    await expectView(canvasElement, '2 quotes - compare and accept')
-    await within(canvasElement).findByText('Quotes')
+    await expectQuotesLead(canvasElement, '2 quotes')
+    // The count is the panel's heading: "Quotes" is not said as well.
+    expect(within(canvasElement).queryByText('Quotes')).toBeNull()
   },
 }
 
@@ -145,14 +148,19 @@ export const Loading: Story = {
   decorators: [withTaskDetailPending('loading')],
 }
 
-/** Phone, owner: Analytics and Activity appear as cards between summary and quotes. */
+/** Phone, owner: the quotes, their task, then Analytics and Activity as cards. */
 export const PhoneOwnerWithQuotes: Story = {
   ...phone,
   decorators: [withTaskDetailStory({ viewer: 'owner' }, wide)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expectView(canvasElement, '2 quotes - compare and accept')
-    await canvas.findByRole('button', { name: /Analytics/ })
+    await expectQuotesLead(canvasElement, '2 quotes')
+    const task = canvas.getByRole('heading', { level: 2, name: 'Your task' })
+    const analytics = await canvas.findByRole('button', { name: /Analytics/ })
+    await expect(
+      task.compareDocumentPosition(analytics) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
     await canvas.findByRole('button', { name: /Activity/ })
   },
 }

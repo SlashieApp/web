@@ -7,6 +7,7 @@ export const workerBookedCancelByMe: TaskDetailViewConfig = {
   subline: 'cancelByMeSubline',
   facts: [
     'request',
+    'progress',
     'bookedTime',
     'otherParty',
     'agreedPrice',

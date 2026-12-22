@@ -2,7 +2,7 @@
 
 import { type ReactNode, useId, useMemo, useRef, useState } from 'react'
 
-import { HStack, Stack, Text, chakra } from '@chakra-ui/react'
+import { HStack, Heading, Stack, Text, chakra } from '@chakra-ui/react'
 import { QuoteStatus } from '@codegen/schema'
 
 import {
@@ -25,9 +25,11 @@ import { Badge, Card, Select } from '@ui'
 import { useTaskDetail } from '../../context/TaskDetailProvider'
 import { TASK_DETAIL_SECTION_CARD } from '../../helpers/taskDetailLayout'
 import { taskDetailQuoteRows } from '../../helpers/taskDetailQuoteRows'
+import { TASK_QUOTES_SECTION_ID } from '../../helpers/taskDetailTabs'
 import type { TaskDetailRecord } from '../../helpers/taskDetailUtils'
 import { workerQuoteAvatarLabel } from '../../helpers/taskDetailUtils'
 import bag from '../../i11n.json'
+import { TASK_DETAIL_VIEWS, liveQuoteCount } from '../../views'
 import { AskedToQuoteGroup } from './AskedToQuoteGroup'
 import { QuoteRow, type QuoteRowStatus } from './QuoteRow'
 import { useAcceptQuoteSafety } from './useAcceptQuoteSafety'
@@ -260,6 +262,9 @@ function QuoteRowsStack({
   )
 }
 
+/** Where the panel stops under the bars that stay at the top, when a link or Compare quotes goes to it. */
+const PANEL_SCROLL_MARGIN = { base: '72px', lg: '136px' } as const
+
 /**
  * Overview Quotes section (FE-258): every quote as a row, replacing the old
  * Quotes tab. Owners sort and accept a pending quote while the task is open;
@@ -268,6 +273,10 @@ function QuoteRowsStack({
  * read-only while the task is open, never who sent them (FE-370); their own
  * quote is in the Task summary. Hidden until there is a quote to list;
  * sign-in, worker setup and Send quote stay on the main CTA.
+ *
+ * On the owner's open task with a live quote it leads the page (FE-682): the
+ * heading is the count, as the main button gives it ("2 quotes"), and the
+ * sort shares its line, so the first quote starts higher.
  */
 export function QuotesModule({ slotsCap = 1 }: QuotesModuleProps) {
   const t = useI11n(bag)
@@ -276,6 +285,7 @@ export function QuotesModule({ slotsCap = 1 }: QuotesModuleProps) {
   const intlLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
   const {
     task,
+    view,
     permissions,
     isAuthenticated,
     myQuote,
@@ -323,6 +333,38 @@ export function QuotesModule({ slotsCap = 1 }: QuotesModuleProps) {
   const asked = isOwner ? (task.quoteInvitations ?? []) : []
   if (rows.length === 0 && asked.length === 0) return null
 
+  const leads = TASK_DETAIL_VIEWS[view].lead === 'quotes'
+  const live = liveQuoteCount(quotes)
+  const sortControl =
+    isOwner && rows.length > 1 ? (
+      <HStack gap={2} align="center">
+        <chakra.label
+          htmlFor={sortId}
+          fontSize="sm"
+          color="text.muted"
+          fontWeight={500}
+          flexShrink={0}
+        >
+          {q.sortLabel}
+        </chakra.label>
+        {/*
+          The shared Select, so the sort has the same shell, chevron and
+          focus ring as every other drop-down. It is a list control with its
+          label beside it, not a form field: 44 tall, not 48.
+        */}
+        <Select
+          id={sortId}
+          rootProps={{ maxW: '220px' }}
+          value={sort}
+          onChange={(e) => setSort(e.target.value as QuoteSort)}
+        >
+          <option value="recommended">{q.sortRecommended}</option>
+          <option value="price_low">{q.sortPriceLow}</option>
+          <option value="recent">{q.sortNewest}</option>
+        </Select>
+      </HStack>
+    ) : null
+
   const quoteRow = (quote: TaskQuote, index: number) => {
     const content = quoteRowContent(quote, q, intlLocale)
     if (!isOwner) {
@@ -361,7 +403,35 @@ export function QuotesModule({ slotsCap = 1 }: QuotesModuleProps) {
     <Card
       {...TASK_DETAIL_SECTION_CARD}
       {...QUOTES_PANEL}
-      id="task-quotes"
+      id={TASK_QUOTES_SECTION_ID}
+      scrollMarginTop={PANEL_SCROLL_MARGIN}
+      header={
+        leads ? (
+          <HStack
+            justify="space-between"
+            columnGap={3}
+            rowGap={1}
+            flexWrap="wrap"
+          >
+            <Heading
+              as="h2"
+              // Compare quotes hands focus here, so a screen reader says where it went.
+              tabIndex={-1}
+              fontSize="lg"
+              fontWeight={500}
+              letterSpacing="-0.01em"
+              lineHeight="short"
+              color="text.default"
+              borderRadius="sm"
+            >
+              {live === 1
+                ? q.countOne
+                : formatMessage(q.count, { count: live })}
+            </Heading>
+            {sortControl}
+          </HStack>
+        ) : undefined
+      }
       eyebrow={q.heading}
       headingAccessory={
         rows.length > 0 ? (
@@ -376,34 +446,7 @@ export function QuotesModule({ slotsCap = 1 }: QuotesModuleProps) {
           {acceptError}
         </Text>
       ) : null}
-      {isOwner && rows.length > 1 ? (
-        <HStack gap={2} align="center">
-          <chakra.label
-            htmlFor={sortId}
-            fontSize="sm"
-            color="text.muted"
-            fontWeight={500}
-            flexShrink={0}
-          >
-            {q.sortLabel}
-          </chakra.label>
-          {/*
-            The shared Select, so the sort has the same shell, chevron and
-            focus ring as every other drop-down. It is a list control with its
-            label beside it, not a form field: 44 tall, not 48.
-          */}
-          <Select
-            id={sortId}
-            rootProps={{ maxW: '220px' }}
-            value={sort}
-            onChange={(e) => setSort(e.target.value as QuoteSort)}
-          >
-            <option value="recommended">{q.sortRecommended}</option>
-            <option value="price_low">{q.sortPriceLow}</option>
-            <option value="recent">{q.sortNewest}</option>
-          </Select>
-        </HStack>
-      ) : null}
+      {leads ? null : sortControl}
       {rows.length > 0 ? (
         // The quote cards arrive one after another (motion group D), once.
         <QuoteRowsStack order={rows.map((quote) => quote.id).join(' ')}>

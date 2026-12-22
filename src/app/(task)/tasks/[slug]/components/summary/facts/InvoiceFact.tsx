@@ -28,8 +28,18 @@ import { AmountRow } from './TaskFacts'
  * draws them at its foot). The worker changes it or marks it paid; the
  * customer disputes it. Last, what an invoice is here: a payment request
  * between the two of them.
+ *
+ * `total={false}`: the total, its date and where it stands already lead the
+ * card with the stage bar (`BookingProgressFact`, FE-682), so they are not
+ * said again here.
  */
-export function InvoiceFact({ actions = true }: { actions?: boolean }) {
+export function InvoiceFact({
+  actions = true,
+  total = true,
+}: {
+  actions?: boolean
+  total?: boolean
+}) {
   const { task, myOrder, me, permissions } = useTaskDetail()
   const t = useI11n(bag)
   const inv = t.invoice
@@ -48,27 +58,29 @@ export function InvoiceFact({ actions = true }: { actions?: boolean }) {
 
   return (
     <Stack gap={2} data-fact="invoice" data-invoice-state={state}>
-      <AmountRow
-        label={inv.total}
-        amount={formatOrderInvoiceTotal(myOrder)}
-        detail={
-          invoice.paidAt
-            ? formatMessage(inv.paidOn, {
-                date: formatDate(invoice.paidAt, dateLocale),
-              })
-            : formatMessage(inv.sent, {
-                date: formatDate(invoice.sentAt, dateLocale),
-              })
-        }
-        strong
-      />
+      {total ? (
+        <AmountRow
+          label={inv.total}
+          amount={formatOrderInvoiceTotal(myOrder)}
+          detail={
+            invoice.paidAt
+              ? formatMessage(inv.paidOn, {
+                  date: formatDate(invoice.paidAt, dateLocale),
+                })
+              : formatMessage(inv.sent, {
+                  date: formatDate(invoice.sentAt, dateLocale),
+                })
+          }
+          strong
+        />
+      ) : null}
       <Wrap gap={1.5} align="center">
-        {state === 'paid' ? (
+        {total && state === 'paid' ? (
           <Badge variant="success" shape="pill">
             {inv.paid}
           </Badge>
         ) : null}
-        {invoice.dispute ? (
+        {total && invoice.dispute ? (
           <Badge variant="warning" shape="pill">
             {inv.disputed}
           </Badge>

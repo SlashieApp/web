@@ -1,3 +1,4 @@
+import type { BookingFigure } from '../../helpers/bookingProgress'
 import type { TaskSummaryFact } from '../../views/types'
 
 /**
@@ -13,6 +14,8 @@ import type { TaskSummaryFact } from '../../views/types'
  *   over nothing.
  * - A pending request is not a group: it stays under the headline, which
  *   already says who asked.
+ * - Nor is how far the booking has got (`progress`, FE-682): its figure and
+ *   bar lead the card. What it leads with is not repeated in a group.
  */
 export type TaskSummaryGroupKey =
   | 'location'
@@ -43,6 +46,7 @@ export const SUMMARY_FACT_GROUP: Record<
   TaskSummaryGroupKey | null
 > = {
   request: null,
+  progress: null,
   location: 'location',
   categories: 'task',
   description: 'task',
@@ -79,6 +83,8 @@ export type TaskSummaryFactState = {
   hasOrder: boolean
   /** The booking's worker has sent an invoice. */
   hasInvoice: boolean
+  /** The figure the booking leads with (`bookingFigure`); null with no bar. */
+  leadFigure: BookingFigure | null
   /** Reviews are open on the booking: its invoice is paid or disputed. */
   reviewsOpen: boolean
   /** The viewer has a quote with a price. */
@@ -108,7 +114,10 @@ export function summaryFactShown(
       return state.hasPayment
     case 'myQuote':
       return state.hasMyQuote
+    case 'progress':
+      return state.leadFigure != null
     case 'bookedTime':
+      return state.hasOrder && state.leadFigure !== 'bookedTime'
     case 'agreedPrice':
     case 'record':
       return state.hasOrder

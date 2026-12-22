@@ -6,10 +6,10 @@ export const workerBookedReady: TaskDetailViewConfig = {
   headline: 'readyHeadline',
   subline: 'readyWorkerSubline',
   facts: [
+    'progress',
     'location',
     'otherParty',
     'agreedPrice',
-    'bookedTime',
     'description',
     'photos',
   ],

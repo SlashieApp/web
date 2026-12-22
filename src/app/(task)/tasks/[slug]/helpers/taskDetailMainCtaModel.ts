@@ -19,7 +19,7 @@ import {
   paymentMethodsLine,
 } from '@/app/(task)/helpers/taskPayment/taskPayment'
 import type bag from '../i11n.json'
-import type { TaskDetailPrimaryAction } from '../views'
+import { type TaskDetailPrimaryAction, liveQuoteCount } from '../views'
 
 import { orderCounterpart, taskBudgetDisplayLine } from './taskDetailUtils'
 import type { TaskDetailRecord } from './taskDetailUtils'
@@ -40,8 +40,9 @@ export type TaskDetailMainCtaModel = {
   presentation: 'button' | 'quoted'
   buttonLabel: string
   /**
-   * Where it goes. None for Reopen task, which asks first in a dialog, and
-   * for the invoice actions (`dialog`).
+   * Where it goes. None for Compare quotes, which goes to the quotes on this
+   * page, for Reopen task, which asks first in a dialog, and for the invoice
+   * actions (`dialog`).
    */
   href?: string
   /**
@@ -135,6 +136,18 @@ export function buildTaskDetailMainCta(input: {
       return button(copy.cta.preview, `${taskPath}/preview`)
     case 'findWorker':
       return button(copy.cta.findWorker, `${taskPath}/find-worker`)
+    // Live quotes only, the number the quotes' own heading gives.
+    case 'compareQuotes': {
+      const count = liveQuoteCount(task.quotes)
+      return {
+        action,
+        presentation: 'button',
+        buttonLabel:
+          count === 1
+            ? copy.cta.viewQuote
+            : formatMessage(copy.cta.compareQuotes, { count }),
+      }
+    }
     case 'signInToQuote':
       return button(
         copy.cta.signInToQuote,

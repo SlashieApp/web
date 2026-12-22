@@ -15,6 +15,7 @@ describe('availablePrimaryAction', () => {
   const reopenable = { ...free, canReopen: true }
   const all: TaskDetailPrimaryAction[] = [
     'preview',
+    'compareQuotes',
     'sendQuote',
     'editQuote',
     'becomeWorker',
@@ -69,6 +70,11 @@ describe('availablePrimaryAction', () => {
     ] as const) {
       expect(availablePrimaryAction(action, suspended)).toBe(action)
     }
+  })
+
+  it('gives Preview back to the owner of a suspended task with quotes: none can be accepted', () => {
+    expect(availablePrimaryAction('compareQuotes', free)).toBe('compareQuotes')
+    expect(availablePrimaryAction('compareQuotes', suspended)).toBe('preview')
   })
 
   it('offers Reopen only when the API says the owner can', () => {

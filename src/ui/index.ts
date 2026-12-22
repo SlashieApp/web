@@ -168,6 +168,7 @@ export { SkipLink } from './SkipLink/SkipLink'
 export { Slider } from './Slider'
 export { SlideToConfirm } from './SlideToConfirm'
 export { SpotIllustration } from './SpotIllustration/SpotIllustration'
+export { StageBar } from './StageBar'
 export { StatusCard } from './StatusCard'
 export {
   STEP_FLOW_PX,
@@ -324,6 +325,7 @@ export type {
   SpotIllustrationProps,
   SpotIllustrationVariant,
 } from './SpotIllustration/SpotIllustration'
+export type { StageBarProps } from './StageBar'
 export type { StatusCardProps, StatusCardTone } from './StatusCard'
 export type {
   StepFlowActionsProps,

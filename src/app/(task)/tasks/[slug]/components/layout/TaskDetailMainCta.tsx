@@ -14,6 +14,7 @@ import {
 } from 'react-icons/lu'
 
 import { WEB_MQ } from '@/theme/breakpoints'
+import { sdlMotion } from '@/theme/styles'
 import { useIsBrowser } from '@/utils/useIsBrowser'
 import { Button, Link, MOBILE_BOTTOM_NAV_MAX_W } from '@ui'
 
@@ -23,6 +24,10 @@ import { showAppToast } from '@/utils/appToast'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
 import type { TaskDetailMainCtaModel } from '../../helpers/taskDetailMainCtaModel'
+import {
+  goToTaskQuotes,
+  useTaskQuotesInFront,
+} from '../../helpers/taskQuotesInFront'
 import { usePinHeightVar } from '../../helpers/usePinHeightVar'
 import bag from '../../i11n.json'
 import type { TaskDetailPrimaryAction } from '../../views'
@@ -53,6 +58,29 @@ const pinFadeCss: SystemStyleObject = {
     background: `linear-gradient(to top, ${surfaceVar} 0%, color-mix(in srgb, ${surfaceVar} 92%, transparent) 55%, transparent 100%)`,
     backdropFilter: 'none',
   },
+}
+
+/**
+ * The pin steps aside while the quotes it goes to are in front of the reader
+ * (`useTaskQuotesInFront`): it fades and drops 16px, and is out of the tab
+ * order once it has gone. Its height stays, so the page under it does not
+ * move. Reduced motion: it goes and comes back at once.
+ */
+function pinAsideCss(aside: boolean): SystemStyleObject {
+  const { duration, easing } = sdlMotion
+  const move = aside
+    ? `${duration.base} ${easing.accelerate}`
+    : `${duration.moderate} ${easing.decelerate}`
+  return {
+    opacity: aside ? 0 : 1,
+    transform: aside ? 'translateY(16px)' : 'none',
+    visibility: aside ? 'hidden' : 'visible',
+    transition: `opacity ${move}, transform ${move}, visibility 0s linear ${aside ? duration.base : '0s'}`,
+    '@media (prefers-reduced-motion: reduce)': {
+      transform: 'none',
+      transition: 'none',
+    },
+  }
 }
 
 function TaskDetailMainCtaFade() {
@@ -115,14 +143,21 @@ function MainCtaControl({
 
   if (isButtonOnlyMainCta(model) || !model.content) {
     const Icon = BUTTON_ICONS[model.action]
-    if (model.action === 'reopen') {
+    // These two stay on the page: a confirm, and the quotes further along it.
+    const onPage =
+      model.action === 'reopen'
+        ? onReopen
+        : model.action === 'compareQuotes'
+          ? goToTaskQuotes
+          : null
+    if (onPage) {
       return (
         <Button
           type="button"
           variant="primary"
           boxShadow={fill ? 'e3' : 'none'}
           w={fill ? 'full' : undefined}
-          onClick={onReopen}
+          onClick={onPage}
         >
           {Icon ? <Icon aria-hidden /> : null}
           {model.buttonLabel}
@@ -170,7 +205,8 @@ function MainCtaControl({
 /**
  * The view's primary action. Compact (phone + tablet): fixed to the viewport
  * bottom. Web: right end of the title row. Reopen task asks first, in one
- * dialog for both.
+ * dialog for both. The pinned Compare quotes steps aside while the quotes are
+ * what the reader is looking at (FE-682).
  */
 export function TaskDetailMainCta() {
   const { mainCta, openInvoiceDialog } = useTaskDetail()
@@ -181,6 +217,7 @@ export function TaskDetailMainCta() {
     openInvoiceDialog(dialog === 'sendInvoice' ? 'send' : 'paid')
   const pinRef = useRef<HTMLDivElement>(null)
   usePinHeightVar(pinRef)
+  const aside = useTaskQuotesInFront(mainCta?.action === 'compareQuotes')
 
   if (!mainCta) return null
 
@@ -207,9 +244,11 @@ export function TaskDetailMainCta() {
       ref={pinRef}
       data-task-detail-main-cta
       data-task-detail-pin={mainCta.presentation}
+      data-aside={aside ? '' : undefined}
       css={{
         display: 'block',
         [`@media screen and ${WEB_MQ}`]: { display: 'none' },
+        ...pinAsideCss(aside),
       }}
       position="fixed"
       insetX={0}

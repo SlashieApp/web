@@ -1,16 +1,15 @@
 import type { TaskDetailViewConfig } from './types'
 
-/** Owner, task OPEN, one or more pending (live) quotes. */
+/**
+ * Owner, task OPEN, one or more pending (live) quotes. The quotes lead the
+ * page and are the main button (FE-682, Ryan 22 Dec 2026), so the summary
+ * under them is headed for what it is, with nothing more to say.
+ */
 export const ownerOpenQuotes: TaskDetailViewConfig = {
   pill: 'OPEN',
-  headline: {
-    byCount: {
-      zero: 'ownerQuotesHeadlineMany',
-      one: 'ownerQuotesHeadlineOne',
-      other: 'ownerQuotesHeadlineMany',
-    },
-  },
-  subline: 'ownerQuotesSubline',
+  headline: 'ownerTaskHeadline',
+  subline: null,
+  lead: 'quotes',
   facts: [
     'location',
     'categories',
@@ -19,5 +18,5 @@ export const ownerOpenQuotes: TaskDetailViewConfig = {
     'preferredTime',
     'budget',
   ],
-  primaryAction: 'preview',
+  primaryAction: 'compareQuotes',
 }

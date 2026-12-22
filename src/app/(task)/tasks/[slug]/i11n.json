@@ -42,6 +42,8 @@
       "updateQuote": "Update quote",
       "preview": "Preview",
       "findWorker": "Find worker",
+      "compareQuotes": "Compare {count} quotes",
+      "viewQuote": "View 1 quote",
       "quoteSent": "Quote sent",
       "askingPrice": "Your asking price",
       "yourQuote": "Your quote",
@@ -295,6 +297,8 @@
     },
     "quotes": {
       "heading": "Quotes",
+      "countOne": "1 quote",
+      "count": "{count} quotes",
       "subtitles": {
         "C1": "Workers can send quotes while your task is open.",
         "C2": "Workers can send quotes while your task is open.",
@@ -357,6 +361,14 @@
     "booking": {
       "yourWorker": "Your worker",
       "schedule": "Schedule",
+      "progress": "How far the job has got",
+      "stages": {
+        "booked": "Booked",
+        "jobDay": "Job day",
+        "invoiceSent": "Invoice sent",
+        "paid": "Paid"
+      },
+      "invoiceSentOn": "Invoice sent {date}",
       "yourWorkerFallback": "Your worker",
       "openMaps": "Open in Maps"
     },
@@ -523,6 +535,7 @@
       "ownerQuotesHeadlineOne": "{count} quote - compare and accept",
       "ownerQuotesHeadlineMany": "{count} quotes - compare and accept",
       "ownerQuotesSubline": "Review each quote and accept the worker you want.",
+      "ownerTaskHeadline": "Your task",
       "ownerBookedHeadline": "Worker booked",
       "ownerBookedSubline": "Coordinate the job in Messages. When it is done, your worker sends you an invoice and you pay them directly.",
       "workerBookedHeadline": "You are booked for this job",
@@ -628,6 +641,8 @@
       "updateQuote": "更新報價",
       "preview": "預覽",
       "findWorker": "尋找工作者",
+      "compareQuotes": "比較 {count} 個報價",
+      "viewQuote": "查看 1 個報價",
       "quoteSent": "報價已傳送",
       "askingPrice": "你的報價",
       "yourQuote": "你的報價",
@@ -881,6 +896,8 @@
     },
     "quotes": {
       "heading": "報價",
+      "countOne": "1 個報價",
+      "count": "{count} 個報價",
       "subtitles": {
         "C1": "任務開放期間，工作者可以傳送報價。",
         "C2": "任務開放期間，工作者可以傳送報價。",
@@ -943,6 +960,14 @@
     "booking": {
       "yourWorker": "你的工作者",
       "schedule": "時間",
+      "progress": "工作進度",
+      "stages": {
+        "booked": "已預約",
+        "jobDay": "工作當日",
+        "invoiceSent": "發票已傳送",
+        "paid": "已付款"
+      },
+      "invoiceSentOn": "發票於 {date} 傳送",
       "yourWorkerFallback": "你的工作者",
       "openMaps": "在地圖開啟"
     },
@@ -1109,6 +1134,7 @@
       "ownerQuotesHeadlineOne": "{count} 個報價：比較並接受",
       "ownerQuotesHeadlineMany": "{count} 個報價：比較並接受",
       "ownerQuotesSubline": "查看每個報價，接受你想要的工作者。",
+      "ownerTaskHeadline": "你的任務",
       "ownerBookedHeadline": "已預約工作者",
       "ownerBookedSubline": "在訊息中安排工作。完成後，工作者會向你傳送發票，你直接付款給對方。",
       "workerBookedHeadline": "你已獲預訂此工作",

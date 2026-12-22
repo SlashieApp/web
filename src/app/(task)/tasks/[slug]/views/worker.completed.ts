@@ -6,6 +6,7 @@ export const workerCompleted: TaskDetailViewConfig = {
   headline: 'completedHeadline',
   subline: 'completedSubline',
   facts: [
+    'progress',
     'record',
     'invoice',
     'otherParty',

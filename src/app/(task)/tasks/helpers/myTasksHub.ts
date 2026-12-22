@@ -431,6 +431,11 @@ function endedMs(
 type SortableRow = MyTaskHubRow & { sortMs: number }
 
 function compareRows(a: SortableRow, b: SortableRow): number {
+  // What waits on you comes first in Upcoming and Open (Ryan, 22 Dec 2026):
+  // the rows with a button. Past stays in the order things ended.
+  if (a.section !== 'past' && Boolean(a.action) !== Boolean(b.action)) {
+    return a.action ? -1 : 1
+  }
   if (a.sortMs !== b.sortMs) {
     // Past newest first; the others soonest first, untimed (flexible) last.
     const soonestFirst = a.sortMs < b.sortMs ? -1 : 1
@@ -445,7 +450,9 @@ function compareRows(a: SortableRow, b: SortableRow): number {
  * an answer, soonest first) and Past (ended, newest first by when the
  * booking closed, else when you quoted or posted it). Each row gets the one
  * button task detail's view waits on you for, or Review on a completed job
- * you can still review. All three sections come back, empty or not.
+ * you can still review. In Upcoming and Open the rows with a button come
+ * first, soonest first among themselves (FE-682). All three sections come
+ * back, empty or not.
  */
 export function buildMyTasksHub(input: {
   posted: readonly MyTaskSource[]

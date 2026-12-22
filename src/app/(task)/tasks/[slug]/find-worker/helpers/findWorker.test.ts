@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import bag from '../i11n.json'
 import {
   type FindWorkerMatch,
+  displacedMainActions,
   findWorkerDistanceLabel,
   findWorkerLeftLabel,
   findWorkerRows,
@@ -44,7 +45,14 @@ describe('Find worker in place of Preview (FE-603)', () => {
     expect(withFindWorker('preview', { hasPro: true, isSuspended: true })).toBe(
       'preview',
     )
-    for (const action of ['sendQuote', 'message', 'markDone', 'repost']) {
+    for (const action of [
+      // Quotes to choose from come first, with Pro or without (FE-682).
+      'compareQuotes',
+      'sendQuote',
+      'message',
+      'markDone',
+      'repost',
+    ]) {
       expect(withFindWorker(action, { hasPro: true, isSuspended: false })).toBe(
         action,
       )
@@ -52,6 +60,33 @@ describe('Find worker in place of Preview (FE-603)', () => {
     expect(
       withFindWorker(null, { hasPro: true, isSuspended: false }),
     ).toBeNull()
+  })
+})
+
+describe('what gave the main button up, for the options menu (FE-682)', () => {
+  it('is Preview while Find worker has the button', () => {
+    expect(displacedMainActions('findWorker', { hasPro: true })).toEqual([
+      'preview',
+    ])
+  })
+
+  it('is Preview while Compare quotes has it, and Find worker first with Pro', () => {
+    expect(displacedMainActions('compareQuotes', { hasPro: false })).toEqual([
+      'preview',
+    ])
+    expect(displacedMainActions('compareQuotes', { hasPro: true })).toEqual([
+      'findWorker',
+      'preview',
+    ])
+  })
+
+  it('is nothing while the button is Preview itself, or for anyone else', () => {
+    for (const action of ['preview', 'sendQuote', 'message', 'repost', null]) {
+      expect(
+        displacedMainActions(action, { hasPro: true }),
+        `${action}`,
+      ).toEqual([])
+    }
   })
 })
 

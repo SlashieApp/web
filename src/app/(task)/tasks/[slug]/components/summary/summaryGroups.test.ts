@@ -15,6 +15,7 @@ const FULL: TaskSummaryFactState = {
   loaded: true,
   hasOrder: true,
   hasInvoice: true,
+  leadFigure: 'invoiceTotal',
   reviewsOpen: true,
   hasMyQuote: true,
   hasPayment: true,
@@ -22,6 +23,14 @@ const FULL: TaskSummaryFactState = {
   hasDescription: true,
   hasPhotos: true,
   hasPoster: true,
+}
+
+/** The same booking before its worker sends an invoice: the time leads it. */
+const BOOKED: TaskSummaryFactState = {
+  ...FULL,
+  hasInvoice: false,
+  leadFigure: 'bookedTime',
+  reviewsOpen: false,
 }
 
 function layout(view: TaskDetailViewName, state: TaskSummaryFactState = FULL) {
@@ -39,6 +48,7 @@ describe('taskSummaryLayout (FE-638)', () => {
     const owner = {
       ...FULL,
       hasOrder: false,
+      leadFigure: null,
       hasMyQuote: false,
       hasPoster: false,
     }
@@ -58,7 +68,7 @@ describe('taskSummaryLayout (FE-638)', () => {
   })
 
   it('adds Posted by after Task for everyone else on an open task', () => {
-    const open = { ...FULL, hasOrder: false }
+    const open = { ...FULL, hasOrder: false, leadFigure: null }
     for (const view of [
       'worker.open.notQuoted',
       'worker.open.closed',
@@ -100,17 +110,15 @@ describe('taskSummaryLayout (FE-638)', () => {
   })
 
   it('keeps the order a booking lists: people and price swap in', () => {
-    expect(keys('owner.booked.beforeStart')).toEqual([
-      'schedule',
+    expect(keys('owner.booked.beforeStart', BOOKED)).toEqual([
       'otherParty',
       'price',
       'task',
     ])
-    expect(keys('worker.booked.ready')).toEqual([
+    expect(keys('worker.booked.ready', BOOKED)).toEqual([
       'location',
       'otherParty',
       'price',
-      'schedule',
       'task',
     ])
     expect(keys('owner.completed')).toEqual([
@@ -124,6 +132,38 @@ describe('taskSummaryLayout (FE-638)', () => {
     ])
     // Their quote first, as before (BE-113).
     expect(keys('worker.bookedByOther')[0]).toBe('quote')
+  })
+
+  // FE-682: one large figure over the stage bar, and nothing says it twice.
+  it('leads every booking with how far it has got, and leaves its figure out below', () => {
+    const booked = (Object.keys(TASK_DETAIL_VIEWS) as TaskDetailViewName[])
+      .filter((view) => TASK_DETAIL_VIEWS[view].facts.includes('progress'))
+      .sort()
+    // Both sides of every booked state, and of a completed one.
+    expect(booked).toHaveLength(18)
+    expect(
+      booked.every((view) =>
+        /^(owner|worker)\.(booked\.|completed$)/.test(view),
+      ),
+    ).toBe(true)
+    for (const view of booked) {
+      // Before the invoice the booked time leads, so there is no Schedule.
+      expect(layout(view, BOOKED).lead, view).toContain('progress')
+      expect(keys(view, BOOKED), view).not.toContain('schedule')
+    }
+    // Once the total leads, the time is back in its own group.
+    expect(layout('owner.booked.invoiceSent').lead).toEqual(['progress'])
+    expect(keys('owner.booked.invoiceSent')).toContain('schedule')
+    // A request to cancel can come after the invoice too.
+    expect(keys('owner.booked.cancelByThem')).toContain('schedule')
+  })
+
+  it('has no bar on a cancelled booking, or on one completed before invoices', () => {
+    const none = { ...FULL, hasInvoice: false, leadFigure: null }
+    expect(layout('owner.bookingCancelled', none).lead).toEqual([])
+    expect(layout('owner.completed', none).lead).toEqual([])
+    // Its time is in its own group then.
+    expect(keys('owner.completed', none)).toContain('schedule')
   })
 
   // FE-641: the invoice leads once it is sent, with the agreed price under
@@ -158,14 +198,13 @@ describe('taskSummaryLayout (FE-638)', () => {
 
   it('has no Invoice heading on a completed booking that never had one', () => {
     // A booking completed before invoices (two Done marks) has none.
-    expect(keys('worker.completed', { ...FULL, hasInvoice: false })).toEqual([
-      'record',
-      'otherParty',
-      'price',
-      'schedule',
-      'reviews',
-      'task',
-    ])
+    expect(
+      keys('worker.completed', {
+        ...FULL,
+        hasInvoice: false,
+        leadFigure: null,
+      }),
+    ).toEqual(['record', 'otherParty', 'price', 'schedule', 'reviews', 'task'])
     expect(summaryFactShown('invoice', { ...FULL, loaded: false })).toBe(false)
   })
 
@@ -188,17 +227,19 @@ describe('taskSummaryLayout (FE-638)', () => {
   })
 
   it('keeps a pending request under the headline, out of the groups', () => {
-    const drawn = layout('owner.booked.rescheduleByThem')
-    expect(drawn.lead).toEqual(['request'])
+    // The request first, then how far the booking has got (FE-682).
+    const drawn = layout('owner.booked.rescheduleByThem', BOOKED)
+    expect(drawn.lead).toEqual(['request', 'progress'])
     expect(drawn.groups.map((group) => group.key)).toEqual([
-      'schedule',
       'otherParty',
       'price',
       'task',
     ])
     // Nothing else leads.
     for (const [fact, group] of Object.entries(SUMMARY_FACT_GROUP)) {
-      expect(group == null, fact).toBe(fact === 'request')
+      expect(group == null, fact).toBe(
+        fact === 'request' || fact === 'progress',
+      )
     }
   })
 
@@ -220,6 +261,7 @@ describe('taskSummaryLayout (FE-638)', () => {
       loaded: true,
       hasOrder: false,
       hasInvoice: false,
+      leadFigure: null,
       reviewsOpen: false,
       hasMyQuote: false,
       hasPayment: false,

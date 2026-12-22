@@ -7,6 +7,7 @@ export const workerBookedRescheduleByThem: TaskDetailViewConfig = {
   subline: 'rescheduleByThemSubline',
   facts: [
     'request',
+    'progress',
     'bookedTime',
     'otherParty',
     'agreedPrice',

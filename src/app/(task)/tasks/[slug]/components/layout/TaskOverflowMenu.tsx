@@ -16,6 +16,7 @@ import {
   LuShieldCheck,
   LuTrash2,
   LuUndo2,
+  LuUserSearch,
 } from 'react-icons/lu'
 import bag from '../../i11n.json'
 
@@ -296,7 +297,7 @@ export function TaskOverflowActions({
 }) {
   const close = onDone ?? (() => {})
   const t = useI11n(bag)
-  const { task, permissions, cancelError, mainCta } = useTaskDetail()
+  const { task, permissions, cancelError, menuActions } = useTaskDetail()
   const insideDrawer = useInsideDrawer()
   const onShare = useShareTask(task?.title?.trim() || t.fallbackTask, task?.id)
 
@@ -327,18 +328,27 @@ export function TaskOverflowActions({
           onClick={close}
         />
       ) : null}
-      {
-        // Find worker took the main button from Preview (FE-603, Slashie
-        // Pro), so Preview is here.
-        mainCta?.action === 'findWorker' ? (
+      {/* What gave the main button up: to Find worker (FE-603, Slashie Pro)
+          or to Compare quotes (FE-682). */}
+      {menuActions.map((action) =>
+        action === 'findWorker' ? (
           <MenuAction
+            key={action}
+            icon={<LuUserSearch />}
+            label={t.cta.findWorker}
+            href={`/tasks/${task.id}/find-worker`}
+            onClick={close}
+          />
+        ) : (
+          <MenuAction
+            key={action}
             icon={<LuEye />}
             label={t.actions.previewTask}
             href={`/tasks/${task.id}/preview`}
             onClick={close}
           />
-        ) : null
-      }
+        ),
+      )}
       {permissions.canRepostTask ? (
         <MenuAction
           icon={<LuRepeat />}

@@ -34,7 +34,7 @@ export const OwnerWithQuotes: Story = {
   decorators: [withTaskDetailStory({ viewer: 'owner' }, wide)],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('Quotes')
+    await canvas.findByRole('heading', { level: 2, name: '2 quotes' })
     await canvas.findByText('Jordan Lee')
     await canvas.findByText('Sam Taylor')
   },

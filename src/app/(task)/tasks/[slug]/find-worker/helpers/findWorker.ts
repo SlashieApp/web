@@ -131,3 +131,20 @@ export function withFindWorker<Action extends string>(
     ? 'findWorker'
     : action
 }
+
+/** An action that had the owner's main button, and is in the menu while another has it. */
+export type DisplacedMainAction = 'findWorker' | 'preview'
+
+/**
+ * What the options menu takes over on the owner's open task, in order.
+ * Find worker takes the button from Preview (FE-603); Compare quotes takes it
+ * from both (FE-682), and Find worker is only for an account with Slashie Pro.
+ */
+export function displacedMainActions(
+  action: string | null,
+  state: { hasPro: boolean },
+): DisplacedMainAction[] {
+  if (action === 'findWorker') return ['preview']
+  if (action !== 'compareQuotes') return []
+  return state.hasPro ? ['findWorker', 'preview'] : ['preview']
+}
