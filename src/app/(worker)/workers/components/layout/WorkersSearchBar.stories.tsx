@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { withWorkersStory } from '../workersStoryDecorator'
 import { WorkersSearchBar } from './WorkersSearchBar'
@@ -25,6 +25,25 @@ export const Default: Story = {
     await expect(
       await within(canvasElement).findByRole('button', { name: 'Search' }),
     ).toBeVisible()
+  },
+}
+
+/** Search turns green while there is something new to search for, then rests again (FE-697). */
+export const SearchLightsUp: Story = {
+  decorators: [withWorkersStory()],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const search = await canvas.findByRole('button', { name: 'Search' })
+    const colour = () => getComputedStyle(search).backgroundColor
+    const resting = colour()
+    const words = canvas.getByRole('searchbox', {
+      name: 'Filter workers by skill or name',
+    })
+    await userEvent.type(words, 'plumbing')
+    await waitFor(() => expect(colour()).not.toBe(resting))
+    await userEvent.click(search)
+    await waitFor(() => expect(colour()).toBe(resting))
+    await expect(words).toHaveValue('plumbing')
   },
 }
 

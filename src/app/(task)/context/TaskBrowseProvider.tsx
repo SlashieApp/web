@@ -93,6 +93,8 @@ type TaskBrowseDataContextValue = {
   geolocationStatus: BrowseGeolocationStatus
   /** Copies the draft radius → submitted (/workers filters). */
   submitBrowseFilters: () => void
+  /** Puts the radius back to where /workers starts (its Clear filters). */
+  resetBrowseRadius: () => void
   /** Resets the draft radius and area field from the submitted values. */
   syncDraftFiltersFromSubmitted: () => void
   searchCenterLat: number
@@ -710,6 +712,11 @@ export function TaskBrowseProvider({
     setSubmittedRadiusMiles(radiusMiles)
   }, [radiusMiles])
 
+  const resetBrowseRadius = useCallback(() => {
+    setRadiusMiles(DEFAULT_BROWSE_SUBMITTED_RADIUS_MILES)
+    setSubmittedRadiusMiles(DEFAULT_BROWSE_SUBMITTED_RADIUS_MILES)
+  }, [])
+
   const syncDraftFiltersFromSubmitted = useCallback(() => {
     setRadiusMiles(submittedRadiusMiles)
     setAreaLocationInput(referenceLocation.label)
@@ -758,6 +765,7 @@ export function TaskBrowseProvider({
       referenceLocation,
       geolocationStatus,
       submitBrowseFilters,
+      resetBrowseRadius,
       syncDraftFiltersFromSubmitted,
       searchCenterLat,
       searchCenterLng,
@@ -849,6 +857,7 @@ export function TaskBrowseProvider({
       setSelectedTaskId,
       shouldWaitForMap,
       submitBrowseFilters,
+      resetBrowseRadius,
       submittedRadiusMiles,
       syncDraftFiltersFromSubmitted,
       visibleSelectedTaskId,

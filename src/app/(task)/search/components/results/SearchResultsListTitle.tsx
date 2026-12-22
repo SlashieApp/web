@@ -8,7 +8,11 @@ import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
 import { formatTasksListTitle } from '../../helpers/searchResultsListTitle'
 import bag from '../../i11n.json'
 
-/** /search list heading: “24 tasks near London”, or “100+” with more pages. */
+/**
+ * /search list heading: “24 tasks near London”, or “100+” with more pages.
+ * With nothing listed it draws nothing: the message under it says why, and a
+ * failed load is not “0 tasks” (FE-697).
+ */
 export function SearchResultsListTitle() {
   const t = useI11n(bag)
   const {
@@ -21,6 +25,8 @@ export function SearchResultsListTitle() {
   if (isInitialTasksLoad) {
     return <Skeleton h="18px" w="11rem" borderRadius="md" flexShrink={0} />
   }
+
+  if (filteredSorted.length === 0) return null
 
   const title = formatTasksListTitle(
     filteredSorted.length,

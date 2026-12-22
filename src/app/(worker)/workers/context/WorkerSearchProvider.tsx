@@ -19,7 +19,11 @@ import {
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 
 import WorkersSearch from '../graphql/WorkersSearch.gql'
-import type { WorkerSearchItem } from '../helpers/workerSearchHelpers'
+import {
+  type WorkerSearchItem,
+  type WorkersListState,
+  workersListState,
+} from '../helpers/workerSearchHelpers'
 
 export type WorkerSearchInitialState = {
   searchText?: string | null
@@ -39,9 +43,8 @@ type WorkerSearchContextValue = {
   isFilterOpen: boolean
   setIsFilterOpen: (open: boolean) => void
   workers: WorkerSearchItem[]
-  loading: boolean
-  dataLoaded: boolean
-  canShowWorkersEmptyState: boolean
+  listState: WorkersListState
+  retryWorkers: () => void
 }
 
 const WorkerSearchContext = createContext<WorkerSearchContextValue | null>(null)
@@ -61,8 +64,12 @@ export function WorkerSearchProvider({
   const seededSearch = initialStateRef.current?.searchText?.trim() ?? ''
   const seededVerified = initialStateRef.current?.verifiedOnly ?? false
 
-  const { searchCenterLat, searchCenterLng, submittedRadiusMiles } =
-    useTaskBrowseData()
+  const {
+    searchCenterLat,
+    searchCenterLng,
+    submittedRadiusMiles,
+    resetBrowseRadius,
+  } = useTaskBrowseData()
 
   const [workerSearchInput, setWorkerSearchInput] = useState(seededSearch)
   const [verifiedOnly, setVerifiedOnly] = useState(seededVerified)
@@ -77,12 +84,14 @@ export function WorkerSearchProvider({
     setSubmittedVerifiedOnly(verifiedOnly)
   }, [workerSearchInput, verifiedOnly])
 
+  // The distance is a filter too: Clear filters puts all three back.
   const clearWorkerFilters = useCallback(() => {
     setWorkerSearchInput('')
     setVerifiedOnly(false)
     setSubmittedWorkerSearchText('')
     setSubmittedVerifiedOnly(false)
-  }, [])
+    resetBrowseRadius()
+  }, [resetBrowseRadius])
 
   const syncWorkerDraftFromSubmitted = useCallback(() => {
     setWorkerSearchInput(submittedWorkerSearchText)
@@ -110,13 +119,24 @@ export function WorkerSearchProvider({
     submittedVerifiedOnly,
   ])
 
-  const { data, loading } = useQuery<WorkersSearchQuery>(WorkersSearch, {
-    variables,
-    notifyOnNetworkStatusChange: true,
-  })
+  const { data, loading, error, refetch } = useQuery<WorkersSearchQuery>(
+    WorkersSearch,
+    { variables, notifyOnNetworkStatusChange: true },
+  )
 
   const workers = useMemo(() => data?.workers ?? [], [data])
-  const dataLoaded = Boolean(data)
+  const listState = workersListState({
+    // Until an answer or a failure is in, the list is still loading.
+    loading: loading || !(data || error),
+    hasError: Boolean(error),
+    count: workers.length,
+    searchText: submittedWorkerSearchText,
+    verifiedOnly: submittedVerifiedOnly,
+    radiusMiles: submittedRadiusMiles,
+  })
+  const retryWorkers = useCallback(() => {
+    void refetch()
+  }, [refetch])
 
   const value = useMemo<WorkerSearchContextValue>(
     () => ({
@@ -132,9 +152,8 @@ export function WorkerSearchProvider({
       isFilterOpen,
       setIsFilterOpen,
       workers,
-      loading,
-      dataLoaded,
-      canShowWorkersEmptyState: dataLoaded && !loading,
+      listState,
+      retryWorkers,
     }),
     [
       workerSearchInput,
@@ -146,8 +165,8 @@ export function WorkerSearchProvider({
       syncWorkerDraftFromSubmitted,
       isFilterOpen,
       workers,
-      loading,
-      dataLoaded,
+      listState,
+      retryWorkers,
     ],
   )
 

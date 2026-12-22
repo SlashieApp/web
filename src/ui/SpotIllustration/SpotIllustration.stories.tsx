@@ -16,9 +16,14 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** Houses + person + chat (marketplace / quotes empty). */
+/** Houses + person + chat (nobody covers the area yet). */
 export const Quotes: Story = {
   args: { variant: 'quotes', width: 120 },
+}
+
+/** Houses + a map pin with a plus (no task here yet). */
+export const FirstTask: Story = {
+  args: { variant: 'first-task', width: 120 },
 }
 
 /** E04: chair + lamp (reviews empty state). */

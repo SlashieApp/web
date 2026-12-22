@@ -1,6 +1,9 @@
 import { Container } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
+
+import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 
 import { withWorkersStory } from '../workersStoryDecorator'
 import { storyWorkers } from '../workersStoryFixtures'
@@ -8,7 +11,8 @@ import { WorkersResultsGrid } from './WorkersResultsGrid'
 
 /**
  * Directory results: a "N workers near ..." title, then a grid of worker
- * cards, or a skeleton grid while loading and an empty-state card for no hits.
+ * cards, or a skeleton grid while loading. With nobody to list, a message says
+ * why and what to do next.
  */
 const meta = {
   title: 'Workers/WorkersResultsGrid',
@@ -77,17 +81,81 @@ export const Loading: Story = {
   decorators: [withWorkersStory({ workers: null })],
 }
 
-/** No workers in the area: an empty-state card with a Clear filters button. */
+/**
+ * Nobody covers the area yet and nothing is filtered: the page says so once,
+ * with no count and no Clear filters, and invites people to be first (FE-697).
+ */
 export const Empty: Story = {
   decorators: [withWorkersStory({ workers: [] })],
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
     await expect(
-      await within(canvasElement).findByText('No workers here yet'),
+      await canvas.findByRole('heading', {
+        name: 'No workers near London yet',
+      }),
     ).toBeVisible()
+    await expect(canvas.getAllByRole('heading')).toHaveLength(1)
+    await expect(
+      canvas.getByRole('link', { name: 'Post a task' }),
+    ).toHaveAttribute('href', '/tasks/create')
+    await expect(
+      canvas.getByRole('link', { name: 'Become a worker' }),
+    ).toHaveAttribute('href', '/worker/setup')
+    expect(canvas.queryByRole('button', { name: 'Clear filters' })).toBeNull()
   },
 }
 
-/** No workers match the filters: the empty state names the searched area. */
+/** The same for someone who is a worker already: they are only offered Post a task. */
+export const EmptyWorker: Story = {
+  decorators: [withWorkersStory({ workers: [] })],
+  beforeEach: () => {
+    useUserStore.setState({
+      me: { id: 'viewer-1', worker: { id: 'worker-1' } } as MeSnapshot,
+    })
+    return () => useUserStore.setState({ me: null })
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText(
+      'Post your task and workers can quote as they join.',
+    )
+    await canvas.findByRole('link', { name: 'Post a task' })
+    expect(canvas.queryByRole('link', { name: 'Become a worker' })).toBeNull()
+  },
+}
+
+/** The same page in Chinese. */
+export const EmptyZhHk: Story = {
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/workers' } } },
+  decorators: [
+    withWorkersStory({ workers: [] }),
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('heading', {
+      name: '倫敦附近還沒有工作者',
+    })
+  },
+}
+
+/** A wide distance and still nobody: that is an empty area, not a filter to clear. */
+export const EmptyWideDistance: Story = {
+  decorators: [withWorkersStory({ workers: [], radiusMiles: 50 })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'No workers near London yet' })
+    expect(canvas.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  },
+}
+
+/**
+ * No workers match the filters: the message names the searched area, and Clear
+ * filters puts the words, Verified and the distance back.
+ */
 export const EmptyWithFilters: Story = {
   decorators: [
     withWorkersStory({
@@ -95,18 +163,33 @@ export const EmptyWithFilters: Story = {
       area: { label: 'Camden', lat: 51.539, lng: -0.1426 },
       searchText: 'welding',
       verifiedOnly: true,
+      radiusMiles: 5,
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', {
+      name: 'No workers match your filters',
+    })
+    await canvas.findByText(
+      'Try a wider distance around Camden, or another skill.',
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Clear filters' }))
+    // Nothing narrows the search any more, so what is left is an empty area.
+    await canvas.findByRole('heading', { name: 'No workers near Camden yet' })
+    expect(canvas.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+  },
 }
 
-/** The search request failed: the provider drops the error, so the title reads "0 workers" over an empty grid. */
+/** The search request failed: the page says so with Try again, never "0 workers". */
 export const QueryFailed: Story = {
   decorators: [withWorkersStory({ failed: true })],
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole('heading', {
-        name: '0 workers near London',
-      }),
-    ).toBeVisible()
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      "Couldn't load workers.",
+    )
+    await canvas.findByRole('button', { name: 'Try again' })
+    expect(canvas.queryByRole('heading')).toBeNull()
   },
 }

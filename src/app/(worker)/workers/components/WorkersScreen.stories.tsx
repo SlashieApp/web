@@ -75,13 +75,13 @@ export const Loading: Story = {
   decorators: [withWorkersApollo({ workers: null })],
 }
 
-/** No workers in the area: the empty-state card. */
+/** Nobody covers the area yet: the page invites people to be first (FE-697). */
 export const Empty: Story = {
   decorators: [withWorkersApollo({ workers: [] })],
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByText(
-        'No workers here yet',
+        'No workers near London yet',
         {},
         { timeout: 5000 },
       ),

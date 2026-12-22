@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, Stack } from '@chakra-ui/react'
 import { Button } from '@ui'
 import { motion } from 'motion/react'
 import { useCallback, useMemo, useRef } from 'react'
@@ -15,6 +15,7 @@ import { captureSearchCardImpression } from '@/app/(task)/search/components/anal
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
+import { LoadFailedNotice } from '../../ui/LoadFailedNotice'
 import { TaskCard } from '../../ui/TaskCard'
 import { TaskEmptyState } from '../../ui/TaskEmptyState'
 
@@ -250,7 +251,12 @@ export function TaskList({
         }}
       >
         <Stack gap={3} py={5} pb={10}>
-          {header ? <Box px={0.5}>{header}</Box> : null}
+          {header ? (
+            // No count, no gap: the title draws nothing over an empty list.
+            <Box px={0.5} _empty={{ display: 'none' }}>
+              {header}
+            </Box>
+          ) : null}
           {isInitialTasksLoad ? (
             <Stack gap={3} aria-busy aria-label={t.loadingTasks}>
               {['a', 'b', 'c', 'd'].map((key) => (
@@ -259,29 +265,11 @@ export function TaskList({
             </Stack>
           ) : null}
           {showError ? (
-            <HStack
-              role="alert"
-              justify="space-between"
-              gap={3}
-              px={4}
-              py={3}
-              borderRadius="lg"
-              bg="status.warning.soft"
-              borderWidth="1px"
-              borderColor="border.default"
-            >
-              <Text fontSize="sm" color="text.default">
-                {t.loadError}
-              </Text>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={retryTasks}
-              >
-                {t.retry}
-              </Button>
-            </HStack>
+            <LoadFailedNotice
+              message={t.loadError}
+              retryLabel={t.retry}
+              onRetry={retryTasks}
+            />
           ) : null}
           {canShowBrowseEmptyState && filteredSorted.length === 0 ? (
             <Box px={1}>

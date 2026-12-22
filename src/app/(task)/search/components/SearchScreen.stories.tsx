@@ -92,12 +92,27 @@ export const DesktopNoResults: Story = {
   },
 }
 
-/** Desktop after the request failed: a warning row with Try again. */
+/** Desktop, no open tasks anywhere: the invitation to be first, and no count over it (FE-697). */
+export const DesktopNoTasksYet: Story = {
+  ...desktop,
+  decorators: [withTaskBrowseQuery({ tasks: [] })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() =>
+      canvas.queryAllByText('No tasks here yet. Be the first.'),
+    )
+    expect(canvas.queryByText(/0 tasks/)).toBeNull()
+  },
+}
+
+/** Desktop after the request failed: a warning row with Try again, and no "0 tasks" over it. */
 export const DesktopLoadFailed: Story = {
   ...desktop,
   decorators: [withTaskBrowseQuery({ query: 'error' })],
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('button', { name: 'Try again' })
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Try again' })
+    expect(canvas.queryByText(/0 tasks/)).toBeNull()
   },
 }
 
@@ -145,6 +160,30 @@ export const MobileLoading: Story = {
     await within(canvasElement).findByRole('textbox', {
       name: 'Search a task',
     })
+  },
+}
+
+/** Phone, no open tasks anywhere: the invitation to be first, over the map (FE-697). */
+export const MobileNoTasksYet: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery({ tasks: [] })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() =>
+      canvas.queryAllByText('No tasks here yet. Be the first.'),
+    )
+  },
+}
+
+/** Phone after the request failed: the strip says so, with Try again. */
+export const MobileLoadFailed: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery({ query: 'error' })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'Try again' }),
+    )
   },
 }
 

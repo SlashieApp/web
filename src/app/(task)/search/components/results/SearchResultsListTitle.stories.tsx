@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import {
   CURRENT_LOCATION_LABEL,
@@ -47,13 +47,14 @@ export const SingleResult: Story = {
   },
 }
 
-/** Nothing found: "0 tasks near London". */
+/** Nothing found: no count, because the message under it says why (FE-697). */
 export const NoResults: Story = {
   decorators: [withTaskBrowseStory({ tasks: [] })],
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('heading', {
-      name: '0 tasks near London',
-    })
+    await waitFor(() =>
+      expect(canvasElement.querySelector('.chakra-skeleton')).toBeNull(),
+    )
+    expect(within(canvasElement).queryByRole('heading')).toBeNull()
   },
 }
 

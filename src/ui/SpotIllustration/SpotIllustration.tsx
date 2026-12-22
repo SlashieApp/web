@@ -1,17 +1,23 @@
 'use client'
 
 import { Box } from '@chakra-ui/react'
+import type { ReactNode } from 'react'
 
 /**
  * SDL Spot Line illustrations — small line-art spots for empty / zero-data UI.
  * Stroke rides `action.primary` (green ink) with muted supporting strokes.
  *
  * Variants map to the design-system Spot Line sheet:
- * - `quotes` — houses + person + chat bubble (no quotes / marketplace empty).
+ * - `quotes` — houses + person + chat bubble (nobody covers the area yet).
+ * - `first-task` — the same houses + a map pin with a plus (no task here yet).
  * - `reviews` — E04: chair + lamp + heart speech bubble.
  * - `no-work` — E14: briefcase + sparkles.
  */
-export type SpotIllustrationVariant = 'quotes' | 'reviews' | 'no-work'
+export type SpotIllustrationVariant =
+  | 'quotes'
+  | 'first-task'
+  | 'reviews'
+  | 'no-work'
 
 export type SpotIllustrationProps = {
   variant: SpotIllustrationVariant
@@ -19,8 +25,8 @@ export type SpotIllustrationProps = {
   width?: number
 }
 
-/** Houses + person + chat bubble (marketplace / quotes empty). */
-function QuotesSpot() {
+/** A street: two houses on the ground, quiet behind what the spot is about. */
+function Street({ children }: { children: ReactNode }) {
   return (
     <svg
       width="120"
@@ -45,6 +51,15 @@ function QuotesSpot() {
         strokeLinecap="round"
         opacity="0.35"
       />
+      {children}
+    </svg>
+  )
+}
+
+/** Houses + person + chat bubble (nobody covers the area yet). */
+function QuotesSpot() {
+  return (
+    <Street>
       <g stroke="currentColor" strokeWidth="2" strokeLinecap="round">
         <circle cx="60" cy="50" r="7" />
         <path d="M48 70c0-7 5-12 12-12s12 5 12 12" />
@@ -53,7 +68,24 @@ function QuotesSpot() {
         <path d="M44 12h32a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H62l-9 8v-8h-9a6 6 0 0 1-6-6V18a6 6 0 0 1 6-6Z" />
         <path d="M52 24h16M52 30h10" strokeLinecap="round" opacity="0.6" />
       </g>
-    </svg>
+    </Street>
+  )
+}
+
+/** Houses + a map pin with a plus: the first task goes here. */
+function FirstTaskSpot() {
+  return (
+    <Street>
+      <g
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M60 68c0 0 19-18 19-34a19 19 0 1 0-38 0c0 16 19 34 19 34Z" />
+        <path d="M60 26v16M52 34h16" />
+      </g>
+    </Street>
   )
 }
 
@@ -175,6 +207,8 @@ export function SpotIllustration({
   const art =
     variant === 'quotes' ? (
       <QuotesSpot />
+    ) : variant === 'first-task' ? (
+      <FirstTaskSpot />
     ) : variant === 'reviews' ? (
       <ReviewsSpot />
     ) : (

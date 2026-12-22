@@ -73,7 +73,7 @@ export const NoResults: Story = {
   decorators: [withTaskBrowseStory({ ...phone, tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('No open tasks right now')
+    await canvas.findByText('No tasks here yet. Be the first.')
     await canvas.findByRole('link', { name: 'Post a task' })
   },
 }
@@ -93,12 +93,15 @@ export const NoResultsWithFilters: Story = {
   },
 }
 
-/** The request failed: the strip shows nothing (the search sheet has the error row). */
+/** The request failed: the strip says so with Try again, not that the area is empty (FE-697). */
 export const LoadFailed: Story = {
   decorators: [withTaskBrowseStory({ ...phone, query: 'error' })],
   play: async ({ canvasElement }) => {
-    await waitFor(() =>
-      expect(canvasElement.querySelector('button')).toBeNull(),
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      "Couldn't load tasks.",
     )
+    await canvas.findByRole('button', { name: 'Try again' })
+    expect(canvas.queryByText(/No tasks/)).toBeNull()
   },
 }

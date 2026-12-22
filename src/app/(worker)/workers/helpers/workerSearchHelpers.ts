@@ -133,6 +133,35 @@ export function workersDistanceLabel(
     : formatMessage(copy.distanceValue, { miles: whole })
 }
 
+export type WorkersListState =
+  | 'loading'
+  | 'error'
+  | 'results'
+  /** Something they chose narrows the search to nobody: it can be cleared. */
+  | 'noMatch'
+  /** Nobody covers the area yet, whatever they choose. */
+  | 'empty'
+
+/** What the list under the search bar shows (FE-697). */
+export function workersListState(input: {
+  loading: boolean
+  hasError: boolean
+  count: number
+  searchText: string
+  verifiedOnly: boolean
+  radiusMiles: number
+}): WorkersListState {
+  if (input.count > 0) return 'results'
+  if (input.loading) return 'loading'
+  if (input.hasError) return 'error'
+  // A wider distance than the page starts with never hides anyone.
+  const narrowed =
+    input.searchText.trim() !== '' ||
+    input.verifiedOnly ||
+    input.radiusMiles < DEFAULT_BROWSE_SUBMITTED_RADIUS_MILES
+  return narrowed ? 'noMatch' : 'empty'
+}
+
 export type WorkerFilterTag =
   | { kind: 'search'; label: string }
   | { kind: 'verified'; label: string }

@@ -7,14 +7,20 @@ import {
   SimpleGrid,
   Skeleton,
   Stack,
-  Text,
 } from '@chakra-ui/react'
 
+import {
+  BeFirstActions,
+  EmptyArea,
+  useIsWorker,
+} from '@/app/(task)/components/ui/EmptyArea'
+import { LoadFailedNotice } from '@/app/(task)/components/ui/LoadFailedNotice'
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
+import { browseNearPlaceLabel } from '@/app/(task)/search/helpers/searchResultsListTitle'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlStaggerChildrenCss } from '@/theme/styles'
-import { Button, Card, SpotIllustration } from '@ui'
+import { Button } from '@ui'
 
 import { workerTitleLabel } from '@/app/(stepflow)/worker/setup/helpers/workerSetupCategories'
 import setupBag from '@/app/(stepflow)/worker/setup/i11n.json'
@@ -36,35 +42,46 @@ import bag from '../../i11n.json'
 
 import { WorkerSearchCard } from '../ui/WorkerSearchCard'
 
-function WorkersEmptyState() {
+/** Nobody covers the area yet: say so, and invite people to be first (FE-697). */
+function NoWorkersYet() {
+  const t = useI11n(bag)
+  const { referenceLocation } = useTaskBrowseData()
+  const isWorker = useIsWorker()
+
+  return (
+    <EmptyArea
+      art="quotes"
+      title={formatMessage(t.noWorkersTitle, {
+        area: browseNearPlaceLabel(referenceLocation.label, {
+          nearYou: t.nearYou,
+          thisArea: t.nearThisArea,
+          defaultPlace: t.defaultPlace,
+        }),
+      })}
+      body={isWorker ? t.noWorkersDescriptionWorker : t.noWorkersDescription}
+    >
+      <BeFirstActions />
+    </EmptyArea>
+  )
+}
+
+/** What they chose matches nobody: name the area, and offer Clear filters. */
+function NoWorkersMatch() {
   const t = useI11n(bag)
   const { referenceLocation } = useTaskBrowseData()
   const { clearWorkerFilters } = useWorkerSearch()
 
   return (
-    <Card p={5}>
-      <Stack align="center" textAlign="center" gap={3} py={6} px={2} w="full">
-        <SpotIllustration variant="quotes" width={120} />
-        <Stack gap={1} align="center">
-          <Text fontSize="lg" fontWeight={500} color="text.default">
-            {t.emptyTitle}
-          </Text>
-          <Text fontSize="sm" color="text.muted" maxW="360px">
-            {formatMessage(t.emptyDescription, {
-              area: workersCoverAreaLabel(referenceLocation.label, t),
-            })}
-          </Text>
-        </Stack>
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={clearWorkerFilters}
-        >
-          {t.clearFilters}
-        </Button>
-      </Stack>
-    </Card>
+    <EmptyArea
+      title={t.emptyTitle}
+      body={formatMessage(t.emptyDescription, {
+        area: workersCoverAreaLabel(referenceLocation.label, t),
+      })}
+    >
+      <Button type="button" variant="secondary" onClick={clearWorkerFilters}>
+        {t.clearFilters}
+      </Button>
+    </EmptyArea>
   )
 }
 
@@ -97,16 +114,22 @@ function WorkersResultsTitle() {
     setIsFilterOpen(true)
   }
 
+  // With nobody listed there is no count: the message under it says why, and
+  // a failed load is not "0 workers" (FE-697). The filters stay in reach.
+  if (workers.length === 0 && tags.length === 0) return null
+
   return (
     <Stack gap={2}>
-      <Heading
-        as="h2"
-        fontSize={{ base: 'lg', md: 'xl' }}
-        letterSpacing={{ base: '-0.01em', md: '-0.015em' }}
-        color="text.default"
-      >
-        {formatWorkersListTitle(workers.length, referenceLocation.label, t)}
-      </Heading>
+      {workers.length > 0 ? (
+        <Heading
+          as="h2"
+          fontSize={{ base: 'lg', md: 'xl' }}
+          letterSpacing={{ base: '-0.01em', md: '-0.015em' }}
+          color="text.default"
+        >
+          {formatWorkersListTitle(workers.length, referenceLocation.label, t)}
+        </Heading>
+      ) : null}
       {tags.length > 0 ? (
         <HStack
           gap={1.5}
@@ -142,27 +165,37 @@ function WorkersResultsTitle() {
 }
 
 export function WorkersResultsGrid() {
-  const { workers, loading, dataLoaded, canShowWorkersEmptyState } =
-    useWorkerSearch()
+  const { workers, listState, retryWorkers } = useWorkerSearch()
+  const t = useI11n(bag)
   const trades = useI11n(setupBag).trades
-  const card = useI11n(bag).card
+  const card = t.card
 
   return (
     <Stack gap={4}>
-      {loading && !dataLoaded ? (
+      {listState === 'loading' ? (
         <Skeleton h="28px" w="14rem" borderRadius="md" />
       ) : (
         <WorkersResultsTitle />
       )}
 
-      {loading && !dataLoaded ? (
+      {listState === 'loading' ? (
         <SimpleGrid columns={{ base: 2, md: 3, xl: 4 }} gap={4}>
           {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
             <Skeleton key={key} h="320px" borderRadius="lg" />
           ))}
         </SimpleGrid>
-      ) : canShowWorkersEmptyState && workers.length === 0 ? (
-        <WorkersEmptyState />
+      ) : listState === 'error' ? (
+        <LoadFailedNotice
+          message={t.loadError}
+          retryLabel={t.retry}
+          onRetry={retryWorkers}
+          maxW="md"
+        />
+      ) : listState === 'empty' || listState === 'noMatch' ? (
+        // The rest of the page is empty, so the message gets the room.
+        <Box py={{ base: 8, md: 14 }}>
+          {listState === 'empty' ? <NoWorkersYet /> : <NoWorkersMatch />}
+        </Box>
       ) : (
         // The worker cards arrive one after another (motion group D), once.
         <SimpleGrid

@@ -17,6 +17,7 @@ import { MobileCarousel } from '@ui'
 
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
 import bag from '../../i11n.json'
+import { LoadFailedNotice } from '../../ui/LoadFailedNotice'
 import { TaskCard } from '../../ui/TaskCard'
 import { TaskEmptyState } from '../../ui/TaskEmptyState'
 
@@ -35,6 +36,9 @@ export function MobileTaskCarousel() {
     setSelectedTaskId,
     referenceLocation,
     isInitialTasksLoad,
+    error,
+    loading,
+    retryTasks,
   } = useTaskBrowseData()
   const viewerId = useUserStore((state) => state.user?.id)
   const words = useTaskCardWords()
@@ -75,10 +79,20 @@ export function MobileTaskCarousel() {
   }
 
   if (tasks.length === 0) {
-    if (!canShowBrowseEmptyState) return null
+    const failed = Boolean(error) && !loading
+    if (!failed && !canShowBrowseEmptyState) return null
     return (
       <Box px={{ base: PAGE_GUTTER_X.base, md: PAGE_GUTTER_X.md }}>
-        <TaskEmptyState />
+        {failed ? (
+          <LoadFailedNotice
+            message={t.loadError}
+            retryLabel={t.retry}
+            onRetry={retryTasks}
+            boxShadow="e3"
+          />
+        ) : (
+          <TaskEmptyState />
+        )}
       </Box>
     )
   }

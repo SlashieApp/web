@@ -26,18 +26,31 @@ import { WorkersFiltersDrawer } from './WorkersFiltersDrawer'
 export function WorkersSearchBar({ stuck = false }: { stuck?: boolean }) {
   const t = useI11n(bag)
   const {
+    areaLocationInput,
+    referenceLocation,
     commitAreaLocationSearch,
     submitBrowseFilters,
     syncDraftFiltersFromSubmitted,
+    radiusMiles,
     submittedRadiusMiles,
   } = useTaskBrowseData()
   const {
     submitWorkerFilters,
     syncWorkerDraftFromSubmitted,
     setIsFilterOpen,
+    workerSearchInput,
+    verifiedOnly,
     submittedWorkerSearchText,
     submittedVerifiedOnly,
   } = useWorkerSearch()
+
+  // Search is green while there is something new to search for, so the page has
+  // one green button: Search then, or what the page itself offers.
+  const hasChanges =
+    areaLocationInput.trim() !== referenceLocation.label ||
+    radiusMiles !== submittedRadiusMiles ||
+    workerSearchInput.trim() !== submittedWorkerSearchText ||
+    verifiedOnly !== submittedVerifiedOnly
 
   const applySearch = () => {
     commitAreaLocationSearch()
@@ -133,7 +146,11 @@ export function WorkersSearchBar({ stuck = false }: { stuck?: boolean }) {
             </Box>
             <WorkersDistanceControl layout="inline" />
             <WorkersVerifiedToggle />
-            <Button type="submit" variant="primary" flexShrink={0}>
+            <Button
+              type="submit"
+              variant={hasChanges ? 'primary' : 'secondary'}
+              flexShrink={0}
+            >
               {t.search}
             </Button>
           </HStack>

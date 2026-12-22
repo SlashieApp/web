@@ -20,6 +20,7 @@ import {
   workersAreaFieldText,
   workersCoverAreaLabel,
   workersDistanceLabel,
+  workersListState,
 } from './workerSearchHelpers'
 
 const dir = dirname(fileURLToPath(import.meta.url))
@@ -36,6 +37,45 @@ describe('workerRatingLabel', () => {
     expect(workerRatingLabel(item({ average: 5, count: 2 }))).toBeNull()
     expect(workerRatingLabel(item({ average: 4.5, count: 3 }))).toBe('4.5 (3)')
     expect(workerRatingLabel(item({ average: null, count: 4 }))).toBeNull()
+  })
+})
+
+describe('workersListState (FE-697)', () => {
+  const nobody = {
+    loading: false,
+    hasError: false,
+    count: 0,
+    searchText: '',
+    verifiedOnly: false,
+    radiusMiles: 10,
+  }
+
+  it('says the area is empty when nothing they chose hides anyone', () => {
+    expect(workersListState(nobody)).toBe('empty')
+    expect(workersListState({ ...nobody, searchText: '  ' })).toBe('empty')
+    // Looking further than the page starts with is not a filter to clear.
+    expect(workersListState({ ...nobody, radiusMiles: 50 })).toBe('empty')
+  })
+
+  it('says nobody matches when words, Verified or a short distance narrow it', () => {
+    expect(workersListState({ ...nobody, searchText: 'tiler' })).toBe('noMatch')
+    expect(workersListState({ ...nobody, verifiedOnly: true })).toBe('noMatch')
+    expect(workersListState({ ...nobody, radiusMiles: 5 })).toBe('noMatch')
+  })
+
+  it('never calls a failed or unfinished load an empty area', () => {
+    expect(workersListState({ ...nobody, hasError: true })).toBe('error')
+    expect(workersListState({ ...nobody, loading: true })).toBe('loading')
+    // Try again: the failure stays behind until the new answer is in.
+    expect(workersListState({ ...nobody, loading: true, hasError: true })).toBe(
+      'loading',
+    )
+  })
+
+  it('shows the workers it has, whatever else is going on', () => {
+    expect(workersListState({ ...nobody, count: 3, hasError: true })).toBe(
+      'results',
+    )
   })
 })
 

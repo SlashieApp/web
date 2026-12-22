@@ -131,13 +131,14 @@ export const LoadFailed: Story = {
   },
 }
 
-/** No filter and no tasks: there are none open, and the card offers Post a task. */
+/** No filter and no tasks: there are none open, and the card invites people to be first. */
 export const NoResults: Story = {
   decorators: [withTaskBrowseStory({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByText('No open tasks right now')
+    await canvas.findByText('No tasks here yet. Be the first.')
     await canvas.findByRole('link', { name: 'Post a task' })
+    await canvas.findByRole('link', { name: 'Become a worker' })
     expect(canvas.queryByRole('button', { name: 'Clear filters' })).toBeNull()
   },
 }
