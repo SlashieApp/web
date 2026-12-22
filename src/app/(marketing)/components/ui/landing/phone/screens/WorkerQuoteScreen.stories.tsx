@@ -9,31 +9,22 @@ import { expectFitsTheCrop, withDemoPhone } from './screenStoryDecorator'
 const copy = messages.en.landing.phone
 const f = copy.worker.flow
 
-/** Story-only: the flow's step on screen (`price`, `times`, `review`). */
-function step(canvasElement: HTMLElement): string | undefined {
-  return canvasElement.querySelector<HTMLElement>('[data-flow-step]')?.dataset
-    .flowStep
-}
-
 /** Story-only: the task page with the quote sent, once it shows. */
 function sent(canvasElement: HTMLElement): HTMLElement | null {
   return canvasElement.querySelector<HTMLElement>('[data-quote-sent]')
 }
 
 /**
- * Story-only: taps Continue on Your price, unless the screen's autoplay beat
- * (about 2.6 s after it starts) already did, then waits for the flow to run
- * through to the task's page.
+ * Story-only: presses Send, unless the screen's autoplay beat (about 2.6 s
+ * after it starts) already did, then waits for the task's page.
  */
 async function sendQuote(canvasElement: HTMLElement) {
-  if (!sent(canvasElement) && step(canvasElement) === 'price') {
-    const next = within(canvasElement).queryByRole('button', {
-      name: f.continue,
-    })
-    if (next) {
-      await userEvent.click(next)
+  if (!sent(canvasElement)) {
+    const send = within(canvasElement).queryByRole('button', { name: f.submit })
+    if (send) {
+      await userEvent.click(send)
       // A mouse tap leaves no focus ring; the synthetic click would.
-      next.blur()
+      send.blur()
     }
   }
   await waitFor(() => expect(sent(canvasElement)).not.toBeNull(), {
@@ -55,36 +46,39 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Resting (not active): the Your price step. */
+/** Resting (not active): the form, filled in. */
 export const Resting: Story = {
   args: { active: false },
 }
 
 /**
- * Playing: the app's Send a quote flow on Your price: the task it is for,
- * "Step 1 of 2 · Your price", the price with the customer's budget under it,
- * and Continue pulsing.
+ * Playing: the app's one-screen Send a quote: the task it is for, the price
+ * and how it compares with the budget, the day and time, and the button that
+ * says what it sends, pulsing. No steps.
  */
 export const Playing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(f.header)).toBeInTheDocument()
+    for (const text of [
+      f.header,
+      copy.tasks.wardrobe.title,
+      f.priceTitle,
+      f.price,
+      f.matches,
+      f.timesTitle,
+      f.start,
+    ]) {
+      await expect(canvas.getByText(text)).toBeInTheDocument()
+    }
     await expect(
-      canvas.getByText(`Step 1 of 2 · ${f.steps.price.label}`),
+      canvas.getByRole('button', { name: f.submit }),
     ).toBeInTheDocument()
-    await expect(
-      canvas.getByText(copy.tasks.wardrobe.title),
-    ).toBeInTheDocument()
-    await expect(canvas.getByText(f.priceLabel)).toBeInTheDocument()
-    await expect(
-      canvas.getByRole('button', { name: f.continue }),
-    ).toBeInTheDocument()
+    await expect(canvas.queryByText(/^Step \d/)).toBeNull()
   },
 }
 
 /**
- * Quote sent: Continue goes on through the time offered to Review your quote,
- * Send quote is pressed, and the screen lands on the task's page: "Quote
+ * Quote sent: one press, and the screen lands on the task's page: "Quote
  * sent", the quote and its time, with Edit quote pinned.
  */
 export const QuoteSent: Story = {
@@ -99,17 +93,19 @@ export const QuoteSent: Story = {
 }
 
 /**
- * Cropped phone (the inline steps below `lg`), playing: the flow and its step
- * in the bar, the question, the price and Continue above the crop.
+ * Cropped phone (the inline steps below `lg`), playing: the task in the bar,
+ * the price, the days and the button above the crop.
  */
 export const Compact: Story = {
   args: { compact: true },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   play: ({ canvasElement }) =>
     expectFitsTheCrop(canvasElement, [
-      f.steps.price.title,
-      f.priceLabel,
-      f.continue,
+      f.priceTitle,
+      f.price,
+      f.matches,
+      f.chosenDate,
+      f.submit,
     ]),
 }
 

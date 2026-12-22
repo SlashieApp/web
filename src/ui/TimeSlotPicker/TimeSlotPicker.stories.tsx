@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { formSpace } from '@/theme/styles'
@@ -9,7 +9,8 @@ import type { TimeSlotDraft } from '@/utils/timeSlots'
 
 import { gapBelow, gapBeside } from '../FormField/formGap.testing'
 import { expectField } from '../Modal/taskDialogSpacing.testing'
-import { TimeSlotPicker } from './TimeSlotPicker'
+import { TimeSlotPicker, focusMissingTime } from './TimeSlotPicker'
+import { partsOf, timeOf } from './timeSlotPicker.testing'
 
 /** `YYYY-MM-DD`, `days` from today (stories stay valid as time passes). */
 function inDays(days: number): string {
@@ -139,32 +140,61 @@ export const TraditionalChinese: Story = {
   },
 }
 
-/** The card of slot `n`, found by its heading: a box with the heading row, then the fields. */
-const cardOf = (canvas: ReturnType<typeof within>, n: number) =>
-  canvas.getByText(`Time ${n}`).parentElement?.parentElement as HTMLElement
+/** One time is just its fields; the heading and remove come with the second. */
+export const OneTimeHasNoHeading: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText('Time 1')).toBeNull()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Add another time' }),
+    )
+    await expect(canvas.getByText('Time 1')).toBeVisible()
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Remove: Time 2' }),
+    )
+    await expect(canvas.queryByText('Time 1')).toBeNull()
+  },
+}
 
-/** The parts of one card: heading row, day strip, the pair of fields, and the slot's error (if any). */
-function partsOf(card: HTMLElement) {
-  const [heading, fields] = [...card.children] as HTMLElement[]
-  const [strip, pairBlock] = [...fields.children] as HTMLElement[]
-  const [pair, error] = [...pairBlock.children] as HTMLElement[]
-  const [startBox, durationBox] = [...pair.children] as HTMLElement[]
-  return {
-    heading,
-    strip,
-    pair,
-    error: error ?? null,
-    start: startBox.firstElementChild as HTMLElement,
-    duration: durationBox.firstElementChild as HTMLElement,
-  }
+/** The month is over its own days, once, and each day is 44 to tap. */
+export const MonthsAboveDays: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const days = canvas.getAllByRole('button', { pressed: false })
+    for (const day of days.slice(0, 40)) {
+      const box = day.getBoundingClientRect()
+      await expect(box.width).toBeGreaterThanOrEqual(44)
+      await expect(box.height).toBeGreaterThanOrEqual(44)
+    }
+    // 56 days always reach a second month; no month is written twice.
+    const months = [...canvasElement.querySelectorAll('p')]
+      .map((label) => label.textContent ?? '')
+      .filter((text) => /^[A-Z][a-z]+( \d{4})?$/.test(text))
+    await expect(months.length).toBeGreaterThanOrEqual(2)
+    await expect(new Set(months).size).toBe(months.length)
+  },
+}
+
+/** What a form focuses when it can't be sent: the days first, then the start time. */
+export const FocusesWhatIsMissing: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const [today, , third] = canvas.getAllByRole('button', { pressed: false })
+    await expect(focusMissingTime(canvasElement)).toBe(true)
+    await expect(today).toHaveFocus()
+    await userEvent.click(third as HTMLElement)
+    await expect(focusMissingTime(canvasElement)).toBe(true)
+    await expect(canvas.getByLabelText('Start time')).toHaveFocus()
+    await userEvent.type(canvas.getByLabelText('Start time'), '09:00')
+    await expect(focusMissingTime(canvasElement)).toBe(false)
+  },
 }
 
 /**
  * Form spacing (FE-481, wiki Foundations-Form-Spacing), read between visible
- * edges. A slot card is a small section: its heading is 12 above the day strip
- * (section title to first field), the strip 20 above the fields, and Start time
- * and How long are FormFields (label 8 above, 48 tall) side by side 12 apart.
- * A slot's error sits 4 under them.
+ * edges: the day strip sits 20 above the fields, and Start time and How long
+ * are FormFields (label 8 above, 48 tall) side by side 12 apart. A time's error
+ * sits 4 under them.
  */
 export const Spacing: Story = {
   args: {
@@ -173,12 +203,14 @@ export const Spacing: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const { heading, strip, pair, error, start, duration } = partsOf(
-      cardOf(canvas, 1),
+    const { strip, pair, error, start, duration } = partsOf(
+      timeOf(canvasElement, 1),
     )
 
-    await expect(gapBelow(heading, strip)).toBe(formSpace.sectionTitleToField)
-    await expect(gapBelow(strip, pair)).toBe(formSpace.fieldGap)
+    // The strip's scroller is 4 past its days on every side but the foot (8),
+    // room for the focus ring and the scroll bar; the days are measured.
+    const days = strip.querySelector('[aria-pressed]') as HTMLElement
+    await expect(gapBelow(days, pair)).toBe(formSpace.fieldGap + 4)
     await expectField(start)
     await expectField(duration)
     // Side by side: 12 apart, level (labels on one line).
@@ -206,7 +238,7 @@ export const Spacing: Story = {
   },
 }
 
-/** In a card too narrow for both, the fields stack and sit 20 apart, like any two fields. */
+/** Too narrow for both, the fields stack and sit 20 apart, like any two fields. */
 export const SpacingNarrow: Story = {
   args: { initial: [{ date: inDays(3), time: '10:30', durationMinutes: 60 }] },
   decorators: [
@@ -217,7 +249,7 @@ export const SpacingNarrow: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    const { start, duration, error } = partsOf(cardOf(within(canvasElement), 1))
+    const { start, duration, error } = partsOf(timeOf(canvasElement, 1))
 
     await expect(gapBelow(start, duration)).toBe(formSpace.fieldGap)
     await expectField(start)
@@ -226,7 +258,7 @@ export const SpacingNarrow: Story = {
   },
 }
 
-/** Two slots: the cards sit 20 apart (the Add button is gone at the maximum). */
+/** Two times are two small sections, 32 apart, each under its own heading. */
 export const SpacingTwoSlots: Story = {
   args: {
     initial: [
@@ -237,16 +269,16 @@ export const SpacingTwoSlots: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
 
-    await expect(gapBelow(cardOf(canvas, 1), cardOf(canvas, 2))).toBe(
-      formSpace.fieldGap,
-    )
+    await expect(
+      gapBelow(timeOf(canvasElement, 1), timeOf(canvasElement, 2)),
+    ).toBe(formSpace.sectionGap)
     await expect(
       canvas.queryByRole('button', { name: 'Add another time' }),
     ).toBeNull()
   },
 }
 
-/** One slot: the Add button sits 20 under the card. */
+/** One time: the Add button sits 20 under it. */
 export const SpacingAddButton: Story = {
   args: { initial: [{ date: inDays(5), time: '10:30', durationMinutes: 60 }] },
   play: async ({ canvasElement }) => {
@@ -254,7 +286,7 @@ export const SpacingAddButton: Story = {
 
     await expect(
       gapBelow(
-        cardOf(canvas, 1),
+        timeOf(canvasElement, 1),
         canvas.getByRole('button', { name: 'Add another time' }),
       ),
     ).toBe(formSpace.fieldGap)

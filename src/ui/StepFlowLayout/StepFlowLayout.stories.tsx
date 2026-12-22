@@ -7,6 +7,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import {
   expectStepColumn,
   expectStepFlowHeader,
+  stepFlowCardRulesAt,
 } from '@/app/(stepflow)/stepFlowPageRules.testing'
 import {
   desktop1280,
@@ -37,8 +38,8 @@ import {
 import { STEP_FLOW_BAR_RULE } from './stepFlowBar'
 
 /**
- * SDL StepFlowLayout: the shared shell for multi-step flows (send a quote,
- * worker profile setup, and task creation). Desktop (lg+) renders a stepper
+ * SDL StepFlowLayout: the shared shell for step flows (worker profile setup,
+ * task creation) and one-screen forms (send a quote, leave a review). Desktop (lg+) renders a stepper
  * rail + raised step panel (+ optional context aside); mobile renders the
  * progress strip, a scrollable step body, and a sticky action bar. Step
  * state/validation stay in each flow, the layout owns structure only.
@@ -732,9 +733,17 @@ export const PressingContinueKeepsScroll: Story = {
   },
 }
 
-/** The same on desktop, where the panel scrolls above its own bar. */
+/** The same on a laptop: the bar is pinned to the window there too, and the page scrolls under it. */
 export const FocusClearsBarDesktop: Story = {
   ...desktop1280,
+  decorators: [
+    (Story) => (
+      <>
+        <style>{STEP_FLOW_BAR_RULE}</style>
+        <Story />
+      </>
+    ),
+  ],
   args: { ...WithAside.args, children: tallStep },
   play: async ({ canvasElement }) => {
     const bar = within(canvasElement).getByRole('button', {
@@ -917,6 +926,47 @@ export const ActionsFinal: PartStory = {
   ),
 }
 
+/** Actions, waiting: the one answer it needs is missing, so the button is grey. It still answers a press. */
+export const ActionsWaiting: PartStory = {
+  parameters: partParameters,
+  render: () => (
+    <StepFlowActions
+      showBack={false}
+      isFinal
+      continueWaiting
+      continueLabel="Post review"
+      onContinue={() => {}}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('button', { name: 'Post review' }),
+    ).toBeEnabled()
+  },
+}
+
+/** Actions, failed: why the press didn't work, 8 above the button, read out at once. */
+export const ActionsError: PartStory = {
+  parameters: partParameters,
+  render: () => (
+    <StepFlowActions
+      showBack={false}
+      isFinal
+      continueLabel="Send £85 quote"
+      error="We couldn't send your quote. What you entered is still here. Try again."
+      onContinue={() => {}}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const alert = canvas.getByRole('alert')
+    await expect(alert).toHaveTextContent(/^We couldn't send your quote/)
+    await expect(
+      gapBelow(alert, canvas.getByRole('button', { name: 'Send £85 quote' })),
+    ).toBe(8)
+  },
+}
+
 /** Actions, loading: Continue shows a spinner while the step saves. */
 export const ActionsLoading: PartStory = {
   parameters: partParameters,
@@ -1070,3 +1120,46 @@ export const Rules820: Story = rulesAt(820)
 export const Rules1024: Story = rulesAt(1024)
 export const Rules1366: Story = rulesAt(1366)
 export const Rules1920: Story = rulesAt(1920)
+
+/**
+ * No rail: a one-screen form is one centred card from lg, as wide as a status
+ * card, from the top so it can grow down. Below lg it is the usual column.
+ */
+function cardRulesAt(width: number): Story {
+  return {
+    args: {
+      ...TwoColumn.args,
+      stepper: undefined,
+      actions: { showBack: false, isFinal: true, continueLabel: 'Post review' },
+    },
+    render: (args) => <StepFlowLayout {...args} header={demoHeader} />,
+    ...stepFlowCardRulesAt(width, 'Post review'),
+  }
+}
+
+export const OneCard390: Story = cardRulesAt(390)
+export const OneCard1024: Story = cardRulesAt(1024)
+export const OneCard1920: Story = cardRulesAt(1920)
+
+/** The bar stays in reach on a laptop too: pinned to the window's foot, not the form's. */
+export const BarPinnedOnDesktop: Story = {
+  ...desktop1280,
+  args: { ...LongContent.args },
+  render: (args) => (
+    <StepFlowLayout {...args} header={demoHeader}>
+      {longFields}
+      {longFields}
+    </StepFlowLayout>
+  ),
+  play: async ({ canvasElement }) => {
+    expectWidth(canvasElement, 1280)
+    const bar = canvasElement.querySelector(
+      '[data-step-flow-bar]',
+    ) as HTMLElement
+    const page = canvasElement.ownerDocument.documentElement
+    await expect(page.scrollHeight).toBeGreaterThan(window.innerHeight)
+    await expect(bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      window.innerHeight,
+    )
+  },
+}

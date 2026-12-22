@@ -18,7 +18,7 @@ const meta = {
   },
   args: {
     title: 'Send quote',
-    description: 'Sign in to send a quote for this task.',
+    description: 'Log in to send a quote for this task.',
     backHref: '/tasks/example',
     children: <Button w="full">Log in</Button>,
   },
@@ -33,6 +33,24 @@ export const SignInRequired: Story = {}
 /** No back link: the title and action only. */
 export const WithoutBackLink: Story = {
   args: { backHref: undefined },
+}
+
+/** Nothing to do but go back: Back to task is the button, and the only way back shown. */
+export const BackOnly: Story = {
+  args: {
+    title: 'This task is not accepting quotes',
+    description: 'This task is no longer open, so new quotes are closed.',
+    backOnly: true,
+    children: null,
+  },
+  play: async ({ canvasElement }) => {
+    const back = within(canvasElement).getAllByRole('link', {
+      name: 'Back to task',
+    })
+    await expect(back).toHaveLength(1)
+    await expect(back[0]).toHaveAttribute('href', '/tasks/example')
+    await expect(heightOf(back[0] as HTMLElement)).toBe(formSpace.controlHeight)
+  },
 }
 
 /** Long title and explanation wrap without breaking the layout. */
@@ -103,7 +121,7 @@ export const Spacing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const title = canvas.getByRole('heading', { level: 1 })
-    const description = canvas.getByText(/Sign in to send a quote/)
+    const description = canvas.getByText(/Log in to send a quote/)
     const summary = canvas.getByText('Summary')
     const action = canvas.getByRole('button', { name: 'Log in' })
 
@@ -165,7 +183,7 @@ export const SpacingWithoutBackLink: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const title = canvas.getByRole('heading', { level: 1 })
-    const description = canvas.getByText(/Sign in to send a quote/)
+    const description = canvas.getByText(/Log in to send a quote/)
     const action = canvas.getByRole('button', { name: 'Log in' })
     await expect(gapBelow(title, description)).toBe(formSpace.titleToSubtitle)
     await expect(gapBelow(description, action)).toBe(formSpace.headerToBody)

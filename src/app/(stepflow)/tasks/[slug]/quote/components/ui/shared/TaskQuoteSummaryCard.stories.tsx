@@ -5,7 +5,7 @@ import {
   TaskPaymentMethod,
 } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { userEvent, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import { storyImage } from '@/app/(stepflow)/stepflowStoryHelpers'
 
@@ -27,8 +27,17 @@ const card = (task: Parameters<typeof quoteStoryTask>[0] = {}) => [
   withQuoteStory({ task: quoteStoryTask(task) }, { maxWidth: '520px' }),
 ]
 
-/** Photo (tap to view), town, the day it is wanted and a fixed price. */
-export const Default: Story = { decorators: card() }
+/** Photo (tap to view), the day and time it is wanted, the town, and the budget. */
+export const Default: Story = {
+  decorators: card(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText(/10 Jun.* · 14:00 · Westminster/),
+    ).toBeVisible()
+    await expect(canvas.getByText('£120 · Fixed price')).toBeVisible()
+  },
+}
 
 /** Tapping the photo opens all the task's photos full screen, from the first. */
 export const PhotoPreviewOpen: Story = {
@@ -49,10 +58,10 @@ export const PhotoPreviewOpen: Story = {
   },
 }
 
-/** No photo on the task: a soft green block stands in for the thumbnail. */
+/** No photo on the task: the words take the whole tile. */
 export const NoPhoto: Story = { decorators: card({ images: [] }) }
 
-/** No location on the task: the town line is left out. */
+/** No location on the task: the line is the day and time alone. */
 export const NoLocation: Story = { decorators: card({ location: undefined }) }
 
 /** Flexible timing: no day, so it reads "Flexible". */
@@ -62,7 +71,7 @@ export const FlexibleTiming: Story = {
   }),
 }
 
-/** Paid by the hour: the budget label reads "Per hour". */
+/** Paid by the hour: "£25 · Per hour". */
 export const PerHourBudget: Story = {
   decorators: card({
     budget: {
@@ -74,7 +83,7 @@ export const PerHourBudget: Story = {
   }),
 }
 
-/** No budget on the task: the budget label is left out. */
+/** No budget on the task: "Open budget". */
 export const NoBudget: Story = { decorators: card({ budget: null }) }
 
 /** A long title is clamped to two lines. */

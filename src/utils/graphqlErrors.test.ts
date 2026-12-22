@@ -200,3 +200,27 @@ describe('a code with no copy is never shown (FE-512)', () => {
     )
   })
 })
+
+describe('a lost connection is said in our own words', () => {
+  it("uses the fallback, never the browser's message", () => {
+    for (const words of [
+      'Failed to fetch',
+      'Load failed',
+      'NetworkError when attempting to fetch resource.',
+    ]) {
+      expect(getFriendlyErrorMessage(new TypeError(words), 'Try again.')).toBe(
+        'Try again.',
+      )
+    }
+  })
+
+  it('uses the fallback when a server page came back instead of an answer', () => {
+    const serverError = new Error(
+      'Response not successful: Received status code 502',
+    )
+    serverError.name = 'ServerError'
+    expect(getFriendlyErrorMessage(serverError, 'Try again.')).toBe(
+      'Try again.',
+    )
+  })
+})

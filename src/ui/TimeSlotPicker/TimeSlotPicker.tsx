@@ -1,13 +1,13 @@
 'use client'
 
-import { Box, Flex, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, Flex, HStack, Stack, Text, chakra } from '@chakra-ui/react'
 import { type ChangeEvent, useCallback } from 'react'
 import { LuPlus, LuX } from 'react-icons/lu'
 
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure } from '@/theme/styles'
+import { sdlFigure, sdlFocusRing, sdlMotion } from '@/theme/styles'
 import {
   TIME_SLOT_DURATION_PRESETS,
   TIME_SLOT_MAX,
@@ -29,6 +29,8 @@ import bag from './i11n.json'
 const STRIP_DAYS = 56
 const STRIP_MAX_DAYS = 366
 
+const DayButton = chakra('button')
+
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
 function toYmd(d: Date): string {
@@ -48,16 +50,35 @@ export function emptyTimeSlotDraft(): TimeSlotDraft {
   return { date: '', time: '', durationMinutes: null }
 }
 
+/** The strip's days in runs of one month, each under its own name. */
+function byMonth(days: readonly Date[]): Date[][] {
+  const months: Date[][] = []
+  for (const day of days) {
+    const last = months.at(-1)
+    if (last?.[0]?.getMonth() === day.getMonth()) last.push(day)
+    else months.push([day])
+  }
+  return months
+}
+
+/**
+ * The days to pick from, in one row that scrolls sideways. A day is its name
+ * over a round number, 44 to tap. The month stands once above its days and
+ * stays in view while they scroll past, so it is never squeezed into a day.
+ */
 function DayStrip({
   value,
   onChange,
   locale,
   now,
+  missing,
 }: {
   value: string
   onChange: (ymd: string) => void
   locale: string
   now: Date
+  /** No day is picked and one is needed: where the focus goes. */
+  missing: boolean
 }) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const chosen = value ? new Date(`${value}T12:00:00`) : null
@@ -72,8 +93,9 @@ function DayStrip({
   const centreSelectedDay = useCallback((node: HTMLDivElement | null) => {
     const day = node?.querySelector<HTMLElement>('[aria-pressed="true"]')
     if (!node || !day) return
-    node.scrollLeft =
-      day.offsetLeft - node.clientWidth / 2 + day.clientWidth / 2
+    const from = node.getBoundingClientRect()
+    const box = day.getBoundingClientRect()
+    node.scrollLeft += box.left + box.width / 2 - (from.left + from.width / 2)
   }, [])
   const days = Array.from({ length }, (_, i) => {
     const d = new Date(start)
@@ -82,60 +104,122 @@ function DayStrip({
   })
 
   return (
-    // Each day button carries its full date as its name; the slot heading
-    // above names the group.
+    // Each day button carries its full date as its name; the slot around it
+    // names the group.
     <HStack
       ref={centreSelectedDay}
-      gap={2}
+      gap={3}
+      align="flex-start"
       overflowX="auto"
-      pb={1}
+      // Room for the focus ring, which the scroller would cut, and the thin
+      // scroll bar under the days.
+      p={1}
+      m={-1}
+      pb={2}
       css={{ scrollbarWidth: 'thin' }}
     >
-      {days.map((d, i) => {
-        const ymd = toYmd(d)
-        const selected = value === ymd
-        const showMonth = selected || i === 0 || d.getDate() === 1
-        return (
-          <Button
-            key={ymd}
-            type="button"
-            aria-pressed={selected}
-            aria-label={d.toLocaleDateString(locale, {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            })}
-            size="sm"
-            variant="ghost"
-            flexShrink={0}
-            minW="56px"
-            h="auto"
-            py={2}
-            bg={selected ? 'action.primary' : 'bg.surface'}
-            color={selected ? 'text.onGreen' : 'text.default'}
-            borderWidth="1px"
-            borderColor={selected ? 'action.primary' : 'border.default'}
-            boxShadow="none"
-            onClick={() => onChange(ymd)}
+      {byMonth(days).map((month) => (
+        <Stack
+          key={toYmd(month[0] as Date)}
+          gap="form.labelToControl"
+          flexShrink={0}
+        >
+          <Text
+            position="sticky"
+            left={0}
+            w="fit-content"
+            fontSize="sm"
+            lineHeight="20px"
+            fontWeight={500}
+            color="text.default"
           >
-            <Stack gap={0} align="center">
-              <Text fontSize="xs" fontWeight={500}>
-                {d.toLocaleDateString(locale, { weekday: 'short' })}
-              </Text>
-              <Text fontSize="sm" {...sdlFigure}>
-                {d.getDate()}
-              </Text>
-              <Text fontSize="2xs" fontWeight={500} minH="1em">
-                {showMonth
-                  ? d.toLocaleDateString(locale, { month: 'short' })
-                  : ''}
-              </Text>
-            </Stack>
-          </Button>
-        )
-      })}
+            {(month[0] as Date).toLocaleDateString(locale, {
+              month: 'long',
+              // A month of next year says so.
+              ...((month[0] as Date).getFullYear() === start.getFullYear()
+                ? null
+                : { year: 'numeric' }),
+            })}
+          </Text>
+          <HStack gap={1}>
+            {month.map((d) => {
+              const ymd = toYmd(d)
+              const selected = value === ymd
+              return (
+                <DayButton
+                  key={ymd}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={d.toLocaleDateString(locale, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                  data-slot-missing={
+                    missing && d.getTime() === start.getTime() ? '' : undefined
+                  }
+                  className="group"
+                  display="flex"
+                  flexDirection="column"
+                  alignItems="center"
+                  gap={1}
+                  w="48px"
+                  flexShrink={0}
+                  borderRadius="lg"
+                  cursor="pointer"
+                  _focusVisible={sdlFocusRing}
+                  onClick={() => onChange(ymd)}
+                >
+                  <Text
+                    as="span"
+                    fontSize="xs"
+                    lineHeight="16px"
+                    fontWeight={500}
+                    color="text.muted"
+                  >
+                    {d.toLocaleDateString(locale, { weekday: 'short' })}
+                  </Text>
+                  <Box
+                    as="span"
+                    boxSize="44px"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    borderRadius="full"
+                    borderWidth="1px"
+                    borderColor={selected ? 'action.primary' : 'border.default'}
+                    bg={selected ? 'action.primary' : 'bg.surface'}
+                    color={selected ? 'text.onGreen' : 'text.default'}
+                    fontSize="md"
+                    {...sdlFigure}
+                    transitionProperty="background-color, border-color"
+                    transitionDuration={sdlMotion.duration.base}
+                    transitionTimingFunction={sdlMotion.easing.standard}
+                    _groupHover={
+                      selected ? undefined : { borderColor: 'border.hover' }
+                    }
+                  >
+                    {d.getDate()}
+                  </Box>
+                </DayButton>
+              )
+            })}
+          </HStack>
+        </Stack>
+      ))}
     </HStack>
   )
+}
+
+/**
+ * Puts the focus on the first thing a time still needs inside `root`: a day,
+ * or the start time (missing, past, or the same as the other). False when
+ * every time is complete. The form calls it when it can't be sent.
+ */
+export function focusMissingTime(root: HTMLElement | null): boolean {
+  const control = root?.querySelector<HTMLElement>('[data-slot-missing]')
+  control?.focus()
+  return Boolean(control)
 }
 
 /**
@@ -143,12 +227,16 @@ function DayStrip({
  * Used for quote times and reschedule proposals. Values are local wall time;
  * convert with `timeSlotInputsFromDrafts` before sending.
  *
- * Form spacing (FE-481): the slot cards and the Add button sit `fieldGap` (20)
- * apart. A card is a small section: its heading is `sectionTitleToField` (12)
- * above its first field, the fields 20 apart, and Start time and Duration are
- * labelled FormFields side by side `inlineGap` (12) apart, which stack (20)
- * when the card is too narrow. A slot's error sits `controlToHelper` (4) under
- * them. The card keeps its 16 padding.
+ * A time has no box of its own (Ryan 22 Dec 2026): the picker sits in a form
+ * card or a dialog, and a card in a card is one frame too many. One time shows
+ * no heading; two are "Time 1" and "Time 2", each with a way to remove it.
+ *
+ * Form spacing (FE-481): the times sit `sectionGap` (32) apart and the Add
+ * button `fieldGap` (20) under the last. A time is a small section: its heading
+ * is `sectionTitleToField` (12) above the days, the days and the fields 20
+ * apart, and Start time and Duration are labelled FormFields side by side
+ * `inlineGap` (12) apart, which stack (20) when there is no room for both. A
+ * time's error sits `controlToHelper` (4) under them.
  */
 export function TimeSlotPicker({
   value,
@@ -174,94 +262,114 @@ export function TimeSlotPicker({
     )
   }
 
+  const several = slots.length > 1
+
   return (
     <FormStack>
-      {slots.map((slot, index) => {
-        const error = showErrors ? errors[index] : null
-        const heading = copy.slotHeading.replace('{n}', String(index + 1))
-        return (
-          <Box
-            // biome-ignore lint/suspicious/noArrayIndexKey: slots have no id until saved
-            key={index}
-            borderWidth="1px"
-            borderColor={error ? 'status.danger.fg' : 'border.default'}
-            borderRadius="lg"
-            p={4}
-          >
-            <HStack justify="space-between" mb="form.sectionTitleToField">
-              <Text fontWeight={500}>{heading}</Text>
-              {slots.length > 1 ? (
-                <IconButton
-                  type="button"
-                  aria-label={`${copy.removeSlot}: ${heading}`}
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => onChange(slots.filter((_, i) => i !== index))}
-                >
-                  <LuX />
-                </IconButton>
+      <FormStack gap="section">
+        {slots.map((slot, index) => {
+          const problem = errors[index]
+          const error = showErrors ? problem : null
+          const heading = copy.slotHeading.replace('{n}', String(index + 1))
+          const needsDay = problem != null && !slot.date
+          return (
+            <Box
+              // biome-ignore lint/suspicious/noArrayIndexKey: slots have no id until saved
+              key={index}
+              // Names the day, start time and duration as one time.
+              as="fieldset"
+              aria-label={heading}
+              // A fieldset is as wide as its widest content (the day row)
+              // unless it is told it may shrink.
+              minW={0}
+              m={0}
+              p={0}
+              borderWidth={0}
+            >
+              {several ? (
+                <HStack justify="space-between" mb="form.sectionTitleToField">
+                  <Text fontWeight={500}>{heading}</Text>
+                  <IconButton
+                    type="button"
+                    aria-label={`${copy.removeSlot}: ${heading}`}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      onChange(slots.filter((_, i) => i !== index))
+                    }
+                  >
+                    <LuX />
+                  </IconButton>
+                </HStack>
               ) : null}
-            </HStack>
-            <FormStack>
-              <DayStrip
-                value={slot.date}
-                onChange={(date) => update(index, { date })}
-                locale={locale}
-                now={now}
-              />
-              <Stack gap="form.controlToHelper">
-                <Flex
-                  columnGap="form.inlineGap"
-                  rowGap="form.fieldGap"
-                  align="flex-start"
-                  flexWrap="wrap"
-                >
-                  <Box flex="1 1 140px">
-                    <FormField label={copy.startTime}>
-                      <Input
-                        type="time"
-                        value={slot.time}
-                        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                          update(index, { time: e.target.value })
-                        }
-                      />
-                    </FormField>
-                  </Box>
-                  <Box flex="1 1 160px">
-                    <FormField label={copy.duration}>
-                      <Select
-                        value={
-                          slot.durationMinutes == null
-                            ? ''
-                            : String(slot.durationMinutes)
-                        }
-                        onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                          update(index, {
-                            durationMinutes: e.target.value
-                              ? Number(e.target.value)
-                              : null,
-                          })
-                        }
-                      >
-                        {TIME_SLOT_DURATION_PRESETS.map((minutes) => (
-                          <option key={minutes ?? 'none'} value={minutes ?? ''}>
-                            {minutes == null
-                              ? copy.noSetEnd
-                              : formatDuration(minutes)}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                  </Box>
-                </Flex>
-                {error ? (
-                  <FormErrorText>{copy.errors[error]}</FormErrorText>
-                ) : null}
-              </Stack>
-            </FormStack>
-          </Box>
-        )
-      })}
+              <FormStack>
+                <DayStrip
+                  value={slot.date}
+                  onChange={(date) => update(index, { date })}
+                  locale={locale}
+                  now={now}
+                  missing={needsDay}
+                />
+                <Stack gap="form.controlToHelper">
+                  <Flex
+                    columnGap="form.inlineGap"
+                    rowGap="form.fieldGap"
+                    align="flex-start"
+                    flexWrap="wrap"
+                  >
+                    <Box flex="1 1 140px">
+                      <FormField label={copy.startTime}>
+                        <Input
+                          type="time"
+                          value={slot.time}
+                          data-slot-missing={
+                            problem != null && !needsDay ? '' : undefined
+                          }
+                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                            update(index, { time: e.target.value })
+                          }
+                        />
+                      </FormField>
+                    </Box>
+                    <Box flex="1 1 160px">
+                      <FormField label={copy.duration}>
+                        <Select
+                          value={
+                            slot.durationMinutes == null
+                              ? ''
+                              : String(slot.durationMinutes)
+                          }
+                          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                            update(index, {
+                              durationMinutes: e.target.value
+                                ? Number(e.target.value)
+                                : null,
+                            })
+                          }
+                        >
+                          {TIME_SLOT_DURATION_PRESETS.map((minutes) => (
+                            <option
+                              key={minutes ?? 'none'}
+                              value={minutes ?? ''}
+                            >
+                              {minutes == null
+                                ? copy.noSetEnd
+                                : formatDuration(minutes)}
+                            </option>
+                          ))}
+                        </Select>
+                      </FormField>
+                    </Box>
+                  </Flex>
+                  {error ? (
+                    <FormErrorText>{copy.errors[error]}</FormErrorText>
+                  ) : null}
+                </Stack>
+              </FormStack>
+            </Box>
+          )
+        })}
+      </FormStack>
       {slots.length < max ? (
         <Button
           type="button"

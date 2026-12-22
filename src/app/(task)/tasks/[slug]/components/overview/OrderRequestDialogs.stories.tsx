@@ -15,6 +15,8 @@ import {
 import { formSpace } from '@/theme/styles'
 import { gapBelow, gapBeside } from '@/ui/FormField/formGap.testing'
 import { expectField, scrollToEnd } from '@/ui/Modal/taskDialogSpacing.testing'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import { partsOf, timeOf } from '@/ui/TimeSlotPicker/timeSlotPicker.testing'
 
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
 import {
@@ -178,10 +180,10 @@ export const Closed: Story = {
 /**
  * Form spacing (FE-481, wiki Foundations-Form-Spacing), read between visible
  * edges. The sentence is the Modal description (8 under the title) and the
- * picker is the body: the first slot card 24 under the description, the cards
- * and the Add button 20 apart, the last block 20 above the buttons. In a card the
- * heading is 12 above the day strip, the strip 20 above the fields, and each
- * field is 48 tall with its label 8 above.
+ * picker is the body: the first time 24 under the description, the Add button
+ * 20 under it, the last block 20 above the buttons. One time has no box and no
+ * heading (Ryan 22 Dec 2026): its days are 20 above the fields, and each field
+ * is 48 tall with its label 8 above.
  */
 async function expectRescheduleSpacing(
   canvasElement: HTMLElement,
@@ -192,13 +194,8 @@ async function expectRescheduleSpacing(
     'Propose new times',
   )
   const picker = bodyColumn(body)
-  const [card, add] = [...picker.children] as HTMLElement[]
-  const [heading, fields] = [...card.children] as HTMLElement[]
-  const [strip, pairBlock] = [...fields.children] as HTMLElement[]
-  const pair = pairBlock.firstElementChild as HTMLElement
-  const [start, duration] = [...pair.children].map(
-    (box) => box.firstElementChild,
-  ) as HTMLElement[]
+  const time = timeOf(picker, 1)
+  const { strip, pair, start, duration } = partsOf(time)
 
   await expect(dialog).toHaveAccessibleDescription(
     'Offer one or two times. Jordan picks one, or proposes others. Until then the booking stays as it is.',
@@ -206,11 +203,14 @@ async function expectRescheduleSpacing(
   await expect(gapBelow(title, description as HTMLElement)).toBe(
     formSpace.titleToSubtitle,
   )
-  await expect(gapBelow(description as HTMLElement, card)).toBe(
+  await expect(gapBelow(description as HTMLElement, time)).toBe(
     formSpace.headerToBody,
   )
-  await expect(gapBelow(heading, strip)).toBe(formSpace.sectionTitleToField)
-  await expect(gapBelow(strip, pair)).toBe(formSpace.fieldGap)
+  await expect(within(time).queryByText('Time 1')).toBeNull()
+  // The strip's scroller is 4 past its days on every side but the foot (8),
+  // room for the focus ring and the scroll bar; the days are measured.
+  const days = strip.querySelector('[aria-pressed]') as HTMLElement
+  await expect(gapBelow(days, pair)).toBe(formSpace.fieldGap + 4)
   await expectField(start)
   await expectField(duration)
   if (layout === 'side by side') {
@@ -218,7 +218,7 @@ async function expectRescheduleSpacing(
   } else {
     await expect(gapBelow(start, duration)).toBe(formSpace.fieldGap)
   }
-  await expect(add).toHaveTextContent('Add another time')
+  await expect(picker.lastElementChild).toHaveTextContent('Add another time')
   await expect(gapsBetweenChildren(picker)).toEqual([formSpace.fieldGap])
   await scrollToEnd(body)
   await expect(gapBelow(picker, barButton(dialog, 'Send request'))).toBeCloseTo(
@@ -234,13 +234,20 @@ export const RescheduleSpacing: Story = {
     expectRescheduleSpacing(canvasElement, 'side by side'),
 }
 
-/** Phone: the card is too narrow for both fields, so they stack 20 apart. */
+/** Phone: with no box round a time, both fields still fit on one line. */
 export const RescheduleSpacingPhone: Story = {
   ...phone390,
   play: async ({ canvasElement }) => {
     expectPhoneWidth(canvasElement)
-    await expectRescheduleSpacing(canvasElement, 'stacked')
+    await expectRescheduleSpacing(canvasElement, 'side by side')
   },
+}
+
+/** The smallest phones: too narrow for both fields, so they stack 20 apart. */
+export const RescheduleSpacingSmallPhone: Story = {
+  ...viewportAt(320, 640),
+  play: ({ canvasElement }) =>
+    expectRescheduleSpacing(canvasElement, 'stacked'),
 }
 
 /** A slot's error sits 4 under its fields, and the body still ends 20 above the buttons. */

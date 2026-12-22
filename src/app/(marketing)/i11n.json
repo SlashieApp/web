@@ -380,72 +380,71 @@
         },
         "review": {
           "flow": {
-            "header": "Review",
-            "progress": "Step {step} of {total} · {label}",
-            "continue": "Continue",
-            "submit": "Submit review",
-            "steps": {
-              "stars": "Stars",
-              "comment": "Comment",
-              "submit": "Submit"
-            },
-            "starsTitle": "How did the job go?",
-            "starsDescription": "Choose 1 to 5 stars. You can edit this for 48 hours after you submit.",
-            "ratingLabel": "Rating",
-            "starsHint": "1 to 5 stars",
-            "commentTitle": "Add a comment",
-            "commentDescription": "Optional. Say what the other person should know about this job.",
+            "header": "Leave a review",
+            "question": "How did Alex do?",
+            "hint": "One tap, then an optional comment.",
+            "rate": "Rate Alex five stars",
+            "rated": "Excellent. Add a comment, or post it now.",
             "commentLabel": "Comment (optional)",
-            "submitTitle": "Send your review",
-            "submitDescription": "Reviews are opinions between the customer and the worker. Slashie does not check or endorse anyone through a review.",
+            "text": "Brilliant job, the garden looks great.",
+            "submit": "Post review",
             "completed": "Completed",
             "completedHeadline": "Job complete",
             "completedSubline": "The details below are your record of the work.",
             "yours": "Your review",
-            "edit": "Edit review",
-            "rate": "Rate Alex five stars",
-            "text": "Brilliant job, the garden looks great."
+            "edit": "Edit review"
           }
         },
         "worker": {
           "flow": {
             "header": "Send a quote",
-            "progress": "Step {step} of {total} · {label}",
-            "continue": "Continue",
-            "submit": "Send quote",
-            "backToTask": "Back to task",
-            "steps": {
-              "price": {
-                "label": "Your price",
-                "title": "Your price",
-                "description": "Enter the total price you would like to charge for this task."
+            "priceTitle": "Your price",
+            "price": "£60",
+            "matches": "Matches their £60 budget",
+            "timesTitle": "When can you do the work?",
+            "days": [
+              {
+                "day": "Tue",
+                "date": "10"
               },
-              "times": {
-                "label": "Times",
-                "title": "When can you do the work?",
-                "description": "Offer one or two exact times. The customer picks one when they accept your quote."
+              {
+                "day": "Wed",
+                "date": "11"
               },
-              "review": {
-                "label": "Review",
-                "title": "Review your quote",
-                "description": "Check your details before sending your quote to the customer."
+              {
+                "day": "Thu",
+                "date": "12"
+              },
+              {
+                "day": "Fri",
+                "date": "13"
+              },
+              {
+                "day": "Sat",
+                "date": "14"
+              },
+              {
+                "day": "Sun",
+                "date": "15"
+              },
+              {
+                "day": "Mon",
+                "date": "16"
               }
-            },
-            "priceLabel": "Your quote",
-            "priceHelper": "Customer budget: {budget}. Enter the total price you'd like to charge.",
-            "proposedTimes": "Proposed times",
-            "messageLabel": "Message to customer",
+            ],
+            "chosenDate": "12",
+            "startLabel": "Start time",
+            "start": "18:00",
+            "durationLabel": "How long",
+            "duration": "2 hours",
+            "submit": "Send £60 quote",
             "open": "Open",
             "sentHeadline": "Quote sent",
             "sentSubline": "The customer has your quote. We will notify you of any response.",
             "yourQuote": "Your quote",
-            "editQuote": "Edit quote",
-            "postedBy": "Posted by Priya S.",
-            "budget": "£60",
-            "priceAmount": "60",
-            "price": "£60",
+            "proposedTimes": "Proposed times",
             "slot": "Thu, 12 Jun, 18:00",
-            "message": "Hi, I can build it on Thursday evening."
+            "editQuote": "Edit quote"
           }
         },
         "profile": {
@@ -870,72 +869,71 @@
         },
         "review": {
           "flow": {
-            "header": "評價",
-            "progress": "第 {step} 步，共 {total} 步 · {label}",
-            "continue": "繼續",
-            "submit": "提交評價",
-            "steps": {
-              "stars": "星級",
-              "comment": "留言",
-              "submit": "提交"
-            },
-            "starsTitle": "這份工作如何？",
-            "starsDescription": "選擇 1 至 5 星。提交後 48 小時內可以修改。",
-            "ratingLabel": "評分",
-            "starsHint": "1 至 5 星",
-            "commentTitle": "加上留言",
-            "commentDescription": "可選。告訴對方關於這份工作你想他們知道的事。",
+            "header": "留下評價",
+            "question": "Alex 做得如何？",
+            "hint": "點一下評分，再加上留言（可選）。",
+            "rate": "給 Alex 五星評價",
+            "rated": "非常好。你可以加上留言，或現在發佈。",
             "commentLabel": "留言（可選）",
-            "submitTitle": "送出評價",
-            "submitDescription": "評價是顧客與工作者之間的意見。Slashie 不會透過評價審查或認可任何人。",
+            "text": "做得非常好，花園煥然一新。",
+            "submit": "發佈評價",
             "completed": "已完成",
             "completedHeadline": "工作已完成",
             "completedSubline": "以下是這份工作的紀錄。",
             "yours": "你的評價",
-            "edit": "編輯評價",
-            "rate": "給 Alex 五星評價",
-            "text": "做得非常好，花園煥然一新。"
+            "edit": "編輯評價"
           }
         },
         "worker": {
           "flow": {
             "header": "傳送報價",
-            "progress": "第 {step} 步，共 {total} 步 · {label}",
-            "continue": "繼續",
-            "submit": "傳送報價",
-            "backToTask": "返回任務",
-            "steps": {
-              "price": {
-                "label": "你的價錢",
-                "title": "你的價錢",
-                "description": "輸入你為這個任務收取的總價錢。"
+            "priceTitle": "你的價錢",
+            "price": "£60",
+            "matches": "與顧客的 £60 預算相同",
+            "timesTitle": "你甚麼時候可以開工？",
+            "days": [
+              {
+                "day": "週二",
+                "date": "10"
               },
-              "times": {
-                "label": "時間",
-                "title": "你甚麼時候可以開工？",
-                "description": "提供一至兩個確實時間。顧客接受你的報價時會揀選其中一個。"
+              {
+                "day": "週三",
+                "date": "11"
               },
-              "review": {
-                "label": "檢查",
-                "title": "檢查你的報價",
-                "description": "傳送報價給顧客前，請先檢查你的資料。"
+              {
+                "day": "週四",
+                "date": "12"
+              },
+              {
+                "day": "週五",
+                "date": "13"
+              },
+              {
+                "day": "週六",
+                "date": "14"
+              },
+              {
+                "day": "週日",
+                "date": "15"
+              },
+              {
+                "day": "週一",
+                "date": "16"
               }
-            },
-            "priceLabel": "你的報價",
-            "priceHelper": "顧客預算：{budget}。輸入你想收取的總價錢。",
-            "proposedTimes": "建議時間",
-            "messageLabel": "給顧客的訊息",
+            ],
+            "chosenDate": "12",
+            "startLabel": "開始時間",
+            "start": "18:00",
+            "durationLabel": "所需時間",
+            "duration": "2 小時",
+            "submit": "傳送 £60 報價",
             "open": "開放中",
             "sentHeadline": "報價已送出",
             "sentSubline": "顧客已收到你的報價。有回覆時我們會通知你。",
             "yourQuote": "你的報價",
-            "editQuote": "編輯報價",
-            "postedBy": "由 Priya S. 發佈",
-            "budget": "£60",
-            "priceAmount": "60",
-            "price": "£60",
+            "proposedTimes": "建議時間",
             "slot": "6月12日（週四）18:00",
-            "message": "你好，我星期四晚上可以幫你組裝。"
+            "editQuote": "編輯報價"
           }
         },
         "profile": {

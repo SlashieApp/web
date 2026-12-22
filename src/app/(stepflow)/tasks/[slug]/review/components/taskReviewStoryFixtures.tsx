@@ -3,7 +3,10 @@ import { OrderPartyRole, OrderStatus } from '@codegen/schema'
 import type { Decorator } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { createStoryApolloClient } from '@/app/(stepflow)/stepflowStoryHelpers'
+import {
+  type StoryResponse,
+  createStoryApolloClient,
+} from '@/app/(auth)/helpers/authStoryDecorator'
 import {
   TaskDetailContext,
   type TaskDetailContextValue,
@@ -15,22 +18,47 @@ import {
   storyTaskDetail,
   storyTaskOrder,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 
 export type ReviewStoryConfig = {
   viewer?: TaskDetailStoryViewer
+  /** Changes to the task, e.g. a reopened task's own bookings. */
+  task?: Parameters<typeof storyTaskDetail>[0]
   /** Status of the viewer's order; `null` for no order at all. */
   orderStatus?: OrderStatus | null
   /** The task is still loading for the viewer. */
   pending?: boolean
+  /** The task could not be loaded: the connection dropped. */
+  taskFailed?: boolean
   orderReview?: Partial<TaskDetailContextValue['orderReview']>
-  /** Make sending fail with this message instead of hanging. */
-  failSubmitWith?: string
+  /**
+   * What the API answers, by operation (`CreateReview`, `UpdateReview`,
+   * `OrderReviewState`). Anything else never answers.
+   */
+  responses?: Record<string, StoryResponse>
   /**
    * Frozen by a suspension (BE-108): the task is suspended, or the other
    * person on the booking is.
    */
   suspended?: 'task' | 'counterparty'
 }
+
+export const REVIEW_STORY_COMMENT =
+  'Clear about the time and left the place tidy.'
+
+/** Story `parameters` for a zh-HK URL; pair with {@link withReviewZhHk}. */
+export const REVIEW_ZH_HK = {
+  nextjs: {
+    navigation: { pathname: '/zh-hk/tasks/task-detail-story-1/review' },
+  },
+}
+
+/** Reads the locale from the story URL (see {@link REVIEW_ZH_HK}). */
+export const withReviewZhHk: Decorator = (Story) => (
+  <LocaleProvider>
+    <Story />
+  </LocaleProvider>
+)
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -42,7 +70,7 @@ export function storyViewerReview(
   return {
     id: 'review-story-1',
     stars: 4,
-    comment: 'Clear about the time and left the place tidy.',
+    comment: REVIEW_STORY_COMMENT,
     createdAt: new Date(Date.now() - hoursAgo * HOUR_MS).toISOString(),
     ...overrides,
   }
@@ -56,14 +84,17 @@ export function storyViewerReview(
  */
 function reviewStoryContext({
   viewer = 'customer',
+  task: taskChanges = {},
   orderStatus = OrderStatus.Completed,
   pending = false,
+  taskFailed = false,
   orderReview = {},
   suspended,
 }: ReviewStoryConfig): TaskDetailContextValue {
   const task = storyTaskDetail({
     suspension:
       suspended === 'task' ? { bySlashie: true, posterSuspended: false } : null,
+    ...taskChanges,
   })
   const me = viewer === 'visitor' ? null : storyMe(viewer)
   const myOrder = orderStatus
@@ -82,9 +113,11 @@ function reviewStoryContext({
   const isAuthenticated = viewer !== 'visitor'
   return {
     taskId: task.id,
-    task,
+    task: taskFailed ? null : task,
+    error: taskFailed ? new TypeError('Failed to fetch') : null,
+    refetch: () => {},
     me,
-    myOrder,
+    myOrder: taskFailed ? null : myOrder,
     pending,
     isAuthenticated,
     statusReady: true,
@@ -99,7 +132,7 @@ function reviewStoryContext({
       canSubmit: true,
       viewerReview: null,
       counterpartyReview: null,
-      unavailable: false,
+      failed: false,
       loading: false,
       refetch: async () => {},
       ...orderReview,
@@ -109,7 +142,9 @@ function reviewStoryContext({
 
 /** Static task-detail context plus a story-only Apollo client for the review mutations. */
 export function withReviewStory(config: ReviewStoryConfig = {}): Decorator {
-  const client = createStoryApolloClient({ failWith: config.failSubmitWith })
+  const client = createStoryApolloClient({
+    responses: config.responses,
+  })
   const value = reviewStoryContext(config)
   return (Story) => (
     <ApolloProvider client={client}>
@@ -123,45 +158,25 @@ export function withReviewStory(config: ReviewStoryConfig = {}): Decorator {
 /** Generous, so a loaded CI machine does not flake the play functions. */
 const WAIT = { timeout: 3000 }
 
-/** Picks a star rating, then presses Continue and waits for the next heading. */
-export async function rateAndContinue(
-  canvasElement: HTMLElement,
-  stars: number,
-  nextHeading: RegExp,
-) {
+/** Taps a star, and waits for the comment that slides open under it. */
+export async function rate(canvasElement: HTMLElement, stars: number) {
   const canvas = within(canvasElement)
   await userEvent.click(
     await canvas.findByRole('radio', { name: `${stars} out of 5 stars` }, WAIT),
   )
-  await userEvent.click(canvas.getByRole('button', { name: /^continue/i }))
-  // The step slides in (Ryan 22 Nov): wait for it to have arrived.
-  const heading = await canvas.findByRole(
-    'heading',
-    { name: nextHeading },
-    WAIT,
-  )
-  await waitFor(() => expect(heading).toBeVisible())
+  const comment = await canvas.findByRole('textbox', undefined, WAIT)
+  await waitFor(() => expect(comment).toBeVisible())
+  return comment
 }
 
-/** Walks a new review to its last step, with an optional comment. */
-export async function reachSubmitStep(
+/** A star, a comment, and the button pressed. */
+export async function rateAndPost(
   canvasElement: HTMLElement,
-  comment = 'Clear about the time and left the place tidy.',
+  comment = REVIEW_STORY_COMMENT,
 ) {
-  const canvas = within(canvasElement)
-  await rateAndContinue(canvasElement, 5, /add a comment/i)
-  if (comment) {
-    await userEvent.type(
-      await canvas.findByRole('textbox', undefined, WAIT),
-      comment,
-    )
-  }
-  await userEvent.click(canvas.getByRole('button', { name: /^continue/i }))
-  // The step slides in (Ryan 22 Nov): wait for it to have arrived.
-  const heading = await canvas.findByRole(
-    'heading',
-    { name: /send your review/i },
-    WAIT,
+  const field = await rate(canvasElement, 5)
+  if (comment) await userEvent.type(field, comment)
+  await userEvent.click(
+    within(canvasElement).getByRole('button', { name: 'Post review' }),
   )
-  await waitFor(() => expect(heading).toBeVisible())
 }

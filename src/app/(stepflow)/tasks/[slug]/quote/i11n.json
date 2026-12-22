@@ -7,10 +7,13 @@
       "taskDescription": "Review {title} and send your quote on Slashie."
     },
     "eyebrow": "Send a quote",
+    "editTitle": "Update your quote",
     "closeLabel": "Close quote",
     "title": "Send a quote",
     "description": "Share your price, timing, and why you are a good fit for this task.",
     "submit": "Send quote",
+    "submitPrice": "Send {price} quote",
+    "submitUpdate": "Update quote",
     "back": "Back",
     "continue": "Continue",
     "optional": "Optional",
@@ -21,7 +24,7 @@
     "notFoundDescription": "This task may have been removed or is no longer available for quotes.",
     "slotsInvalid": "Add at least one time with a day and a start time in the future.",
     "proposedTimes": "Proposed times",
-    "locationNote": "Approximate area. The exact address is shared once a quote is accepted.",
+    "locationNote": "Approximate area. Exact address after booking.",
     "notFoundBrowse": "Search tasks",
     "noDescription": "No description provided.",
     "majorSteps": {
@@ -59,10 +62,15 @@
       "label": "Your quote",
       "helperWithBudget": "Customer budget: {budget}. Enter the total price you'd like to charge.",
       "invalid": "Enter a valid total price.",
-      "helperOpenBudget": "Open budget: the customer wants your price. Enter the total price you'd like to charge."
+      "helperOpenBudget": "Open budget: the customer wants your price. Enter the total price you'd like to charge.",
+      "under": "{difference} under their {budget} budget",
+      "same": "Matches their {budget} budget",
+      "over": "{difference} over their {budget} budget"
     },
     "message": {
       "label": "Message to customer",
+      "add": "Add a message",
+      "privacy": "Don't include your name or contact details.",
       "placeholder": "Hi! I can help with…",
       "tooLong": "Message must be {max} characters or fewer.",
       "visibilityNote": "Your message, price and times will be public. Don't include your name or contact details."
@@ -87,22 +95,41 @@
       "title": "Who sees your quote",
       "body": "Once you send it, anyone can see your price, times and message. Only the customer sees your name and profile."
     },
-    "summary": {
-      "timing": {
-        "EXACT": "Exact time",
-        "BEFORE": "Before",
-        "FLEXIBLE": "Flexible"
-      }
-    },
     "gate": {
       "backToTask": "Back to task",
-      "signInBody": "Sign in to send a quote for this task.",
+      "signInBody": "Log in to send a quote for this task.",
       "logIn": "Log in",
       "workerProfileBody": "Create your worker profile before you can send quotes.",
       "createWorkerProfile": "Create worker profile",
       "limitBody": "You've used this month's free quotes. Quotes you've already sent stay editable.",
       "verifyEmailTitle": "Verify your email",
-      "checkInbox": "Check inbox"
+      "checkInbox": "Check inbox",
+      "ownerTitle": "You posted this task",
+      "ownerBody": "Workers send quotes to customers. This is your task, so see the quotes you receive on the task page.",
+      "closedTitle": "This task is not accepting quotes",
+      "closedBody": "This task is no longer open, so new quotes are closed.",
+      "acceptedTitle": "Your quote was accepted",
+      "acceptedBody": "Your quote can't be edited now. Open the task to see your booking.",
+      "cannotSendTitle": "You can't send a quote",
+      "cannotSendBooked": "This task already has an accepted worker, so new quotes are closed.",
+      "cannotSendBody": "This task is not available for quoting right now."
+    },
+    "discard": {
+      "new": {
+        "title": "Discard your quote?",
+        "body": "Your price, times and message won't be saved.",
+        "keep": "Keep editing",
+        "discard": "Discard"
+      },
+      "edit": {
+        "title": "Discard your changes?",
+        "body": "Your quote stays as you sent it.",
+        "keep": "Keep editing",
+        "discard": "Discard"
+      }
+    },
+    "taskPanel": {
+      "about": "About this task"
     }
   },
   "zh_hk": {
@@ -113,10 +140,13 @@
       "taskDescription": "查看「{title}」，然後在 Slashie 傳送你的報價。"
     },
     "eyebrow": "傳送報價",
+    "editTitle": "更新你的報價",
     "closeLabel": "關閉報價",
     "title": "傳送報價",
     "description": "分享你的價錢、時間，以及為何適合這個任務。",
     "submit": "傳送報價",
+    "submitPrice": "傳送 {price} 報價",
+    "submitUpdate": "更新報價",
     "back": "返回",
     "continue": "繼續",
     "optional": "選填",
@@ -127,7 +157,7 @@
     "notFoundDescription": "此任務可能已移除，或已不再接受報價。",
     "slotsInvalid": "請最少加入一個時間，包括日期和未來的開始時間。",
     "proposedTimes": "建議時間",
-    "locationNote": "大約位置。報價被接受後才會提供確實地址。",
+    "locationNote": "大概位置。預約後會顯示確切地址。",
     "notFoundBrowse": "搜尋任務",
     "noDescription": "沒有提供描述。",
     "majorSteps": {
@@ -165,10 +195,15 @@
       "label": "你的報價",
       "helperWithBudget": "顧客預算：{budget}。輸入你想收取的總價錢。",
       "invalid": "請輸入有效的總價錢。",
-      "helperOpenBudget": "開放預算：顧客想知道你的價錢。輸入你想收取的總價錢。"
+      "helperOpenBudget": "開放預算：顧客想知道你的價錢。輸入你想收取的總價錢。",
+      "under": "比顧客的 {budget} 預算低 {difference}",
+      "same": "與顧客的 {budget} 預算相同",
+      "over": "比顧客的 {budget} 預算高 {difference}"
     },
     "message": {
       "label": "給顧客的訊息",
+      "add": "加入訊息",
+      "privacy": "請不要加入你的名字或聯絡資料。",
       "placeholder": "你好！我可以幫你…",
       "tooLong": "訊息不可超過 {max} 個字。",
       "visibilityNote": "你的留言、價錢和時間會公開。請不要加入你的名字或聯絡資料。"
@@ -193,13 +228,6 @@
       "title": "誰會看到你的報價",
       "body": "送出後，任何人都可以看到你的價錢、時間和留言。只有顧客會看到你的名字和個人檔案。"
     },
-    "summary": {
-      "timing": {
-        "EXACT": "指定時間",
-        "BEFORE": "在某日期前",
-        "FLEXIBLE": "時間彈性"
-      }
-    },
     "gate": {
       "backToTask": "返回任務",
       "signInBody": "登入後即可為此任務傳送報價。",
@@ -208,7 +236,33 @@
       "createWorkerProfile": "建立工作者檔案",
       "limitBody": "你已用完本月的免費報價。已傳送的報價仍可修改。",
       "verifyEmailTitle": "驗證你的電郵",
-      "checkInbox": "查看收件匣"
+      "checkInbox": "查看收件匣",
+      "ownerTitle": "這是你發佈的任務",
+      "ownerBody": "報價由工作者傳送給顧客。這是你的任務，請到任務頁面查看收到的報價。",
+      "closedTitle": "此任務不再接受報價",
+      "closedBody": "此任務已不再開放，不能再傳送報價。",
+      "acceptedTitle": "你的報價已獲接受",
+      "acceptedBody": "你的報價現在不能修改。請打開任務查看你的預約。",
+      "cannotSendTitle": "你不能傳送報價",
+      "cannotSendBooked": "此任務已接受一位工作者，不再接受新報價。",
+      "cannotSendBody": "此任務目前不能報價。"
+    },
+    "discard": {
+      "new": {
+        "title": "要捨棄你的報價嗎？",
+        "body": "你的價錢、時間和訊息將不會儲存。",
+        "keep": "繼續編輯",
+        "discard": "捨棄"
+      },
+      "edit": {
+        "title": "要捨棄你的變更嗎？",
+        "body": "你的報價會保持原樣。",
+        "keep": "繼續編輯",
+        "discard": "捨棄"
+      }
+    },
+    "taskPanel": {
+      "about": "任務資料"
     }
   }
 }

@@ -3,9 +3,9 @@
  * 22 Nov). Posting a task, sending a quote, accepting one or leaving a review
  * ends on the task's page, whose own status block plays the moment once: a
  * tick draws and the block settles in. A just-posted task keeps "Your task
- * is live - reaching workers"; a review says what just happened ("Review
- * sent"). The block is the
- * confirmation, so there is no pop-up as well.
+ * is live - reaching workers"; a changed quote and a review say what just
+ * happened ("Quote updated", "Review sent"). The block is the confirmation,
+ * so there is no pop-up as well.
  *
  * What was done leaves a note for the page it ends on; the page takes it, so
  * a refresh, a later visit or a shared link never replays it. The Expo app's
@@ -16,6 +16,8 @@
 export type TaskMoment =
   | 'posted'
   | 'quoteSent'
+  /** A quote changed while it was waiting for an answer. */
+  | 'quoteUpdated'
   | 'quoteAccepted'
   /** A new review. */
   | 'reviewSent'
@@ -25,6 +27,7 @@ export type TaskMoment =
 const MOMENTS: readonly TaskMoment[] = [
   'posted',
   'quoteSent',
+  'quoteUpdated',
   'quoteAccepted',
   'reviewSent',
   'reviewSaved',
@@ -99,12 +102,13 @@ export function takeTaskPosted(
 
 /**
  * The views a moment may play on. Posting lands on the owner's open task
- * with no quotes; a sent quote on the worker's quoted view; an accepted one
- * on the booking. A review plays wherever its task now stands. Null: any.
+ * with no quotes; a sent or changed quote on the worker's quoted view; an
+ * accepted one on the booking. A review plays wherever its task now stands. Null: any.
  */
 export const TASK_MOMENT_VIEWS: Record<TaskMoment, readonly string[] | null> = {
   posted: ['owner.open.noQuotes'],
   quoteSent: ['worker.open.quoted'],
+  quoteUpdated: ['worker.open.quoted'],
   quoteAccepted: ['owner.booked.beforeStart', 'owner.booked.ready'],
   reviewSent: null,
   reviewSaved: null,

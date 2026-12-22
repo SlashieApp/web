@@ -30,7 +30,6 @@ import {
 import bag from '../i11n.json'
 
 import { isEmailVerified } from '@/app/(auth)/helpers/emailVerification'
-import { isPhoneNotVerifiedError } from '@/app/(auth)/helpers/phoneVerification'
 import { useMe, useUserStore } from '@/app/(auth)/store/user'
 import {
   hasUnlimitedQuoting,
@@ -649,14 +648,10 @@ export function TaskDetailProvider({
       return false
     }
 
+    // Every reason is said beside the button that was pressed (`quoteError`),
+    // so none of them opens a pop-up as well.
     if (me && !isEmailVerified(me)) {
-      const message = p.verifyEmailBeforeQuote
-      setQuoteError(message)
-      showAppToast({
-        title: p.emailRequiredTitle,
-        description: message,
-        type: 'warning',
-      })
+      setQuoteError(p.verifyEmailBeforeQuote)
       return false
     }
 
@@ -698,9 +693,14 @@ export function TaskDetailProvider({
       })
       setQuoteSuccess(p.quoteSentSuccess)
       // The quote flow ends on the task's page, whose status block says
-      // "Quote sent" and plays the moment (motion group C, Ryan 22 Nov):
-      // the block is the confirmation, so there is no pop-up as well.
-      markTaskMoment(postedMomentStorage(), task.id, 'quoteSent')
+      // "Quote sent" ("Quote updated" for a change) and plays the moment
+      // (motion group C, Ryan 22 Nov): the block is the confirmation, so
+      // there is no pop-up as well.
+      markTaskMoment(
+        postedMomentStorage(),
+        task.id,
+        permissions.hasPendingQuote ? 'quoteUpdated' : 'quoteSent',
+      )
       refreshPageData()
       return true
     } catch (error: unknown) {
@@ -711,35 +711,12 @@ export function TaskDetailProvider({
         route: pathname,
         extra: { task_id: taskId },
       })
-      const message = serverError(error, p.quoteFailedShort)
-      setQuoteError(message)
-      const code = getGraphQLErrorCode(error)
-      setQuoteNeedsChecks(code === 'WORKER_VERIFICATION_REQUIRED')
-      if (code === 'WORKER_VERIFICATION_REQUIRED') {
-        showAppToast({
-          title: p.checksRequiredTitle,
-          description: message,
-          type: 'warning',
-        })
-      } else if (isWorkerQuoteLimitError(error)) {
+      setQuoteError(serverError(error, p.quoteFailed))
+      setQuoteNeedsChecks(
+        getGraphQLErrorCode(error) === 'WORKER_VERIFICATION_REQUIRED',
+      )
+      if (isWorkerQuoteLimitError(error)) {
         capture(EVENTS.quote_limit_reached, { task_id: task.id })
-        showAppToast({
-          title: p.quoteLimitTitle,
-          description: message,
-          type: 'warning',
-        })
-      } else if (
-        code === 'EMAIL_NOT_VERIFIED' ||
-        isPhoneNotVerifiedError(error)
-      ) {
-        showAppToast({
-          title:
-            code === 'PHONE_NOT_VERIFIED'
-              ? p.phoneRequiredTitle
-              : p.emailRequiredTitle,
-          description: message,
-          type: 'warning',
-        })
       }
       return false
     }
@@ -750,6 +727,7 @@ export function TaskDetailProvider({
     myQuote,
     pathname,
     permissions.canSubmitQuote,
+    permissions.hasPendingQuote,
     permissions.hasWorkerProfile,
     quoteAmountInput,
     quoteMessageInput,

@@ -99,6 +99,11 @@ describe('the other success moments', () => {
     expect(taskMomentPlaysOn('posted', 'owner.open.quotes')).toBe(false)
     expect(taskMomentPlaysOn('quoteSent', 'worker.open.quoted')).toBe(true)
     expect(taskMomentPlaysOn('quoteSent', 'worker.open.notQuoted')).toBe(false)
+    // A changed quote says so where the quote now shows.
+    expect(taskMomentPlaysOn('quoteUpdated', 'worker.open.quoted')).toBe(true)
+    expect(taskMomentPlaysOn('quoteUpdated', 'worker.open.notQuoted')).toBe(
+      false,
+    )
     expect(taskMomentPlaysOn('quoteAccepted', 'owner.booked.beforeStart')).toBe(
       true,
     )

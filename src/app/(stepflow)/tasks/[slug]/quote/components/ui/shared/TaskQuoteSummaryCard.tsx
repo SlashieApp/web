@@ -1,37 +1,39 @@
 'use client'
 
-import { Box, HStack, Stack, Text, chakra } from '@chakra-ui/react'
+import { HStack, Stack, Text, chakra } from '@chakra-ui/react'
 import { useState } from 'react'
-
-import { useLocale } from '@/i18n/LocaleProvider'
-import { formatMessage } from '@/i18n/loadPageI11n'
-import { useI11n } from '@/i18n/useI11n'
-import { sdlFocusRing } from '@/theme/styles'
-import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
-import { ImagePreview } from '@ui'
 
 import {
   taskBudgetBag,
-  taskBudgetUnitLabel,
+  taskBudgetPrice,
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { useClientNow } from '@/app/(task)/tasks/[slug]/components/summary/facts/TaskFacts'
 import { useTaskDetail } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
-import { taskAvailabilityRangeLabel } from '@/app/(task)/tasks/[slug]/helpers/taskDetailUtils'
+import { taskDetailTimeChip } from '@/app/(task)/tasks/[slug]/helpers/taskDetailMetaTags'
 import detailBag from '@/app/(task)/tasks/[slug]/i11n.json'
-
-import bag from '../../../i11n.json'
+import { useLocale } from '@/i18n/LocaleProvider'
+import { formatMessage } from '@/i18n/loadPageI11n'
+import { useI11n } from '@/i18n/useI11n'
+import { sdlFigure, sdlFocusRing } from '@/theme/styles'
+import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
+import { ImagePreview } from '@ui'
 
 const PhotoButton = chakra('button')
 
+/**
+ * Which task a gate is about: its photo, what, when, where and the budget. A
+ * quiet tile, not a second card inside the gate's own.
+ */
 export function TaskQuoteSummaryCard() {
   const { task } = useTaskDetail()
-  const t = useI11n(bag)
   const detail = useI11n(detailBag)
   const budgetCopy = useI11n(taskBudgetBag)
   const dateLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
+  const { now } = useClientNow()
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   if (!task) return null
   const title = task.title?.trim() || detail.fallbackTask
-  // The card shows the first photo; tapping it pages through all of them.
+  // The tile shows the first photo; tapping it pages through all of them.
   const photos = (task.images ?? [])
     .map((src) => src?.trim())
     .filter((src): src is string => Boolean(src))
@@ -40,31 +42,26 @@ export function TaskQuoteSummaryCard() {
       alt: formatMessage(detail.details.photoAlt, { title, n: index + 1 }),
     }))
   const thumb = photos[0]
-  const locationLine = taskPublicLocationLabel(task)
-  // The small label: "Fixed price", "Per day", the poster's words, or "Open budget".
-  const kind = taskBudgetUnitLabel(task.budget, budgetCopy) ?? budgetCopy.open
-  const when = taskAvailabilityRangeLabel(task, {
-    locale: dateLocale,
-    typeLabels: t.summary.timing,
-  })
+  const when = taskDetailTimeChip(task, detail.meta, now, dateLocale).label
+  const where = taskPublicLocationLabel(task)
+  const budget = taskBudgetPrice(task.budget, budgetCopy)
 
   return (
     <HStack
-      align="start"
+      align="center"
       gap={3}
       p={3}
       rounded="lg"
-      bg="bg.surface"
-      borderWidth="1px"
-      borderColor="border.default"
+      bg="bg.subtle"
+      // The gate centres its own title; these are lines beside a photo.
+      textAlign="left"
     >
       {thumb ? (
         <PhotoButton
           type="button"
           onClick={() => setPreviewIndex(0)}
-          w="72px"
-          h="72px"
-          rounded="lg"
+          boxSize="64px"
+          rounded="md"
           overflow="hidden"
           flexShrink={0}
           cursor="zoom-in"
@@ -77,30 +74,17 @@ export function TaskQuoteSummaryCard() {
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         </PhotoButton>
-      ) : (
-        <Box w="72px" h="72px" rounded="lg" bg="bg.subtle" flexShrink={0} />
-      )}
-      <Stack gap={1} minW={0}>
-        <Text fontWeight={500} fontSize="sm" lineClamp={2} color="text.default">
-          {task.title}
+      ) : null}
+      <Stack gap={0.5} minW={0} fontSize="sm">
+        <Text fontWeight={500} lineClamp={2} color="text.default">
+          {title}
         </Text>
-        {locationLine ? (
-          <Text fontSize="xs" color="text.muted" lineClamp={2}>
-            {locationLine}
-          </Text>
-        ) : null}
-        {/* FE-70: the quoting worker sees only the approximate area. */}
-        <Text fontSize="xs" color="text.muted">
-          {t.locationNote}
+        <Text color="text.muted" lineClamp={2} suppressHydrationWarning>
+          {[when, where].filter(Boolean).join(' · ')}
         </Text>
-        <Text fontSize="xs" color="text.muted">
-          {when}
+        <Text color="text.default" {...sdlFigure} fontWeight={500}>
+          {[budget.amount, budget.unitLabel].filter(Boolean).join(' · ')}
         </Text>
-        {kind ? (
-          <Text fontSize="xs" fontWeight={500} color="text.default">
-            {kind}
-          </Text>
-        ) : null}
       </Stack>
       <ImagePreview
         items={photos}

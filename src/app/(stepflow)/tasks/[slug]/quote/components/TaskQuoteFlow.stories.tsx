@@ -17,6 +17,8 @@ import {
   LIMIT_REACHED_MEMBERSHIP,
   QUOTE_ZH_HK,
   STORY_BACK_TO_TASK,
+  findPriceField,
+  quoteStorySentQuote,
   quoteStoryTask,
   withQuoteStory,
   withQuoteZhHk,
@@ -59,32 +61,54 @@ const meta: Meta<typeof TaskQuoteFlow> = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Worker who has not quoted yet: empty steps, "Send quote". */
+/** Worker who has not quoted yet: the empty form, "Send quote". */
 export const Default: Story = {
   decorators: [withQuoteStory({ viewer: 'worker' })],
 }
 
-/** Worker with a pending quote: prefilled, "Update quote", and Withdraw. */
+/**
+ * Worker with a pending quote: the form has their price, times and message in
+ * it, the chosen day in view, "Update quote", and Withdraw. Nothing has changed
+ * yet, so Close leaves without a question.
+ */
 export const ExistingQuote: Story = {
   decorators: [
     withQuoteStory({
       viewer: 'worker',
-      task: quoteStoryTask({ quotes: [storyTaskQuote()] }),
+      task: quoteStoryTask({ quotes: [quoteStorySentQuote()] }),
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await findPriceField(canvasElement)).toHaveValue('£85')
+    await expect(
+      canvas.getByRole('textbox', { name: 'Message to customer' }),
+    ).toHaveValue('I can do this Saturday morning with my own tools.')
+    await expect(
+      canvas.getByRole('button', { name: 'Update quote' }),
+    ).toBeVisible()
+    const day = canvas.getByRole('button', { pressed: true })
+    const strip = day.closest('fieldset') as HTMLElement
+    await expect(day.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      strip.getBoundingClientRect().left,
+    )
+    await expect(day.getBoundingClientRect().right).toBeLessThanOrEqual(
+      strip.getBoundingClientRect().right,
+    )
+  },
 }
 
 /**
  * Form spacing (FE-481): Withdraw is a line of text in the form stack, 20 under
- * the step's last field (the step is a field group, like any other). Its 44px
- * hit area grows into the gaps around it, so it adds no space.
+ * the form (a field group, like any other). Its 44px hit area grows into the
+ * gaps around it, so it adds no space.
  */
 export const WithdrawSpacing: Story = {
   ...desktop1280,
   decorators: [
     withQuoteStory({
       viewer: 'worker',
-      task: quoteStoryTask({ quotes: [storyTaskQuote()] }),
+      task: quoteStoryTask({ quotes: [quoteStorySentQuote()] }),
     }),
   ],
   play: async ({ canvasElement }) => {
@@ -103,7 +127,7 @@ export const WithdrawAsks: Story = {
   decorators: [
     withQuoteStory({
       viewer: 'worker',
-      task: quoteStoryTask({ quotes: [storyTaskQuote()] }),
+      task: quoteStoryTask({ quotes: [quoteStorySentQuote()] }),
     }),
   ],
   play: async ({ canvasElement }) => {
@@ -142,7 +166,7 @@ export const SignedOut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText('Sign in to send a quote for this task.'),
+      await canvas.findByText('Log in to send a quote for this task.'),
     ).toBeVisible()
     await expect(canvas.getByRole('link', { name: 'Log in' })).toBeVisible()
   },
@@ -330,7 +354,7 @@ export const QuoteLimitReachedEditing: Story = {
     withQuoteStory(
       {
         viewer: 'worker',
-        task: quoteStoryTask({ quotes: [storyTaskQuote()] }),
+        task: quoteStoryTask({ quotes: [quoteStorySentQuote()] }),
       },
       { me: () => ({ membership: LIMIT_REACHED_MEMBERSHIP }) },
     ),
@@ -360,21 +384,77 @@ export const QuoteLimitReachedZhHk: Story = {
   },
 }
 
-/** Task already awarded to someone else: a splash while they are sent back. */
+/** A card that says why this person can't quote, with one way on: the task. */
+async function expectRefusal(canvasElement: HTMLElement, title: string) {
+  const canvas = within(canvasElement)
+  await canvas.findByRole('heading', { level: 1, name: title })
+  await expect(
+    canvas.getByRole('link', { name: 'Back to task' }),
+  ).toHaveAttribute('href', STORY_BACK_TO_TASK)
+  await expect(canvas.queryByRole('textbox')).toBeNull()
+}
+
+/** The customer opens their own task's quote link. */
+export const OwnTask: Story = {
+  decorators: [withQuoteStory({ viewer: 'owner' })],
+  play: ({ canvasElement }) =>
+    expectRefusal(canvasElement, 'You posted this task'),
+}
+
+const awarded = quoteStoryTask({
+  status: TaskStatus.Awarded,
+  quotes: [
+    storyTaskQuote({
+      id: 'quote-other',
+      workerUserId: 'worker-detail-2',
+      status: QuoteStatus.Accepted,
+    }),
+  ],
+})
+
+/** Booked with someone else: it says so, where it used to send them back without a word. */
 export const TaskNoLongerOpen: Story = {
+  decorators: [withQuoteStory({ viewer: 'worker', task: awarded })],
+  play: ({ canvasElement }) =>
+    expectRefusal(canvasElement, 'This task is not accepting quotes'),
+}
+
+/** A closed task tells a visitor before asking them to log in for nothing. */
+export const TaskNoLongerOpenSignedOut: Story = {
+  decorators: [withQuoteStory({ viewer: 'visitor', task: awarded })],
+  play: async ({ canvasElement }) => {
+    await expectRefusal(canvasElement, 'This task is not accepting quotes')
+    await expect(
+      within(canvasElement).queryByRole('link', { name: 'Log in' }),
+    ).toBeNull()
+  },
+}
+
+/** Their quote was accepted: it can't be edited, and the booking is on the task. */
+export const QuoteAccepted: Story = {
   decorators: [
     withQuoteStory({
       viewer: 'worker',
       task: quoteStoryTask({
         status: TaskStatus.Awarded,
-        quotes: [
-          storyTaskQuote({
-            id: 'quote-other',
-            workerUserId: 'worker-detail-2',
-            status: QuoteStatus.Accepted,
-          }),
-        ],
+        quotes: [quoteStorySentQuote({ status: QuoteStatus.Accepted })],
       }),
     }),
   ],
+  play: ({ canvasElement }) =>
+    expectRefusal(canvasElement, 'Your quote was accepted'),
+}
+
+/** The same card in zh-HK. */
+export const TaskNoLongerOpenZhHk: Story = {
+  parameters: QUOTE_ZH_HK,
+  decorators: [
+    withQuoteStory({ viewer: 'worker', task: awarded }),
+    withQuoteZhHk,
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: '此任務不再接受報價' })
+    await expect(canvas.getByRole('link', { name: '返回任務' })).toBeVisible()
+  },
 }

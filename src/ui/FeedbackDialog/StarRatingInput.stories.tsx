@@ -1,4 +1,4 @@
-import { HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent, within } from 'storybook/test'
@@ -8,7 +8,7 @@ import { formSpace, minHitArea } from '@/theme/styles'
 import { FormField } from '../FormField/FormField'
 import { gapBeside, heightOf } from '../FormField/formGap.testing'
 import { starTargetsOf, starTilesOf } from '../Modal/taskDialogSpacing.testing'
-import { STAR_TILE, StarRatingInput } from './StarRatingInput'
+import { STAR_TILE, STAR_TILE_LARGE, StarRatingInput } from './StarRatingInput'
 
 const meta = {
   title: 'UI/FeedbackDialog/StarRatingInput',
@@ -18,6 +18,7 @@ const meta = {
   argTypes: {
     value: { control: { type: 'number', min: 1, max: 5, step: 1 } },
     disabled: { control: 'boolean' },
+    size: { control: 'inline-radio', options: ['md', 'lg'] },
     onChange: { control: false },
   },
   args: { onChange: fn(), disabled: false },
@@ -195,5 +196,60 @@ export const GroupSemantics: Story = {
     await expect(
       within(group).getByRole('radio', { name: '4 out of 5 stars' }),
     ).toBeChecked()
+  },
+}
+
+/** Large: the rating that is the page (Leave a review), across the width. */
+export const Large: Story = {
+  args: { size: 'lg', 'aria-label': 'Rating' },
+  decorators: [
+    (Story) => (
+      <Box maxW="384px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ args, canvasElement }) => {
+    const tiles = starTilesOf(canvasElement)
+    const targets = starTargetsOf(canvasElement)
+    await expect(tiles).toHaveLength(5)
+    const row = within(canvasElement).getByRole('radiogroup')
+    const edges = row.getBoundingClientRect()
+    await expect(tiles[0]?.getBoundingClientRect().left).toBe(edges.left)
+    await expect(tiles[4]?.getBoundingClientRect().right).toBe(edges.right)
+    for (const [index, tile] of tiles.entries()) {
+      await expect(heightOf(tile)).toBe(STAR_TILE_LARGE)
+      // Past 44 on its own: the tile is the target.
+      const target = (targets[index] as HTMLElement).getBoundingClientRect()
+      await expect(target.width).toBe(STAR_TILE_LARGE)
+      await expect(target.height).toBe(STAR_TILE_LARGE)
+    }
+    await userEvent.click(
+      within(canvasElement).getByRole('radio', { name: '4 out of 5 stars' }),
+    )
+    await expect(args.onChange).toHaveBeenCalledWith(4)
+    await expect(
+      tiles.filter((tile) => tile.hasAttribute('data-filled')),
+    ).toHaveLength(4)
+  },
+}
+
+/** Large, on the narrowest phone we support: five in a row, still apart. */
+export const LargeNarrow: Story = {
+  args: { size: 'lg', value: 3, 'aria-label': 'Rating' },
+  decorators: [
+    (Story) => (
+      <Box maxW="288px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const tiles = starTilesOf(canvasElement)
+    for (let i = 1; i < tiles.length; i++) {
+      await expect(
+        gapBeside(tiles[i - 1] as Element, tiles[i] as Element),
+      ).toBeGreaterThanOrEqual(4)
+    }
   },
 }

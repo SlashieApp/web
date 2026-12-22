@@ -15,8 +15,8 @@ import {
 } from '@chakra-ui/react'
 import { LuArrowLeft, LuArrowRight, LuX } from 'react-icons/lu'
 
-import { READABLE_COLUMN_MAX_W } from '@/theme/pageContainer'
-import { sdlMotion } from '@/theme/styles'
+import { READABLE_COLUMN_MAX_W, STATUS_CARD_MAX_W } from '@/theme/pageContainer'
+import { formSpace, sdlMotion } from '@/theme/styles'
 
 import { BrandWaveBands } from '../BrandWave'
 import { Button } from '../Button/Button'
@@ -26,6 +26,7 @@ import { Link } from '../Link/Link'
 import { Logo } from '../Logo/Logo'
 import { PageContainer } from '../PageContainer'
 import { ProgressBar } from '../ProgressBar'
+import { Reveal } from '../Reveal'
 import { useKeepFocusClearOfBar } from '../focusClearance'
 import { STEP_FLOW_BAR_ATTR } from './stepFlowBar'
 import {
@@ -43,7 +44,9 @@ import {
  * Anatomy:
  * - Desktop (lg+): a page-column grid with a stepper rail, a raised step panel
  *   (scrollable heading + content, sticky action bar), and an optional
- *   context `aside` third column.
+ *   context `aside` third column. A one-screen form has no steps to list
+ *   (Send a quote, Leave a review; Ryan 22 Dec 2026): it puts what it is about
+ *   in the rail, or leaves `stepper` out and is one centred card.
  * - Mobile: optional `mobileTop` context region, the `progress` bar, a
  *   scrollable body (heading + content on `bg.surface`), and the sticky
  *   action bar.
@@ -253,6 +256,16 @@ export function StepFlowHeading({
   )
 }
 
+/** The main button while the form waits for its one answer: grey, dark words. */
+const waitingButtonStyle = {
+  bg: 'bg.subtle',
+  color: 'text.default',
+  _hover: { bg: 'border.default' },
+} as const
+
+/** The padding of the centred one-screen card: the status card's own (R6). */
+const STEP_FLOW_CARD_PADDING = 8
+
 export type StepFlowActionsProps = {
   showBack?: boolean
   /** Back's accessible name: the button shows only the arrow. */
@@ -267,9 +280,23 @@ export type StepFlowActionsProps = {
   continueLoadingText?: string
   /** Final submit action: drops the trailing arrow. */
   isFinal?: boolean
+  /**
+   * The one thing the form needs is still missing (no stars picked): the
+   * button waits in grey and turns green once it can go. It still answers a
+   * press, so the form can say what is missing.
+   */
+  continueWaiting?: boolean
+  /**
+   * Why the last press failed, right above the button that was pressed. It
+   * slides open and is read out at once. Any node: a line, or a line and the
+   * link that puts it right.
+   */
+  error?: ReactNode
   onBack?: () => void
   onContinue?: () => void
   sticky?: boolean
+  /** The bar of the centred card: the button takes the card's width at every size. */
+  card?: boolean
 }
 
 /**
@@ -288,6 +315,9 @@ export type StepFlowActionsProps = {
  * bar when it takes focus (the Description, the keyboard up) is scrolled clear
  * too: the padding alone does not move a partly visible control
  * (`useKeepFocusClearOfBar`).
+ *
+ * A failed send is said here too (`error`), above the button that was pressed:
+ * on a one-screen form the top of the body can be a screen away.
  */
 export function StepFlowActions({
   showBack = false,
@@ -296,9 +326,12 @@ export function StepFlowActions({
   continueLoading = false,
   continueLoadingText,
   isFinal = false,
+  continueWaiting = false,
+  error,
   onBack,
   onContinue,
   sticky = false,
+  card = false,
 }: StepFlowActionsProps) {
   const barRef = useRef<HTMLDivElement>(null)
   // Only a pinned bar covers anything: a static one sits after the content.
@@ -309,15 +342,49 @@ export function StepFlowActions({
       // A pinned bar tells `globals.css` to keep focused controls above it.
       {...(sticky ? { [STEP_FLOW_BAR_ATTR]: '' } : {})}
       bg="bg.surface"
-      px={STEP_FLOW_PX}
+      px={card ? STEP_FLOW_CARD_PADDING : STEP_FLOW_PX}
       pt={0}
       position={sticky ? 'sticky' : 'static'}
       bottom={0}
       zIndex={2}
       flexShrink={0}
-      pb={{ base: 'calc(16px + env(safe-area-inset-bottom))', lg: 4 }}
+      // What scrolls under the pinned bar fades out above the buttons, in
+      // the 20 the last field keeps from them; it is not cut off at an edge.
+      _before={
+        sticky
+          ? {
+              content: '""',
+              position: 'absolute',
+              insetX: 0,
+              bottom: '100%',
+              h: `${formSpace.bodyToAction}px`,
+              backgroundImage:
+                'linear-gradient(to top, {colors.bg.surface}, rgba(255, 255, 255, 0))',
+              pointerEvents: 'none',
+            }
+          : undefined
+      }
+      pb={
+        card
+          ? STEP_FLOW_CARD_PADDING
+          : { base: 'calc(16px + env(safe-area-inset-bottom))', lg: 4 }
+      }
     >
       <StepFlowColumn>
+        <Reveal
+          open={Boolean(error)}
+          spaceAbove="form.alternativesGap"
+          spaceBelow="form.alternativesGap"
+        >
+          <Box
+            role="alert"
+            fontSize="sm"
+            lineHeight="20px"
+            color="status.danger.fg"
+          >
+            {error}
+          </Box>
+        </Reveal>
         <HStack justify="space-between" gap={3} w="full" align="center">
           {showBack ? (
             <IconButton
@@ -330,7 +397,7 @@ export function StepFlowActions({
             >
               <LuArrowLeft size={20} aria-hidden />
             </IconButton>
-          ) : (
+          ) : card ? null : (
             // Desktop only: holds Back's place (a zero-width spacer would
             // still take the 12px gap).
             <Box
@@ -351,10 +418,11 @@ export function StepFlowActions({
             whiteSpace="normal"
             h="auto"
             // minW 0, not full: flex fills the row without overflowing it.
-            minW={{ base: 0, lg: 'auto' }}
-            flex={{ base: 1, lg: 'none' }}
+            minW={card ? 0 : { base: 0, lg: 'auto' }}
+            flex={card ? 1 : { base: 1, lg: 'none' }}
             ml="auto"
             px={6}
+            {...(continueWaiting ? waitingButtonStyle : null)}
           >
             <HStack gap={2}>
               <span>{continueLabel}</span>
@@ -466,9 +534,11 @@ type StepFlowPanelProps = {
   description?: string
   headingRef?: StepFlowHeadingProps['headingRef']
   errorText?: string | null
-  actions: Omit<StepFlowActionsProps, 'sticky'>
+  actions: Omit<StepFlowActionsProps, 'sticky' | 'card'>
   stepRef?: RefObject<HTMLDivElement | null>
   stepDirection?: StepDirection | null
+  /** The panel is the centred card of a one-screen form. */
+  card?: boolean
   children: ReactNode
 }
 
@@ -481,6 +551,7 @@ function StepFlowPanel({
   actions,
   stepRef,
   stepDirection,
+  card = false,
   children,
 }: StepFlowPanelProps) {
   return (
@@ -489,7 +560,7 @@ function StepFlowPanel({
         flex={1}
         minH={0}
         overflowY="auto"
-        px={STEP_FLOW_PX}
+        px={card ? STEP_FLOW_CARD_PADDING : STEP_FLOW_PX}
         pt={{ base: 5, md: 8 }}
         pb="form.bodyToAction"
         // A step sliding in never widens the panel.
@@ -504,7 +575,7 @@ function StepFlowPanel({
           <StepFlowBody errorText={errorText}>{children}</StepFlowBody>
         </Box>
       </Box>
-      <StepFlowActions {...actions} sticky />
+      <StepFlowActions {...actions} sticky card={card} />
     </Stack>
   )
 }
@@ -514,8 +585,12 @@ export type StepFlowLayoutProps = {
   banner?: ReactNode
   /** Flow header (e.g. exit + logo bar). Rendered on all breakpoints. */
   header?: ReactNode
-  /** Desktop stepper rail content (lg+). */
-  stepper: ReactNode
+  /**
+   * Desktop rail content (lg+): the stepper, or on a one-screen form what it
+   * is about (the task a quote is for). Left out, the form is one centred card
+   * (`STATUS_CARD_MAX_W`), for a form too small to fill a panel.
+   */
+  stepper?: ReactNode
   /** Optional desktop context column (rendered right of the panel). */
   aside?: ReactNode
   /** Mobile-only region above the progress bar (e.g. task summary). */
@@ -529,7 +604,7 @@ export type StepFlowLayoutProps = {
   headingRef?: StepFlowHeadingProps['headingRef']
   /** Save/submit error shown above the step content. */
   errorText?: string | null
-  actions: Omit<StepFlowActionsProps, 'sticky'>
+  actions: Omit<StepFlowActionsProps, 'sticky' | 'card'>
   /**
    * The step's place in the flow (0, 1, 2...). When it changes, the step
    * slides in from the side you are heading to (`useStepIn`). Leave it out
@@ -593,8 +668,40 @@ export function StepFlowLayout({
           </Box>
           <StepFlowActions {...actions} sticky />
         </Stack>
+      ) : stepper == null ? (
+        <Box as="main" flex={1} minH={0}>
+          <PageContainer display="flex" justifyContent="center" py={12}>
+            {/* From the top, not the middle: a field that slides open grows
+                the card down, and the heading stays where it was. */}
+            <Box
+              data-step-flow-card=""
+              w="full"
+              maxW={STATUS_CARD_MAX_W}
+              h="fit-content"
+              bg="bg.surface"
+              borderRadius="xl"
+              boxShadow="e3"
+              overflow="clip"
+            >
+              <StepFlowPanel
+                title={title}
+                description={description}
+                headingRef={headingRef}
+                errorText={errorText}
+                actions={actions}
+                stepRef={stepRef}
+                stepDirection={direction}
+                card
+              >
+                {children}
+              </StepFlowPanel>
+            </Box>
+          </PageContainer>
+        </Box>
       ) : (
-        <Box as="main" flex={1} minH={0} overflow="hidden">
+        // `clip`, not `hidden`: a hidden box is a scroller of its own, and the
+        // action bar would pin to its foot, a page below a long form.
+        <Box as="main" flex={1} minH={0} overflow="clip">
           <PageContainer
             display="grid"
             gridTemplateColumns={
@@ -619,7 +726,7 @@ export function StepFlowLayout({
               h="full"
               display="flex"
               flexDirection="column"
-              overflow="hidden"
+              overflow="clip"
               minW={0}
             >
               <StepFlowPanel

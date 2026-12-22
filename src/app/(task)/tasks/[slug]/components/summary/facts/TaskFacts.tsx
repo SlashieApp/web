@@ -43,7 +43,6 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlFocusRing } from '@/theme/styles'
-import { RichTextView } from '@/ui/RichText'
 import { mapsDirectionsUrl } from '@/utils/mapsDirectionsUrl'
 import { orderBookedDatetime } from '@/utils/orderHelpers'
 import { formatPrice } from '@/utils/price'
@@ -63,9 +62,9 @@ import {
   taskDetailLocationLabel,
 } from '../../../helpers/taskDetailUtils'
 import bag from '../../../i11n.json'
+import { TaskDescriptionText } from './TaskDescriptionText'
 
 const LINE_BOX = 'calc(0.875rem * 1.5)'
-const DESCRIPTION_LINES = 6
 const DATE_LOCALE = { en: 'en-GB', 'zh-hk': 'zh-HK' } as const
 const MINUTE_MS = 60_000
 
@@ -209,46 +208,6 @@ function CategoryChip({
     >
       {chip}
     </Link>
-  )
-}
-
-/** Description clamped to six lines, with Show more once it overflows. */
-function Description({ text }: { text: string }) {
-  const t = useI11n(bag)
-  const [expanded, setExpanded] = useState(false)
-  const [overflows, setOverflows] = useState(false)
-  const measure = useCallback((node: HTMLDivElement | null) => {
-    if (!node) return
-    const check = () => setOverflows(node.scrollHeight > node.clientHeight + 1)
-    check()
-    const observer = new ResizeObserver(check)
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [])
-
-  return (
-    <Stack gap={1} align="flex-start">
-      <Box
-        ref={measure}
-        fontSize="md"
-        color="text.default"
-        lineHeight="tall"
-        lineClamp={expanded ? undefined : DESCRIPTION_LINES}
-      >
-        <RichTextView value={text} />
-      </Box>
-      {expanded || overflows ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          px={0}
-          aria-expanded={expanded}
-          onClick={() => setExpanded((value) => !value)}
-        >
-          {expanded ? t.details.showLess : t.details.showMore}
-        </Button>
-      ) : null}
-    </Stack>
   )
 }
 
@@ -559,7 +518,7 @@ export function DescriptionFact() {
   return (
     <Box data-fact="description">
       {text ? (
-        <Description text={text} />
+        <TaskDescriptionText text={text} />
       ) : (
         <Stack gap={2}>
           <LineSkeleton width="90%" />

@@ -1,0 +1,27 @@
+import { within } from 'storybook/test'
+
+/**
+ * How story checks find their way round a {@link TimeSlotPicker}, wherever it
+ * is (a quote, the Propose new times dialog). Story helpers, not part of the
+ * app.
+ */
+
+/** Time `n`: a group of its days, start time and length. */
+export const timeOf = (root: HTMLElement, n: number) =>
+  within(root).getByRole('group', { name: `Time ${n}` })
+
+/** The parts of one time: the day strip, the pair of fields, and its error (if any). */
+export function partsOf(time: HTMLElement) {
+  const fields = time.lastElementChild as HTMLElement
+  const [strip, pairBlock] = [...fields.children] as HTMLElement[]
+  const [pair, error] = [...pairBlock.children] as HTMLElement[]
+  const [startBox, durationBox] = [...pair.children] as HTMLElement[]
+  return {
+    fields,
+    strip,
+    pair,
+    error: error ?? null,
+    start: startBox.firstElementChild as HTMLElement,
+    duration: durationBox.firstElementChild as HTMLElement,
+  }
+}

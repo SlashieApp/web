@@ -7,35 +7,38 @@ import { LuStar } from 'react-icons/lu'
 import type { PhoneCopy } from '../phoneCopy'
 import { CompactBar, Hotspot } from '../phoneParts'
 import { useDemoBeat, useTypewriter } from '../useDemoBeat'
-import {
-  FlowAction,
-  FlowField,
-  FlowShell,
-  ResultHead,
-  stepCaption,
-} from './stepFlowParts'
+import { FlowAction, FlowField, FlowShell, ResultHead } from './stepFlowParts'
 import { TaskAppBar } from './taskPageParts'
 
 /**
- * Where the flow is: Stars (the visitor acts here), the five stars given,
- * Comment, Send your review, Submit review being pressed, then the finished
- * job's page with the review on it.
+ * Asking (the visitor acts here), the five stars given and a comment being
+ * typed, Post review being pressed, then the finished job's page with the
+ * review on it.
  */
-type Phase = 'stars' | 'rated' | 'comment' | 'submit' | 'submitting' | 'done'
+type Phase = 'stars' | 'rated' | 'posting' | 'done'
 
-/** The app's Review flow has three steps. */
-const TOTAL = 3
-const STEP = { stars: 1, comment: 2, submit: 3 } as const
-
-const COMMENT_MS = 950
-const SUBMIT_MS = 2500
-const SUBMITTING_MS = 3600
-const DONE_MS = 4050
+/** Long enough for the comment to be typed out. */
+const POSTING_MS = 2400
+const DONE_MS = 2850
 
 /** Five stars, `filled` of them green (the app's rating), each filling in turn. */
-function StarRow({ filled, size }: { filled: number; size: number }) {
+function StarRow({
+  filled,
+  size,
+  wide = false,
+}: {
+  filled: number
+  size: number
+  /** Across the whole width, as the form's stars are. */
+  wide?: boolean
+}) {
   return (
-    <HStack gap={size >= 28 ? '10px' : '4px'} data-stars={filled}>
+    <HStack
+      gap={wide ? 0 : '4px'}
+      w={wide ? 'full' : undefined}
+      justify={wide ? 'space-between' : undefined}
+      data-stars={filled}
+    >
       {[0, 1, 2, 3, 4].map((n) => {
         const on = n < filled
         return (
@@ -61,11 +64,10 @@ function StarRow({ filled, size }: { filled: number; size: number }) {
 }
 
 /**
- * Leaving a review, as the app's flow does it: on Stars the visitor gives
- * five; the demo goes on through Comment (a few words, typed) to Send your
- * review, Submit review is pressed, and the screen lands on the finished
- * job's page with "Your review" on it. `compact` is the cropped phone's
- * layout of the same steps.
+ * Leaving a review, as the app's one-screen form does it: the visitor gives
+ * five stars, a few words are typed under them, Post review (grey until then)
+ * is pressed, and the screen lands on the finished job's page with "Your
+ * review" on it. `compact` is the cropped phone's layout.
  */
 export function ReviewScreen({
   copy,
@@ -82,7 +84,7 @@ export function ReviewScreen({
   const [phase, setPhase] = useState<Phase>('stars')
   const f = copy.review.flow
   const task = copy.tasks.hedge
-  const text = useTypewriter(f.text, phase === 'comment', reduced, 200)
+  const text = useTypewriter(f.text, phase === 'rated', reduced, 600)
 
   useEffect(() => {
     if (!done) {
@@ -95,9 +97,7 @@ export function ReviewScreen({
     }
     setPhase('rated')
     const timers = [
-      window.setTimeout(() => setPhase('comment'), COMMENT_MS),
-      window.setTimeout(() => setPhase('submit'), SUBMIT_MS),
-      window.setTimeout(() => setPhase('submitting'), SUBMITTING_MS),
+      window.setTimeout(() => setPhase('posting'), POSTING_MS),
       window.setTimeout(() => setPhase('done'), DONE_MS),
     ]
     return () => {
@@ -196,106 +196,57 @@ export function ReviewScreen({
     )
   }
 
-  const step =
-    phase === 'stars' || phase === 'rated'
-      ? 'stars'
-      : phase === 'comment'
-        ? 'comment'
-        : 'submit'
-  const shell = {
-    title: f.header,
-    caption: stepCaption(f.progress, STEP[step], TOTAL, f.steps[step]),
-    progress: STEP[step] / TOTAL,
-    stepKey: step,
-    back: step !== 'stars',
-    compact,
-  }
-
-  if (step === 'stars') {
-    return (
-      <FlowShell
-        {...shell}
-        heading={f.starsTitle}
-        description={f.starsDescription}
-        action={
-          <FlowAction
-            label={f.continue}
-            pressing={phase === 'rated'}
-            compact={compact}
-          />
-        }
-      >
-        <Stack gap={compact ? '4px' : '8px'}>
-          <Text
-            fontSize={compact ? '12px' : '14px'}
-            lineHeight={compact ? '16px' : '17px'}
-            fontWeight={500}
-          >
-            {f.ratingLabel}
-          </Text>
-          <Hotspot
-            label={f.rate}
-            onPress={trigger}
-            pulse={!done}
-            borderRadius="12px"
-            alignSelf="flex-start"
-            p="6px"
-            m="-6px"
-          >
-            <StarRow
-              filled={phase === 'rated' ? 5 : 0}
-              size={compact ? 26 : 32}
-            />
-          </Hotspot>
-          <Text
-            fontSize="12px"
-            lineHeight="16px"
-            color="text.muted"
-            pt={compact ? 0 : '4px'}
-          >
-            {f.starsHint}
-          </Text>
-        </Stack>
-      </FlowShell>
-    )
-  }
-
-  if (step === 'comment') {
-    return (
-      <FlowShell
-        {...shell}
-        heading={f.commentTitle}
-        description={f.commentDescription}
-        action={<FlowAction label={f.continue} compact={compact} />}
-      >
-        <FlowField label={f.commentLabel} value={text} tall compact={compact} />
-      </FlowShell>
-    )
-  }
-
+  const rated = phase !== 'stars'
   return (
     <FlowShell
-      {...shell}
-      heading={f.submitTitle}
-      description={f.submitDescription}
+      title={f.header}
+      caption={task.title}
+      heading={f.question}
+      description={task.title}
+      stepKey="form"
+      compact={compact}
       action={
         <FlowAction
           label={f.submit}
           arrow={false}
-          pressing={phase === 'submitting'}
+          waiting={!rated}
+          pressing={phase === 'posting'}
           compact={compact}
         />
       }
     >
-      <Stack gap={compact ? '6px' : '12px'}>
-        <StarRow filled={5} size={compact ? 14 : 18} />
-        <Text
-          fontSize={compact ? '13px' : '15px'}
-          lineHeight={compact ? '18px' : '22px'}
+      <Stack gap={compact ? '4px' : '8px'}>
+        <Hotspot
+          label={f.rate}
+          onPress={trigger}
+          pulse={!done}
+          borderRadius="12px"
+          w="full"
+          px="8px"
+          py={compact ? '4px' : '8px'}
         >
-          {f.text}
+          <StarRow filled={rated ? 5 : 0} size={compact ? 28 : 34} wide />
+        </Hotspot>
+        <Text
+          fontSize={compact ? '12px' : '14px'}
+          lineHeight={compact ? '16px' : '20px'}
+          color="text.muted"
+        >
+          {rated ? f.rated : f.hint}
         </Text>
       </Stack>
+      {rated ? (
+        <Box
+          css={{ animation: 'fade-rise 320ms cubic-bezier(0.2, 0, 0, 1) both' }}
+        >
+          <FlowField
+            label={f.commentLabel}
+            value={text}
+            tall
+            compact={compact}
+          />
+        </Box>
+      ) : null}
     </FlowShell>
   )
 }

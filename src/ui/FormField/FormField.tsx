@@ -50,6 +50,8 @@ export type FormFieldProps = {
   children: ReactNode | ((field: FormFieldState) => ReactNode)
   labelProps?: React.ComponentProps<typeof FieldLabel>
   helperTextProps?: TextProps
+  /** Centres the helper and the error, under a control whose value is centred (`AmountStepper`). */
+  messagesCentred?: boolean
   /**
    * An inline action in the helper slot, right-aligned beside the helper text
    * (or alone): "Forgot password?" under a password field. It sits
@@ -75,6 +77,7 @@ export function FormField({
   children,
   labelProps,
   helperTextProps,
+  messagesCentred = false,
   helperAction,
   iconProps,
   icon,
@@ -202,6 +205,7 @@ export function FormField({
                     {...formControlHelperTextProps}
                     flex={1}
                     minW={0}
+                    textAlign={messagesCentred ? 'center' : undefined}
                     {...helperTextProps}
                   >
                     {helperText}
@@ -224,6 +228,9 @@ export function FormField({
                 role="alert"
                 aria-live="assertive"
                 {...formControlErrorTextProps}
+                {...(messagesCentred
+                  ? { justifyContent: 'center', textAlign: 'center' }
+                  : null)}
               >
                 {/* Status not by color alone: pair a dot + label. */}
                 <FormErrorDot />

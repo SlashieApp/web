@@ -4,6 +4,7 @@
  */
 
 export { AddPhotoTile, PhotoTile } from './PhotoTile'
+export { AmountStepper } from './AmountStepper'
 export { AppShell } from './AppShell'
 export {
   Avatar,
@@ -15,11 +16,11 @@ export {
 export { Badge } from './Badge'
 export {
   BRAND_WAVE_EDGE_PX,
+  BRAND_WAVE_HEADER_CLEAR,
   BrandWave,
   BrandWaveBands,
   BrandWaveEdge,
   BrandWaveHeader,
-  BRAND_WAVE_HEADER_CLEAR,
   wavePath,
 } from './BrandWave'
 export { BrandLoading } from './BrandLoading'
@@ -55,6 +56,7 @@ export {
   statusFamilies,
   statusScale,
 } from './_foundations/ColorSwatches'
+export { CountedTextarea, Textarea } from './Textarea'
 export { DateTimePicker } from './DateTimePicker'
 export { DetailRow } from './DetailRow'
 export {
@@ -65,7 +67,11 @@ export {
   useInsideDrawer,
 } from './Drawer'
 export { Dropdown, useDropdownClose } from './Dropdown'
-export { emptyTimeSlotDraft, TimeSlotPicker } from './TimeSlotPicker'
+export {
+  emptyTimeSlotDraft,
+  focusMissingTime,
+  TimeSlotPicker,
+} from './TimeSlotPicker'
 export {
   FEEDBACK_CATEGORY_VALUES,
   FEEDBACK_FORM_DEFAULTS,
@@ -182,7 +188,6 @@ export {
 } from './StepFlowLayout'
 export { Stepper } from './Stepper'
 export { Tabs } from './Tabs'
-export { Textarea } from './Textarea'
 export { Thumbnail } from './Thumbnail'
 export { Timeline, TimelineGroup } from './Timeline'
 export { Toast } from './Toast'
@@ -194,6 +199,7 @@ export type {
   PhotoTileProps,
   PhotoTileState,
 } from './PhotoTile'
+export type { AmountStepperProps } from './AmountStepper'
 export type { AppShellProps } from './AppShell'
 export type {
   AvatarGroupItem,
@@ -239,6 +245,7 @@ export type {
   ColorModeProviderProps,
   UseColorModeReturn,
 } from './color-mode'
+export type { CountedTextareaProps, TextareaProps } from './Textarea'
 export type { DateTimePickerProps } from './DateTimePicker'
 export type { DetailRowProps } from './DetailRow'
 export type {
@@ -337,7 +344,6 @@ export type {
 export type { StepperProps, StepperStep, StepperSubStep } from './Stepper'
 export type { StickyHeaderProps } from './StickyHeader'
 export type { TabItem, TabPanelProps, TabsProps } from './Tabs'
-export type { TextareaProps } from './Textarea'
 export type { ThumbnailProps, ThumbnailSize } from './Thumbnail'
 export type { TimelineGroupProps, TimelineProps } from './Timeline'
 export type { TimeSlotPickerProps } from './TimeSlotPicker'

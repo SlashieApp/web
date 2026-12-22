@@ -1,0 +1,10 @@
+{
+  "en": {
+    "less": "{amount} less",
+    "more": "{amount} more"
+  },
+  "zh_hk": {
+    "less": "減 {amount}",
+    "more": "加 {amount}"
+  }
+}

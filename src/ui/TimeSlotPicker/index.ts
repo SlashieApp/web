@@ -1,2 +1,6 @@
-export { TimeSlotPicker, emptyTimeSlotDraft } from './TimeSlotPicker'
+export {
+  TimeSlotPicker,
+  emptyTimeSlotDraft,
+  focusMissingTime,
+} from './TimeSlotPicker'
 export type { TimeSlotPickerProps } from './TimeSlotPicker'

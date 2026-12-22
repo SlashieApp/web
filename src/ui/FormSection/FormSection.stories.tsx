@@ -20,6 +20,7 @@ const meta = {
   parameters: { layout: 'padded' },
   argTypes: {
     title: { control: 'text' },
+    description: { control: 'text' },
     as: { control: 'inline-radio', options: ['h2', 'h3'] },
     children: { control: false, table: { disable: true } },
   },
@@ -57,6 +58,29 @@ export const Default: Story = {
       .parentElement as HTMLElement
     await expect(gapBelow(title, email)).toBe(12)
     await expect(gapBelow(email, phone)).toBe(20)
+  },
+}
+
+/** A line under the title: 8 below it, and the first field 12 below that. */
+export const WithDescription: Story = {
+  render: () => (
+    <FormSection
+      title="When can you do the work?"
+      description="Offer one or two exact times."
+    >
+      <FormField label="Start time">
+        <Input type="time" />
+      </FormField>
+    </FormSection>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const title = canvas.getByRole('heading')
+    const line = canvas.getByText('Offer one or two exact times.')
+    const field = canvas.getByText('Start time', { selector: 'label' })
+      .parentElement as HTMLElement
+    await expect(gapBelow(title, line)).toBe(8)
+    await expect(gapBelow(line, field)).toBe(12)
   },
 }
 

@@ -8,7 +8,10 @@ import {
   lines,
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
-import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
+import {
+  expectCentredBox,
+  expectCentredCardBox,
+} from '@/ui/StatusCard/statusCard.testing'
 
 /**
  * Play checks for the page layout rules of the step flows (FE-493): post a
@@ -23,6 +26,8 @@ import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
  * - From lg a step flow is a stepper rail and a raised panel that fill the
  *   container, logo line to menu line (a rail + panel flow is not a single
  *   column; Ryan confirmed on 5 Nov, layout audit W9).
+ * - A one-screen form with nothing to put in a rail (leave a review) is one
+ *   centred card from lg, as wide as a status card (Ryan 22 Dec 2026).
  * - R5: the post-a-task map step (the compact card) sits on the container
  *   line.
  * - R6: a gate is the centred status card, one width.
@@ -207,6 +212,32 @@ export function stepFlowRulesAt(
         width,
         canvas.queryByRole('button', { name: button }),
       )
+    },
+  }
+}
+
+/**
+ * The same for a one-screen form with no rail: a 720 column below lg, and from
+ * lg one centred card, as wide as a status card, with the button across it.
+ */
+export function stepFlowCardRulesAt(width: number, button: string | RegExp) {
+  return {
+    ...viewportAt(width),
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+      const canvas = within(canvasElement)
+      await canvas.findByRole('heading', { level: 1 })
+      expectStepFlowHeader(canvasElement, width)
+      const main = canvas.getByRole('button', { name: button })
+      if (width < LG) {
+        expectStepColumn(canvasElement, width, main)
+        return
+      }
+      const card = canvasElement.querySelector('[data-step-flow-card]')
+      expect(card, 'the form card').not.toBeNull()
+      expectCentredBox(canvasElement, card as Element, 'the form card')
+      const area = contentBox(paddedAncestor(main) as Element)
+      expectPx(boxOf(main).left, area.left, 'the button starts at the padding')
+      expectPx(boxOf(main).right, area.right, 'the button ends at the padding')
     },
   }
 }

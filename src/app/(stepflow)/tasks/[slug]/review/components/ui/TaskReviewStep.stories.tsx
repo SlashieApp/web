@@ -1,21 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   expectGaps,
   expectLineUnder,
-  fieldByLabel,
-  labelIn,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { REVIEW_COMMENT_MAX } from '@/content/reviews/reviewModel'
 import { formSpace } from '@/theme/styles'
 import { gapBelow } from '@/ui/FormField/formGap.testing'
 import { controlOf, expectField } from '@/ui/Modal/taskDialogSpacing.testing'
 
+import {
+  REVIEW_STORY_COMMENT,
+  REVIEW_ZH_HK,
+  withReviewZhHk,
+} from '../taskReviewStoryFixtures'
 import { TaskReviewStep, type TaskReviewStepProps } from './TaskReviewStep'
 
-/** Keeps the stars and comment in state so the step is live in Storybook. */
+/** Keeps the stars and comment in state so the form is live in Storybook. */
 function ReviewStepDemo(props: TaskReviewStepProps) {
   const [stars, setStars] = useState(props.stars)
   const [comment, setComment] = useState(props.comment)
@@ -35,8 +38,14 @@ const meta = {
   component: ReviewStepDemo,
   tags: ['autodocs'],
   parameters: { layout: 'padded' },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: 400 }}>
+        <Story />
+      </div>
+    ),
+  ],
   args: {
-    step: 'stars',
     stars: 0,
     comment: '',
     onStarsChange: () => {},
@@ -47,117 +56,108 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Stars step: no rating chosen yet. */
-export const Stars: Story = {}
-
-/** Stars step: three stars chosen. */
-export const StarsChosen: Story = { args: { stars: 3 } }
-
-/** Stars step: Continue pressed with no rating. */
-export const StarsRequired: Story = {
-  args: { starsError: 'Choose a star rating.' },
-}
-
-/** Stars step on a review that can no longer be edited: the stars are disabled. */
-export const StarsLocked: Story = { args: { stars: 4, locked: true } }
-
-/** Comment step: empty, with the 0 / 500 counter. */
-export const CommentEmpty: Story = { args: { step: 'comment', stars: 5 } }
-
-/** Comment step: a short comment written. */
-export const Comment: Story = {
-  args: {
-    step: 'comment',
-    stars: 5,
-    comment: 'Clear about the time.',
+/** No star yet: the stars, and what comes after them. */
+export const Empty: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      canvas.getByRole('radiogroup', { name: 'Your rating' }),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('textbox')).toBeNull()
   },
 }
 
-/** Comment step: a comment at the 500 character limit. */
+/** Each star has its own word, so nobody has to guess what a three means. */
+export const Words: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const words = ['Poor', 'Not great', 'Okay', 'Good', 'Excellent']
+    for (const [index, word] of words.entries()) {
+      await userEvent.click(
+        canvas.getByRole('radio', { name: `${index + 1} out of 5 stars` }),
+      )
+      await expect(
+        await canvas.findByText(`${word}. Add a comment, or post it now.`),
+      ).toBeVisible()
+    }
+  },
+}
+
+/** Three stars. */
+export const Rated: Story = { args: { stars: 3 } }
+
+/** Stars and a comment. */
+export const Filled: Story = {
+  args: { stars: 5, comment: REVIEW_STORY_COMMENT },
+}
+
+/** The button was pressed with no star picked. */
+export const StarsRequired: Story = { args: { showErrors: true } }
+
+/** Changing a review that was sent: the word alone, with no "post it now". */
+export const Editing: Story = {
+  args: { stars: 4, comment: REVIEW_STORY_COMMENT, editing: true },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('Good.')).toBeVisible()
+  },
+}
+
+/** A comment at the 500 character limit: the counter is full. */
 export const CommentAtLimit: Story = {
   args: {
-    step: 'comment',
     stars: 5,
     comment: 'Tidy work. '.repeat(46).slice(0, REVIEW_COMMENT_MAX),
   },
 }
 
-/** Comment step: the comment is over the limit when Continue is pressed. */
+/** A comment over the limit (sent from somewhere else) says so. */
 export const CommentTooLong: Story = {
-  args: {
-    step: 'comment',
-    stars: 5,
-    comment: 'Tidy work. '.repeat(50),
-    commentError: 'Comment must be 500 characters or fewer.',
+  args: { stars: 5, comment: 'Tidy work. '.repeat(50) },
+  play: async ({ canvasElement }) => {
+    const error = await within(canvasElement).findByText(
+      'Comment must be 500 characters or fewer.',
+    )
+    await waitFor(() => expect(error).toBeVisible())
   },
 }
 
-/** Comment step on a locked review: the comment is read-only. */
-export const CommentLocked: Story = {
-  args: {
-    step: 'comment',
-    stars: 5,
-    comment: 'Clear about the time.',
-    locked: true,
+/** zh-HK. */
+export const ZhHk: Story = {
+  parameters: REVIEW_ZH_HK,
+  decorators: [withReviewZhHk],
+  args: { stars: 5 },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText(
+        '非常好。你可以加上留言，或現在發佈。',
+      ),
+    ).toBeVisible()
   },
-}
-
-/** Submit step: the stars, the comment and the disclaimer. */
-export const Submit: Story = {
-  args: {
-    step: 'submit',
-    stars: 5,
-    comment: 'Clear about the time and left the place tidy.',
-  },
-}
-
-/** Submit step with no comment: the comment label stands in. */
-export const SubmitWithoutComment: Story = {
-  args: { step: 'submit', stars: 4 },
 }
 
 /**
- * Form spacing (FE-481): the label is 8 above the stars, the hint 4 under them
- * and the error 4 under the hint. The stars are 32 tiles with a 44 tap target
- * that reaches into the gaps: a rating is not a text field.
+ * Form spacing (FE-481): the line under the stars is 4 below them; the stars,
+ * the comment and the notes are field groups, 20 apart; the comment's label is
+ * 8 above it.
  */
-export const SpacingStars: Story = {
-  args: { starsError: 'Choose a star rating.' },
+export const Spacing: Story = {
+  args: { stars: 5, comment: REVIEW_STORY_COMMENT },
   play: async ({ canvasElement }) => {
-    const field = fieldByLabel(canvasElement, 'Rating')
-    const control = labelIn(field).nextElementSibling as HTMLElement
-    await expect(gapBelow(labelIn(field), control)).toBe(
-      formSpace.labelToControl,
-    )
-    const hint = within(field).getByText(/1 to 5 stars/)
-    await expect(gapBelow(control, hint)).toBe(formSpace.controlToHelper)
-    await expect(
-      gapBelow(hint, within(field).getByText('Choose a star rating.')),
-    ).toBe(formSpace.helperGap)
-  },
-}
-
-/** The comment: label 8 above the textarea, the character count 4 under it. */
-export const SpacingComment: Story = {
-  args: { step: 'comment', stars: 5, comment: 'Clear about the time.' },
-  play: async ({ canvasElement }) => {
-    const field = fieldByLabel(canvasElement, /^Comment/)
+    const canvas = within(canvasElement)
+    const comment = canvas.getByRole('textbox')
+    await waitFor(() => expect(comment).toBeVisible())
+    const stars = canvas.getByRole('radiogroup')
+    const starsField = stars.closest('[role="group"]') as HTMLElement
+    await expectLineUnder(stars, starsField, /^Excellent\./)
+    const field = comment.closest('[role="group"]') as HTMLElement
     await expectField(field, null)
-    await expectLineUnder(controlOf(field), field, `21/${REVIEW_COMMENT_MAX}`)
-  },
-}
-
-/** The read-back: the stars, the comment and the disclaimer are field groups, 20 apart. */
-export const SpacingSubmit: Story = {
-  args: {
-    step: 'submit',
-    stars: 5,
-    comment: 'Clear about the time and left the place tidy.',
-  },
-  play: async ({ canvasElement }) => {
-    const comment = within(canvasElement).getByText(/Clear about the time/)
-    const column = comment.parentElement as HTMLElement
-    await expect(column.children).toHaveLength(3)
-    await expectGaps([...column.children], formSpace.fieldGap)
+    await expect(controlOf(field)).toContainElement(comment)
+    await waitFor(async () =>
+      expect(gapBelow(starsField, field)).toBe(formSpace.fieldGap),
+    )
+    await expectGaps(
+      [...(field.parentElement as HTMLElement).children],
+      formSpace.fieldGap,
+    )
   },
 }

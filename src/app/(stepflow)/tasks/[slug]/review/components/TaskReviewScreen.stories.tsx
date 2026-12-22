@@ -2,15 +2,31 @@ import { OrderStatus } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { stepFlowRulesAt } from '@/app/(stepflow)/stepFlowPageRules.testing'
+import {
+  expectGateCard,
+  stepFlowCardRulesAt,
+} from '@/app/(stepflow)/stepFlowPageRules.testing'
+import {
+  storyTaskOrder,
+  storyTaskQuote,
+} from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+
 import { TaskReviewScreen } from './TaskReviewScreen'
 import {
-  rateAndContinue,
-  reachSubmitStep,
+  REVIEW_STORY_COMMENT,
+  REVIEW_ZH_HK,
+  rate,
+  rateAndPost,
   storyViewerReview,
   withReviewStory,
+  withReviewZhHk,
 } from './taskReviewStoryFixtures'
 
+/**
+ * Leave a review: five stars, a comment for those who want one, and one button
+ * (Ryan 22 Dec 2026). Which situation shows is decided in `views/`.
+ */
 const meta: Meta<typeof TaskReviewScreen> = {
   title: 'Review flow/TaskReviewScreen',
   component: TaskReviewScreen,
@@ -22,127 +38,241 @@ const meta: Meta<typeof TaskReviewScreen> = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The customer on a completed job, with no review yet. */
+/** The customer on a finished job, with no review yet. */
 const newReview = [withReviewStory()]
 
-/** Step 1, the star rating of a new review. */
-export const NewReview: Story = { decorators: newReview }
+const WAIT = { timeout: 3000 }
 
-/**
- * The task is suspended (BE-108): the API refuses reviews, so the page says
- * why instead of the form, with Back to task.
- */
-export const TaskSuspended: Story = {
-  decorators: [withReviewStory({ suspended: 'task' })],
+/** A refusal: its title, no stars, and one way back. */
+async function expectCard(canvasElement: HTMLElement, title: string) {
+  const canvas = within(canvasElement)
+  await expect(
+    await canvas.findByRole('heading', { name: title }, WAIT),
+  ).toBeVisible()
+  await expect(canvas.queryByRole('radio')).toBeNull()
+  const back = canvas.getAllByRole('link', { name: 'Back to task' })
+  await expect(back).toHaveLength(1)
+  await expect(back[0]).toHaveAttribute('href', '/tasks/task-detail-story-1')
+}
+
+/** Asks about the worker by name; the button is grey until a star is picked. */
+export const NewReview: Story = {
+  decorators: newReview,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', {
-        name: "This task is suspended, so it can't be changed.",
-      }),
+      await canvas.findByRole('heading', { name: 'How did Jordan do?' }),
     ).toBeVisible()
-    await expect(canvas.queryByRole('radio')).toBeNull()
-  },
-}
-
-/** The other person's account is suspended (BE-108): the same, with its reason. */
-export const CounterpartySuspended: Story = {
-  decorators: [withReviewStory({ suspended: 'counterparty' })],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', {
-        name: "The other person's account is suspended, so this can't be done right now.",
-      }),
+      canvas.getByText('Mount bookshelf on living room wall'),
     ).toBeVisible()
-    await expect(canvas.queryByRole('radio')).toBeNull()
+    await expect(
+      canvas.getByText('One tap, then an optional comment.'),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Post review' }),
+    ).toBeVisible()
+    // The comment is not there to skip past: it comes with the first star.
+    await expect(canvas.queryByRole('textbox')).toBeNull()
   },
 }
 
-/** The worker reviewing the customer: the same flow as the customer's. */
+/** The worker reviews the customer: the question suits working with someone. */
 export const AsWorker: Story = {
   decorators: [withReviewStory({ viewer: 'worker' })],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('heading', {
+        name: 'How was working with Alex?',
+      }),
+    ).toBeVisible()
+  },
 }
 
-/** Continue pressed with no stars: the step shows its error. */
+/** The other account was deleted: the question is about the job. */
+export const NoName: Story = {
+  decorators: [
+    withReviewStory({
+      task: {
+        quotes: [
+          storyTaskQuote({
+            worker: {
+              id: 'worker-detail-1',
+              profile: { name: 'Deleted user', avatarUrl: null },
+              worker: null,
+            },
+          } as Parameters<typeof storyTaskQuote>[0]),
+        ],
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('heading', {
+        name: 'How did the job go?',
+      }),
+    ).toBeVisible()
+  },
+}
+
+/** Pressed with no star: it says what is missing and goes there. */
 export const StarsRequired: Story = {
   decorators: newReview,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(
-      await canvas.findByRole('button', { name: /^continue/i }),
+      await canvas.findByRole('button', { name: 'Post review' }),
     )
-    await expect(await canvas.findByText('Choose a star rating.')).toBeVisible()
+    await expect(
+      await canvas.findByText('Pick your stars first.'),
+    ).toBeVisible()
+    await expect(
+      canvasElement.ownerDocument.activeElement?.closest('[role="radiogroup"]'),
+    ).not.toBeNull()
   },
 }
 
-/** Step 2, the optional comment. */
-export const CommentStep: Story = {
-  decorators: newReview,
-  play: ({ canvasElement }) =>
-    rateAndContinue(canvasElement, 5, /add a comment/i),
-}
-
-/** Step 3, the read-back before sending, with "Submit review". */
-export const SubmitStep: Story = {
-  decorators: newReview,
-  play: ({ canvasElement }) => reachSubmitStep(canvasElement),
-}
-
-/** Step 3 with no comment written: the read-back shows the comment label. */
-export const SubmitWithoutComment: Story = {
-  decorators: newReview,
-  play: ({ canvasElement }) => reachSubmitStep(canvasElement, ''),
-}
-
-/** Submit pressed: the final button shows its loading state. */
-export const Submitting: Story = {
+/** A star picked: its word, the comment, and who will see the review. */
+export const Rated: Story = {
   decorators: newReview,
   play: async ({ canvasElement }) => {
-    await reachSubmitStep(canvasElement)
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: /^submit review/i }),
+    const canvas = within(canvasElement)
+    await rate(canvasElement, 4)
+    await expect(
+      canvas.getByText('Good. Add a comment, or post it now.'),
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByText('Who sees your review')).toBeVisible(),
     )
+  },
+}
+
+/** Stars and a comment. */
+export const Filled: Story = {
+  decorators: newReview,
+  play: async ({ canvasElement }) => {
+    await userEvent.type(await rate(canvasElement, 5), REVIEW_STORY_COMMENT)
+    await expect(
+      within(canvasElement).getByText(`${REVIEW_STORY_COMMENT.length}/500`),
+    ).toBeVisible()
+  },
+}
+
+/** Posting: the button waits, and can't be pressed twice. */
+export const Posting: Story = {
+  decorators: newReview,
+  play: async ({ canvasElement }) => {
+    await rateAndPost(canvasElement)
     // A loading Chakra button hides its label and sets data-loading.
     await waitFor(
       () =>
         expect(
           canvasElement.querySelector('button[data-loading]'),
         ).not.toBeNull(),
-      { timeout: 3000 },
+      WAIT,
     )
   },
 }
 
-/** Submit pressed but saving failed: the error shows above the read-back. */
-export const SubmitFailed: Story = {
-  decorators: [withReviewStory({ failSubmitWith: 'Network request failed.' })],
+/** The network failed: it says so above the button, and nothing is lost. */
+export const PostFailed: Story = {
+  decorators: [
+    withReviewStory({ responses: { CreateReview: { kind: 'networkError' } } }),
+  ],
   play: async ({ canvasElement }) => {
-    await reachSubmitStep(canvasElement)
     const canvas = within(canvasElement)
-    await userEvent.click(
-      canvas.getByRole('button', { name: /^submit review/i }),
+    await rateAndPost(canvasElement)
+    const alert = await canvas.findByText(
+      "We couldn't send your review. Your stars and comment are kept. Try again.",
+      undefined,
+      WAIT,
     )
+    const button = canvas.getByRole('button', { name: 'Post review' })
+    await waitFor(() =>
+      expect(alert.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        button.getBoundingClientRect().top,
+      ),
+    )
+    await expect(canvas.getByRole('textbox')).toHaveValue(REVIEW_STORY_COMMENT)
     await expect(
-      await canvas.findByText('Network request failed.'),
-    ).toBeVisible()
+      canvas.getByRole('radio', { name: '5 out of 5 stars' }),
+    ).toBeChecked()
   },
 }
 
-/** Within 48 hours of sending: the review reopens prefilled, as "Save changes". */
+/** The API's own refusals are said in our words, never as a code. */
+export const TooManyToday: Story = {
+  decorators: [
+    withReviewStory({
+      responses: {
+        CreateReview: { kind: 'graphqlError', code: 'REVIEW_RATE_LIMITED' },
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    await rateAndPost(canvasElement, '')
+    const alert = await within(canvasElement).findByText(
+      "You've left a lot of reviews today. Try again tomorrow.",
+      undefined,
+      WAIT,
+    )
+    // It slides open.
+    await waitFor(() => expect(alert).toBeVisible())
+  },
+}
+
+/** Close with a star picked asks first; "Keep editing" keeps it. */
+export const CloseAsks: Story = {
+  decorators: newReview,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await rate(canvasElement, 5)
+    await userEvent.click(canvas.getByRole('link', { name: 'Close review' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = await body.findByRole(
+      'dialog',
+      { name: 'Discard your review?' },
+      { timeout: 5000 },
+    )
+    await expect(dialog).toHaveAccessibleDescription(
+      "Your stars and comment won't be saved.",
+    )
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Keep editing' }),
+    )
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(
+      canvas.getByRole('radio', { name: '5 out of 5 stars' }),
+    ).toBeChecked()
+  },
+}
+
+/** Within 48 hours of posting: it opens as they left it, with "Save changes". */
 export const EditingReview: Story = {
   decorators: [
     withReviewStory({
-      orderReview: { viewerReview: storyViewerReview(1) },
+      orderReview: { canSubmit: false, viewerReview: storyViewerReview(1) },
     }),
   ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole('button', { name: 'Save changes' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('radio', { name: '4 out of 5 stars' }),
+    ).toBeChecked()
+    await expect(canvas.getByRole('textbox')).toHaveValue(REVIEW_STORY_COMMENT)
+    await expect(canvas.getByText('Edit your review')).toBeInTheDocument()
+  },
 }
 
-/** Editing a review whose saved comment is over the limit: Continue flags it. */
+/** A saved comment over the limit: Save says so and goes to it. */
 export const EditingTooLongComment: Story = {
   decorators: [
     withReviewStory({
       orderReview: {
+        canSubmit: false,
         viewerReview: storyViewerReview(1, {
           comment: 'Tidy work. '.repeat(50),
         }),
@@ -152,82 +282,280 @@ export const EditingTooLongComment: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(
-      await canvas.findByRole('button', { name: /^continue/i }),
+      await canvas.findByRole('button', { name: 'Save changes' }),
     )
-    await canvas.findByRole('heading', { name: /add a comment/i })
-    await userEvent.click(canvas.getByRole('button', { name: /^continue/i }))
     await expect(
-      await canvas.findByText(/comment must be 500 characters or fewer/i),
+      await canvas.findByText('Comment must be 500 characters or fewer.'),
+    ).toBeVisible()
+    await expect(canvas.getByRole('textbox')).toHaveFocus()
+  },
+}
+
+/** Older than 48 hours: what they wrote, read only. */
+export const ReviewLocked: Story = {
+  decorators: [
+    withReviewStory({
+      orderReview: { canSubmit: false, viewerReview: storyViewerReview(72) },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectCard(canvasElement, 'Your review')
+    await expect(
+      canvas.getByText('You can no longer edit this review.'),
+    ).toBeVisible()
+    await expect(canvas.getByText(REVIEW_STORY_COMMENT)).toBeVisible()
+    await expect(
+      canvas.getByRole('img', { name: /your rating.*4/i }),
     ).toBeVisible()
   },
 }
 
-/** Older than 48 hours: the review is read-only and says so. */
-export const ReviewLocked: Story = {
+/** The invoice is not paid yet: when reviews open, and a way back. */
+export const NotFinished: Story = {
+  decorators: [withReviewStory({ orderStatus: OrderStatus.Active })],
+  play: async ({ canvasElement }) => {
+    await expectCard(canvasElement, "This job isn't finished yet")
+    await expect(
+      within(canvasElement).getByText(
+        'You can review it once the invoice is marked as paid, or disputed.',
+      ),
+    ).toBeVisible()
+  },
+}
+
+/** The booking was cancelled: there is nothing to review. */
+export const Cancelled: Story = {
+  decorators: [withReviewStory({ orderStatus: OrderStatus.Cancelled })],
+  play: ({ canvasElement }) =>
+    expectCard(canvasElement, 'This booking was cancelled'),
+}
+
+/** Signed in, but not the customer or the worker on this job. */
+export const NotPartOfJob: Story = {
+  decorators: [withReviewStory({ viewer: 'nonWorker', orderStatus: null })],
+  play: ({ canvasElement }) =>
+    expectCard(canvasElement, "You can't review this job"),
+}
+
+/**
+ * The task is suspended (BE-108): the API refuses reviews, so the page says
+ * why instead of the form, with Back to task.
+ */
+export const TaskSuspended: Story = {
+  decorators: [withReviewStory({ suspended: 'task' })],
+  play: ({ canvasElement }) =>
+    expectCard(
+      canvasElement,
+      "This task is suspended, so it can't be changed.",
+    ),
+}
+
+/** The other person's account is suspended (BE-108): the same, with its reason. */
+export const CounterpartySuspended: Story = {
+  decorators: [withReviewStory({ suspended: 'counterparty' })],
+  play: ({ canvasElement }) =>
+    expectCard(
+      canvasElement,
+      "The other person's account is suspended, so this can't be done right now.",
+    ),
+}
+
+/** The API would refuse a review for a reason the page does not know. */
+export const CannotReview: Story = {
+  decorators: [withReviewStory({ orderReview: { canSubmit: false } })],
+  play: ({ canvasElement }) =>
+    expectCard(canvasElement, "You can't review this job right now"),
+}
+
+/** The review could not be loaded: Try again is the button. */
+export const ReviewLoadFailed: Story = {
+  decorators: [
+    withReviewStory({ orderReview: { canSubmit: false, failed: true } }),
+  ],
+  play: async ({ canvasElement }) => {
+    await expectCard(canvasElement, "Couldn't load your review")
+    await expect(
+      within(canvasElement).getByRole('button', { name: 'Try again' }),
+    ).toBeVisible()
+  },
+}
+
+/** The task itself could not be loaded: the same card. */
+export const TaskLoadFailed: Story = {
+  decorators: [withReviewStory({ taskFailed: true })],
+  play: ({ canvasElement }) =>
+    expectCard(canvasElement, "Couldn't load your review"),
+}
+
+/** Signed out: log in, then come back to this review. */
+export const SignedOut: Story = {
+  args: { orderIdFromLink: 'order-1' },
+  decorators: [withReviewStory({ viewer: 'visitor' })],
+  play: async ({ canvasElement }) => {
+    await expectCard(canvasElement, 'Log in to review this job')
+    await expect(
+      within(canvasElement).getByRole('link', { name: 'Log in' }),
+    ).toHaveAttribute(
+      'href',
+      '/login?next=%2Ftasks%2Ftask-detail-story-1%2Freview%3ForderId%3Dorder-1',
+    )
+  },
+}
+
+/**
+ * A task that was reopened has a finished booking behind it, and no current
+ * one: the link names the booking to review.
+ */
+export const EarlierBooking: Story = {
+  args: { orderIdFromLink: 'order-earlier' },
   decorators: [
     withReviewStory({
-      orderReview: { viewerReview: storyViewerReview(72) },
+      orderStatus: null,
+      task: {
+        orders: [
+          storyTaskOrder({
+            id: 'order-earlier',
+            status: OrderStatus.Cancelled,
+            reviewsOpenedAt: '2026-06-20T09:00:00.000Z',
+          }),
+        ],
+      },
+      responses: {
+        OrderReviewState: {
+          kind: 'data',
+          data: {
+            order: {
+              __typename: 'Order',
+              id: 'order-earlier',
+              reviewState: {
+                __typename: 'OrderReviewState',
+                canSubmit: true,
+                viewerHasSubmittedReview: false,
+                viewerReview: null,
+                counterpartReview: null,
+              },
+            },
+          },
+        },
+      },
     }),
   ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole(
+        'heading',
+        { name: 'How did Jordan do?' },
+        WAIT,
+      ),
+    ).toBeVisible()
+  },
 }
 
-/** The job is not completed yet: a short message and a way back. */
-export const NotCompleted: Story = {
-  decorators: [withReviewStory({ orderStatus: OrderStatus.Active })],
-}
-
-/** Signed in but not the customer or worker on this job: not eligible. */
-export const NotPartOfJob: Story = {
-  decorators: [withReviewStory({ viewer: 'nonWorker' })],
-}
-
-/** The review service is unavailable right now: the message says to retry. */
-export const Unavailable: Story = {
-  decorators: [withReviewStory({ orderReview: { unavailable: true } })],
-}
-
-/** Signed out: asked to sign in as the customer or worker on the job. */
-export const SignedOut: Story = {
-  decorators: [withReviewStory({ viewer: 'visitor' })],
-}
-
-/** The task is still loading: a placeholder screen with a loading title. */
+/** Still loading: the shape of what is coming. */
 export const Loading: Story = {
   decorators: [withReviewStory({ pending: true })],
 }
 
-/** Phones: the progress strip replaces the side stepper. */
+/** Phones: the form fills the screen, and the button stays at its foot. */
 export const Mobile: Story = {
   decorators: newReview,
   globals: { viewport: { value: 'mobile1' } },
 }
 
+/** Phones, with everything entered. */
+export const MobileFilled: Story = {
+  decorators: newReview,
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    await userEvent.type(await rate(canvasElement, 5), REVIEW_STORY_COMMENT)
+  },
+}
+
+/** zh-HK. */
+export const ZhHk: Story = {
+  parameters: REVIEW_ZH_HK,
+  decorators: [...newReview, withReviewZhHk],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole('heading', { name: 'Jordan 做得如何？' }),
+    ).toBeVisible()
+    await userEvent.click(canvas.getAllByRole('radio')[4] as HTMLElement)
+    await waitFor(() =>
+      expect(canvas.getByText('誰會看到你的評價')).toBeVisible(),
+    )
+    await expect(canvas.getByRole('button', { name: '發佈評價' })).toBeVisible()
+  },
+}
+
+/** The failure is in the reader's language too, not the API's. */
+export const ZhHkPostFailed: Story = {
+  parameters: REVIEW_ZH_HK,
+  decorators: [
+    withReviewStory({ responses: { CreateReview: { kind: 'networkError' } } }),
+    withReviewZhHk,
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      (await canvas.findAllByRole('radio', undefined, WAIT))[4] as HTMLElement,
+    )
+    await userEvent.click(canvas.getByRole('button', { name: '發佈評價' }))
+    const alert = await canvas.findByText(
+      '未能傳送你的評價。你的星級和留言仍在，請再試一次。',
+      undefined,
+      WAIT,
+    )
+    // It slides open.
+    await waitFor(() => expect(alert).toBeVisible())
+  },
+}
+
 /**
- * Page layout (R2, R3): the flow header on the logo line, the step a 720 column
- * left-aligned on it below lg, and the rail and the panel filling the container
- * from lg.
+ * Page layout (R2, R3): the flow header on the logo line; below lg a 720 column
+ * left-aligned on it, and from lg one centred card with no rail beside it.
  */
 export const Rules390: Story = {
   decorators: newReview,
-  ...stepFlowRulesAt(390),
+  ...stepFlowCardRulesAt(390, 'Post review'),
 }
 
 export const Rules820: Story = {
   decorators: newReview,
-  ...stepFlowRulesAt(820),
+  ...stepFlowCardRulesAt(820, 'Post review'),
 }
 
 export const Rules1024: Story = {
   decorators: newReview,
-  ...stepFlowRulesAt(1024),
+  ...stepFlowCardRulesAt(1024, 'Post review'),
 }
 
 export const Rules1366: Story = {
   decorators: newReview,
-  ...stepFlowRulesAt(1366),
+  ...stepFlowCardRulesAt(1366, 'Post review'),
 }
 
 export const Rules1920: Story = {
   decorators: newReview,
-  ...stepFlowRulesAt(1920),
+  ...stepFlowCardRulesAt(1920, 'Post review'),
+}
+
+/** Page layout (R6): a refusal is the centred status card, one width. */
+export const GateRules390: Story = {
+  ...NotFinished,
+  ...viewportAt(390),
+  play: async ({ canvasElement }) => {
+    await expectCard(canvasElement, "This job isn't finished yet")
+    expectGateCard(canvasElement, 390)
+  },
+}
+
+export const GateRules1366: Story = {
+  ...NotFinished,
+  ...viewportAt(1366),
+  play: async ({ canvasElement }) => {
+    await expectCard(canvasElement, "This job isn't finished yet")
+    expectGateCard(canvasElement, 1366)
+  },
 }

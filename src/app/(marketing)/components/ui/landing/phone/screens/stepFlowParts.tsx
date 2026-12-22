@@ -2,7 +2,14 @@
 
 import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
-import { LuArrowLeft, LuArrowRight, LuCheck, LuX } from 'react-icons/lu'
+import {
+  LuArrowLeft,
+  LuArrowRight,
+  LuCheck,
+  LuMinus,
+  LuPlus,
+  LuX,
+} from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 
@@ -10,11 +17,11 @@ import { PHONE_CROP_SCREEN_H } from '../PhoneFrame'
 import { CompactBar } from '../phoneParts'
 
 /**
- * The app's step flows (Post a task, Send a quote, Review) for the phone
- * demos: the close bar, the progress track with "Step N of M · Name", one
- * question per step with its line under it, the step's fields, and Continue
- * pinned at the foot. Replicas in SDL tokens; the labels are the flows' own
- * strings (`phoneAppCopy.test.ts`).
+ * The app's forms for the phone demos: Post a task goes step by step (the
+ * progress track with "Step N of M · Name", one question per step, Continue
+ * pinned at the foot); Send a quote and Leave a review are one screen each.
+ * Replicas in SDL tokens; the labels are the forms' own strings
+ * (`phoneAppCopy.test.ts`).
  */
 
 /** The compact action bar: 8px over the button, the button (44px) and the rest, down to the crop. */
@@ -58,11 +65,14 @@ function ProgressTrack({
 export function FlowAction({
   label,
   arrow = true,
+  waiting = false,
   pressing = false,
   compact = false,
 }: {
   label: string
   arrow?: boolean
+  /** Nothing to send yet: grey, as the app's is. */
+  waiting?: boolean
   pressing?: boolean
   compact?: boolean
 }) {
@@ -72,13 +82,13 @@ export function FlowAction({
       gap="8px"
       justify="center"
       borderRadius="full"
-      bg="action.primary"
-      color="text.onGreen"
+      bg={waiting ? 'bg.subtle' : 'action.primary'}
+      color={waiting ? 'text.default' : 'text.onGreen'}
       fontSize={compact ? '14px' : '15px'}
       fontWeight={500}
       transform={pressing ? 'scale(0.97)' : 'none'}
       filter={pressing ? 'brightness(0.94)' : 'none'}
-      transition="transform 140ms ease-out, filter 140ms ease-out"
+      transition="transform 140ms ease-out, filter 140ms ease-out, background-color 200ms ease-out"
     >
       {label}
       {arrow ? <LuArrowRight size={16} aria-hidden /> : null}
@@ -87,7 +97,7 @@ export function FlowAction({
 }
 
 /**
- * One step of a flow. `stepKey` re-plays the body's entrance when the step
+ * One step of a flow, or a one-screen form (no `progress`). `stepKey` re-plays the body's entrance when the step
  * changes; `action` is the pinned button (the screen wraps it in its tap
  * target on the step the visitor acts on). `compact` is the cropped phone's
  * layout: the flow and its step in the bar, the question, the fields, and the
@@ -107,9 +117,10 @@ export function FlowShell({
   compact = false,
 }: {
   title: string
+  /** The step ("Step 3 of 7 · Details"). In the compact bar only, for a one-screen form: what it is about. */
   caption: string
-  /** 0 to 1. */
-  progress: number
+  /** 0 to 1. Left out by a one-screen form, which has no track. */
+  progress?: number
   heading: string
   description?: string
   stepKey: string
@@ -133,7 +144,9 @@ export function FlowShell({
         data-flow-step={stepKey}
       >
         <CompactBar icon="close" title={title} sub={caption} />
-        <ProgressTrack value={progress} compact />
+        {progress === undefined ? null : (
+          <ProgressTrack value={progress} compact />
+        )}
         <Stack key={stepKey} gap="8px" px="12px" pt="10px" css={entrance}>
           <Text
             fontSize="15px"
@@ -173,7 +186,14 @@ export function FlowShell({
       bg="bg.surface"
       data-flow-step={stepKey}
     >
-      <HStack h="52px" flexShrink={0} px="8px" gap="4px">
+      <HStack
+        h="52px"
+        flexShrink={0}
+        px="8px"
+        gap="4px"
+        borderBottomWidth={progress === undefined ? '1px' : 0}
+        borderColor="border.default"
+      >
         <Box
           w="40px"
           h="40px"
@@ -189,18 +209,20 @@ export function FlowShell({
         </Text>
       </HStack>
       {intro}
-      <Box
-        px="16px"
-        pb="12px"
-        borderBottomWidth="1px"
-        borderColor="border.default"
-        flexShrink={0}
-      >
-        <ProgressTrack value={progress} compact={false} />
-        <Text fontSize="12px" lineHeight="16px" color="text.muted" mt="8px">
-          {caption}
-        </Text>
-      </Box>
+      {progress === undefined ? null : (
+        <Box
+          px="16px"
+          pb="12px"
+          borderBottomWidth="1px"
+          borderColor="border.default"
+          flexShrink={0}
+        >
+          <ProgressTrack value={progress} compact={false} />
+          <Text fontSize="12px" lineHeight="16px" color="text.muted" mt="8px">
+            {caption}
+          </Text>
+        </Box>
+      )}
 
       <Stack
         key={stepKey}
@@ -252,7 +274,7 @@ export function FlowShell({
   )
 }
 
-/** A labelled field with its value (or an empty box), as the flows' inputs. */
+/** A labelled field with its value on a rule, as the flows' inputs (FE-672). */
 export function FlowField({
   label,
   prefix,
@@ -280,14 +302,11 @@ export function FlowField({
       </Text>
       <HStack
         gap="8px"
-        minH={compact ? '40px' : tall ? '96px' : '48px'}
+        minH={compact ? '36px' : tall ? '96px' : '44px'}
         align={tall ? 'flex-start' : 'center'}
-        px="12px"
-        py={tall ? '12px' : 0}
-        borderRadius="8px"
-        borderWidth="1px"
-        borderColor="border.default"
-        bg="bg.surface"
+        py={tall ? '8px' : 0}
+        borderBottomWidth="1px"
+        borderColor="border.strong"
         fontSize={compact ? '13px' : '16px'}
         lineHeight={compact ? '18px' : '24px'}
       >
@@ -306,6 +325,113 @@ export function FlowField({
         </Text>
       ) : null}
     </Stack>
+  )
+}
+
+/**
+ * The price of a quote, as its form draws it: the figure on a rule between a
+ * minus and a plus, and how it compares with the budget centred under it.
+ */
+export function FlowAmount({
+  value,
+  helper,
+  compact = false,
+}: {
+  value: string
+  helper: string
+  compact?: boolean
+}) {
+  const step = (icon: ReactNode) => (
+    <Box
+      w={compact ? '40px' : '48px'}
+      h={compact ? '40px' : '48px'}
+      flexShrink={0}
+      display="inline-flex"
+      alignItems="center"
+      justifyContent="center"
+      borderRadius="full"
+      borderWidth="1px"
+      borderColor="border.default"
+      aria-hidden
+    >
+      {icon}
+    </Box>
+  )
+  return (
+    <Stack gap="4px">
+      <HStack gap="12px">
+        {step(<LuMinus size={compact ? 16 : 18} />)}
+        <Text
+          flex={1}
+          minW={0}
+          textAlign="center"
+          fontSize={compact ? '30px' : '48px'}
+          lineHeight={compact ? '43px' : '63px'}
+          fontWeight={600}
+          letterSpacing="-0.03em"
+          fontVariantNumeric="tabular-nums"
+          borderBottomWidth="1px"
+          borderColor="border.strong"
+        >
+          {value}
+        </Text>
+        {step(<LuPlus size={compact ? 16 : 18} />)}
+      </HStack>
+      <Text
+        fontSize={compact ? '12px' : '14px'}
+        lineHeight={compact ? '16px' : '20px'}
+        color="text.muted"
+        textAlign="center"
+      >
+        {helper}
+      </Text>
+    </Stack>
+  )
+}
+
+/** The days a time can be on, the chosen one filled, as the time picker draws them. */
+export function FlowDays({
+  days,
+  chosen,
+  compact = false,
+}: {
+  days: readonly { day: string; date: string }[]
+  chosen: string
+  compact?: boolean
+}) {
+  return (
+    <HStack justify="space-between" gap={0}>
+      {days.map(({ day, date }) => {
+        const on = date === chosen
+        return (
+          <Stack key={date} gap={compact ? '2px' : '4px'} align="center">
+            <Text
+              fontSize={compact ? '11px' : '12px'}
+              lineHeight={compact ? '14px' : '16px'}
+              color="text.muted"
+            >
+              {day}
+            </Text>
+            <Box
+              w={compact ? '34px' : '44px'}
+              h={compact ? '34px' : '44px'}
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+              borderRadius="full"
+              borderWidth="1px"
+              borderColor={on ? 'action.primary' : 'border.default'}
+              bg={on ? 'action.primary' : 'bg.surface'}
+              color={on ? 'text.onGreen' : 'text.default'}
+              fontSize={compact ? '13px' : '16px'}
+              fontWeight={500}
+            >
+              {date}
+            </Box>
+          </Stack>
+        )
+      })}
+    </HStack>
   )
 }
 

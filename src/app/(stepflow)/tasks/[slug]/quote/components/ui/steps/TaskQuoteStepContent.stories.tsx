@@ -1,23 +1,21 @@
 import { Currency, TaskBudgetUnit, TaskPaymentMethod } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import {
   expectGaps,
   expectLineUnder,
   fieldByLabel,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
-import {
-  storyImage,
-  takeStoryPhoto,
-} from '@/app/(stepflow)/stepflowStoryHelpers'
 import { formSpace } from '@/theme/styles'
-import { controlOf, expectField } from '@/ui/Modal/taskDialogSpacing.testing'
+import { gapBelow } from '@/ui/FormField/formGap.testing'
+import { expectField } from '@/ui/Modal/taskDialogSpacing.testing'
 
 import {
   QUOTE_STORY_MESSAGE,
   QUOTE_ZH_HK,
+  findPriceField,
   quoteStorySlots,
   quoteStoryTask,
   withQuoteStory,
@@ -27,26 +25,19 @@ import { TaskQuoteStepContent } from './TaskQuoteStepContent'
 
 type StepContentProps = Parameters<typeof TaskQuoteStepContent>[0]
 
-/** Keeps the price and photos in state, as the screen does, so the story is live. */
+/** Keeps the price in state, as the screen does, so the story is live. */
 function StepContentDemo(props: StepContentProps) {
   const [pounds, setPounds] = useState(props.poundsInput)
-  const [photos, setPhotos] = useState(props.photoUrls)
   return (
     <TaskQuoteStepContent
       {...props}
       poundsInput={pounds}
       onPoundsInputChange={setPounds}
-      photoUrls={photos}
-      onPhotoFiles={() =>
-        setPhotos((prev) => [...prev, storyImage('#c9b3e8', 144)])
-      }
-      onRemovePhotoAt={(index) =>
-        setPhotos((prev) => prev.filter((_, i) => i !== index))
-      }
     />
   )
 }
 
+/** The fields of a quote: the price, the times and a message. */
 const meta = {
   title: 'Quote flow/TaskQuoteStepContent',
   component: StepContentDemo,
@@ -54,25 +45,15 @@ const meta = {
     layout: 'padded',
   },
   args: {
-    activeSubStep: 'quote.price',
     poundsInput: '',
     onPoundsInputChange: () => {},
-    photoUrls: [],
-    onPhotoFiles: () => {},
-    onRemovePhotoAt: () => {},
-    fieldError: null,
-    quoteError: null,
   },
 } satisfies Meta<typeof StepContentDemo>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-const form = {
-  amountPence: '8500',
-  message: QUOTE_STORY_MESSAGE,
-  slots: quoteStorySlots(),
-}
+const form = { message: QUOTE_STORY_MESSAGE, slots: quoteStorySlots() }
 
 /** The worker on an open task with a posted budget, and a seeded quote form. */
 const step = (
@@ -85,275 +66,155 @@ const step = (
   ),
 ]
 
-const photos = (count: number) =>
-  Array.from({ length: count }, (_, i) =>
-    storyImage(`hsl(${i * 55}, 60%, 75%)`, 144),
-  )
-
-/** quote.price: empty, with the customer's budget in the helper text. */
-export const Price: Story = { decorators: step() }
-
-/** quote.price: the task has no budget, so the helper text drops it. */
-export const PriceWithoutBudget: Story = {
-  decorators: step({ budget: null }),
+/** Empty: the customer's budget under the figure, one time to fill in. */
+export const Empty: Story = {
+  decorators: step(),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await findPriceField(canvasElement),
+    ).toHaveAccessibleDescription(
+      "Customer budget: £120. Enter the total price you'd like to charge.",
+    )
+  },
 }
 
-/** quote.price: a different budget (per hour, in dollars) in the helper text. */
-export const PricePerHourBudget: Story = {
+/** Everything entered. */
+export const Filled: Story = {
+  args: { poundsInput: '85' },
+  decorators: step({}, form),
+}
+
+/** Under the budget. */
+export const UnderBudget: Story = {
+  args: { poundsInput: '61.50' },
+  decorators: step(),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('£58.50 under their £120 budget'),
+    ).toBeVisible()
+  },
+}
+
+/** Over the budget: said plainly, not as an error. */
+export const OverBudget: Story = {
+  args: { poundsInput: '1,500' },
+  decorators: step(),
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByText('£1,380 over their £120 budget'),
+    ).toBeVisible()
+  },
+}
+
+/** No budget on the task: the line asks for their price. */
+export const OpenBudget: Story = { decorators: step({ budget: null }) }
+
+/** A budget by the hour is not compared with a total. */
+export const HourlyBudget: Story = {
+  args: { poundsInput: '85' },
   decorators: step({
     budget: {
       amount: 30,
-      currency: Currency.Usd,
+      currency: Currency.Gbp,
       unit: TaskBudgetUnit.PerHour,
     },
     paymentMethods: [TaskPaymentMethod.Cash],
   }),
-}
-
-/** quote.price: a price typed in. */
-export const PriceEntered: Story = {
-  args: { poundsInput: '85' },
-  decorators: step(),
-}
-
-/** quote.price: Continue pressed with no valid price. */
-export const PriceInvalid: Story = {
-  args: { fieldError: 'Enter a valid total price.' },
-  decorators: step(),
-}
-
-/** quote.price: phones show the task summary card above the field. */
-export const PriceWithSummary: Story = {
-  args: { showTaskSummary: true },
-  decorators: step(),
-}
-
-/** quote.message: empty, with the 0 / 250 counter and the note that the quote will be public. */
-export const Message: Story = {
-  args: { activeSubStep: 'quote.message' },
-  decorators: step(),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    // The step heading carries the description; the field doesn't repeat it.
     await expect(
-      canvas.queryByText("Say how you'd do the job and what's included."),
-    ).toBeNull()
-    const note = canvas.getByText(
-      "Your message, price and times will be public. Don't include your name or contact details.",
-    )
-    await expect(note).toBeVisible()
-    // Read out with the field, so it is heard before typing.
-    const field = canvas.getByRole('textbox', { name: 'Message to customer' })
-    const noteId = note.parentElement?.id ?? ''
-    await expect(noteId).not.toBe('')
-    await expect(field.getAttribute('aria-describedby')).toContain(noteId)
-  },
-}
-
-/** quote.message in zh-HK: the helper and the public note. */
-export const MessageZhHk: Story = {
-  args: { activeSubStep: 'quote.message' },
-  parameters: QUOTE_ZH_HK,
-  decorators: [...step(), withQuoteZhHk],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByText(
-        '你的留言、價錢和時間會公開。請不要加入你的名字或聯絡資料。',
-      ),
+      await within(canvasElement).findByText(/^Customer budget: £30 an hour/),
     ).toBeVisible()
-    await expect(
-      canvas.queryByText('說明你會點樣完成工作，以及報價包括甚麼。'),
-    ).toBeNull()
   },
 }
 
-/** quote.message: a message written. */
-export const MessageWritten: Story = {
-  args: { activeSubStep: 'quote.message' },
-  decorators: step({}, { message: form.message }),
+/** Send pressed with nothing entered. */
+export const Errors: Story = {
+  args: { showErrors: true },
+  decorators: step(),
 }
 
-/** quote.message: at the 250 character limit, the counter is full. */
+/** A message at the 250 character limit: the counter is full. */
 export const MessageAtLimit: Story = {
-  args: { activeSubStep: 'quote.message' },
+  args: { poundsInput: '85' },
   decorators: step({}, { message: 'I can help. '.repeat(21).slice(0, 250) }),
 }
 
-/** quote.message: Continue pressed with a message flagged as over the limit. */
+/** A message over the limit (sent from somewhere else) says so. */
 export const MessageTooLong: Story = {
-  args: {
-    activeSubStep: 'quote.message',
-    fieldError: 'Message must be 250 characters or fewer.',
-  },
-  decorators: step({}, { message: form.message }),
-}
-
-/** quote.availability: no time yet, so one empty slot is offered. */
-export const Availability: Story = {
-  args: { activeSubStep: 'quote.availability' },
-  decorators: step(),
-}
-
-/** quote.availability: two proposed times chosen. */
-export const AvailabilityChosen: Story = {
-  args: { activeSubStep: 'quote.availability' },
-  decorators: step({}, { slots: form.slots }),
-}
-
-/** quote.availability: Continue pressed with no valid time. */
-export const AvailabilityInvalid: Story = {
-  args: {
-    activeSubStep: 'quote.availability',
-    fieldError:
-      'Add at least one time with a day and a start time in the future.',
-  },
-  decorators: step(),
-}
-
-/** quote.photos: optional, nothing added yet; with a mouse, one add tile that opens the file picker. */
-export const PhotosEmpty: Story = {
-  args: { activeSubStep: 'quote.photos' },
-  decorators: step(),
+  args: { poundsInput: '85' },
+  decorators: step({}, { message: 'I can help. '.repeat(24) }),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      canvas.getByRole('button', { name: 'Add photo' }),
-    ).toBeVisible()
-    await expect(
-      canvas.queryByRole('button', { name: 'Take photo' }),
-    ).toBeNull()
-  },
-}
-
-/** quote.photos on a phone or tablet: Add photo offers our camera or the library; a shot is added. */
-export const PhotosTouchScreen: Story = {
-  args: { activeSubStep: 'quote.photos' },
-  decorators: step(),
-  parameters: { touchScreen: true },
-  globals: { viewport: { value: 'mobile1' } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    await userEvent.click(canvas.getByRole('button', { name: 'Add photo' }))
-    await takeStoryPhoto(
-      await body.findByRole('dialog', { name: 'Add a photo' }),
+    const error = await within(canvasElement).findByText(
+      'Message must be 250 characters or fewer.',
     )
-    // The camera and the drawer under it have closed.
-    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
-    await expect(
-      await canvas.findByRole('button', { name: 'Remove photo 1' }),
-    ).toBeVisible()
+    // It slides open.
+    await waitFor(() => expect(error).toBeVisible())
   },
 }
 
-/** quote.photos: three photos added, each removable. */
-export const PhotosAdded: Story = {
-  args: { activeSubStep: 'quote.photos', photoUrls: photos(3) },
-  decorators: step(),
-}
-
-/** quote.photos: six photos, the limit, so the add button is gone. */
-export const PhotosAtLimit: Story = {
-  args: { activeSubStep: 'quote.photos', photoUrls: photos(6) },
-  decorators: step(),
-}
-
-/** review.check: the read-back, who will see the quote, and the terms line. */
-export const Review: Story = {
-  args: { activeSubStep: 'review.check', photoUrls: photos(2) },
-  decorators: step({}, form),
+/** zh-HK. */
+export const ZhHk: Story = {
+  parameters: QUOTE_ZH_HK,
+  args: { poundsInput: '135' },
+  decorators: [...step({}, form), withQuoteZhHk],
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
     await expect(
-      await within(canvasElement).findByText(
-        'Once you send it, anyone can see your price, times and message. Only the customer sees your name and profile.',
-      ),
+      await canvas.findByText('比顧客的 £120 預算高 £15'),
     ).toBeVisible()
+    // The message field slides open.
+    await waitFor(() =>
+      expect(canvas.getByText('請不要加入你的名字或聯絡資料。')).toBeVisible(),
+    )
   },
-}
-
-/** review.check: phones also show the task summary card above the read-back. */
-export const ReviewWithSummary: Story = {
-  args: { activeSubStep: 'review.check', showTaskSummary: true },
-  decorators: step({}, form),
-}
-
-/** review.check: sending failed, so the error shows above the terms. */
-export const ReviewSendFailed: Story = {
-  args: {
-    activeSubStep: 'review.check',
-    quoteError: 'Could not send your quote. Try again.',
-  },
-  decorators: step({}, form),
 }
 
 /**
- * Form spacing (FE-481): the price field has its label 8 above it and its helper
- * 4 under it; with the task summary above, the summary and the field are 20
- * apart.
+ * Form spacing (FE-481): the price, the times and the rest are sections 32
+ * apart; the notes under the times are field groups, 20 apart; the line under
+ * the figure is 4 below its rule.
  */
-export const SpacingPrice: Story = {
-  args: { poundsInput: '85', showTaskSummary: true },
-  decorators: step(),
+export const Spacing: Story = {
+  args: { poundsInput: '85' },
+  decorators: step({}, { slots: form.slots }),
   play: async ({ canvasElement }) => {
-    const field = fieldByLabel(canvasElement, 'Your quote')
-    await expectField(field)
-    await expectLineUnder(controlOf(field), field, /Customer budget/)
-    await expectGaps(
-      [...(field.parentElement as HTMLElement).children],
-      formSpace.fieldGap,
+    const canvas = within(canvasElement)
+    const price = await findPriceField(canvasElement)
+    const field = price.closest('[role="group"]') as HTMLElement
+    await expectLineUnder(
+      price.parentElement as HTMLElement,
+      field,
+      /under their £120 budget/,
     )
+    const times = canvas.getByRole('region', {
+      name: 'When can you do the work?',
+    })
+    const notes = canvas.getByText(/By sending, you agree to/)
+      .parentElement as HTMLElement
+    await expect(gapBelow(field.parentElement as HTMLElement, times)).toBe(
+      formSpace.sectionGap,
+    )
+    await expect(gapBelow(times, notes)).toBe(formSpace.sectionGap)
+    await expectGaps([...notes.children], formSpace.fieldGap)
   },
 }
 
-/** The message field and the note that it is public are field groups, 20 apart. */
+/** The message field: its label 8 above it, the privacy line 4 under it. */
 export const SpacingMessage: Story = {
-  args: { activeSubStep: 'quote.message' },
+  args: { poundsInput: '85' },
   decorators: step({}, { message: form.message }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    const message = await canvas.findByRole('textbox', {
+      name: 'Message to customer',
+    })
     const field = fieldByLabel(canvasElement, 'Message to customer')
-    const note = canvas.getByText(
-      /Your message, price and times will be public/,
-    ).parentElement as HTMLElement
+    // A textarea is as tall as its lines, so only its label is measured.
     await expectField(field, null)
-    await expectGaps([field, note], formSpace.fieldGap)
-  },
-}
-
-/** The step's error is a field group: 20 under the time cards. */
-export const SpacingAvailability: Story = {
-  args: {
-    activeSubStep: 'quote.availability',
-    fieldError:
-      'Add at least one time with a day and a start time in the future.',
-  },
-  decorators: step(),
-  play: async ({ canvasElement }) => {
-    const error = within(canvasElement).getByText(
-      /Add at least one time with a day/,
+    await expectLineUnder(
+      message.parentElement as HTMLElement,
+      field,
+      "Don't include your name or contact details.",
     )
-    const column = error.parentElement as HTMLElement
-    await expect(column.children).toHaveLength(2)
-    await expectGaps([...column.children], formSpace.fieldGap)
-  },
-}
-
-/** The review step: the summary, the read-back, the notice, the error and the terms are 20 apart. */
-export const SpacingReview: Story = {
-  args: {
-    activeSubStep: 'review.check',
-    showTaskSummary: true,
-    quoteError: 'We could not send your quote. Try again.',
-  },
-  decorators: step(
-    {},
-    { amountPence: form.amountPence, message: form.message, slots: form.slots },
-  ),
-  play: async ({ canvasElement }) => {
-    const terms = within(canvasElement).getByText(/By sending, you agree to/)
-    const column = terms.parentElement as HTMLElement
-    await expect(column.children).toHaveLength(5)
-    await expectGaps([...column.children], formSpace.fieldGap)
   },
 }

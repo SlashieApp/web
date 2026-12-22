@@ -317,6 +317,24 @@ export function getGraphQLErrorCode(error: unknown): string | undefined {
   return code ?? undefined
 }
 
+/**
+ * The request never got an answer to read: no connection (every browser's
+ * `fetch` throws a `TypeError`, in its own words), or a server or proxy page
+ * instead of the API's reply (Apollo's `ServerError` and `ServerParseError`).
+ */
+export function isConnectionError(error: unknown) {
+  if (error instanceof TypeError) return true
+  return (
+    error instanceof Error &&
+    (error.name === 'ServerError' || error.name === 'ServerParseError')
+  )
+}
+
+/**
+ * The words for a failed request: our copy for the API's code, or its own
+ * sentence, else the screen's `fallback`. A lost connection always takes the
+ * fallback: "Failed to fetch" is the browser talking, not us.
+ */
 export function getFriendlyErrorMessage(error: unknown, fallback: string) {
   const graphQLError = pickGraphQLError(error)
   const code = graphQLError?.extensions?.code
@@ -333,6 +351,8 @@ export function getFriendlyErrorMessage(error: unknown, fallback: string) {
     if (mappedMessage) return mappedMessage
     return readableOr(graphQLError.message, fallback)
   }
+
+  if (isConnectionError(error)) return fallback
 
   if (error instanceof Error && error.message.trim().length > 0) {
     return readableOr(error.message, fallback)

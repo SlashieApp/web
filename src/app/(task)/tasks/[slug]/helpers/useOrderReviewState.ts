@@ -4,7 +4,6 @@ import { useQuery } from '@apollo/client/react'
 import { useCallback } from 'react'
 
 import type { C2CReview } from '@/content/reviews/reviewModel'
-import { isGraphQLSchemaMismatch } from '@/utils/graphqlSchemaMismatch'
 
 import OrderReviewState from '../graphql/OrderReviewState.gql'
 
@@ -58,7 +57,8 @@ export function useOrderReviewState(orderId: string | null, enabled: boolean) {
     viewerHasSubmittedReview: state?.viewerHasSubmittedReview === true,
     viewerReview: asReview(state?.viewerReview),
     counterpartyReview: asReview(state?.counterpartReview),
-    unavailable: isGraphQLSchemaMismatch(query.error),
+    /** It could not be loaded, and there is nothing earlier to show. */
+    failed: !skip && !query.loading && Boolean(query.error) && !state,
     loading: !skip && query.loading && !query.data,
     refetch,
   }

@@ -1,7 +1,7 @@
 import { WorkerSubscriptionStatus } from '@codegen/schema'
 import type { Decorator } from '@storybook/nextjs-vite'
 import { type ReactNode, useCallback } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { userEvent, within } from 'storybook/test'
 
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import {
@@ -13,16 +13,12 @@ import { withTaskDetailStory } from '@/app/(task)/tasks/[slug]/helpers/taskDetai
 import {
   type TaskDetailStoryConfig,
   storyTaskDetail,
+  storyTaskQuote,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
 import type { TaskDetailRecord } from '@/app/(task)/tasks/[slug]/helpers/taskDetailUtils'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import type { TimeSlotDraft } from '@/utils/timeSlots'
 
-import {
-  TASK_QUOTE_FIRST_SUB_STEP,
-  type TaskQuoteSubStepId,
-  taskQuoteNextSubStep,
-} from '../helpers/taskQuoteSteps.config'
 import bag from '../i11n.json'
 
 /** Where the story flows exit to (the task the quote is for). */
@@ -61,6 +57,22 @@ export function quoteStorySlots(): TimeSlotDraft[] {
   ]
 }
 
+/** This worker's quote, waiting for an answer, with times the picker can show. */
+export function quoteStorySentQuote(
+  overrides: Parameters<typeof storyTaskQuote>[0] = {},
+) {
+  return storyTaskQuote({
+    proposedSlots: [
+      {
+        id: 'slot-1',
+        start: new Date(`${storyDateInDays(7)}T09:00:00`).toISOString(),
+        end: new Date(`${storyDateInDays(7)}T11:00:00`).toISOString(),
+      },
+    ],
+    ...overrides,
+  })
+}
+
 export const QUOTE_STORY_MESSAGE =
   'Hi! I can do this on Saturday morning with my own drill and fixings. Happy to bring a spirit level and check the wall first.'
 
@@ -82,7 +94,7 @@ export const LIMIT_REACHED_MEMBERSHIP = {
 }
 
 export type QuoteStoryForm = {
-  /** Price in pence, as the flow keeps it once the price step is passed. */
+  /** Price in pence, as the provider keeps it for sending. */
   amountPence?: string
   message?: string
   slots?: TimeSlotDraft[]
@@ -163,34 +175,23 @@ export function withQuoteStory(
 /** Generous, so a loaded CI machine does not flake the play functions. */
 const WAIT = { timeout: 3000 }
 
-/** Types a price and presses Continue until `target` is on screen. */
-export async function advanceQuoteTo(
+/** The price field: the figure on the form, named by the page's heading. */
+export function findPriceField(
   canvasElement: HTMLElement,
-  target: TaskQuoteSubStepId,
+  copy: typeof bag.en = bag.en,
+) {
+  return within(canvasElement).findByRole(
+    'textbox',
+    { name: copy.steps['quote.price'].title },
+    WAIT,
+  )
+}
+
+/** Types a price into the empty form. */
+export async function typeQuotePrice(
+  canvasElement: HTMLElement,
   price = '85',
   copy: typeof bag.en = bag.en,
 ) {
-  const canvas = within(canvasElement)
-  if (price) {
-    await userEvent.type(
-      await canvas.findByPlaceholderText('0.00', undefined, WAIT),
-      price,
-    )
-  }
-  let step: TaskQuoteSubStepId | null = TASK_QUOTE_FIRST_SUB_STEP
-  while (step && step !== target) {
-    await userEvent.click(
-      await canvas.findByRole('button', { name: copy.continue }, WAIT),
-    )
-    step = taskQuoteNextSubStep(step)
-    if (step) {
-      // The step slides in (Ryan 22 Nov): wait for it to have arrived.
-      const heading = await canvas.findByRole(
-        'heading',
-        { name: copy.steps[step].title },
-        WAIT,
-      )
-      await waitFor(() => expect(heading).toBeVisible())
-    }
-  }
+  await userEvent.type(await findPriceField(canvasElement, copy), price)
 }

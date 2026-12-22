@@ -9,12 +9,6 @@ import { expectFitsTheCrop, withDemoPhone } from './screenStoryDecorator'
 const copy = messages.en.landing.phone
 const f = copy.review.flow
 
-/** Story-only: the flow's step on screen (`stars`, `comment`, `submit`). */
-function step(canvasElement: HTMLElement): string | undefined {
-  return canvasElement.querySelector<HTMLElement>('[data-flow-step]')?.dataset
-    .flowStep
-}
-
 /** Story-only: the finished job's page with the review on it, once it shows. */
 function reviewed(canvasElement: HTMLElement): HTMLElement | null {
   return canvasElement.querySelector<HTMLElement>('[data-reviewed]')
@@ -22,11 +16,11 @@ function reviewed(canvasElement: HTMLElement): HTMLElement | null {
 
 /**
  * Story-only: gives five stars, unless the screen's autoplay beat (about
- * 2.6 s after it starts) already did, then waits for the flow to run through
- * to the finished job's page.
+ * 2.6 s after it starts) already did, then waits for the comment to be typed
+ * and the finished job's page to open.
  */
 async function leaveReview(canvasElement: HTMLElement) {
-  if (!reviewed(canvasElement) && step(canvasElement) === 'stars') {
+  if (!reviewed(canvasElement)) {
     const stars = within(canvasElement).queryByRole('button', { name: f.rate })
     const given = canvasElement
       .querySelector('[data-stars]')
@@ -56,33 +50,32 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Resting (not active): the Stars step, no stars given. */
+/** Resting (not active): no stars given, Post review grey. */
 export const Resting: Story = {
   args: { active: false },
 }
 
 /**
- * Playing: the app's Review flow on Stars: "Step 1 of 3 · Stars", "How did
- * the job go?", five empty stars pulsing, and Continue.
+ * Playing: the app's one-screen Leave a review: "How did Alex do?", five empty
+ * stars pulsing across the width, and Post review waiting in grey. No steps.
  */
 export const Playing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByText(f.header)).toBeInTheDocument()
-    await expect(
-      canvas.getByText(`Step 1 of 3 · ${f.steps.stars}`),
-    ).toBeInTheDocument()
-    await expect(canvas.getByText(f.starsTitle)).toBeInTheDocument()
+    for (const text of [f.header, f.question, f.hint, f.submit]) {
+      await expect(canvas.getByText(text)).toBeInTheDocument()
+    }
     await expect(
       canvas.getByRole('button', { name: f.rate }),
     ).toBeInTheDocument()
+    await expect(canvas.queryByText(f.commentLabel)).toBeNull()
+    await expect(canvas.queryByText(/^Step \d/)).toBeNull()
   },
 }
 
 /**
- * Reviewed: five stars, a few words on Comment, Send your review, Submit
- * review is pressed, and the screen lands on the finished job's page with
- * "Your review" on it.
+ * Reviewed: five stars, a few words typed under them, Post review is pressed,
+ * and the screen lands on the finished job's page with "Your review" on it.
  */
 export const Reviewed: Story = {
   play: async ({ canvasElement }) => {
@@ -96,14 +89,30 @@ export const Reviewed: Story = {
 }
 
 /**
- * Cropped phone (the inline steps below `lg`), playing: the flow and its step
- * in the bar, the question, the stars and Continue above the crop.
+ * Cropped phone (the inline steps below `lg`), playing: the question, the
+ * stars, their line and the button above the crop.
  */
 export const Compact: Story = {
   args: { compact: true },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   play: ({ canvasElement }) =>
-    expectFitsTheCrop(canvasElement, [f.starsTitle, f.ratingLabel, f.continue]),
+    expectFitsTheCrop(canvasElement, [f.question, f.hint, f.submit]),
+}
+
+/** Cropped phone, five stars given: the comment fits above the button too. */
+export const CompactRated: Story = {
+  args: { compact: true },
+  globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const stars = within(canvasElement).queryByRole('button', { name: f.rate })
+    if (stars) await userEvent.click(stars)
+    await expectFitsTheCrop(canvasElement, [
+      f.question,
+      f.rated,
+      f.commentLabel,
+      f.submit,
+    ])
+  },
 }
 
 /** Cropped phone, reviewed: Completed, "Job complete" and "Your review" are whole above the crop. */

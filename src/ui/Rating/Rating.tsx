@@ -21,7 +21,7 @@ import bag from './i11n.json'
  * Public API: `value` is preserved. `size` and `label` are additive and
  * optional, so existing call sites (`<Rating value="4.9" />`) are unchanged.
  */
-export type UiRatingSize = 'sm' | 'md'
+export type UiRatingSize = 'sm' | 'md' | 'lg'
 
 export type RatingProps = Omit<StackProps, 'children'> & {
   /** The score to display (e.g. "4.9", or "—" when there are no reviews). */
@@ -41,6 +41,7 @@ const ratingSizes: Record<
 > = {
   sm: { star: 'xs', score: 'xs', gap: 1 },
   md: { star: 'xs', score: 'sm', gap: 1 },
+  lg: { star: 'xl', score: 'md', gap: 1 },
 }
 
 export type RatingStarsProps = Omit<StackProps, 'children'> & {

@@ -1,100 +1,106 @@
 'use client'
 
-import { Text } from '@chakra-ui/react'
+import { Box, Text } from '@chakra-ui/react'
+import type { RefObject } from 'react'
 
 import { REVIEW_COMMENT_MAX } from '@/content/reviews/reviewModel'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { StarRatingInput } from '@/ui/FeedbackDialog/StarRatingInput'
-import reviewBag from '@/ui/ReviewForm/i11n.json'
-import { FormField, FormStack, RatingStars, Textarea } from '@ui'
+import { Reveal } from '@/ui/Reveal'
+import { CountedTextarea, FormField, FormStack } from '@ui'
 
-import type { ReviewStepId } from '../../helpers/reviewSteps.config'
+import bag from '../../i11n.json'
+import { ReviewVisibilityNote } from './ReviewVisibilityNote'
+
+export type ReviewStars = keyof (typeof bag)['en']['stars']['words']
 
 export type TaskReviewStepProps = {
-  step: ReviewStepId
+  /** 0 until a star is picked. */
   stars: number
   comment: string
   onStarsChange: (stars: number) => void
   onCommentChange: (comment: string) => void
-  starsError?: string | null
-  commentError?: string | null
-  locked?: boolean
+  /** It has been posted before and is being changed. */
+  editing?: boolean
+  /** The button was pressed: the stars say what they still need. */
+  showErrors?: boolean
+  /** Where the focus goes when the button finds something missing. */
+  starsRef?: RefObject<HTMLDivElement | null>
+  commentRef?: RefObject<HTMLTextAreaElement | null>
 }
 
 /**
- * Stars, optional comment, and a read-back before submit.
+ * A review on one screen (Ryan 22 Dec 2026): five large stars, and once one is
+ * picked, room for a comment and who will see it. The page's heading asks the
+ * question, so the stars carry no label of their own.
  *
- * Form spacing (FE-481): the stars and the comment are one `FormField` each
- * (label 8 above, the hint or the character count 4 below the control); the
- * read-back is a `FormStack`, its three blocks 20 apart.
+ * Form spacing (FE-481): the stars, the comment and the notes are field groups,
+ * 20 apart; the line under the stars is 4 below them.
  */
 export function TaskReviewStep({
-  step,
   stars,
   comment,
   onStarsChange,
   onCommentChange,
-  starsError,
-  commentError,
-  locked = false,
+  editing = false,
+  showErrors = false,
+  starsRef,
+  commentRef,
 }: TaskReviewStepProps) {
-  const form = useI11n(reviewBag)
-
-  if (step === 'stars') {
-    return (
-      <FormField
-        label={form.starsLabel}
-        helperText={form.starsHint}
-        errorText={starsError ?? undefined}
-      >
-        <StarRatingInput
-          aria-label={form.starsLabel}
-          value={stars || undefined}
-          onChange={onStarsChange}
-          disabled={locked}
-        />
-      </FormField>
-    )
-  }
-
-  if (step === 'comment') {
-    return (
-      <FormField
-        label={form.commentLabel}
-        helperText={formatMessage('{count}/{max}', {
-          count: comment.length,
-          max: REVIEW_COMMENT_MAX,
-        })}
-        errorText={commentError ?? undefined}
-      >
-        <Textarea
-          value={comment}
-          onChange={(event) => onCommentChange(event.target.value)}
-          placeholder={form.commentPlaceholder}
-          rows={5}
-          disabled={locked}
-          maxLength={REVIEW_COMMENT_MAX}
-        />
-      </FormField>
-    )
-  }
+  const t = useI11n(bag)
+  const word = t.stars.words[String(stars) as ReviewStars]
+  const tooLong = comment.trim().length > REVIEW_COMMENT_MAX
 
   return (
-    <FormStack>
-      <RatingStars value={stars} label={form.starsLabel} size="sm" />
-      {comment.trim() ? (
-        <Text fontSize="sm" color="text.default" lineHeight="tall">
-          {comment.trim()}
-        </Text>
-      ) : (
-        <Text fontSize="sm" color="text.muted">
-          {form.commentLabel}
-        </Text>
-      )}
-      <Text fontSize="xs" color="text.muted" lineHeight="tall">
-        {form.disclaimer}
-      </Text>
-    </FormStack>
+    // One child: the notes slide open, and their gap with them.
+    <Box>
+      <Box ref={starsRef}>
+        <FormField
+          label={t.stars.label}
+          labelHidden
+          helperText={
+            word
+              ? formatMessage(editing ? t.stars.nextEditing : t.stars.next, {
+                  word,
+                })
+              : t.stars.hint
+          }
+          errorText={showErrors && !word ? t.stars.required : undefined}
+        >
+          <StarRatingInput
+            aria-label={t.stars.label}
+            size="lg"
+            value={stars || undefined}
+            onChange={onStarsChange}
+          />
+        </FormField>
+      </Box>
+      <Reveal open={stars > 0} spaceAbove="form.fieldGap">
+        <FormStack>
+          <FormField
+            label={t.comment.label}
+            errorText={
+              tooLong
+                ? formatMessage(t.comment.tooLong, { max: REVIEW_COMMENT_MAX })
+                : undefined
+            }
+          >
+            <CountedTextarea
+              ref={commentRef}
+              rows={4}
+              value={comment}
+              maxLength={REVIEW_COMMENT_MAX}
+              placeholder={t.comment.placeholder}
+              onChange={onCommentChange}
+            />
+          </FormField>
+          <ReviewVisibilityNote />
+          <Text fontSize="xs" color="text.muted">
+            {t.disclaimer}
+          </Text>
+        </FormStack>
+      </Reveal>
+    </Box>
   )
 }

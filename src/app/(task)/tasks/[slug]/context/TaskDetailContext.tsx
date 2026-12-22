@@ -170,7 +170,8 @@ export type TaskDetailContextValue = TaskDetailData &
       canSubmit: boolean
       viewerReview: C2CReview | null
       counterpartyReview: C2CReview | null
-      unavailable: boolean
+      /** It could not be loaded, and there is nothing earlier to show. */
+      failed: boolean
       loading: boolean
       refetch: () => Promise<void>
     }

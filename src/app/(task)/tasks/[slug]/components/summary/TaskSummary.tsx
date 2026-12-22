@@ -268,8 +268,8 @@ function useTaskMoment(
  * After posting the task, sending a quote, accepting one or leaving a review
  * (Ryan 22 Nov), the block plays the moment once: it settles in and a tick
  * draws over the headline. A just-posted task keeps its everyday headline
- * ("Your task is live - reaching workers"). A review uses "Review sent" or
- * "Review saved" for that first view. The block is the confirmation, so
+ * ("Your task is live - reaching workers"). A changed quote uses "Quote
+ * updated", a review "Review sent" or "Review saved", for that first view. The block is the confirmation, so
  * there is no pop-up as well; later visits read as usual.
  */
 export function TaskSummary() {
@@ -291,11 +291,13 @@ export function TaskSummary() {
   // A sent or accepted quote: the block already says it ("Quote sent",
   // "Worker booked"), so only the tick and the settle are added.
   const momentHeadline =
-    moment === 'reviewSent'
-      ? t.summary.reviewSentHeadline
-      : moment === 'reviewSaved'
-        ? t.summary.reviewSavedHeadline
-        : null
+    moment === 'quoteUpdated'
+      ? t.summary.quoteUpdatedHeadline
+      : moment === 'reviewSent'
+        ? t.summary.reviewSentHeadline
+        : moment === 'reviewSaved'
+          ? t.summary.reviewSavedHeadline
+          : null
   const headline =
     momentHeadline && lines.headline ? momentHeadline : lines.headline
   const playing = moment !== null && Boolean(headline)
