@@ -36,6 +36,7 @@ import {
   Window,
 } from '@/app/(marketing)/components/stage'
 
+import { ExampleTag } from '../ExampleTag'
 import { StageMap } from './StageMap'
 import type {
   HeroStageCopy,
@@ -725,6 +726,10 @@ const compactScript = script('compact')
 
 // ---------------------------------------------------------------- designs
 
+/** Each design's stage, and where its window or phone starts in it. */
+const WIDE = { width: 1216, height: 600, deviceTop: 44 }
+const COMPACT = { width: 390, height: 690, deviceTop: 32 }
+
 /** Where the cursor waits, and where it rests to scroll: by design. */
 const REST = { wide: { x: 1010, y: 520 }, compact: { x: 312, y: 520 } }
 const SCROLL_AT = { wide: { x: 560, y: 470 }, compact: { x: 220, y: 470 } }
@@ -755,8 +760,8 @@ function Spots({ layout }: { layout: Layout }) {
 export function HeroWide({ copy }: { copy: HeroStageCopy }) {
   return (
     <Stage<S>
-      width={1216}
-      height={600}
+      width={WIDE.width}
+      height={WIDE.height}
       initial={START}
       poster={POSTER}
       script={wideScript}
@@ -782,8 +787,8 @@ export function HeroWide({ copy }: { copy: HeroStageCopy }) {
 export function HeroCompact({ copy }: { copy: HeroStageCopy }) {
   return (
     <Stage<S>
-      width={390}
-      height={690}
+      width={COMPACT.width}
+      height={COMPACT.height}
       initial={START}
       poster={POSTER}
       script={compactScript}
@@ -820,19 +825,31 @@ export function HeroCompact({ copy }: { copy: HeroStageCopy }) {
   )
 }
 
+/** A share of the host's height: the stage scales, and its host with it. */
+const deviceTop = (design: typeof WIDE) =>
+  `${(design.deviceTop / design.height) * 100}%`
+
 /**
  * The hero scene: both designs, of which the stylesheet shows one by the
  * page's width. It is a picture of the product, so a screen reader gets one
- * label for it and none of its rows.
+ * label for it and none of its rows. The Example tag sits over the stage, not
+ * in it, so its words keep their size where the stage is scaled down.
  */
 export function HeroStage({ copy }: { copy: HeroStageCopy }) {
   return (
     <div className="sh-hosts" role="img" aria-label={copy.label}>
       <div className="sh-host sh-host--wide">
         <HeroWide copy={copy} />
+        {/* Higher than on a phone, to stay off the window's address field. */}
+        <ExampleTag deviceTop={deviceTop(WIDE)} rise={15}>
+          {copy.exampleTag}
+        </ExampleTag>
       </div>
       <div className="sh-host sh-host--compact">
         <HeroCompact copy={copy} />
+        <ExampleTag deviceTop={deviceTop(COMPACT)}>
+          {copy.exampleTag}
+        </ExampleTag>
       </div>
     </div>
   )

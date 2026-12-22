@@ -108,6 +108,7 @@ export function StickyPhone({
   return (
     <PhoneFrame
       label={phoneLabel(copy, index, screen)}
+      exampleTag={copy.exampleTag}
       nominalWidth={300}
       w={STICKY_PHONE_W}
     >
@@ -158,7 +159,12 @@ export function StepPhone({
   }, [])
 
   return (
-    <PhoneCrop ref={ref} label={label} {...boxProps}>
+    <PhoneCrop
+      ref={ref}
+      label={label}
+      exampleTag={copy.exampleTag}
+      {...boxProps}
+    >
       <PhoneScreen
         stage={stage}
         copy={copy}
@@ -201,7 +207,7 @@ export function DockedPhone({
 }) {
   const reduced = useReducedMotion()
   return (
-    <PhoneCrop docked label={label} {...boxProps}>
+    <PhoneCrop docked label={label} exampleTag={copy.exampleTag} {...boxProps}>
       <AnimatePresence initial={false} custom={direction}>
         <motion.div
           key={stage}

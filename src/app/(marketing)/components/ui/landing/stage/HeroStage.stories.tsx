@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test'
 
 import messages from '@/app/(marketing)/i11n.json'
 
+import { expectExampleTag } from '../exampleTag.testing'
 import { HeroStage } from './HeroStage'
 import { buildHeroStageCopy } from './heroStageCopy'
 
@@ -16,6 +17,20 @@ function shownHost(canvasElement: HTMLElement, design: 'wide' | 'compact') {
   const hidden = canvasElement.querySelector<HTMLElement>(`.sh-host--${other}`)
   if (!shown || !hidden) throw new Error('The scene has no hosts')
   return { shown, hidden }
+}
+
+/** The scene is tagged as an example on its window or phone, in `text`. */
+async function expectTaggedScene(
+  canvasElement: HTMLElement,
+  design: 'wide' | 'compact',
+  text: string,
+) {
+  const { shown } = shownHost(canvasElement, design)
+  const device = shown.querySelector(
+    design === 'wide' ? '.sh-window' : '.sh-phone',
+  )
+  if (!device) throw new Error('The scene has no device')
+  await expectExampleTag(shown, device, text)
 }
 
 const meta = {
@@ -33,7 +48,8 @@ type Story = StoryObj<typeof meta>
  * the web page is. The page scrolls to its quotes, two arrive at the top of
  * the list, the customer accepts the Best match and confirms its time, and
  * the page returns to the top, booked. A second task then gets its first
- * quote before the loop starts again. One picture to a screen reader.
+ * quote before the loop starts again. One picture to a screen reader, tagged
+ * as an example on the window's top edge.
  */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
@@ -58,6 +74,14 @@ export const Desktop: Story = {
     await expect(getComputedStyle(accept).paddingLeft).not.toBe('0px')
     // Not a control: nothing in the picture takes keyboard focus.
     await expect(shown.querySelector('button, a, input, [tabindex]')).toBeNull()
+
+    await expectTaggedScene(canvasElement, 'wide', copy.exampleTag)
+    // The tag stays off the window's address field.
+    const address = shown.querySelector('.ss-window__url')
+    if (!address) throw new Error('The window has no address')
+    await expect(
+      within(shown).getByText(copy.exampleTag).getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(address.getBoundingClientRect().top)
   },
 }
 
@@ -79,6 +103,7 @@ export const Phone: Story = {
     await expect(box.right).toBeLessThanOrEqual(
       canvasElement.getBoundingClientRect().right,
     )
+    await expectTaggedScene(canvasElement, 'compact', copy.exampleTag)
   },
 }
 
@@ -86,10 +111,14 @@ export const Phone: Story = {
 export const TraditionalChinese: Story = {
   args: { copy: zhCopy },
   globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: ({ canvasElement }) =>
+    expectTaggedScene(canvasElement, 'wide', zhCopy.exampleTag),
 }
 
 /** Traditional Chinese on a phone column. */
 export const TraditionalChinesePhone: Story = {
   args: { copy: zhCopy },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
+  play: ({ canvasElement }) =>
+    expectTaggedScene(canvasElement, 'compact', zhCopy.exampleTag),
 }

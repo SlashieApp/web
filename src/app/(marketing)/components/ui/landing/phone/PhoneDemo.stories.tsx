@@ -6,6 +6,7 @@ import { expect, waitFor, within } from 'storybook/test'
 import messages from '@/app/(marketing)/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
 
+import { expectExampleTag } from '../exampleTag.testing'
 import {
   STORY_STAGES,
   type StoryStage,
@@ -20,7 +21,12 @@ const { index } = messages.en.landing.story
 function DemoPhone({ stage, width }: { stage: StoryStage; width: number }) {
   return (
     <Box p={8} bg="bg.surface" display="inline-block">
-      <PhoneFrame label={copy.demoLabel} nominalWidth={width} w={`${width}px`}>
+      <PhoneFrame
+        label={copy.demoLabel}
+        exampleTag={copy.exampleTag}
+        nominalWidth={width}
+        w={`${width}px`}
+      >
         <PhoneScreen stage={stage} copy={copy} active intro={false} />
       </PhoneFrame>
     </Box>
@@ -85,16 +91,15 @@ export const WorkerQuote: Story = { args: { stage: 'workerQuote' } }
 /** Worker profile: rating, jobs, skills and reviews; "See all reviews" lists them. */
 export const Profile: Story = { args: { stage: 'workerProfile' } }
 
-/** Desktop pinned phone on the hero stage: it shows the customer map search, under the demo's plain name (the hero is no step). */
+/** Desktop pinned phone on the hero stage: it shows the customer map search, under the demo's plain name (the hero is no step), tagged as an example. */
 export const StickyPhoneHero: Story = {
   argTypes: { width: { table: { disable: true } } },
   render: ({ stage }) => <PinnedPhone stage={stage} />,
   play: async ({ canvasElement }) => {
-    await expect(
-      await within(canvasElement).findByRole('figure', {
-        name: copy.demoLabel,
-      }),
-    ).toBeInTheDocument()
+    const phone = await within(canvasElement).findByRole('figure', {
+      name: copy.demoLabel,
+    })
+    await expectExampleTag(phone, phone, copy.exampleTag)
   },
 }
 
@@ -135,7 +140,7 @@ export const StickyPhoneStageChange: Story = {
 
 /**
  * Inline phone below `lg`, on screen: the top of a phone in a 340px well,
- * named by its step, playing right away.
+ * named by its step and tagged as an example, playing right away.
  */
 export const StepPhoneInView: Story = {
   args: { stage: 'post' },
@@ -157,6 +162,9 @@ export const StepPhoneInView: Story = {
     await expect(Math.round(well.getBoundingClientRect().height)).toBe(
       PHONE_CROP_H,
     )
+    const phone = well.querySelector('[data-phone-crop]')
+    if (!phone) throw new Error('The cropped phone is missing')
+    await expectExampleTag(well, phone, copy.exampleTag)
   },
 }
 

@@ -11,6 +11,8 @@ import {
 
 import { sdlElevation } from '@/theme/styles'
 
+import { ExampleTag } from '../ExampleTag'
+
 /** Screens are authored at iPhone size and scaled to fit the frame. */
 export const SCREEN_W = 375
 export const SCREEN_H = 812
@@ -169,6 +171,8 @@ function StatusBar({ compact = false }: { compact?: boolean }) {
 export type PhoneFrameProps = Omit<BoxProps, 'children'> & {
   /** Accessible name for the demo (the phone is a figure). */
   label: string
+  /** The words of the tag that marks the demo as made up (`ExampleTag`). */
+  exampleTag: string
   /** Width the server renders at, before the client measures. */
   nominalWidth: number
   children: ReactNode
@@ -180,6 +184,7 @@ export type PhoneFrameProps = Omit<BoxProps, 'children'> & {
  */
 export function PhoneFrame({
   label,
+  exampleTag,
   nominalWidth,
   children,
   ...boxProps
@@ -216,6 +221,7 @@ export function PhoneFrame({
       css={STILL_UNDER_REDUCED_MOTION}
       {...boxProps}
     >
+      <ExampleTag>{exampleTag}</ExampleTag>
       <Box
         position="relative"
         w="full"
@@ -269,6 +275,7 @@ export function PhoneFrame({
  */
 export function PhoneCrop({
   label,
+  exampleTag,
   children,
   ref,
   docked = false,
@@ -301,6 +308,7 @@ export function PhoneCrop({
     >
       <Box
         data-phone-crop=""
+        position="relative"
         flexShrink={0}
         w="full"
         maxW={`${CROP_PHONE_W}px`}
@@ -313,6 +321,7 @@ export function PhoneCrop({
         bg="bg.inverted"
         boxShadow={sdlElevation.e5}
       >
+        <ExampleTag>{exampleTag}</ExampleTag>
         <Box
           position="relative"
           h="full"

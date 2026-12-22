@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test'
 
 import messages from '@/app/(marketing)/i11n.json'
 
+import { expectExampleTag } from '../exampleTag.testing'
 import { PHONE_CROP_H, PhoneCrop, PhoneFrame } from './PhoneFrame'
 import { SearchScreen } from './screens/SearchScreen'
 
@@ -28,6 +29,27 @@ function BlankScreen() {
   )
 }
 
+/**
+ * Story-only: the tag leaves the phone's status bar to be read: its time and
+ * its icons are clear of it.
+ */
+async function expectClearStatusBar(phone: HTMLElement) {
+  const canvas = within(phone)
+  const tag = canvas.getByText(copy.exampleTag).getBoundingClientRect()
+  const time = canvas.getByText('9:41')
+  const icons = [...(time.parentElement?.querySelectorAll('svg') ?? [])]
+  await expect(icons).toHaveLength(3)
+  for (const part of [time, ...icons]) {
+    const box = part.getBoundingClientRect()
+    const clear =
+      box.right <= tag.left ||
+      box.left >= tag.right ||
+      box.top >= tag.bottom ||
+      box.bottom <= tag.top
+    await expect(clear).toBe(true)
+  }
+}
+
 const meta = {
   title: 'Marketing/Landing/PhoneFrame',
   component: PhoneFrame,
@@ -35,6 +57,7 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     label: copy.demoLabel,
+    exampleTag: copy.exampleTag,
     nominalWidth: 300,
     w: '300px',
     children: <BlankScreen />,
@@ -52,8 +75,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Desktop size (300px, the pinned phone): bezel, status bar, island and home bar. */
-export const Default: Story = {}
+/**
+ * Desktop size (300px, the pinned phone): bezel, status bar, island and home
+ * bar, and the Example tag across its top edge.
+ */
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const phone = within(canvasElement).getByRole('figure', {
+      name: copy.demoLabel,
+    })
+    await expectExampleTag(phone, phone, copy.exampleTag)
+    await expectClearStatusBar(phone)
+  },
+}
 
 /**
  * Inline phone below `lg` (`PhoneCrop`): the top of a phone in a 340px well,
@@ -62,9 +96,9 @@ export const Default: Story = {}
  */
 export const Cropped: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
-  render: ({ label }) => (
+  render: ({ label, exampleTag }) => (
     <Box w="full" minW="256px" maxW="358px">
-      <PhoneCrop label={label}>
+      <PhoneCrop label={label} exampleTag={exampleTag}>
         <SearchScreen copy={copy} variant="customer" active compact />
       </PhoneCrop>
     </Box>
@@ -73,7 +107,7 @@ export const Cropped: Story = {
     const well = within(canvasElement).getByRole('figure', {
       name: copy.demoLabel,
     })
-    const phone = well.querySelector('[data-phone-crop]')
+    const phone = well.querySelector<HTMLElement>('[data-phone-crop]')
     if (!phone) throw new Error('The cropped phone is missing')
     const box = well.getBoundingClientRect()
     const device = phone.getBoundingClientRect()
@@ -85,12 +119,24 @@ export const Cropped: Story = {
     // The phone's foot is cut by the well: it bleeds off the bottom.
     await expect(device.bottom).toBeGreaterThan(box.bottom)
     await expect(getComputedStyle(phone).transform).toBe('none')
+    // The gutter over the phone holds the tag whole.
+    await expectExampleTag(well, phone, copy.exampleTag)
+    await expectClearStatusBar(phone)
   },
 }
 
-/** Small (180px): the whole 375 x 812 screen scales down, layout unchanged. */
+/**
+ * Small (180px): the whole 375 x 812 screen scales down, layout unchanged. The
+ * tag does not: its words stay readable.
+ */
 export const Small: Story = {
   args: { nominalWidth: 180, w: '180px' },
+  play: async ({ canvasElement }) => {
+    const phone = within(canvasElement).getByRole('figure', {
+      name: copy.demoLabel,
+    })
+    await expectExampleTag(phone, phone, copy.exampleTag)
+  },
 }
 
 /** Large (420px): the same screen scaled up, bezel and chrome scale with it. */

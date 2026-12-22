@@ -5,7 +5,11 @@
 
 /* The host shows one design: the wide one from the site's desktop split
    (`lg`, 1024px: `WEB_MIN_PX`), the phone below it. Narrower than that the
-   wide design would be scaled under four fifths, its small text under 10px. */
+   wide design would be scaled under four fifths, its small text under 10px.
+   The Example tag is placed in the host, over the stage. */
+.sh-host {
+  position: relative;
+}
 .sh-host--compact {
   display: none;
 }

@@ -10,6 +10,7 @@ import messages from '@/app/(marketing)/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
 
 import { BentoSection } from '../bento/BentoSection'
+import { expectExampleTag } from '../exampleTag.testing'
 import { HeroSection } from '../hero/HeroSection'
 import { PHONE_CROP_H, PHONE_DOCK_EXTRA } from '../phone/PhoneFrame'
 import { LandingStory } from './LandingStory'
@@ -88,6 +89,13 @@ function tokenColor(host: HTMLElement, token: string): string {
   return color
 }
 
+/** Story-only: the drawn phone in a well (`PhoneCrop`), inline or docked. */
+function deviceIn(well: HTMLElement): Element {
+  const device = well.querySelector('[data-phone-crop]')
+  if (!device) throw new Error('The cropped phone is missing')
+  return device
+}
+
 /** Story-only: the section index, whose active link follows the tracker. */
 function getIndex(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('navigation', {
@@ -144,15 +152,18 @@ export const Desktop: Story = {
     const pinned = phoneColumn.firstElementChild as HTMLElement
     await expect(getComputedStyle(pinned).position).toBe('sticky')
     // The page has the one pinned phone; the inline ones are hidden.
-    await expect(
-      within(canvasElement).getAllByRole('figure', { name: anyDemoPhone }),
-    ).toHaveLength(1)
+    const phones = within(canvasElement).getAllByRole('figure', {
+      name: anyDemoPhone,
+    })
+    await expect(phones).toHaveLength(1)
     // Every ordered list here (the index and the two acts' steps) has
     // `list-style: none`, which drops the list in Safari with VoiceOver, so each
     // states its role.
     const lists = [...canvasElement.querySelectorAll('ol')]
     await expect(lists).toHaveLength(3)
     for (const list of lists) await expect(list).toHaveAttribute('role', 'list')
+    const [pinnedPhone] = phones as [HTMLElement]
+    await expectExampleTag(pinnedPhone, pinnedPhone, phone.exampleTag)
   },
 }
 
@@ -420,6 +431,10 @@ export const Phone: Story = {
         within(customers).getByRole('figure', { name: anyDemoPhone }),
       ).toHaveAccessibleName(demoPhoneName('quotes')),
     )
+    // Each act's phone is tagged, whichever step it shows.
+    for (const docked of phones) {
+      await expectExampleTag(docked, deviceIn(docked), phone.exampleTag)
+    }
   },
 }
 
@@ -459,6 +474,10 @@ export const PhoneReducedMotion: Story = {
       index.compareDocumentPosition(firstPhone as HTMLElement) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
+    // Every one of them is tagged.
+    for (const figure of phones) {
+      await expectExampleTag(figure, deviceIn(figure), phone.exampleTag)
+    }
   },
 }
 

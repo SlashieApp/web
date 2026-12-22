@@ -3,7 +3,7 @@ import { loadPageI11n } from '@/i18n/loadPageI11n'
 import type { AppLocale } from '@/i18n/locales'
 import safetyBag from '@/ui/SafetyNotice/i11n.json'
 
-import type marketingBag from '../../../../i11n.json'
+import marketingBag from '../../../../i11n.json'
 
 /** The demo's own data (`landing.heroStage`): its tasks, people and prices. */
 type HeroStageData = (typeof marketingBag)['en']['landing']['heroStage']
@@ -53,12 +53,16 @@ export type HeroStageUi = {
   acceptQuote: string
 }
 
-export type HeroStageCopy = HeroStageData & { ui: HeroStageUi }
+export type HeroStageCopy = HeroStageData & {
+  /** The tag that says the scene is made up: the phone demos' own. */
+  exampleTag: string
+  ui: HeroStageUi
+}
 
 /**
- * The hero scene's copy for a locale: the demo's data from the marketing bag
- * and the product's words from the task page's bags. Runs on the server, so
- * only these strings reach the browser, not the task page's whole bag.
+ * The hero scene's copy for a locale: the demo's data and its tag from the
+ * marketing bag and the product's words from the task page's bags. Runs on the
+ * server, so only these strings reach the browser, not the whole bags.
  */
 export function buildHeroStageCopy(
   data: HeroStageData,
@@ -68,6 +72,7 @@ export function buildHeroStageCopy(
   const safety = loadPageI11n(safetyBag, locale)
   return {
     ...data,
+    exampleTag: loadPageI11n(marketingBag, locale).landing.phone.exampleTag,
     ui: {
       open: t.statusPill.OPEN,
       awarded: t.statusPill.AWARDED,

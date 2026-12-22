@@ -6,7 +6,7 @@ import messages from '@/app/(marketing)/i11n.json'
 
 import { PHONE_CROP_H, PhoneCrop, PhoneFrame } from '../PhoneFrame'
 
-const { demoLabel } = messages.en.landing.phone
+const { demoLabel, exampleTag } = messages.en.landing.phone
 
 /**
  * Story-only: a demo screen in the phone the landing shows it in, on the white
@@ -17,13 +17,18 @@ const { demoLabel } = messages.en.landing.phone
 export const withDemoPhone: Decorator = (Story, { args }) =>
   args.compact ? (
     <Box bg="bg.surface" maxW="358px">
-      <PhoneCrop label={demoLabel}>
+      <PhoneCrop label={demoLabel} exampleTag={exampleTag}>
         <Story />
       </PhoneCrop>
     </Box>
   ) : (
     <Box p={{ base: 4, md: 8 }} bg="bg.surface" display="inline-block">
-      <PhoneFrame label={demoLabel} nominalWidth={300} w="300px">
+      <PhoneFrame
+        label={demoLabel}
+        exampleTag={exampleTag}
+        nominalWidth={300}
+        w="300px"
+      >
         <Story />
       </PhoneFrame>
     </Box>
