@@ -13,6 +13,7 @@ import { getSafeNextPath } from '@/app/(auth)/helpers/authRedirect'
 import { isEmailVerified } from '@/app/(auth)/helpers/emailVerification'
 import { useResendVerificationEmail } from '@/app/(auth)/helpers/useResendVerificationEmail'
 import { useMe } from '@/app/(auth)/store/user'
+import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { APP_HOME } from '@/utils/appRoutes'
 import { getAuthToken } from '@/utils/auth'
@@ -27,6 +28,7 @@ export function VerifyEmailSentScreen() {
   const t = useI11n(bag)
   const shared = useI11n(authBag)
   const router = useRouter()
+  const localize = useLocalizedHref()
   const me = useMe()
   const resend = useResendVerificationEmail()
   const nextPath = getSafeNextPath(useSearchParams().get('next')) ?? APP_HOME
@@ -37,9 +39,9 @@ export function VerifyEmailSentScreen() {
     (node: HTMLDivElement | null) => {
       if (!node || redirectedRef.current || !verified) return
       redirectedRef.current = true
-      router.replace(nextPath)
+      router.replace(localize(nextPath))
     },
-    [nextPath, router, verified],
+    [localize, nextPath, router, verified],
   )
 
   if (verified) {

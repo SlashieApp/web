@@ -16,6 +16,7 @@ import { TaskQuoteFlow } from './TaskQuoteFlow'
 import {
   LIMIT_REACHED_MEMBERSHIP,
   QUOTE_ZH_HK,
+  STORY_BACK_TO_TASK,
   quoteStoryTask,
   withQuoteStory,
   withQuoteZhHk,
@@ -210,6 +211,59 @@ export const EmailNotVerified: Story = {
   ],
 }
 
+/**
+ * Still to do: finish the worker profile, get past this month's limit and,
+ * unless `emailVerified`, verify the email.
+ */
+const withChecksLeft = (emailVerified: boolean) =>
+  withQuoteStory(
+    { viewer: 'worker' },
+    {
+      me: ({ worker }) => ({
+        emailVerified,
+        membership: LIMIT_REACHED_MEMBERSHIP,
+        worker: worker && {
+          ...worker,
+          setupProgress: {
+            currentSubStep: 'services.skills',
+            completedSubSteps: ['profile.details', 'profile.bio'],
+            isComplete: false,
+          },
+        },
+      }),
+    },
+  )
+
+/**
+ * All three checks to do: the email comes first, as in the app (FE-686). Check
+ * inbox brings them back to this page, for the next check.
+ */
+export const EmailComesFirst: Story = {
+  decorators: [withChecksLeft(false)],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Verify your email' })
+    await expect(
+      canvas.getByRole('link', { name: 'Check inbox' }),
+    ).toHaveAttribute(
+      'href',
+      `/verify-email/sent?next=${encodeURIComponent(`${STORY_BACK_TO_TASK}/quote`)}`,
+    )
+  },
+}
+
+/** Then the worker profile: nobody is asked to pay for Pro before it is done. */
+export const WorkerProfileComesSecond: Story = {
+  decorators: [withChecksLeft(true)],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('link', { name: 'Create worker profile' })
+    await expect(
+      canvas.queryByRole('link', { name: 'Go unlimited' }),
+    ).toBeNull()
+  },
+}
+
 /** Unverified email: the same gaps, the action 48 tall. */
 export const EmailNotVerifiedSpacing: Story = {
   decorators: [
@@ -267,6 +321,26 @@ export const QuoteLimitReachedCard: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('heading', { level: 1 })
     expectGateCard(canvasElement, 1366)
+  },
+}
+
+/** Out of free quotes, but this task already has their quote: editing it is free. */
+export const QuoteLimitReachedEditing: Story = {
+  decorators: [
+    withQuoteStory(
+      {
+        viewer: 'worker',
+        task: quoteStoryTask({ quotes: [storyTaskQuote()] }),
+      },
+      { me: () => ({ membership: LIMIT_REACHED_MEMBERSHIP }) },
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Withdraw quote' })
+    await expect(
+      canvas.queryByRole('link', { name: 'Go unlimited' }),
+    ).toBeNull()
   },
 }
 

@@ -110,7 +110,9 @@ export function TaskQuoteFlow() {
 
   if (!task) return null
 
-  const loginHref = `/login?next=${encodeURIComponent(`${backToTask}/quote`)}`
+  // Where each check brings them back to, for the next one.
+  const quotePath = `${backToTask}/quote`
+  const loginHref = `/login?next=${encodeURIComponent(quotePath)}`
 
   if (isAuthenticated && meLoading) {
     return <SessionLoading ref={redirectToTaskDetailRef} />
@@ -137,6 +139,28 @@ export function TaskQuoteFlow() {
     )
   }
 
+  // The checks run in the app's order (FE-686): email, worker profile, then the
+  // month's free quotes, so nobody is asked to pay before the rest is ready.
+  if (me && !isEmailVerified(me)) {
+    return (
+      <TaskQuoteGateView
+        title={gate.verifyEmailTitle}
+        description={t.provider.verifyEmailBeforeQuote}
+        backHref={backToTask}
+      >
+        <TaskQuoteSummaryCard />
+        <Button asChild w="full" size="form">
+          <Link
+            href={`/verify-email/sent?next=${encodeURIComponent(quotePath)}`}
+            _hover={{ textDecoration: 'none' }}
+          >
+            {gate.checkInbox}
+          </Link>
+        </Button>
+      </TaskQuoteGateView>
+    )
+  }
+
   if (!hasWorkerProfile) {
     return (
       <TaskQuoteGateView
@@ -147,7 +171,7 @@ export function TaskQuoteFlow() {
         <TaskQuoteSummaryCard />
         <Button asChild w="full" size="form">
           <Link
-            href={workerSetupHref(`${backToTask}/quote`)}
+            href={workerSetupHref(quotePath)}
             _hover={{ textDecoration: 'none' }}
           >
             {gate.createWorkerProfile}
@@ -167,23 +191,6 @@ export function TaskQuoteFlow() {
       >
         <TaskQuoteSummaryCard />
         <QuoteLimitPaywall />
-      </TaskQuoteGateView>
-    )
-  }
-
-  if (me && !isEmailVerified(me)) {
-    return (
-      <TaskQuoteGateView
-        title={gate.verifyEmailTitle}
-        description={t.provider.verifyEmailBeforeQuote}
-        backHref={backToTask}
-      >
-        <TaskQuoteSummaryCard />
-        <Button asChild w="full" size="form">
-          <Link href="/verify-email/sent" _hover={{ textDecoration: 'none' }}>
-            {gate.checkInbox}
-          </Link>
-        </Button>
       </TaskQuoteGateView>
     )
   }

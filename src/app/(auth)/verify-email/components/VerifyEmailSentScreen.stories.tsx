@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   cardParts,
@@ -7,6 +8,7 @@ import {
 } from '@/app/(auth)/helpers/authSpacing.testing'
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
 
@@ -172,5 +174,35 @@ export const AlreadyVerified: Story = {
   decorators: [withSession({ token: true, me: storyMe() })],
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('Just a moment…')
+  },
+}
+
+/**
+ * Sent here from a quote (FE-686), then verified: it moves back to the quote,
+ * in the language they were reading.
+ */
+export const AlreadyVerifiedZhHk: Story = {
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: '/zh-hk/verify-email/sent',
+        query: { next: '/tasks/example/quote' },
+      },
+    },
+  },
+  decorators: [
+    withSession({ token: true, me: storyMe() }),
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async () => {
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenCalledWith(
+        '/zh-hk/tasks/example/quote',
+      ),
+    )
   },
 }
