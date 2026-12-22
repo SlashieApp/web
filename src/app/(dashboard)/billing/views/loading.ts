@@ -6,9 +6,11 @@ export const loading: BillingViewConfig = {
   body: 'free',
   date: null,
   badge: { label: 'free', tone: 'neutral' },
+  quotesSent: false,
   meter: true,
   price: 'loading',
   action: null,
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

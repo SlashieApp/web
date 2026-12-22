@@ -6,9 +6,11 @@ export const paymentProblem: BillingViewConfig = {
   body: 'paymentProblem',
   date: null,
   badge: { label: 'paymentProblem', tone: 'danger' },
+  quotesSent: false,
   meter: false,
   price: null,
   action: 'fixPayment',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

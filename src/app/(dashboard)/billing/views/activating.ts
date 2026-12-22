@@ -6,9 +6,11 @@ export const activating: BillingViewConfig = {
   body: 'activating',
   date: null,
   badge: { label: 'activating', tone: 'neutral' },
+  quotesSent: false,
   meter: false,
   price: null,
   action: null,
+  quietAction: false,
   cancelAnytime: false,
   busy: true,
 }

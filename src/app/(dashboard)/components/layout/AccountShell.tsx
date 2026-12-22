@@ -9,9 +9,9 @@ type AccountShellProps = {
 }
 
 /**
- * Account-hub page chrome: shared app Header + scrolling main + bottom nav.
- * Page titles live on each route via DashboardPageLayout, not a second header.
- * The page container comes with that layout, so the shell has none of its own.
+ * The settings home's chrome: shared app Header + scrolling main + bottom nav.
+ * Its title and sections come with DashboardPageLayout, not a second header,
+ * and so does the page container: the shell has none of its own.
  */
 export function AccountShell({
   children,

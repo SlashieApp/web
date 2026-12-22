@@ -1,1 +1,6 @@
-export { PageLayout, type PageLayoutProps } from './PageLayout'
+export {
+  PageLayout,
+  PageLayoutBody,
+  type PageLayoutBodyProps,
+  type PageLayoutProps,
+} from './PageLayout'

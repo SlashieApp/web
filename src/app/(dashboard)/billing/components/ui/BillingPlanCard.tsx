@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  Box,
   HStack,
   Heading,
   Skeleton,
@@ -17,7 +18,9 @@ import {
 import type { PricingRecord } from '@/app/(marketing)/pricing/helpers/getPricingForPage'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { Badge, Button, Card, SuccessTick, momentSettleCss } from '@ui'
+import { sdlFigure } from '@/theme/styles'
+import { APP_HOME } from '@/utils/appRoutes'
+import { Badge, Button, Card, Link, SuccessTick, momentSettleCss } from '@ui'
 import type { ReactNode } from 'react'
 
 import bag from '../../i11n.json'
@@ -54,6 +57,56 @@ function membershipDate(
     return membership.currentPeriodEnd ?? membership.trialEndsAt ?? null
   }
   return membership[date] ?? null
+}
+
+/**
+ * What Slashie Pro gave them this month (FE-701): the quotes sent as one large
+ * figure, and how many of those the free plan would have stopped. The count is
+ * the API's: tasks quoted on this month, less the quotes withdrawn or expired.
+ */
+function QuotesSent({ membership }: { membership: WorkerMembershipSnapshot }) {
+  const t = useI11n(bag).views.quotesSent
+  const sent = membership.quotesUsedThisMonth
+  const beyondFree = sent - membership.freeQuotesPerMonth
+
+  if (sent === 0) {
+    return (
+      <Stack gap={1} align="flex-start" data-quotes-sent="0">
+        <Text fontWeight={500}>{t.none}</Text>
+        <Text fontSize="sm" color="text.muted">
+          {t.noneBody}
+        </Text>
+        <Link href={APP_HOME} fontSize="sm" fontWeight={500}>
+          {t.browse}
+        </Link>
+      </Stack>
+    )
+  }
+
+  return (
+    <Stack gap={1} data-quotes-sent={sent}>
+      <Text>
+        <Box
+          as="span"
+          display="block"
+          fontSize="5xl"
+          lineHeight="1.1"
+          letterSpacing="-0.03em"
+          {...sdlFigure}
+        >
+          {sent}
+        </Box>{' '}
+        <Box as="span" display="block" fontWeight={500}>
+          {sent === 1 ? t.one : t.many}
+        </Box>
+      </Text>
+      {beyondFree > 0 ? (
+        <Text fontSize="sm" color="text.muted">
+          {formatMessage(t.beyondFree, { count: beyondFree })}
+        </Text>
+      ) : null}
+    </Stack>
+  )
 }
 
 /** The price line: the trial then the price, or the price on its own. */
@@ -97,9 +150,10 @@ function PriceLine({
 }
 
 /**
- * The one plan card, rendered from the view: title and badge, one sentence
- * with the date that matters, the free quota meter when it applies, the
- * price, and the one button.
+ * The one plan card, rendered from the view: title and badge, what Slashie Pro
+ * gave them this month while they have it, one sentence with the date that
+ * matters, the free quota meter when it applies, the price, and the one
+ * button.
  */
 export function BillingPlanCard({
   config,
@@ -156,37 +210,45 @@ export function BillingPlanCard({
           ) : null}
         </HStack>
 
-        <HStack gap={3} align="flex-start">
-          {config.busy ? <Spinner size="sm" mt={0.5} /> : null}
-          <Text color="text.default" role={config.busy ? 'status' : undefined}>
-            {body}
-          </Text>
-        </HStack>
-
-        {config.meter && membership ? (
-          <BillingQuoteMeter
-            used={membership.quotesUsedThisMonth}
-            total={membership.freeQuotesPerMonth}
-            resetsOn={resetsOn}
-          />
+        {config.quotesSent && membership ? (
+          <QuotesSent membership={membership} />
         ) : null}
 
-        {config.price || config.action ? (
+        {/* The facts read together; the meter needs room around it. */}
+        <Stack gap={config.meter ? 5 : 1}>
+          <HStack gap={3} align="flex-start">
+            {config.busy ? <Spinner size="sm" mt={0.5} /> : null}
+            <Text
+              color="text.default"
+              role={config.busy ? 'status' : undefined}
+            >
+              {body}
+            </Text>
+          </HStack>
+          {config.meter && membership ? (
+            <BillingQuoteMeter
+              used={membership.quotesUsedThisMonth}
+              total={membership.freeQuotesPerMonth}
+              resetsOn={resetsOn}
+            />
+          ) : null}
+          {config.price ? (
+            <PriceLine line={config.price} pricing={pricing} />
+          ) : null}
+        </Stack>
+
+        {config.action ? (
           <Stack gap={2} align={{ base: 'stretch', sm: 'flex-start' }}>
-            {config.action ? (
-              <Button
-                type="button"
-                minH="44px"
-                loading={actionLoading}
-                onClick={() => onAction(config.action as BillingAction)}
-              >
-                {t.actions[config.action]}
-              </Button>
-            ) : null}
-            {config.action && promo ? promo : null}
-            {config.price ? (
-              <PriceLine line={config.price} pricing={pricing} />
-            ) : null}
+            <Button
+              type="button"
+              variant={config.quietAction ? 'secondary' : 'primary'}
+              minH="44px"
+              loading={actionLoading}
+              onClick={() => onAction(config.action as BillingAction)}
+            >
+              {t.actions[config.action]}
+            </Button>
+            {promo}
             {config.cancelAnytime ? (
               <Text fontSize="xs" color="text.muted">
                 {t.cancelAnytime}

@@ -14,6 +14,7 @@ import {
   storyWorkerMe,
 } from '@/app/(auth)/helpers/authStoryFixtures'
 import type { MeSnapshot } from '@/app/(auth)/store/user'
+import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
 import { expectColumnPage } from '@/app/(dashboard)/components/layout/pageRules.testing'
 import { storyPricing } from '@/app/(marketing)/pricing/components/pricingStoryFixtures'
 import Pricing from '@/app/(marketing)/pricing/graphql/Pricing.gql'
@@ -55,6 +56,12 @@ const meta = {
     layout: 'padded',
     nextjs: { navigation: { pathname: '/billing' } },
   },
+  // In the settings home, as the group's layout draws it.
+  render: () => (
+    <DashboardPageLayout>
+      <BillingScreen />
+    </DashboardPageLayout>
+  ),
 } satisfies Meta<typeof BillingScreen>
 
 export default meta
@@ -69,8 +76,11 @@ export const Customer: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { level: 1, name: 'Plan & billing' }),
+      await canvas.findByRole('heading', { level: 1, name: 'Settings' }),
     ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Plan & billing' }),
+    ).toHaveAttribute('aria-current', 'page')
     await expect(await canvas.findByText('Slashie Pro')).toBeVisible()
     await expect(
       canvas.getByText(
@@ -159,14 +169,21 @@ export const Lapsed: Story = {
   },
 }
 
-/** `trialing`: free until the date, then the price; Manage billing. */
+/**
+ * `trialing`, with no quotes sent yet this month: it says so and links to
+ * Search. Free until the date, then the price; Manage billing is outlined.
+ */
 export const Trialing: Story = {
   ...screenFor(worker('trial')),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText('Free until 9 Dec 2026.'),
+      await canvas.findByText('No quotes sent yet this month'),
     ).toBeVisible()
+    await expect(
+      canvas.getByRole('link', { name: 'Browse tasks' }),
+    ).toHaveAttribute('href', '/search')
+    await expect(canvas.getByText('Free until 9 Dec 2026.')).toBeVisible()
     await expect(canvas.getByText('Then £19.99 / month')).toBeVisible()
     await expect(
       canvas.getByText('Cancel anytime in Manage billing.'),
@@ -178,13 +195,61 @@ export const Trialing: Story = {
   },
 }
 
-/** `subscribed`: renews on the date. */
+/** The colour of a green (primary) button, to say which buttons are not. */
+const greenOf = (el: HTMLElement) => {
+  const probe = el.ownerDocument.createElement('span')
+  probe.style.color = 'var(--chakra-colors-action-primary)'
+  el.append(probe)
+  const { color } = getComputedStyle(probe)
+  probe.remove()
+  return color
+}
+
+const fillOf = (el: HTMLElement) => getComputedStyle(el).backgroundColor
+
+/**
+ * `subscribed` (FE-701): the quotes sent this month lead, with how many the
+ * free plan would have stopped, then when it renews and the price over the
+ * button. Manage billing, where people go to cancel, is not green, so the
+ * page has no green button.
+ */
 export const Subscribed: Story = {
-  ...screenFor(worker('active')),
+  ...screenFor(
+    storyWorkerMe({
+      membership: storyMembership('active', { quotesUsedThisMonth: 14 }),
+    }),
+  ),
   play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const sent = await canvas.findByText('quotes sent this month')
+    await expect(sent.closest('p')).toHaveTextContent(
+      '14 quotes sent this month',
+    )
     await expect(
-      await within(canvasElement).findByText('Renews on 9 Jan 2027.'),
+      canvas.getByText('11 more than the free plan allows.'),
     ).toBeVisible()
+    await expect(canvas.getByText('Renews on 9 Jan 2027.')).toBeVisible()
+    const manage = canvas.getByRole('button', { name: 'Manage billing' })
+    await expect(fillOf(manage)).not.toBe(greenOf(manage))
+    const price = canvas.getByText('£19.99 / month')
+    await expect(price.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      manage.getBoundingClientRect().top,
+    )
+  },
+}
+
+/** Within what the free plan allows: the figure, and no comparison. */
+export const SubscribedOneQuote: Story = {
+  ...screenFor(
+    storyWorkerMe({
+      membership: storyMembership('active', { quotesUsedThisMonth: 1 }),
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const sent = await canvas.findByText('quote sent this month')
+    await expect(sent.closest('p')).toHaveTextContent('1 quote sent this month')
+    await expect(canvas.queryByText(/more than the free plan/)).toBeNull()
   },
 }
 
@@ -194,9 +259,10 @@ export const Cancelling: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Ending')).toBeVisible()
-    await expect(
-      canvas.getByRole('button', { name: 'Keep Slashie Pro' }),
-    ).toBeVisible()
+    // What they would lose leads, and keeping it is the green button.
+    await expect(canvas.getByText('quotes sent this month')).toBeVisible()
+    const keep = canvas.getByRole('button', { name: 'Keep Slashie Pro' })
+    await expect(fillOf(keep)).toBe(greenOf(keep))
   },
 }
 
@@ -286,7 +352,7 @@ export const ZhHk: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { level: 1, name: '方案與帳單' }),
+      await canvas.findByRole('heading', { level: 1, name: '設定' }),
     ).toBeVisible()
     await expect(canvas.getByText('之後 £19.99 / 月')).toBeVisible()
   },

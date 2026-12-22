@@ -6,11 +6,8 @@ import { useCallback, useRef, useState } from 'react'
 import { useAccountSuspended } from '@/app/(auth)/helpers/accountDisabled'
 import { isPhoneVerified } from '@/app/(auth)/helpers/phoneVerification'
 import { useUserStore } from '@/app/(auth)/store/user'
-import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
-import { useI11n } from '@/i18n/useI11n'
-import { Link } from '@ui'
+import { PageLayoutBody } from '@ui'
 
-import bag from '../i11n.json'
 import { PROFILE_VIEWS, getProfileView } from '../views'
 import {
   NextStepCard,
@@ -32,7 +29,7 @@ const SECTION_IDS: Record<string, string> = {
 }
 
 /**
- * Profile (views/README.md): how others see you. Hero, then the worker
+ * Settings, Profile (views/README.md): how others see you. Hero, then the worker
  * card and the worker's own checks card (FE-647), with the next step and Visibility in the rail (next step first on
  * phones). Suspended makes every view read-only; the gate owns loading.
  */
@@ -41,7 +38,6 @@ export function ProfileScreen({
 }: {
   initialEditSection?: ProfileEditSection
 }) {
-  const t = useI11n(bag)
   const me = useUserStore((s) => s.me)
   const suspended = useAccountSuspended(me)
   const [editSection, setEditSection] =
@@ -80,19 +76,9 @@ export function ProfileScreen({
 
   return (
     <>
-      <DashboardPageLayout
+      <PageLayoutBody
         rootRef={onRootRef}
         width="wide"
-        title={t.title}
-        description={
-          <>
-            {t.descriptionBefore}
-            <Link href="/account" color="text.link">
-              {t.accountLink}
-            </Link>
-            {t.descriptionAfter}
-          </>
-        }
         afterHeader={
           <Stack gap={4}>
             {nextStep ? (
@@ -124,7 +110,7 @@ export function ProfileScreen({
           onEditPhoto={() => setEditSection('photo')}
         />
         <WorkerChecksSection me={me} readOnly={suspended} />
-      </DashboardPageLayout>
+      </PageLayoutBody>
 
       <ProfileEditDrawer section={editSection} onOpenChange={setEditSection} />
     </>

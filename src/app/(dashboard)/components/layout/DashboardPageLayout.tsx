@@ -1,34 +1,34 @@
 'use client'
 
+import type { ReactNode } from 'react'
+
 import { useI11n } from '@/i18n/useI11n'
 import { useGoBack } from '@/utils/goBack'
-import { PageLayout, type PageLayoutProps } from '@ui'
+import { PageLayout } from '@ui'
 
 import bag from '../../i11n.json'
-
-/** `Omit` that keeps each member of a union (a plain `Omit` would merge them). */
-type OmitEach<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
+import { SettingsSections } from './SettingsSections'
 
 /**
- * The props of `PageLayout` (and so its rules: only a `wide` page takes a
- * `sidebar`), less Back and its label, which are wired here.
+ * The settings home (FE-701): one top for Profile, Account and Plan & billing,
+ * the brand wave with Back, "Settings" and a link to each section. The group's
+ * layout draws it, so it stays where it is while the section under it changes.
+ * Each section's page draws only its own body, a `PageLayoutBody`.
  */
-export type DashboardPageLayoutProps = OmitEach<
-  PageLayoutProps,
-  'onBack' | 'backAriaLabel'
->
-
-/**
- * Page contract for the signed-in dashboard pages: `PageLayout` (`@ui`) with
- * Back wired to the page before and its label from this group's copy. The
- * page header (FE-458) starts on the logo line and spans the container; the
- * body is one readable column or the full width with a rail.
- */
-export function DashboardPageLayout(props: DashboardPageLayoutProps) {
-  const t = useI11n(bag)
+export function DashboardPageLayout({ children }: { children: ReactNode }) {
+  const t = useI11n(bag).page
   const onBack = useGoBack()
 
   return (
-    <PageLayout {...props} onBack={onBack} backAriaLabel={t.page.backAria} />
+    <PageLayout
+      width="wide"
+      tone="wave"
+      title={t.title}
+      sections={<SettingsSections />}
+      onBack={onBack}
+      backAriaLabel={t.backAria}
+    >
+      {children}
+    </PageLayout>
   )
 }

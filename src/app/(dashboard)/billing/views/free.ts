@@ -6,9 +6,11 @@ export const free: BillingViewConfig = {
   body: 'free',
   date: null,
   badge: { label: 'free', tone: 'neutral' },
+  quotesSent: false,
   meter: true,
   price: 'trialThenPrice',
   action: 'startTrial',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

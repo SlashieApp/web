@@ -4,10 +4,6 @@
       "title": "Profile | Slashie",
       "description": "How customers and workers see you on Slashie."
     },
-    "title": "Profile",
-    "descriptionBefore": "How customers and workers see you. Email, phone and sign-in are in ",
-    "accountLink": "Account",
-    "descriptionAfter": ".",
     "hero": {
       "editPhoto": "Edit profile photo",
       "editDetails": "Edit details",
@@ -181,10 +177,6 @@
       "title": "個人檔案 | Slashie",
       "description": "顧客和工作者在 Slashie 上看到的你。"
     },
-    "title": "個人檔案",
-    "descriptionBefore": "顧客和工作者看到的你。電郵、電話和登入方式在",
-    "accountLink": "帳戶",
-    "descriptionAfter": "。",
     "hero": {
       "editPhoto": "編輯個人頭像",
       "editDetails": "編輯資料",

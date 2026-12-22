@@ -6,9 +6,11 @@ export const paused: BillingViewConfig = {
   body: 'paused',
   date: null,
   badge: { label: 'paused', tone: 'warning' },
+  quotesSent: false,
   meter: false,
   price: null,
   action: 'manageBilling',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

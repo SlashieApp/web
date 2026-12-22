@@ -5,11 +5,8 @@ import { Suspense } from 'react'
 
 import { useAccountSuspended } from '@/app/(auth)/helpers/accountDisabled'
 import { useUserStore } from '@/app/(auth)/store/user'
-import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
-import { useI11n } from '@/i18n/useI11n'
-import { Link } from '@ui'
+import { PageLayoutBody } from '@ui'
 
-import bag from '../i11n.json'
 import { ACCOUNT_VIEWS, getAccountView } from '../views'
 import { AccountContactCard } from './ui/AccountContactCard'
 import { AccountNotificationsCard } from './ui/AccountNotificationsCard'
@@ -17,12 +14,11 @@ import { AccountSignInCard } from './ui/AccountSignInCard'
 import { DeleteAccountSection } from './ui/DeleteAccountSection'
 
 /**
- * Account (views/README.md): Contact, Sign-in and security, Notifications
- * and language, then Delete account, in one column. The view decides what
- * can change; the dashboard gate owns loading and errors.
+ * Settings, Account (views/README.md): Contact, Sign-in and security,
+ * Notifications and language, then Delete account, in one column. The view
+ * decides what can change; the dashboard gate owns loading and errors.
  */
 export function AccountScreen() {
-  const t = useI11n(bag)
   const me = useUserStore((s) => s.me)
   const suspended = useAccountSuspended(me)
   if (!me) return null
@@ -37,19 +33,7 @@ export function AccountScreen() {
     ]
 
   return (
-    <DashboardPageLayout
-      tone="wave"
-      title={t.title}
-      description={
-        <>
-          {t.descriptionBefore}
-          <Link href="/profile" color="text.link">
-            {t.profileLink}
-          </Link>
-          {t.descriptionAfter}
-        </>
-      }
-    >
+    <PageLayoutBody>
       <AccountContactCard readOnly={!config.editable} />
       {/* Reads `?password=set` (back from a set-password re-auth). */}
       <Suspense fallback={null}>
@@ -71,6 +55,6 @@ export function AccountScreen() {
           />
         </Suspense>
       ) : null}
-    </DashboardPageLayout>
+    </PageLayoutBody>
   )
 }

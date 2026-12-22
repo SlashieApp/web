@@ -13,15 +13,17 @@ type PageLayoutBase = Pick<
   | 'title'
   | 'eyebrow'
   | 'description'
+  | 'sections'
   | 'onBack'
   | 'backAriaLabel'
   | 'option'
   | 'titleMaxLines'
   | 'tone'
-> & {
+>
+
+type PageLayoutContent = {
   /** Between the header and the body (hero, notices); in the column on a `column` page. */
   afterHeader?: ReactNode
-  rootRef?: Ref<HTMLDivElement>
   /** The body. A page with nothing under its header (an unavailable page) leaves it out. */
   children?: ReactNode
 }
@@ -50,7 +52,61 @@ type PageLayoutWidth =
       sidebar?: ReactNode
     }
 
-export type PageLayoutProps = PageLayoutBase & PageLayoutWidth
+export type PageLayoutBodyProps = PageLayoutContent &
+  PageLayoutWidth & { rootRef?: Ref<HTMLDivElement> }
+
+export type PageLayoutProps = PageLayoutBase &
+  PageLayoutContent &
+  PageLayoutWidth
+
+/**
+ * What goes under a page header: one readable column (R3), or the container
+ * with an optional rail (R4). `PageLayout` draws it under its own header; a
+ * page whose header belongs to its layout (the settings home's sections)
+ * draws only this.
+ */
+export function PageLayoutBody({
+  width = 'column',
+  afterHeader,
+  sidebar,
+  rootRef,
+  children,
+}: PageLayoutBodyProps) {
+  return (
+    <Box
+      ref={rootRef}
+      data-page-layout-column={width === 'column' ? '' : undefined}
+      w="full"
+      maxW={width === 'column' ? READABLE_COLUMN_MAX_W : undefined}
+      minW={0}
+    >
+      <Stack gap={{ base: 4, md: 5 }}>
+        {afterHeader}
+        {sidebar ? (
+          <Grid
+            templateColumns={{
+              base: '1fr',
+              lg: 'minmax(0, 1.85fr) minmax(280px, 1fr)',
+            }}
+            gap={6}
+            alignItems="start"
+          >
+            <Stack gap={4} minW={0}>
+              {children}
+            </Stack>
+            <Stack gap={4} minW={0}>
+              {sidebar}
+            </Stack>
+          </Grid>
+        ) : (
+          <Stack gap={4} minW={0}>
+            {children}
+          </Stack>
+        )}
+      </Stack>
+    </Box>
+  )
+}
 
 /**
  * The page layout rule as one component. Inside the page container (R1):
@@ -70,70 +126,28 @@ export function PageLayout({
   title,
   eyebrow,
   description,
+  sections,
   onBack,
   backAriaLabel,
   option,
   titleMaxLines,
   tone,
-  width = 'column',
-  afterHeader,
-  sidebar,
-  rootRef,
-  children,
+  ...body
 }: PageLayoutProps) {
-  const body = sidebar ? (
-    <Grid
-      templateColumns={{
-        base: '1fr',
-        lg: 'minmax(0, 1.85fr) minmax(280px, 1fr)',
-      }}
-      gap={6}
-      alignItems="start"
-    >
-      <Stack gap={4} minW={0}>
-        {children}
-      </Stack>
-      <Stack gap={4} minW={0}>
-        {sidebar}
-      </Stack>
-    </Grid>
-  ) : (
-    <Stack gap={4} minW={0}>
-      {children}
-    </Stack>
-  )
-
-  const content = (
-    <Stack gap={{ base: 4, md: 5 }}>
-      {afterHeader}
-      {body}
-    </Stack>
-  )
-
   return (
-    <PageContainer ref={rootRef} flex="1">
+    <PageContainer flex="1">
       <StickyHeader
         title={title}
         eyebrow={eyebrow}
         description={description}
+        sections={sections}
         onBack={onBack}
         backAriaLabel={backAriaLabel}
         option={option}
         titleMaxLines={titleMaxLines}
         tone={tone}
       >
-        {width === 'column' ? (
-          <Box
-            data-page-layout-column=""
-            w="full"
-            maxW={READABLE_COLUMN_MAX_W}
-            minW={0}
-          >
-            {content}
-          </Box>
-        ) : (
-          content
-        )}
+        <PageLayoutBody {...body} />
       </StickyHeader>
     </PageContainer>
   )

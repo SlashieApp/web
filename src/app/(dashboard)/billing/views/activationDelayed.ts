@@ -6,9 +6,11 @@ export const activationDelayed: BillingViewConfig = {
   body: 'activationDelayed',
   date: null,
   badge: { label: 'activating', tone: 'neutral' },
+  quotesSent: false,
   meter: false,
   price: null,
   action: 'checkAgain',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

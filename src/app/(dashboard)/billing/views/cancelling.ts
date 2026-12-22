@@ -6,9 +6,11 @@ export const cancelling: BillingViewConfig = {
   body: 'cancelling',
   date: 'periodEnd',
   badge: { label: 'ending', tone: 'warning' },
+  quotesSent: true,
   meter: false,
   price: null,
   action: 'keepUnlimited',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

@@ -61,6 +61,12 @@ export type StickyHeaderProps = {
   eyebrow?: ReactNode
   /** One line under the big title (not with `overMedia`). */
   description?: ReactNode
+  /**
+   * A row of links to the page's sections, under the title (Settings, FE-701;
+   * not with `overMedia`). It is part of the page, so it scrolls away with the
+   * title. On the wave it sits on the dark part, above the bright bands.
+   */
+  sections?: ReactNode
   /** Shows the back button, in the bar's left, when set. */
   onBack?: () => void
   /** Accessible label for the icon back button (it has no visible text). */
@@ -97,7 +103,7 @@ export type StickyHeaderProps = {
    * its foot and a curved edge leads into the page. The bar is clear over it
    * and fades to the ink as the title collapses, so the stuck bar is dark
    * with a white title. Back and the option button are white circles. For a
-   * page's key screens (Account); not with `overMedia`.
+   * page's key screens (Settings); not with `overMedia`.
    */
   tone?: 'wave'
   /**
@@ -396,6 +402,7 @@ export function StickyHeader({
   title,
   eyebrow,
   description,
+  sections,
   onBack,
   backAriaLabel,
   option,
@@ -603,6 +610,7 @@ export function StickyHeader({
                   {description}
                 </Text>
               ) : null}
+              {sections ? <Box mt={4}>{sections}</Box> : null}
             </Box>
           ) : null}
           {children}

@@ -4,20 +4,17 @@ import type { ReactNode } from 'react'
 import { LuInfo, LuUser } from 'react-icons/lu'
 import { expect, waitFor, within } from 'storybook/test'
 
-import { READABLE_COLUMN_MAX_W_CSS } from '@/theme/pageContainer'
-import {
-  boxOf,
-  expectPx,
-  expectWindowWidth,
-  lines,
-  viewportAt,
-} from '@/ui/PageContainer/pageLines.testing'
-import { Link } from '@ui'
+import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
+import { storyMe, storyWorkerMe } from '@/app/(auth)/helpers/authStoryFixtures'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import { PageLayoutBody } from '@ui'
 
 import { DashboardPageLayout } from './DashboardPageLayout'
 import { DashboardSectionCard } from './DashboardSectionCard'
+import { expectColumnPage, expectWidePage } from './pageRules.testing'
 
-const body = (
+const cards = (
   <>
     <DashboardSectionCard
       title="Contact"
@@ -43,114 +40,175 @@ const body = (
 const sidebar = (
   <DashboardSectionCard title="Visibility" description="Who can find you.">
     <Stack gap={2}>
-      <Link href="/profile">Profile</Link>
+      <Text fontSize="sm">Private profile</Text>
     </Stack>
   </DashboardSectionCard>
 )
 
+/** The page the story is on: the settings home reads its section from it. */
+const at = (pathname: string) => ({
+  nextjs: { navigation: { pathname } },
+})
+
 const meta = {
   title: 'Dashboard/Shared/DashboardPageLayout',
   component: DashboardPageLayout,
-  parameters: { layout: 'padded' },
-  args: {
-    title: 'Account',
-    description: 'Email, phone and sign-in.',
-    children: body,
-  },
+  parameters: { layout: 'padded', ...at('/account') },
+  args: { children: <PageLayoutBody>{cards}</PageLayoutBody> },
 } satisfies Meta<typeof DashboardPageLayout>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
+const sectionsOf = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole('navigation', { name: /Settings|設定/ })
+
+const linkNames = (canvasElement: HTMLElement) =>
+  within(sectionsOf(canvasElement))
+    .getAllByRole('link')
+    .map((link) => link.textContent)
+
+const pillOf = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('[data-settings-pill]') as HTMLElement
+
+/** The white pill is on this section's link. */
+function expectPillOn(canvasElement: HTMLElement, name: string) {
+  const link = within(sectionsOf(canvasElement)).getByRole('link', { name })
+  const pill = pillOf(canvasElement).getBoundingClientRect()
+  const box = link.getBoundingClientRect()
+  expect(Math.abs(pill.left - box.left)).toBeLessThan(1)
+  expect(Math.abs(pill.width - box.width)).toBeLessThan(1)
+}
+
 /**
- * Desktop: the header on the logo line spanning the container, then one
- * readable column of 720, left-aligned on the same line (R2, R3). The title is
- * the h1, with Back above it at every width.
+ * A worker on Account: one top, "Settings", with a link to each of the three
+ * sections. The one that is showing is the current page, on a white pill.
  */
-export const Default: Story = {
+export const Worker: Story = {
+  decorators: [withSession({ me: storyWorkerMe() })],
   ...viewportAt(1366),
   play: async ({ canvasElement }) => {
-    expectWindowWidth(canvasElement, 1366)
     const canvas = within(canvasElement)
-    const title = canvas.getByRole('heading', { level: 1, name: 'Account' })
-    await expect(title).toBeVisible()
+    await expect(
+      await canvas.findByRole('heading', { level: 1, name: 'Settings' }),
+    ).toBeVisible()
+    await expect(canvas.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     await expect(canvas.getByRole('button', { name: 'Go back' })).toBeVisible()
-    const { logo, menu } = lines(canvasElement)
-    const column = canvasElement.querySelector('[data-page-layout-column]')
-    expectPx(boxOf(title).left, logo, 'the title is on the logo line')
-    expectPx(
-      boxOf(canvasElement.querySelector('[data-sticky-header-row]') as Element)
-        .right,
-      menu,
-      'the header spans the container',
-    )
-    expectPx(
-      boxOf(column as Element).left,
-      logo,
-      'the column is on the logo line',
-    )
-    expectPx(
-      boxOf(column as Element).width,
-      Number.parseFloat(READABLE_COLUMN_MAX_W_CSS) * 16,
-      'the column is 720',
-    )
+    await expect(linkNames(canvasElement)).toEqual([
+      'Profile',
+      'Account',
+      'Plan & billing',
+    ])
+    const links = within(sectionsOf(canvasElement)).getAllByRole('link')
+    await expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/profile',
+      '/account',
+      '/billing',
+    ])
+    await expect(
+      links.map((link) => link.getAttribute('aria-current')),
+    ).toEqual([null, 'page', null])
+    expectPillOn(canvasElement, 'Account')
+    expectColumnPage(canvasElement, 1366)
   },
 }
 
-/** Wide desktop: the column stays on the logo line, it does not centre. */
-export const DefaultWide: Story = {
-  ...viewportAt(1920),
-  play: async ({ canvasElement }) => {
-    expectWindowWidth(canvasElement, 1920)
-    const column = canvasElement.querySelector('[data-page-layout-column]')
-    expectPx(boxOf(column as Element).left, lines(canvasElement).logo)
-    expectPx(boxOf(column as Element).left, 352)
-  },
-}
-
-/** A wide page with a rail beside the body. */
-export const WideWithSidebar: Story = {
-  args: { width: 'wide', title: 'Profile', sidebar },
-}
-
-/** A hero or notice between the header and the body. */
-export const WithAfterHeader: Story = {
+/** Profile's body is wide, with a rail; the top is the same. */
+export const Wide: Story = {
+  ...viewportAt(1366),
+  parameters: { ...viewportAt(1366).parameters, ...at('/profile') },
+  decorators: [withSession({ me: storyWorkerMe() })],
   args: {
-    afterHeader: (
-      <Text fontSize="sm" p={4} bg="bg.subtle" borderRadius="lg">
-        Content between the header and the body (hero, notices).
-      </Text>
+    children: (
+      <PageLayoutBody width="wide" sidebar={sidebar}>
+        {cards}
+      </PageLayoutBody>
     ),
   },
-}
-
-/** Phones: the same bar, with Back. */
-export const Phone: Story = {
-  globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: 'Go back' })).toBeVisible()
+    await within(canvasElement).findByRole('heading', { level: 1 })
+    expectPillOn(canvasElement, 'Profile')
+    expectWidePage(canvasElement, 1366)
   },
 }
 
-/** Phones: the rail stacks under the body. */
-export const PhoneSidebarStacked: Story = {
-  globals: { viewport: { value: 'mobile1' } },
-  args: { width: 'wide', title: 'Profile', sidebar },
+/** A customer has no plan: Profile and Account, as in the account menu. */
+export const Customer: Story = {
+  decorators: [withSession({ me: storyMe() })],
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('heading', { level: 1 })
+    await expect(linkNames(canvasElement)).toEqual(['Profile', 'Account'])
+  },
 }
 
-/** Story-only scroll pane, as the app shell's `main`; `scrolled` starts it past the title. */
-function Pane({
-  scrolled = false,
-  children,
-}: {
-  scrolled?: boolean
-  children: ReactNode
-}) {
+/** A customer who came to Plan & billing from Pricing sees where they are. */
+export const CustomerOnBilling: Story = {
+  parameters: at('/billing'),
+  decorators: [withSession({ me: storyMe() })],
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('heading', { level: 1 })
+    await expect(linkNames(canvasElement)).toEqual([
+      'Profile',
+      'Account',
+      'Plan & billing',
+    ])
+    expectPillOn(canvasElement, 'Plan & billing')
+  },
+}
+
+/** A small phone: all three fit across the row, each 44 tall to press. */
+export const SmallPhone: Story = {
+  decorators: [withSession({ me: storyWorkerMe() })],
+  ...viewportAt(320),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('heading', { level: 1 })
+    const nav = sectionsOf(canvasElement)
+    await expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth)
+    await expect(nav.getBoundingClientRect().height).toBe(44)
+    for (const link of within(nav).getAllByRole('link')) {
+      const area = getComputedStyle(link, '::before')
+      await expect(Number.parseFloat(area.height)).toBeGreaterThanOrEqual(44)
+    }
+    expectColumnPage(canvasElement, 320)
+  },
+}
+
+/** Traditional Chinese: the menu's own words. */
+export const ZhHk: Story = {
+  ...viewportAt(390),
+  parameters: { ...viewportAt(390).parameters, ...at('/zh-hk/billing') },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+    withSession({ me: storyWorkerMe() }),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('heading', {
+        level: 1,
+        name: '設定',
+      }),
+    ).toBeVisible()
+    await expect(linkNames(canvasElement)).toEqual([
+      '個人檔案',
+      '帳戶',
+      '方案與帳單',
+    ])
+    const open = within(canvasElement).getByRole('link', { name: '方案與帳單' })
+    await expect(open).toHaveAttribute('aria-current', 'page')
+    await expect(open).toHaveAttribute('href', '/zh-hk/billing')
+  },
+}
+
+/** Story-only scroll pane, as the app shell's `main`, started past the title. */
+function ScrolledPane({ children }: { children: ReactNode }) {
   return (
     <Box
       ref={(node: HTMLDivElement | null) => {
-        if (!node || !scrolled) return
+        if (!node) return
         requestAnimationFrame(() => {
           node.scrollTop = 200
         })
@@ -158,8 +216,7 @@ function Pane({
       h="420px"
       overflowY="auto"
       overflowX="clip"
-      bg="bg.subtle"
-      px={6}
+      bg="bg.canvas"
     >
       {children}
       <Box h="1200px" />
@@ -167,46 +224,22 @@ function Pane({
   )
 }
 
-/** The bar's one-line copy: the one copy of the title that is not the h1. */
-const barTitle = (canvasElement: HTMLElement) =>
-  canvasElement.querySelector('[data-sticky-header-bar-title]') as HTMLElement
-
-/**
- * Account and Billing: the page header, Back in the bar at every width, the
- * big title is the h1 and the description is under it. The bar's copy is
- * hidden from screen readers and from sight.
- */
-export const Header: Story = {
-  render: (args) => (
-    <Pane>
-      <DashboardPageLayout {...args} />
-    </Pane>
-  ),
+/** Scrolled: the title has collapsed into the dark bar; the sections scrolled away. */
+export const Scrolled: Story = {
+  decorators: [
+    (Story) => (
+      <ScrolledPane>
+        <Story />
+      </ScrolledPane>
+    ),
+    withSession({ me: storyWorkerMe() }),
+  ],
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      canvas.getByRole('heading', { level: 1, name: 'Account' }),
-    ).toBeVisible()
-    await expect(canvas.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    await expect(canvas.getByRole('button', { name: 'Go back' })).toBeVisible()
-    await expect(
-      barTitle(canvasElement).closest('[aria-hidden="true"]'),
-    ).not.toBeNull()
-    await expect(getComputedStyle(barTitle(canvasElement)).opacity).toBe('0')
-  },
-}
-
-/** Scrolled: the title has collapsed into the bar, beside Back. */
-export const HeaderScrolled: Story = {
-  render: (args) => (
-    <Pane scrolled>
-      <DashboardPageLayout {...args} />
-    </Pane>
-  ),
-  play: async ({ canvasElement }) => {
-    await waitFor(() =>
-      expect(getComputedStyle(barTitle(canvasElement)).opacity).toBe('1'),
-    )
+    const barTitle = () =>
+      canvasElement.querySelector(
+        '[data-sticky-header-bar-title]',
+      ) as HTMLElement
+    await waitFor(() => expect(getComputedStyle(barTitle()).opacity).toBe('1'))
     await expect(
       within(canvasElement).getByRole('button', { name: 'Go back' }),
     ).toBeVisible()
@@ -214,14 +247,4 @@ export const HeaderScrolled: Story = {
       within(canvasElement).getAllByRole('heading', { level: 1 }),
     ).toHaveLength(1)
   },
-}
-
-/** Phones: the same bar, the title wraps in the one column. */
-export const HeaderPhone: Story = {
-  globals: { viewport: { value: 'mobile1' } },
-  render: (args) => (
-    <Pane>
-      <DashboardPageLayout {...args} />
-    </Pane>
-  ),
 }

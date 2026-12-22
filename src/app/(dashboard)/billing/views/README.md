@@ -1,9 +1,21 @@
 # Plan & billing views
 
-`/billing` shows **one plan card** in a 720px column: title and badge, one
-sentence with the date that matters, the free quota meter when it applies, the
-price, and one button. Under it: job payments are arranged directly (Slashie
-never handles them) and **Compare plans** (`/pricing`).
+`/billing` is the **Plan & billing** section of the settings home (its top and
+the links to Profile and Account come from the `(dashboard)` layout). It shows
+**one plan card** in a 720px column: title and badge, the quotes sent this
+month while they have Slashie Pro, one sentence with the date that matters, the
+free quota meter when it applies, the price, and one button. Under it: job
+payments are arranged directly (Slashie never handles them) and **Compare
+plans** (`/pricing`).
+
+**Quotes sent** (FE-701; `quotesSent` in the config): "14 quotes sent this
+month", then how many more that is than the free plan allows. The count is the
+API's `membership.quotesUsedThisMonth`: tasks quoted on this month (UTC), less
+quotes withdrawn or expired. With none it says so and links to Search.
+
+**The button** is green when it is the thing to do. Manage billing on a trial or
+an active plan is outlined (`quietAction`): it is where people go to cancel. On
+a paused plan it stays green, as it is how to resume.
 
 `getBillingView({ worker, pricing, checkout })` picks the view from the API's
 membership flags (the same `hasPro` / `canUpgrade` /
@@ -17,7 +29,7 @@ Pricing query (`pricingTrialLength`, `pricingPriceLine`), never the API's
 English `trialLabel`. A plan billed every few months (`priceIntervalCount` > 1)
 reads "£54 every 3 months" (zh-HK "每 3 個月 £54") in place of "/ month".
 
-| View | When | Badge | Body | Meter | Price line | Button |
+| View | When | Badge | Body | Meter | Price line (over the button) | Button |
 |---|---|---|---|---|---|---|
 | `customer` | No worker profile (FE-591): title "Slashie Pro" | none | Slashie Pro for customers is coming soon. Workers can get it now for unlimited quotes. | no | no | Become a worker |
 | `workerSetup` | Worker setup unfinished | none | Plans start after setup | no | no | Finish setup |
@@ -25,9 +37,9 @@ reads "£54 every 3 months" (zh-HK "每 3 個月 £54") in place of "/ month".
 | `priceUnavailable` | Free plan, price failed | Free | Couldn't load the price | yes | no | Try again |
 | `free` | Free, trial on offer (`canStartTrial`) | Free | Quote on 3 new tasks a month... | yes | 6 months free, then £19.99 / month | Start free trial |
 | `lapsed` | Free after a subscription (`canUpgrade`, no trial) | Free | Ended on {date} | yes | £19.99 / month | Resubscribe |
-| `trialing` | `TRIALING` | Trial | Free until {date} | no | Then £19.99 / month | Manage billing + "Cancel anytime in Manage billing." |
-| `subscribed` | `ACTIVE` | Active | Renews on {date} | no | £19.99 / month | Manage billing |
-| `cancelling` | Unlimited with `cancelAtPeriodEnd` | Ending | Unlimited quotes until {date} | no | no | Keep Slashie Pro (portal) |
+| `trialing` | `TRIALING` | Trial | Quotes sent. Free until {date} | no | Then £19.99 / month | Manage billing (outlined) + "Cancel anytime in Manage billing." |
+| `subscribed` | `ACTIVE` | Active | Quotes sent. Renews on {date} | no | £19.99 / month | Manage billing (outlined) |
+| `cancelling` | Unlimited with `cancelAtPeriodEnd` | Ending | Quotes sent. Unlimited quotes until {date} | no | no | Keep Slashie Pro (portal) |
 | `paymentProblem` | `PAST_DUE` or `UNPAID` | Payment problem | Quoting is paused until it's fixed | no | no | Fix payment (portal) |
 | `paused` | `PAUSED` | Paused | Open Manage billing to resume | no | no | Manage billing |
 | `incomplete` | `INCOMPLETE` | Not finished | Checkout didn't finish | no | no | Check again (re-sync) |

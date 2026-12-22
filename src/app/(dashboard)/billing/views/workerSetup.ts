@@ -6,9 +6,11 @@ export const workerSetup: BillingViewConfig = {
   body: 'workerSetup',
   date: null,
   badge: null,
+  quotesSent: false,
   meter: false,
   price: null,
   action: 'finishSetup',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

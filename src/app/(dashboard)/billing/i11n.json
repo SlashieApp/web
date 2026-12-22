@@ -4,8 +4,6 @@
       "title": "Plan & billing | Slashie",
       "description": "Your Slashie plan, what it costs and what happens next."
     },
-    "title": "Plan & billing",
-    "description": "Your plan, what it costs and what happens next.",
     "views": {
       "titles": {
         "finishSetup": "Finish setup first",
@@ -51,6 +49,14 @@
         "fixPayment": "Fix payment",
         "checkAgain": "Check again",
         "retryPricing": "Try again"
+      },
+      "quotesSent": {
+        "one": "quote sent this month",
+        "many": "quotes sent this month",
+        "beyondFree": "{count} more than the free plan allows.",
+        "none": "No quotes sent yet this month",
+        "noneBody": "Quote on as many tasks as you like.",
+        "browse": "Browse tasks"
       },
       "price": {
         "trialThenPrice": "{trial}, then {priceLine}",
@@ -124,8 +130,6 @@
       "title": "方案與帳單 | Slashie",
       "description": "你的 Slashie 方案、費用和接下來的安排。"
     },
-    "title": "方案與帳單",
-    "description": "你的方案、費用和接下來的安排。",
     "views": {
       "titles": {
         "finishSetup": "請先完成設定",
@@ -171,6 +175,14 @@
         "fixPayment": "處理付款",
         "checkAgain": "再檢查一次",
         "retryPricing": "再試一次"
+      },
+      "quotesSent": {
+        "one": "個報價已於本月發出",
+        "many": "個報價已於本月發出",
+        "beyondFree": "比免費方案的上限多 {count} 個。",
+        "none": "本月尚未發出報價",
+        "noneBody": "你可為任何數量的任務報價。",
+        "browse": "瀏覽任務"
       },
       "price": {
         "trialThenPrice": "{trial}，之後 {priceLine}",

@@ -63,7 +63,7 @@ export type BillingAction =
   | 'checkAgain'
   | 'retryPricing'
 
-/** The price line under the body. */
+/** The price line, over the button. */
 export type BillingPriceLine =
   | 'trialThenPrice'
   | 'thenPrice'
@@ -102,10 +102,20 @@ export type BillingViewConfig = {
     label: BillingBadge
     tone: 'neutral' | 'success' | 'warning' | 'danger'
   } | null
+  /**
+   * Leads with the quotes sent this month: what Slashie Pro gave them, while
+   * they have it (FE-701).
+   */
+  quotesSent: boolean
   /** Shows the free quota meter (free plans only; not while payment fails). */
   meter: boolean
   price: BillingPriceLine | null
   action: BillingAction | null
+  /**
+   * The button is outlined, not green: Manage billing on a plan that is going
+   * well, which is where people go to cancel.
+   */
+  quietAction: boolean
   /** "Cancel anytime in Manage billing." under the button. */
   cancelAnytime: boolean
   /** A spinner while Stripe confirms the plan. */

@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe, storyWorkerMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import type { MeSnapshot } from '@/app/(auth)/store/user'
+import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
 import { expectColumnPage } from '@/app/(dashboard)/components/layout/pageRules.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
@@ -22,6 +23,12 @@ const meta = {
     layout: 'padded',
     nextjs: { navigation: { pathname: '/account' } },
   },
+  // In the settings home, as the group's layout draws it.
+  render: () => (
+    <DashboardPageLayout>
+      <AccountScreen />
+    </DashboardPageLayout>
+  ),
 } satisfies Meta<typeof AccountScreen>
 
 export default meta
@@ -33,8 +40,12 @@ export const Password: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { level: 1, name: 'Account' }),
+      await canvas.findByRole('heading', { level: 1, name: 'Settings' }),
     ).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Account' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     for (const section of [
       'Contact',
       'Sign-in and security',
@@ -87,7 +98,7 @@ export const ProvidersLinked: Story = {
   },
 }
 
-/** A worker sees the same page: no plan card or quota here (that is Plan & billing). */
+/** A worker sees the same page: no plan or quota here, only the link to Plan & billing. */
 export const Worker: Story = {
   decorators: [session(storyWorkerMe())],
   play: async ({ canvasElement }) => {
@@ -247,7 +258,7 @@ export const ZhHk: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { level: 1, name: '帳戶' }),
+      await canvas.findByRole('heading', { level: 1, name: '設定' }),
     ).toBeVisible()
     await expect(
       canvas.getByRole('heading', { level: 2, name: '登入與安全' }),

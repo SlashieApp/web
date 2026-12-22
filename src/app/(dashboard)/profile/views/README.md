@@ -1,10 +1,12 @@
 # Profile views
 
-`/profile` is how other people see you: the **hero** (photo, name, joined
-date, status, one "View public profile"), the **worker card**, and in the rail
-the **next step** (only when something is pending) and **Visibility** (the
-private profile switch). Email, phone and sign-in live on `/account`; the plan
-lives on `/billing`.
+`/profile` is the **Profile** section of the settings home (its top and the
+links to Account and Plan & billing come from the `(dashboard)` layout). It is
+how other people see you: the **hero** (photo, name, joined date, status, one
+"View public profile"), the **worker card**, and in the rail the **next step**
+(only when something is pending) and **Visibility** (the private profile
+switch). Email, phone and sign-in live on `/account`; the plan lives on
+`/billing`.
 
 `getProfileView({ workerPublishState, phoneVerified, isPrivate })` picks
 the view from the API's `me.worker.publishState` (DRAFT, HIDDEN, PUBLISHED);

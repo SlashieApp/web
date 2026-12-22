@@ -1,9 +1,10 @@
 # Account views
 
-`/account` is where you stay reachable and safe: **Contact**, **Sign-in and
-security**, **Notifications and language**, then **Delete account**, in one
-720px column. How other people see you lives on `/profile`; your plan lives
-on `/billing`.
+`/account` is the **Account** section of the settings home (its top and the
+links to Profile and Plan & billing come from the `(dashboard)` layout). It is
+where you stay reachable and safe: **Contact**, **Sign-in and security**,
+**Notifications and language**, then **Delete account**, in one 720px column.
+How other people see you lives on `/profile`; your plan lives on `/billing`.
 
 `getAccountView({ suspended, hasPassword })` picks the view; each view has one
 config file in this folder and `index.ts` maps names to configs. The view's

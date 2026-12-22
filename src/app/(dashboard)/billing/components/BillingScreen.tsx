@@ -7,14 +7,13 @@ import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
-import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
 import { MembershipRefreshOnMount } from '@/app/(dashboard)/components/ui/membership/MembershipRefreshOnMount'
 import Pricing from '@/app/(marketing)/pricing/graphql/Pricing.gql'
 import { isWorkerSetupComplete } from '@/app/(stepflow)/worker/setup/helpers/workerSetupEligibility'
 import { workerSetupHref } from '@/app/(stepflow)/worker/setup/helpers/workerSetupHref'
 import { useLocale, useLocalizedHref } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
-import { Link } from '@ui'
+import { Link, PageLayoutBody } from '@ui'
 
 import { useBillingActions } from '../helpers/useBillingActions'
 import { useCheckoutReturn } from '../helpers/useCheckoutReturn'
@@ -36,7 +35,7 @@ function nextMonthStart(now: Date): Date {
 }
 
 /**
- * Plan & billing (views/README.md): one plan card in a 720px column, then
+ * Settings, Plan & billing (views/README.md): one plan card in a 720px column, then
  * the job-payments note and Compare plans. The view comes from the API's
  * membership flags and the Checkout return.
  */
@@ -129,11 +128,7 @@ export function BillingScreen() {
   }
 
   return (
-    <DashboardPageLayout
-      rootRef={rootRef}
-      title={t.title}
-      description={t.description}
-    >
+    <PageLayoutBody rootRef={rootRef}>
       <MembershipRefreshOnMount />
       <BillingViewCapture />
       <BillingPlanCard
@@ -163,6 +158,6 @@ export function BillingScreen() {
           {t.comparePlans}
         </Link>
       </Stack>
-    </DashboardPageLayout>
+    </PageLayoutBody>
   )
 }

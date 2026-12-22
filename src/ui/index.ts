@@ -150,7 +150,7 @@ export { Modal, ModalActions, ModalButton } from './Modal'
 export { momentSettleCss, SuccessTick } from './SuccessMoment'
 export { OtpInput } from './OtpInput'
 export { PageBleed, PageContainer } from './PageContainer'
-export { PageLayout } from './PageLayout'
+export { PageLayout, PageLayoutBody } from './PageLayout'
 export { PhoneInput } from './PhoneInput'
 export { PhotoSourcePicker } from './PhotoSourcePicker'
 export { ProgressBar } from './ProgressBar'
@@ -292,7 +292,7 @@ export type {
   PageContainerGutters,
   PageContainerProps,
 } from './PageContainer'
-export type { PageLayoutProps } from './PageLayout'
+export type { PageLayoutBodyProps, PageLayoutProps } from './PageLayout'
 export type { PhoneInputProps } from './PhoneInput'
 export type {
   PhotoSourcePickerProps,

@@ -6,9 +6,11 @@ export const lapsed: BillingViewConfig = {
   body: 'lapsed',
   date: 'canceledAt',
   badge: { label: 'free', tone: 'neutral' },
+  quotesSent: false,
   meter: true,
   price: 'price',
   action: 'resubscribe',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

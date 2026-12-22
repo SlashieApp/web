@@ -10,9 +10,11 @@ export const customer: BillingViewConfig = {
   body: 'customer',
   date: null,
   badge: null,
+  quotesSent: false,
   meter: false,
   price: null,
   action: 'becomeWorker',
+  quietAction: false,
   cancelAnytime: false,
   busy: false,
 }

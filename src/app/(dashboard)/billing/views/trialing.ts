@@ -6,9 +6,11 @@ export const trialing: BillingViewConfig = {
   body: 'trialing',
   date: 'trialEndsAt',
   badge: { label: 'trial', tone: 'success' },
+  quotesSent: true,
   meter: false,
   price: 'thenPrice',
   action: 'manageBilling',
+  quietAction: true,
   cancelAnytime: true,
   busy: false,
 }

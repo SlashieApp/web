@@ -9,6 +9,7 @@ import {
   storyWorkerMe,
 } from '@/app/(auth)/helpers/authStoryFixtures'
 import type { MeSnapshot } from '@/app/(auth)/store/user'
+import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
 import { expectWidePage } from '@/app/(dashboard)/components/layout/pageRules.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
@@ -26,6 +27,12 @@ const meta = {
     layout: 'padded',
     nextjs: { navigation: { pathname: '/profile' } },
   },
+  // In the settings home, as the group's layout draws it.
+  render: (args) => (
+    <DashboardPageLayout>
+      <ProfileScreen {...args} />
+    </DashboardPageLayout>
+  ),
 } satisfies Meta<typeof ProfileScreen>
 
 export default meta
@@ -37,8 +44,12 @@ export const Customer: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { level: 1, name: 'Profile' }),
+      await canvas.findByRole('heading', { level: 1, name: 'Settings' }),
     ).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     await expect(
       canvas.getByRole('link', { name: /View public profile/ }),
     ).toBeVisible()
@@ -236,7 +247,7 @@ export const ZhHk: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { level: 1, name: '個人檔案' }),
+      await canvas.findByRole('heading', { level: 1, name: '設定' }),
     ).toBeVisible()
     await expect(canvas.getByText('工作者已啟用')).toBeVisible()
     await expect(canvas.getByText('可見度')).toBeVisible()

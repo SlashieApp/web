@@ -4,10 +4,6 @@
       "title": "Account | Slashie",
       "description": "Your Slashie email, phone, sign-in and notifications."
     },
-    "title": "Account",
-    "descriptionBefore": "Email, phone and sign-in. How others see you is in ",
-    "profileLink": "Profile",
-    "descriptionAfter": ".",
     "contactTitle": "Contact",
     "contactDescription": "How Slashie reaches you. Verifying shows they're yours; it isn't an ID or safety check.",
     "signInTitle": "Sign-in and security",
@@ -128,10 +124,6 @@
       "title": "帳戶 | Slashie",
       "description": "你的 Slashie 電郵、電話、登入方式和通知。"
     },
-    "title": "帳戶",
-    "descriptionBefore": "電郵、電話和登入方式。其他人看到的資料在",
-    "profileLink": "個人檔案",
-    "descriptionAfter": "。",
     "contactTitle": "聯絡方式",
     "contactDescription": "Slashie 聯絡你的方式。驗證只證明它們屬於你，並非身份或安全審查。",
     "signInTitle": "登入與安全",

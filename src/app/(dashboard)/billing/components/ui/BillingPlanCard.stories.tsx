@@ -48,7 +48,6 @@ export const EveryThreeMonths: Story = {
   },
 }
 
-/** `activating`: a spinner and the message, no button. */
 /**
  * Back from Checkout, the plan has just become active (motion group C, Ryan
  * 22 Nov): the card says "Slashie Pro is active" for this first view, settles
@@ -90,6 +89,7 @@ export const TrialingLater: Story = {
   },
 }
 
+/** `activating`: a spinner and the message, no button. */
 export const Activating: Story = {
   args: { config: BILLING_VIEWS.activating },
   play: async ({ canvasElement }) => {

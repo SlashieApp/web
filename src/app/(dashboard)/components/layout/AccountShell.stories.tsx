@@ -9,16 +9,12 @@ import { DashboardPageLayout } from './DashboardPageLayout'
 const meta = {
   title: 'Dashboard/Shared/AccountShell',
   component: AccountShell,
-  parameters: { layout: 'fullscreen' },
+  parameters: {
+    layout: 'fullscreen',
+    nextjs: { navigation: { pathname: '/account' } },
+  },
   args: {
-    children: (
-      <DashboardPageLayout
-        title="Account"
-        description="Email, phone and sign-in."
-      >
-        Page body
-      </DashboardPageLayout>
-    ),
+    children: <DashboardPageLayout>Page body</DashboardPageLayout>,
   },
 } satisfies Meta<typeof AccountShell>
 
