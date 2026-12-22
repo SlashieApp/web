@@ -78,8 +78,8 @@ other row shows the ⋮ menu instead. The button's name says which task
 | Task detail view | Button | Opens |
 |---|---|---|
 | `owner.open.quotes` | Compare quotes (View quote for one) | `#task-quotes` |
-| `*.booked.rescheduleByThem` | Answer reschedule | `#task-order` |
-| `*.booked.cancelByThem` | Answer cancellation | `#task-order` |
+| `*.booked.rescheduleByThem` | Reply to reschedule | `#task-order` |
+| `*.booked.cancelByThem` | Reply to cancellation | `#task-order` |
 | `worker.booked.ready` | Send invoice | `#task-order` |
 | `worker.booked.invoiceSent` | Mark as paid | `#task-order` |
 | `worker.booked.invoiceDisputed` | Invoice disputed | `#task-order` |

@@ -16,7 +16,7 @@ export type TaskOwnerAnalytics = {
   /**
    * Only while the task takes quotes. Its line tells the poster what to do
    * next ("Compare and accept one"), which is wrong once they have booked,
-   * finished or cancelled (FE-675).
+   * finished or cancelled, and while the task is suspended (FE-675).
    */
   interest: OwnerInterestLevel | null
   averageHoursToQuote: number | null
@@ -31,7 +31,9 @@ export function taskOwnerAnalytics(task: TaskDetailRecord): TaskOwnerAnalytics {
       isAcceptedQuoteStatus(quote.status),
     ).length,
     interest:
-      task.status === TaskStatus.Open ? ownerInterestLevel(quoteCount) : null,
+      task.status === TaskStatus.Open && !task.suspension
+        ? ownerInterestLevel(quoteCount)
+        : null,
     averageHoursToQuote: averageHoursToQuotes(task),
   }
 }

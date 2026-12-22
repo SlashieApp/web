@@ -48,4 +48,22 @@ describe('taskOwnerAnalytics', () => {
       expect(stats.views).toBe(12)
     }
   })
+
+  // Still Open, but its quotes cannot be accepted, as the notice above says.
+  it('has no interest level while the task is suspended', () => {
+    for (const suspension of [
+      { bySlashie: true, posterSuspended: false },
+      { bySlashie: false, posterSuspended: true },
+    ]) {
+      const stats = taskOwnerAnalytics({
+        ...task,
+        suspension,
+      } as TaskDetailRecord)
+      expect(stats.interest).toBeNull()
+      expect(stats.quoteCount).toBe(2)
+    }
+    expect(taskOwnerAnalytics({ ...task, suspension: null }).interest).toBe(
+      'medium',
+    )
+  })
 })
