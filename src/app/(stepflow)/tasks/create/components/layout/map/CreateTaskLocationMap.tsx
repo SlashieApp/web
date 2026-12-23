@@ -3,10 +3,8 @@
 import { Box, Text } from '@chakra-ui/react'
 import { useEffect, useSyncExternalStore } from 'react'
 
-import { marketplaceMapMotion } from '@/app/(task)/helpers/marketplaceMap/motion'
 import {
   MAPBOX_CTRL_Z_INDEX,
-  MAP_FADE_BOTTOM,
   MAP_FADE_Z_INDEX,
   mapFadeOverlayCss,
   mountMapFadeOverlay,
@@ -20,6 +18,7 @@ import { useIsTouchMobileDevice } from '@/app/(task)/helpers/touchMobileDevice'
 import { WEB_MQ } from '@/theme/breakpoints'
 import { PageContainer } from '@ui'
 
+import { TaskAreaChip } from '../../ui/TaskAreaChip'
 import {
   BELOW_TASK_LOCATION_SEARCH,
   TaskLocationAreaHalo,
@@ -43,6 +42,24 @@ function useWebLayout() {
   )
 }
 
+/** How far the create sheet's rounded top covers the map's foot below `lg`. */
+export const SHEET_OVER_MAP_PX = 16
+
+/**
+ * Phones and tablets: the pin stands in the middle of the map that shows,
+ * between the floating search bar (it ends 60 from the top) and the sheet
+ * over the foot.
+ */
+const COMPACT_PIN_OFFSET: [number, number] = [0, (60 - SHEET_OVER_MAP_PX) / 2]
+
+/** Desktop's band: the pin in the middle of it. */
+const BAND_PIN_OFFSET: [number, number] = [0, 0]
+
+/** The chip sits this far under the pin's tip, clear of its halo (64)... */
+const CHIP_BELOW_PIN_PX = 76
+/** ...or, on a short map, this far up from the map's foot. */
+const CHIP_ABOVE_FOOT_PX = 52
+
 export type CreateTaskLocationMapProps = {
   accessToken: string | undefined
   location: string
@@ -51,18 +68,26 @@ export type CreateTaskLocationMapProps = {
   onLocationChange: (value: string) => void
   onLocationLatChange: (value: string) => void
   onLocationLngChange: (value: string) => void
-  /** Later steps: a non-interactive band behind the form. */
+  /** The address where the pin now stands; empty while it is looked up. */
+  onPinAddress?: (address: string) => void
+  /** What workers see before accept (the town at the pin), under the pin. */
+  publicArea: string
+  /**
+   * Later steps: on desktop a still band behind the form. Phones and tablets
+   * hide the map under the form, so there it stays as it is.
+   */
   collapsed: boolean
   /** Locate-me couldn't tell where the poster is (denied, off, or too slow). */
   onLocateFailed?: () => void
 }
 
 /**
- * Create-task location map. Fills its parent (the layout animates the
- * parent between full screen and a top band), so the one Mapbox instance
- * survives every step. Full screen wears the `/search` look; collapsed
- * wears the task-detail fade and stops taking gestures. The style, pin,
- * halo, search bar and locate-me are shared with Edit task's map (FE-356).
+ * Create-task location map. Fills its parent (on desktop the layout animates
+ * the parent between the whole stage and a top band), so the one Mapbox
+ * instance survives every step. The location step wears the `/search` look,
+ * with "Workers will see: {area}" under the pin; the band wears the
+ * task-detail fade and stops taking gestures. The style, pin, halo, search
+ * bar, chip and locate-me are shared with Edit task's map (FE-356).
  */
 export function CreateTaskLocationMap({
   accessToken,
@@ -72,18 +97,22 @@ export function CreateTaskLocationMap({
   onLocationChange,
   onLocationLatChange,
   onLocationLngChange,
+  onPinAddress,
+  publicArea,
   collapsed,
   onLocateFailed,
 }: CreateTaskLocationMapProps) {
   const hideZoomControls = useIsTouchMobileDevice()
   const web = useWebLayout()
-  // Full-screen location step on desktop: the pin sits where /search draws
-  // its centre, in the open map beside the card. The band and phones stay
-  // centred in the map that shows.
-  const centerOffset: [number, number] =
-    collapsed || !web
-      ? [0, 0]
+  // The location step on desktop: the pin sits where /search draws its
+  // centre, in the open map beside the card. The band centres it.
+  const band = collapsed && web
+  const centerOffset = !web
+    ? COMPACT_PIN_OFFSET
+    : band
+      ? BAND_PIN_OFFSET
       : mapCenterOffsetPx(DESKTOP_MAP_CENTER_LEFT_INSET_PX)
+  const [offsetX, offsetY] = centerOffset
 
   const {
     attachMapContainer,
@@ -101,6 +130,7 @@ export function CreateTaskLocationMap({
     onLocationChange,
     onLocationLatChange,
     onLocationLngChange,
+    onPinAddress,
     onLocateFailed,
     centerOffset,
     onMapCreated: (map) => {
@@ -121,10 +151,10 @@ export function CreateTaskLocationMap({
       map.touchZoomRotate,
       map.touchPitch,
     ]) {
-      if (collapsed) handler.disable()
+      if (band) handler.disable()
       else handler.enable()
     }
-  }, [collapsed, mapReady, mapRef])
+  }, [band, mapReady, mapRef])
 
   const token = accessToken?.trim()
 
@@ -160,12 +190,14 @@ export function CreateTaskLocationMap({
       isolation="isolate"
       bg="bg.subtle"
       css={{
-        ...mapFadeOverlayCss(collapsed ? 'taskDetail' : 'search'),
+        // Search's white wash is for the list beside the map. Above the form
+        // on phones and tablets the map is short, and stays clear.
+        ...mapFadeOverlayCss(web && !band ? 'search' : 'taskDetail'),
         ...overlayWatermarkCss(),
         // Zoom buttons sit under the floating search field on phone/tablet.
         '& .mapboxgl-ctrl-top-right': {
           top: { base: BELOW_TASK_LOCATION_SEARCH, lg: 0 },
-          display: collapsed || hideZoomControls ? 'none' : undefined,
+          display: band || hideZoomControls ? 'none' : undefined,
         },
       }}
     >
@@ -179,21 +211,6 @@ export function CreateTaskLocationMap({
         aria-hidden
       />
 
-      {/* Phone/tablet task-detail wash: the band fades into the form. */}
-      <Box
-        position="absolute"
-        inset={0}
-        zIndex={1}
-        display={{ base: 'block', lg: 'none' }}
-        pointerEvents="none"
-        backgroundImage={MAP_FADE_BOTTOM}
-        opacity={collapsed ? 1 : 0}
-        transitionProperty="opacity"
-        transitionDuration={marketplaceMapMotion.duration}
-        transitionTimingFunction={marketplaceMapMotion.easing}
-        aria-hidden
-      />
-
       <Box
         position="absolute"
         inset={0}
@@ -201,11 +218,29 @@ export function CreateTaskLocationMap({
         pointerEvents="none"
         aria-hidden
       >
-        {collapsed ? null : <TaskLocationAreaHalo offset={centerOffset} />}
+        {band ? null : <TaskLocationAreaHalo offset={centerOffset} />}
         <TaskLocationCentrePin offset={centerOffset} />
       </Box>
 
-      {collapsed ? null : (
+      {band ? null : (
+        // A row as wide as the map, moved with the pin, so the chip centres
+        // under it. Touches go through to the map.
+        <Box
+          position="absolute"
+          insetX={0}
+          top={`min(calc(50% + ${offsetY + CHIP_BELOW_PIN_PX}px), calc(100% - ${CHIP_ABOVE_FOOT_PX}px))`}
+          transform={`translateX(${offsetX}px)`}
+          zIndex={MAP_FADE_Z_INDEX + 1}
+          display="flex"
+          justifyContent="center"
+          px={4}
+          pointerEvents="none"
+        >
+          <TaskAreaChip area={publicArea} boxShadow="e1" />
+        </Box>
+      )}
+
+      {band ? null : (
         <Box
           position="absolute"
           top={3}

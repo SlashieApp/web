@@ -9,7 +9,7 @@ import { expectFitsTheCrop, withDemoPhone } from './screenStoryDecorator'
 const copy = messages.en.landing.phone
 const f = copy.post.flow
 
-/** Story-only: the flow's step on screen (`details`, `timing`, `budget`, `review`). */
+/** Story-only: the flow's step on screen (`details`, `timingBudget`, `review`). */
 function step(canvasElement: HTMLElement): string | undefined {
   return canvasElement.querySelector<HTMLElement>('[data-flow-step]')?.dataset
     .flowStep
@@ -62,7 +62,7 @@ export const Resting: Story = {
 
 /**
  * Playing: the app's Post a task flow on its Details step: the close bar, the
- * progress track with "Step 3 of 7 · Details", the question, the title being
+ * progress track with "Step 2 of 5 · Task", the question, the title being
  * typed, a category, and Continue pulsing.
  */
 export const Playing: Story = {
@@ -70,7 +70,7 @@ export const Playing: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(f.header)).toBeInTheDocument()
     await expect(
-      canvas.getByText(`Step 3 of 7 · ${f.steps.details.label}`),
+      canvas.getByText(`Step 2 of 5 · ${f.steps.details.label}`),
     ).toBeInTheDocument()
     await expect(canvas.getByText(f.steps.details.title)).toBeInTheDocument()
     await expect(canvas.getByText(f.titleLabel)).toBeInTheDocument()
@@ -82,7 +82,7 @@ export const Playing: Story = {
 }
 
 /**
- * Posted: Continue taps through Timing and Budget to Check and post, Post
+ * Posted: Continue taps through Timing and budget to Check and post, Post
  * task is pressed, and the screen lands on the new task's page: Open, "Your
  * task is live", its budget, time and place, with Preview pinned.
  */

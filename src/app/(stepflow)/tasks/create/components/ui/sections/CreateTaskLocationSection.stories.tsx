@@ -6,8 +6,9 @@ import { formSpace } from '@/theme/styles'
 import { CreateTaskLocationSection } from './CreateTaskLocationSection'
 
 /**
- * The pin's public side: the area chip on the location step's card (and on
- * edit, under the small map). The exact address is
+ * What there is to say about the map: edit's area chip under its small map,
+ * the hint when current location is off, and the map's error. The create
+ * step's map holds the chip itself. The exact address is
  * `Create task/CreateTaskAddressSection`.
  */
 const meta = {
@@ -66,9 +67,20 @@ export const WithError: Story = {
   },
 }
 
+/** The create step with nothing to say: the section takes no room at all. */
+export const NothingToSay: Story = {
+  args: { publicArea: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText(/Workers will see|Move the map/)).toBeNull()
+    await expect(canvasElement.querySelector('.chakra-stack')).toBeNull()
+  },
+}
+
 /**
- * Form spacing (FE-481): the privacy note, the area chip, the hint and the error
- * are notes in a form: field groups, 20 apart.
+ * Form spacing (FE-481): the privacy note, the area chip and the error are
+ * notes in a form: field groups, 20 apart. The error takes the place of the
+ * current-location hint.
  */
 export const Spacing: Story = {
   args: {
@@ -80,7 +92,10 @@ export const Spacing: Story = {
   play: async ({ canvasElement }) => {
     const chip = within(canvasElement).getByText(/Workers will see/)
     const column = chip.closest('[aria-live]')?.parentElement as HTMLElement
-    await expect(column.children).toHaveLength(4)
+    await expect(column.children).toHaveLength(3)
+    await expect(
+      within(canvasElement).queryByText(/couldn.t get your location/i),
+    ).toBeNull()
     await expectGaps([...column.children], formSpace.fieldGap)
   },
 }

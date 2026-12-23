@@ -31,6 +31,7 @@ function CreateTaskLocationMapDemo({
         onLocationChange={setLocation}
         onLocationLatChange={setLocationLat}
         onLocationLngChange={setLocationLng}
+        publicArea="Watford"
         collapsed={collapsed}
         onLocateFailed={onLocateFailed}
       />
@@ -70,8 +71,14 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Location step: interactive map with the search field and a centre pin. */
-export const Default: Story = {}
+/** Location step: the map to move, the search field, the pin and what workers will see under it. */
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText('Workers will see: Watford'),
+    ).toBeVisible()
+  },
+}
 
 /** The muted `/search` style, shared with Edit task's map (FE-356). */
 export const SharedStyle: Story = {
@@ -85,8 +92,15 @@ export const SharedStyle: Story = {
   },
 }
 
-/** Later steps: a non-interactive band that fades into the form. */
-export const Collapsed: Story = { args: { collapsed: true } }
+/** Later steps on desktop: a still band that fades into the form, with no search or area. */
+export const Collapsed: Story = {
+  args: { collapsed: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText(/Workers will see/)).toBeNull()
+    await expect(canvas.queryByRole('textbox')).toBeNull()
+  },
+}
 
 /** Locate-me pressed: the button spins until the browser answers. */
 export const Locating: Story = {
@@ -118,7 +132,10 @@ export const MissingMapboxToken: Story = {
   args: { accessToken: undefined },
 }
 
-/** Phones: the zoom buttons drop below the floating search field. */
+/**
+ * Phones: the zoom buttons drop below the floating search field, and the pin
+ * stands in the middle of what shows between it and the sheet.
+ */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile1' } },
 }

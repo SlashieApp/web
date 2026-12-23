@@ -1,5 +1,3 @@
-import { createAddress } from './create.address'
-import { createBudget } from './create.budget'
 import { createDetails } from './create.details'
 import { createLoadError } from './create.loadError'
 import { createLoading } from './create.loading'
@@ -7,7 +5,7 @@ import { createLocation } from './create.location'
 import { createPhotos } from './create.photos'
 import { createReview } from './create.review'
 import { createSignIn } from './create.signIn'
-import { createTiming } from './create.timing'
+import { createTimingBudget } from './create.timingBudget'
 import { createVerifyEmail } from './create.verifyEmail'
 import type {
   CreateTaskStepId,
@@ -16,11 +14,13 @@ import type {
   CreateTaskViewName,
 } from './types'
 
+export { addressPart } from './create.address'
 export { getCreateTaskView } from './getCreateTaskView'
 export type {
   CreateTaskMapMode,
   CreateTaskSection,
   CreateTaskStepId,
+  CreateTaskStepPart,
   CreateTaskStepView,
   CreateTaskViewConfig,
   CreateTaskViewInput,
@@ -36,22 +36,18 @@ export const CREATE_TASK_VIEWS: Record<
   'create.loadError': createLoadError,
   'create.verifyEmail': createVerifyEmail,
   'create.location': createLocation,
-  'create.address': createAddress,
   'create.details': createDetails,
-  'create.timing': createTiming,
   'create.photos': createPhotos,
-  'create.budget': createBudget,
+  'create.timingBudget': createTimingBudget,
   'create.review': createReview,
 }
 
 /** Step screens in flow order. */
 export const CREATE_TASK_STEPS: readonly CreateTaskStepView[] = [
   createLocation,
-  createAddress,
   createDetails,
-  createTiming,
   createPhotos,
-  createBudget,
+  createTimingBudget,
   createReview,
 ] as CreateTaskStepView[]
 

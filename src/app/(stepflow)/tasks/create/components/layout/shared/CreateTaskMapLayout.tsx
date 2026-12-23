@@ -1,18 +1,11 @@
 'use client'
 
-import { Box, Stack, type SystemStyleObject, Text } from '@chakra-ui/react'
-import {
-  type CSSProperties,
-  type FocusEvent,
-  type ReactNode,
-  type Ref,
-  useCallback,
-  useRef,
-  useState,
-} from 'react'
+import { Box, Stack, type SystemStyleObject } from '@chakra-ui/react'
+import { type FocusEvent, type ReactNode, type Ref, useState } from 'react'
 
 import { marketplaceMapMotion } from '@/app/(task)/helpers/marketplaceMap/motion'
 import { TASK_DETAIL_DESKTOP_MAP_SPACER } from '@/app/(task)/tasks/[slug]/helpers/taskDetailLayout'
+import { COOKIE_BANNER_HEIGHT_VAR } from '@/app/cookieBannerLayout'
 import { WEB_MIN_PX } from '@/theme/breakpoints'
 import { sdlMotion } from '@/theme/styles'
 import {
@@ -26,6 +19,7 @@ import {
 } from '@ui'
 
 import type { CreateTaskMapMode } from '../../../views'
+import { SHEET_OVER_MAP_PX } from '../map/CreateTaskLocationMap'
 
 /**
  * Room the sticky Continue bar takes at the bottom of the screen, so a field
@@ -63,20 +57,22 @@ function keepFocusedFieldInView(event: FocusEvent<HTMLDivElement>) {
 }
 
 /**
- * The map band above the form. Short on phones and tablets (FE-295) so the
- * first field sits above the fold; desktop matches task detail.
+ * Phones and tablets: the map on the location step, above the form. The pin,
+ * the search bar and what workers will see fit in it, and the exact address
+ * starts on the same screen. `svh`, so it never resizes while the browser's
+ * bars come and go. The box keeps this size in every step: later ones only
+ * hide it.
  */
-const MAP_BAND_H = {
-  base: '160px',
-  md: '220px',
-  lg: TASK_DETAIL_DESKTOP_MAP_SPACER,
-} as const
+const COMPACT_MAP_H = 'clamp(160px, 40svh, 420px)'
 
-/** The bottom card's rounded top sits over the map by this much. */
-const CARD_MAP_OVERLAP_PX = 16
-
-/** Desktop floating location card (matches the `/search` list column feel). */
+/** Desktop location card (matches the `/search` list column feel). */
 const DESKTOP_LOCATION_CARD_W = '420px'
+
+/** Desktop location card: its text inset, which its Continue shares. */
+const DESKTOP_LOCATION_CARD_PX = 6
+
+/** Under the floating search bar on desktop: 12 above it, its 48, 12 below. */
+const BELOW_DESKTOP_SEARCH = '72px'
 
 /** Card/panel rises in on stage change. Reduced motion: crossfade only. */
 const stageEnterCss = {
@@ -98,23 +94,16 @@ const stageEnterCss = {
   },
 } as SystemStyleObject
 
-/** Phones and tablets: the compact shell, below `lg`. */
+/** Phones and tablets: the map above the form, below `lg`. */
 const COMPACT_MQ = `@media screen and (max-width: ${WEB_MIN_PX - 0.02}px)`
 
 /** The same screens, when the device allows motion. */
 const COMPACT_MOTION_MQ = `${COMPACT_MQ} and (prefers-reduced-motion: no-preference)`
 
 /**
- * How long the phone form takes to slide over or off the map band (FE-355):
- * the SDL `slow` duration, with the standard easing.
- */
-export const CREATE_TASK_SHEET_MS = Number.parseInt(sdlMotion.duration.slow, 10)
-
-/** Address step to details on phones: the form slides up from the bottom over the band. */
-/**
  * A step arriving from the side you are heading to (Ryan 22 Nov): Continue
  * brings the next one in from the right, Back from the left. Quiet and short
- * (it happens six times a task): 16px, 200ms, no exit. Reduced motion fades.
+ * (it happens four times a task): 16px, 200ms, no exit. Reduced motion fades.
  */
 export type StepDirection = 'forward' | 'back'
 
@@ -130,6 +119,7 @@ const stepInCss = (direction: StepDirection) =>
     },
   }) as SystemStyleObject
 
+/** Leaving the map on phones: the form slides up from the bottom over it (FE-355). */
 const formRisesCss = {
   [COMPACT_MOTION_MQ]: {
     animationName: 'slide-from-bottom-full',
@@ -138,13 +128,9 @@ const formRisesCss = {
   },
 } as SystemStyleObject
 
-/** Back to the address step on phones: the band opens again, sliding the form down. */
-const bandOpensCss = {
-  [COMPACT_MOTION_MQ]: {
-    transitionProperty: 'height',
-    transitionDuration: sdlMotion.duration.slow,
-    transitionTimingFunction: sdlMotion.easing.standard,
-  },
+/** That slide is the change's one motion there: the stage does not fade in too. */
+const stageHoldsStillCss = {
+  [COMPACT_MOTION_MQ]: { transitionProperty: 'none' },
 } as SystemStyleObject
 
 /**
@@ -155,9 +141,9 @@ const bandOpensCss = {
 const mapCoveredCss = {
   [COMPACT_MQ]: { visibility: 'hidden' },
   [COMPACT_MOTION_MQ]: {
-    transitionProperty: 'height, visibility',
-    transitionDuration: `${marketplaceMapMotion.duration}, 0s`,
-    transitionDelay: `0s, ${sdlMotion.duration.slow}`,
+    transitionProperty: 'visibility',
+    transitionDuration: '0s',
+    transitionDelay: sdlMotion.duration.slow,
   },
 } as SystemStyleObject
 
@@ -172,17 +158,17 @@ export type CreateTaskMapLayoutProps = {
   /** The one location map. Rendered once so it never remounts. */
   map: ReactNode
   /**
-   * `full`: the location step's full-screen map and short card. `band`: the
-   * map band above the form. `desktopBand`: the band on desktop only; below
-   * `lg` the form takes the whole screen (FE-355).
+   * `full`: the location step, with the map above the form (desktop: the
+   * whole stage behind the card). `desktopBand`: a band above the form on
+   * desktop only; below `lg` the form takes the whole screen (FE-355).
    */
   mapMode: CreateTaskMapMode
-  /** Over the band: the area, with a way back to the map. */
+  /** Over desktop's band: the area, with a way back to the map. */
   bandOverlay?: ReactNode
   title: string
   description?: string
   errorText?: string | null
-  actions: Omit<StepFlowActionsProps, 'sticky'>
+  actions: Omit<StepFlowActionsProps, 'sticky' | 'card' | 'px'>
   /** Step heading wrapper; the page focuses it after a step change. */
   headingRef?: Ref<HTMLDivElement>
   /**
@@ -196,27 +182,27 @@ export type CreateTaskMapLayoutProps = {
 }
 
 /**
- * Create-task shell. The map box animates between full screen (location
- * step) and the task-detail band behind the later steps; the Mapbox canvas
- * inside it is the same instance throughout, so the camera never jumps.
+ * Create-task shell. One Mapbox canvas is the same instance in every step, so
+ * the camera never jumps.
  *
- * Location step on phones and tablets (FE-352): a short card at the bottom,
- * and the map box sized to the space above it, so Mapbox keeps the pin in
- * the middle of the map that shows.
+ * The location step asks for the pin and the exact address on one screen. On
+ * phones and tablets the map is the top of the page and the form is a sheet
+ * over its foot: a finger on the map moves the map, a finger on the sheet
+ * scrolls the page, map and all, with Continue pinned under it. On desktop
+ * the map fills the stage, and the form is a card on the logo line under the
+ * search bar: it is never taller than the window, so a long form scrolls
+ * inside it and Continue stays at its foot.
  *
- * From the details step on, phones and tablets give the form the whole
- * screen (FE-355): the header and progress strip, the step heading, the
- * fields and the sticky Back and Continue. Leaving the address step, the
- * form slides up from the bottom over the band; Back to it slides the form
- * down to open the band again. Between full-screen steps only the content
- * changes. Reduced motion: no slide. Desktop keeps the band.
+ * From the next step on, phones and tablets give the form the whole screen
+ * (FE-355): the header and progress strip, the step heading, the fields and
+ * the sticky Back and Continue. Leaving the map, the form slides up from the
+ * bottom over it; Back brings the map and its sheet in again. Between the
+ * later steps only the content changes. Reduced motion: no slide. Desktop
+ * shrinks the map to the task-detail band above the stepper and the form.
  *
- * Form spacing (FE-481): the steps follow the step-flow rules of
- * `StepFlowLayout` (title 8 description, 24 to the first field, fields 20
- * apart, the body ends 20 above Continue, no line above the bar). The location
- * step is the exception: its card keeps a tighter header (title and description
- * 4 apart, the first block 8 under them on phones, 16 from lg) so the map keeps
- * half the screen. Its body still ends 20 above Continue.
+ * Form spacing (FE-481): every step follows the step-flow rules of
+ * `StepFlowLayout`: title 8 description, 24 to the first field, fields 20
+ * apart, the body ends 20 above Continue, no line above the bar.
  */
 export function CreateTaskMapLayout({
   banner,
@@ -235,47 +221,32 @@ export function CreateTaskMapLayout({
   stepDirection = null,
   children,
 }: CreateTaskMapLayoutProps) {
-  const [cardH, setCardH] = useState(0)
-  const cardObserverRef = useRef<ResizeObserver | null>(null)
-  // The previous step's map mode: the form rises over the band only when it
-  // leaves the address step, not when a saved draft opens on a later step.
+  // The previous step's map mode: the form rises over the map only when it
+  // leaves the location step, not when a saved draft opens on a later step.
   const [modes, setModes] = useState({ now: mapMode, before: mapMode })
   if (modes.now !== mapMode) setModes({ now: mapMode, before: modes.now })
   const mapFull = mapMode === 'full'
-  const formFullScreen = mapMode === 'desktopBand'
-  const formRises = formFullScreen && modes.before === 'band'
-  // The whole form rising over the band is that change's motion: the step
-  // inside it doesn't slide as well.
+  const formRises = !mapFull && modes.before === 'full'
+  // The whole form arriving is that change's motion: the step inside it
+  // doesn't slide as well.
   const stepSlides = Boolean(stepDirection) && !formRises
-
-  const cardRef = useCallback((node: HTMLDivElement | null) => {
-    cardObserverRef.current?.disconnect()
-    cardObserverRef.current = null
-    if (!node) return
-    const observer = new ResizeObserver(() => setCardH(node.offsetHeight))
-    observer.observe(node)
-    cardObserverRef.current = observer
-  }, [])
 
   const heading = (
     <Box ref={headingRef} tabIndex={-1} outline="none">
-      <StepFlowHeading
-        title={title}
-        description={description}
-        compact={mapFull}
-      />
+      <StepFlowHeading title={title} description={description} />
     </Box>
   )
-  // The compact card's save error: it sits in the card's tight stack. The
-  // other steps put it first in the form's stack (`StepFlowBody`).
-  const error = errorText ? (
-    <Text color="status.danger.fg" fontSize="sm" role="alert">
-      {errorText}
-    </Text>
-  ) : null
 
   return (
-    <Stack gap={0} flex={1} minH="100dvh" bg="bg.canvas">
+    <Stack
+      gap={0}
+      // The desktop card scrolls inside the window, so there the location
+      // step is exactly one window tall.
+      flex={mapFull ? { base: 1, lg: 'none' } : 1}
+      minH="100dvh"
+      h={mapFull ? { lg: '100dvh' } : undefined}
+      bg="bg.canvas"
+    >
       {banner}
       {header}
       <Box display={{ base: 'block', lg: 'none' }}>{progress}</Box>
@@ -284,6 +255,7 @@ export function CreateTaskMapLayout({
         as="main"
         position="relative"
         flex={1}
+        minH={mapFull ? { lg: 0 } : undefined}
         display="flex"
         flexDirection="column"
         bg="bg.surface"
@@ -294,34 +266,22 @@ export function CreateTaskMapLayout({
           left={0}
           right={0}
           zIndex={0}
-          h={
-            mapFull
-              ? {
-                  base: 'calc(100% - var(--create-task-card-cover))',
-                  lg: '100%',
-                }
-              : MAP_BAND_H
-          }
-          style={
-            {
-              '--create-task-card-cover': `${Math.max(0, cardH - CARD_MAP_OVERLAP_PX)}px`,
-            } as CSSProperties
-          }
-          transitionProperty="height"
+          h={{
+            base: COMPACT_MAP_H,
+            lg: mapFull ? '100%' : TASK_DETAIL_DESKTOP_MAP_SPACER,
+          }}
+          transitionProperty={{ lg: 'height' }}
           transitionDuration={marketplaceMapMotion.duration}
           transitionTimingFunction={marketplaceMapMotion.easing}
           css={[
             {
               '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
-              // Keep the Mapbox logo/attribution clear of the card's rounded top.
+              // Keep the Mapbox logo/attribution clear of the sheet's rounded top.
               '& .mapboxgl-ctrl-bottom-left, & .mapboxgl-ctrl-bottom-right': {
-                bottom: {
-                  base: mapFull ? `${CARD_MAP_OVERLAP_PX}px` : 0,
-                  lg: 0,
-                },
+                bottom: { base: `${SHEET_OVER_MAP_PX}px`, lg: 0 },
               },
             },
-            formFullScreen ? mapCoveredCss : {},
+            mapFull ? {} : mapCoveredCss,
           ]}
         >
           {map}
@@ -332,14 +292,31 @@ export function CreateTaskMapLayout({
             gutters="lg"
             position="relative"
             zIndex={1}
-            mt="auto"
-            pb={{ base: 0, lg: 6 }}
+            flex={1}
+            minH={{ lg: 0 }}
+            display="flex"
+            flexDirection="column"
+            pt={{
+              base: `calc(${COMPACT_MAP_H} - ${SHEET_OVER_MAP_PX}px)`,
+              lg: BELOW_DESKTOP_SEARCH,
+            }}
+            // The card ends above the cookie banner while that is open, or its
+            // Continue would be behind it, with no page to scroll.
+            pb={{
+              base: 0,
+              lg: `calc(24px + var(${COOKIE_BANNER_HEIGHT_VAR}, 0px))`,
+            }}
+            // The map is under this column: only the sheet takes touches.
             pointerEvents="none"
           >
             <Box
-              ref={cardRef}
               data-create-task-card=""
+              w="full"
               maxW={{ lg: DESKTOP_LOCATION_CARD_W }}
+              flex={{ base: 1, lg: '0 1 auto' }}
+              minH={{ lg: 0 }}
+              display="flex"
+              flexDirection="column"
               bg="bg.surface"
               borderTopRadius="2xl"
               borderBottomRadius={{ base: 0, lg: '2xl' }}
@@ -350,43 +327,45 @@ export function CreateTaskMapLayout({
               pointerEvents="auto"
               css={stageEnterCss}
             >
-              {/* Tighter header on phones, so the map keeps half the screen;
-                  the body still ends `bodyToAction` above Continue. */}
-              <Stack
-                gap={{ base: 2, lg: 4 }}
-                px={{ base: STEP_FLOW_PX.base, md: STEP_FLOW_PX.md, lg: 6 }}
-                pt={{ base: 2, lg: 5 }}
+              <Box
+                flex={{ base: 1, lg: '1 1 auto' }}
+                minH={{ lg: 0 }}
+                overflowY={{ lg: 'auto' }}
+                px={{ ...STEP_FLOW_PX, lg: DESKTOP_LOCATION_CARD_PX }}
+                pt={{ base: 5, md: 8, lg: 6 }}
                 pb="form.bodyToAction"
+                css={fieldsClearStickyBarCss}
+                onFocus={keepFocusedFieldInView}
               >
-                {heading}
-                {error}
-                {children}
-              </Stack>
-              <StepFlowActions {...actions} sticky />
+                <StepFlowColumn>
+                  {heading}
+                  <StepFlowBody errorText={errorText}>{children}</StepFlowBody>
+                </StepFlowColumn>
+              </Box>
+              <StepFlowActions
+                {...actions}
+                sticky
+                px={{ ...STEP_FLOW_PX, lg: DESKTOP_LOCATION_CARD_PX }}
+              />
             </Box>
           </PageContainer>
         ) : (
           <>
+            {/* Desktop: room for the band and its overlay. */}
             <Box
-              // Room for the band and its overlay. Phones and tablets close
-              // it from the details step on: the form takes the whole screen.
-              h={formFullScreen ? { base: 0, lg: MAP_BAND_H.lg } : MAP_BAND_H}
+              h={{ base: 0, lg: TASK_DETAIL_DESKTOP_MAP_SPACER }}
               flexShrink={0}
               position="relative"
               pointerEvents="none"
-              css={formFullScreen ? undefined : bandOpensCss}
             >
               {bandOverlay ? (
-                // Top of the band, clear of the Mapbox logo and attribution,
-                // and under the form, which slides over and off it on phones.
+                // Top of the band, clear of the Mapbox logo and attribution.
                 <Box
                   position="absolute"
                   insetX={0}
                   top={3}
                   zIndex={1}
-                  display={
-                    formFullScreen ? { base: 'none', lg: 'block' } : 'block'
-                  }
+                  display={{ base: 'none', lg: 'block' }}
                 >
                   <PageContainer display="flex">
                     <Box pointerEvents="auto">{bandOverlay}</Box>
@@ -407,7 +386,7 @@ export function CreateTaskMapLayout({
               gap={{ base: 0, lg: 8 }}
               alignItems={{ base: 'stretch', lg: 'start' }}
               pb={{ base: 0, lg: 8 }}
-              css={stageEnterCss}
+              css={[stageEnterCss, formRises ? stageHoldsStillCss : {}]}
             >
               <Box
                 display={{ base: 'none', lg: 'block' }}

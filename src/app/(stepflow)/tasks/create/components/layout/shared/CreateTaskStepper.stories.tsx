@@ -20,43 +20,32 @@ type Story = StoryObj<typeof meta>
 export const Location: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getAllByRole('button')).toHaveLength(7)
-    await expect(canvas.getByRole('button', { name: /Address/ })).toBeDisabled()
+    await expect(canvas.getAllByRole('button')).toHaveLength(5)
+    await expect(canvas.getByRole('button', { name: /Task/ })).toBeDisabled()
     await expect(canvas.getByRole('button', { name: /Details/ })).toBeDisabled()
   },
 }
 
-/** Address: the pin is set, so the map is a button back; Details waits. */
-export const Address: Story = {
-  args: { active: 'address', done: done('location') },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: /Location/ })).toBeEnabled()
-    await expect(canvas.getByRole('button', { name: /Details/ })).toBeDisabled()
-  },
-}
-
-/** Details: the location and address are done, so they are buttons back. */
-export const Details: Story = {
-  args: { active: 'details', done: done('location', 'address') },
+/** The task: the location is done, so it is a button back; Details waits. */
+export const Task: Story = {
+  args: { active: 'details', done: done('location') },
   play: async ({ args, canvasElement }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole('button', { name: /Location/ }),
-    )
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('button', { name: /Details/ })).toBeDisabled()
+    await userEvent.click(canvas.getByRole('button', { name: /Location/ }))
     await expect(args.onSelect).toHaveBeenCalledWith('location')
   },
 }
 
-/** Photos (FE-355): after the timing; the budget waits until it is passed. */
-export const Photos: Story = {
-  args: {
-    active: 'photos',
-    done: done('location', 'address', 'details', 'timing'),
-  },
+/** Details (FE-355): after the task; timing and budget wait until it is passed. */
+export const Details: Story = {
+  args: { active: 'photos', done: done('location', 'details') },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('button', { name: /Timing/ })).toBeEnabled()
-    await expect(canvas.getByRole('button', { name: /Budget/ })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: /Task/ })).toBeEnabled()
+    await expect(
+      canvas.getByRole('button', { name: /Timing and budget/ }),
+    ).toBeDisabled()
   },
 }
 
@@ -64,7 +53,7 @@ export const Photos: Story = {
 export const Review: Story = {
   args: {
     active: 'review',
-    done: done('location', 'address', 'details', 'timing', 'photos', 'budget'),
+    done: done('location', 'details', 'photos', 'timingBudget'),
   },
 }
 
@@ -72,11 +61,11 @@ export const Review: Story = {
 export const RevisitingTheMap: Story = {
   args: {
     active: 'location',
-    done: done('location', 'address', 'details', 'timing', 'photos'),
+    done: done('location', 'details', 'photos'),
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole('button', { name: /Budget/ }),
+      within(canvasElement).getByRole('button', { name: /Timing and budget/ }),
     ).toBeEnabled()
   },
 }

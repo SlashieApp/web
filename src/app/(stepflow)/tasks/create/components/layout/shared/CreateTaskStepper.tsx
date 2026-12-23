@@ -13,7 +13,7 @@ type CreateTaskStepperProps = {
   onSelect: (id: CreateTaskStepId) => void
 }
 
-/** The seven create steps on the desktop rail; any step already reached is a button. */
+/** The five create steps on the desktop rail; any step already reached is a button. */
 export function CreateTaskStepper({
   active,
   done,

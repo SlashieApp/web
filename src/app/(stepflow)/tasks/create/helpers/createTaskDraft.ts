@@ -45,15 +45,14 @@ export function readCreateTaskDraft(
   try {
     const raw = storage.getItem(key)
     if (!raw) return null
-    const draft = JSON.parse(raw) as CreateTaskDraft
-    if (draft?.v !== 1 || typeof draft.savedAt !== 'number') return null
-    if (now - draft.savedAt > DRAFT_MAX_AGE_MS) return null
-    if (!draft.values || typeof draft.values !== 'object') return null
+    const stored = JSON.parse(raw) as CreateTaskDraft
+    if (stored?.v !== 1 || typeof stored.savedAt !== 'number') return null
+    if (now - stored.savedAt > DRAFT_MAX_AGE_MS) return null
+    if (!stored.values || typeof stored.values !== 'object') return null
+    const draft = withJoinedSteps(withExactAddress(stored))
     // A step the flow no longer has can't be reopened.
     if (!CREATE_TASK_STEPS.some((view) => view.step === draft.step)) return null
-    return withPaymentMethods(
-      withBudgetAnswer(withLegacyBudgetType(withExactAddress(draft))),
-    )
+    return withPaymentMethods(withBudgetAnswer(withLegacyBudgetType(draft)))
   } catch {
     return null
   }
@@ -72,6 +71,35 @@ function withExactAddress(draft: CreateTaskDraft): CreateTaskDraft {
   return {
     ...draft,
     values: { ...values, ...parseExactAddress(streetAddress) },
+  }
+}
+
+/** Steps that became part of another (FE-706), and the step that asks now. */
+const JOINED_STEPS: Record<string, CreateTaskStepId> = {
+  address: 'location',
+  timing: 'timingBudget',
+  budget: 'timingBudget',
+}
+
+/**
+ * A draft from the old seven steps opens on the step that took its own in,
+ * with every answer kept. A joined step is done only when both halves were:
+ * the location needs its address, and timing its budget.
+ */
+function withJoinedSteps(draft: CreateTaskDraft): CreateTaskDraft {
+  const done = new Set<string>(draft.done)
+  const step = JOINED_STEPS[draft.step] ?? draft.step
+  const askedForAddress = Boolean(draft.values.addressLine1?.trim())
+  if (!askedForAddress || (draft.step as string) === 'address') {
+    done.delete('location')
+  }
+  if (done.has('timing') && done.has('budget')) done.add('timingBudget')
+  return {
+    ...draft,
+    step,
+    done: CREATE_TASK_STEPS.map((view) => view.step).filter((step) =>
+      done.has(step),
+    ),
   }
 }
 

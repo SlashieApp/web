@@ -54,6 +54,12 @@ export type UseTaskLocationMapInput = {
   onLocationChange: (value: string) => void
   onLocationLatChange: (value: string) => void
   onLocationLngChange: (value: string) => void
+  /**
+   * The address where the pin now stands, for "Use {address}": empty when the
+   * pin has just moved, then the map's label for the new place. After a
+   * search the field keeps the words typed, so only this has the address.
+   */
+  onPinAddress?: (address: string) => void
   /** Locate-me couldn't tell where the poster is (denied, off, or too slow). */
   onLocateFailed?: () => void
   /** Extra Mapbox options (e.g. cooperative gestures). Read once per map. */
@@ -84,6 +90,7 @@ export function useTaskLocationMap({
   onLocationChange,
   onLocationLatChange,
   onLocationLngChange,
+  onPinAddress,
   onLocateFailed,
   mapOptions,
   onMapCreated,
@@ -109,6 +116,10 @@ export function useTaskLocationMap({
   mapOptionsRef.current = mapOptions
   const onMapCreatedRef = useRef(onMapCreated)
   onMapCreatedRef.current = onMapCreated
+  const onPinAddressRef = useRef(onPinAddress)
+  onPinAddressRef.current = onPinAddress
+  /** Counts the pin's places, so a slow answer never names an older one. */
+  const pinPlaceRef = useRef(0)
   const onLocateFailedRef = useRef(onLocateFailed)
   onLocateFailedRef.current = onLocateFailed
 
@@ -190,13 +201,18 @@ export function useTaskLocationMap({
 
   /** The pin's new place, as a drag leaves it: the point, then its label. */
   const commitPin = useCallback((lat: number, lng: number) => {
+    pinPlaceRef.current += 1
+    const place = pinPlaceRef.current
     onLocationLatChangeRef.current(lat.toFixed(6))
     onLocationLngChangeRef.current(lng.toFixed(6))
+    onPinAddressRef.current?.('')
     const token = accessTokenRef.current?.trim()
     if (!token) return
     void mapboxReverseGeocode(lat, lng, token)
       .then((name) => {
-        if (name) onLocationChangeRef.current(name)
+        if (!name || place !== pinPlaceRef.current) return
+        onLocationChangeRef.current(name)
+        onPinAddressRef.current?.(name)
       })
       .catch(() => undefined)
   }, [])
@@ -253,7 +269,7 @@ export function useTaskLocationMap({
           const resizeObserver = new ResizeObserver(() => {
             const current = mapRef.current
             if (!current) return
-            // The location step's height animates into the address band.
+            // On desktop the location step's height animates into the band.
             // That resize can drop the camera back to the opening centre.
             current.resize()
             restoreCenterRef.current(current)
@@ -354,9 +370,11 @@ export function useTaskLocationMap({
         if (!hit) return
         // The poster kept typing: this answer is for an older query.
         if (locationRef.current.trim() !== q) return
+        pinPlaceRef.current += 1
         onLocationLatChangeRef.current(hit.lat.toFixed(6))
         onLocationLngChangeRef.current(hit.lng.toFixed(6))
         // Leave the field as typed. The pin moves; the words stay theirs.
+        onPinAddressRef.current?.(hit.placeName)
         applyCenter(hit.lat, hit.lng)
       })
     },

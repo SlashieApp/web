@@ -28,7 +28,7 @@ import {
  *   column; Ryan confirmed on 5 Nov, layout audit W9).
  * - A one-screen form with nothing to put in a rail (leave a review) is one
  *   centred card from lg, as wide as a status card (Ryan 22 Dec 2026).
- * - R5: the post-a-task map step (the compact card) sits on the container
+ * - R5: the post-a-task map step (the form's card) sits on the container
  *   line.
  * - R6: a gate is the centred status card, one width.
  */

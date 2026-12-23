@@ -30,7 +30,6 @@
       },
       "address": {
         "label": "Address",
-        "title": "What's the exact address?",
         "description": "Only shared with the worker you accept, after you accept their quote."
       },
       "details": {
@@ -52,6 +51,10 @@
         "label": "Budget",
         "title": "Do you have a budget in mind?",
         "description": "A realistic budget gets better quotes. You pay your worker directly."
+      },
+      "timingBudget": {
+        "label": "Timing and budget",
+        "title": "Timing and budget"
       },
       "review": {
         "label": "Review",
@@ -252,7 +255,6 @@
       },
       "address": {
         "label": "地址",
-        "title": "工作的詳細地址是？",
         "description": "只會在你接受報價後，分享給你選擇的工作者。"
       },
       "details": {
@@ -274,6 +276,10 @@
         "label": "預算",
         "title": "你心目中有預算嗎？",
         "description": "合理的預算會帶來更好的報價。你會直接付款給工作者。"
+      },
+      "timingBudget": {
+        "label": "時間和預算",
+        "title": "時間和預算"
       },
       "review": {
         "label": "檢查",
@@ -301,12 +307,12 @@
       "privacyCallout": "在你接受工作者之前，你的確切地址會保密。在此之前，工作者只會看到地區名稱和地圖上的大概位置。",
       "areaPending": "移動地圖以設定地區。",
       "addressHelper": "只會分享給你接受的工作者。",
-      "usePinAddress": "使用{address}",
+      "usePinAddress": "使用 {address}",
       "usePinAddressEmpty": "使用地圖位置的地址",
       "mapUnavailable": "地圖暫時未能使用，請直接輸入地址。"
     },
     "band": {
-      "near": "{area}附近",
+      "near": "{area} 附近",
       "change": "更改",
       "changeLabel": "更改任務地點"
     },

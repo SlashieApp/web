@@ -22,6 +22,11 @@ export type CreateTaskScheduleSectionProps = {
   /** Bare inside the create flow's step; a titled section on edit. */
   bare?: boolean
   sectionHeading?: string
+  /**
+   * The section's title already asks "When do you need it?" (the create
+   * step), so the choice's label is for screen readers only.
+   */
+  questionInTitle?: boolean
   datetimeType: TaskDateTimeType
   onDatetimeTypeChange: (value: TaskDateTimeType) => void
   preferredDate: string
@@ -53,6 +58,7 @@ export type CreateTaskScheduleSectionProps = {
 export function CreateTaskScheduleSection({
   bare = false,
   sectionHeading = '',
+  questionInTitle = false,
   datetimeType,
   onDatetimeTypeChange,
   preferredDate,
@@ -81,6 +87,7 @@ export function CreateTaskScheduleSection({
     >
       <RadioButtonGroup
         label={f.when}
+        labelHidden={questionInTitle}
         value={datetimeType}
         options={[
           { value: TaskDateTimeType.Flexible, label: f.flexible },

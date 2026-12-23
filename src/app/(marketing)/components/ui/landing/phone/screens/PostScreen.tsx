@@ -25,14 +25,13 @@ import { PinnedAction, PinnedBar, TaskAppBar } from './taskPageParts'
  * demo taps through, Check and post, Post task being pressed, then the task
  * page it lands on.
  */
-type Phase = 'details' | 'timing' | 'budget' | 'review' | 'posting' | 'posted'
+type Phase = 'details' | 'timingBudget' | 'review' | 'posting' | 'posted'
 
-/** The app's Post a task flow has seven steps; these are the ones shown. */
-const TOTAL = 7
-const STEP = { details: 3, timing: 4, budget: 6, review: 7 } as const
+/** The app's Post a task flow has five steps; these are the ones shown. */
+const TOTAL = 5
+const STEP = { details: 2, timingBudget: 4, review: 5 } as const
 
 /** After Continue: each step shows briefly, the last is read, then posted. */
-const BUDGET_MS = 700
 const REVIEW_MS = 1400
 const POSTING_MS = 2600
 const POSTED_MS = 3050
@@ -58,10 +57,10 @@ function CategoryChip({ label, compact }: { label: string; compact: boolean }) {
 }
 
 /**
- * Posting a task, as the app's flow does it (one question per step, the
- * progress track, Continue): the visitor is on Details, with the title typed
- * and a category chosen. Continue taps through Timing and Budget to Check and
- * post, Post task is pressed, and the screen lands on the new task's page:
+ * Posting a task, as the app's flow does it (step by step, the progress
+ * track, Continue): the visitor is on the task's own step, with the title
+ * typed and a category chosen. Continue taps through Timing and budget to
+ * Check and post, Post task is pressed, and the screen lands on the new task's page:
  * Open, "Your task is live". Reduced motion rests on Details. `compact` is
  * the cropped phone's layout of the same steps.
  */
@@ -91,9 +90,8 @@ export function PostScreen({
       setPhase('posted')
       return
     }
-    setPhase('timing')
+    setPhase('timingBudget')
     const timers = [
-      window.setTimeout(() => setPhase('budget'), BUDGET_MS),
       window.setTimeout(() => setPhase('review'), REVIEW_MS),
       window.setTimeout(() => setPhase('posting'), POSTING_MS),
       window.setTimeout(() => setPhase('posted'), POSTED_MS),
@@ -166,7 +164,7 @@ export function PostScreen({
     caption: stepCaption(f.progress, STEP[step], TOTAL, meta.label),
     progress: STEP[step] / TOTAL,
     heading: meta.title,
-    description: meta.description,
+    description: 'description' in meta ? meta.description : undefined,
     stepKey: step,
     back: true,
     compact,
@@ -196,32 +194,28 @@ export function PostScreen({
     )
   }
 
-  if (step === 'timing') {
+  if (step === 'timingBudget') {
     return (
       <FlowShell
         {...shell}
         action={<FlowAction label={f.continue} compact={compact} />}
       >
-        <FlowGroup label={f.whenLabel} compact={compact}>
-          <FlowRadio label={f.whenFlexible} compact={compact} />
-          {compact ? null : <FlowRadio label={f.whenBefore} />}
+        {/* The cropped phone has room for the answers that were chosen. */}
+        <FlowGroup label={f.whenQuestion} compact={compact}>
+          {compact ? null : (
+            <>
+              <FlowRadio label={f.whenFlexible} />
+              <FlowRadio label={f.whenBefore} />
+            </>
+          )}
           <FlowRadio label={f.whenExact} selected compact={compact} />
         </FlowGroup>
-      </FlowShell>
-    )
-  }
-
-  if (step === 'budget') {
-    return (
-      <FlowShell
-        {...shell}
-        action={<FlowAction label={f.continue} compact={compact} />}
-      >
-        {/* The step's title asks; the answers have no label of their own. */}
-        <Stack gap={compact ? '4px' : '8px'}>
-          <FlowRadio label={f.budgetSet} selected compact={compact} />
-          {compact ? null : <FlowRadio label={f.budgetOpen} />}
-        </Stack>
+        {compact ? null : (
+          <FlowGroup label={f.budgetQuestion}>
+            <FlowRadio label={f.budgetSet} selected />
+            <FlowRadio label={f.budgetOpen} />
+          </FlowGroup>
+        )}
         <FlowField
           label={f.summaryBudget}
           prefix="£"

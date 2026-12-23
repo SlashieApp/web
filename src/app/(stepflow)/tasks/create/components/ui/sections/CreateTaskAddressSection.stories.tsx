@@ -2,10 +2,11 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useForm } from 'react-hook-form'
 import { expect, userEvent, within } from 'storybook/test'
 
+import { expectGaps } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
 import type { CreateTaskFormFieldValues } from '../../../createTaskFormSchema'
-import { parseExactAddress } from '../../../helpers/exactAddress'
+import { withPinAddress } from '../../../helpers/exactAddress'
 import {
   CreateTaskAddressSection,
   type CreateTaskAddressSectionProps,
@@ -29,7 +30,7 @@ function CreateTaskAddressSectionDemo({
   /** Offer the pin's address (edit hides it until the pin moves). */
   usePinAddress?: boolean
 }) {
-  const { register, setValue } = useForm<CreateTaskFormFieldValues>({
+  const { register, getValues, setValue } = useForm<CreateTaskFormFieldValues>({
     defaultValues: address,
   })
   return (
@@ -39,12 +40,12 @@ function CreateTaskAddressSectionDemo({
       onUsePinAddress={
         usePinAddress
           ? () => {
-              const parsed = parseExactAddress(props.pinAddress ?? '')
-              setValue('addressLine1', parsed.addressLine1)
-              setValue('addressLine2', parsed.addressLine2)
-              setValue('city', parsed.city)
-              setValue('county', parsed.county)
-              setValue('postcode', parsed.postcode)
+              const next = withPinAddress(getValues(), props.pinAddress ?? '')
+              setValue('addressLine1', next.addressLine1)
+              setValue('addressLine2', next.addressLine2)
+              setValue('city', next.city)
+              setValue('county', next.county)
+              setValue('postcode', next.postcode)
             }
           : undefined
       }
@@ -53,10 +54,12 @@ function CreateTaskAddressSectionDemo({
 }
 
 const PIN_ADDRESS = '12 Clarendon Road, Watford, WD17 1JJ, United Kingdom'
+/** As the form will hold it, without the country. */
+const USE_PIN_ADDRESS = 'Use 12 Clarendon Road, Watford, WD17 1JJ'
 
 /**
  * The exact address: private until the poster accepts a worker. The create
- * flow's address step and the edit page's Location group both use it.
+ * flow's location step (titled) and the edit page's Location group both use it.
  */
 const meta = {
   title: 'Create task/CreateTaskAddressSection',
@@ -68,17 +71,22 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Create's address step, nothing typed yet: the lines and the pin's address. */
+/**
+ * Create's location step, nothing typed yet: the title and who the address is
+ * shared with, the pin's address to use, then the lines.
+ */
 export const Empty: Story = {
+  args: { titled: true },
   play: async ({ canvasElement }) => {
     const field = within(canvasElement).getByLabelText(/Address line 1/)
     await expect(field).toHaveValue('')
     await expect(field).toBeRequired()
     await expect(field).not.toHaveAccessibleDescription()
     await expect(
-      within(canvasElement).getByRole('button', {
-        name: `Use ${PIN_ADDRESS}`,
-      }),
+      within(canvasElement).getByRole('region', { name: 'Exact address' }),
+    ).toHaveTextContent('Only shared with the worker you accept')
+    await expect(
+      within(canvasElement).getByRole('button', { name: USE_PIN_ADDRESS }),
     ).toBeEnabled()
   },
 }
@@ -123,9 +131,7 @@ export const UsePinAddress: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByLabelText(/Address line 1/)).toHaveValue('')
-    await userEvent.click(
-      canvas.getByRole('button', { name: `Use ${PIN_ADDRESS}` }),
-    )
+    await userEvent.click(canvas.getByRole('button', { name: USE_PIN_ADDRESS }))
     await expect(canvas.getByLabelText(/Address line 1/)).toHaveValue(
       '12 Clarendon Road',
     )
@@ -144,7 +150,27 @@ export const NoPinAddressYet: Story = {
   },
 }
 
-/** Edit, before the pin has moved: no button (the label is a town). */
+/** A postcode or a town: it fills the parts it has, and line 1 stays as typed. */
+export const UsePinPostcode: Story = {
+  args: {
+    pinAddress: 'WD17 1JJ, Watford, Hertfordshire, England, United Kingdom',
+    address: { ...FILLED, addressLine1: 'Flat 2' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      canvas.getByRole('button', {
+        name: 'Use Watford, Hertfordshire, WD17 1JJ',
+      }),
+    )
+    await expect(canvas.getByLabelText(/Address line 1/)).toHaveValue('Flat 2')
+    await expect(canvas.getByLabelText(/^City/)).toHaveValue('Watford')
+    await expect(canvas.getByLabelText(/^County/)).toHaveValue('Hertfordshire')
+    await expect(canvas.getByLabelText(/Postcode/)).toHaveValue('WD17 1JJ')
+  },
+}
+
+/** Edit, before the pin has moved: no button. */
 export const WithoutUsePinAddress: Story = {
   args: { usePinAddress: false, address: FILLED },
   play: async ({ canvasElement }) => {
@@ -155,8 +181,8 @@ export const WithoutUsePinAddress: Story = {
 }
 
 /**
- * Form spacing (FE-481): line 1's label is 8 above its field (48 tall). The
- * pin button hangs 8 under the group of fields.
+ * Form spacing (FE-481): the pin button and each field are 20 apart, city and
+ * county share a row, and line 1's label is 8 above its field (48 tall).
  */
 export const Spacing: Story = {
   args: { privacyHint: true },
@@ -170,18 +196,23 @@ export const Spacing: Story = {
     const hint = within(field).getByText(
       'Shared only with the worker you accept.',
     )
-    const button = canvas.getByRole('button', { name: `Use ${PIN_ADDRESS}` })
-    const group = field.parentElement as HTMLElement
+    const button = canvas.getByRole('button', { name: USE_PIN_ADDRESS })
+    const column = field.parentElement as HTMLElement
 
     await expect(gapBelow(label, shell)).toBe(formSpace.labelToControl)
     await expect(heightOf(shell)).toBe(formSpace.controlHeight)
     await expect(gapBelow(shell, hint)).toBe(formSpace.controlToHelper)
-    await expect(group.contains(button)).toBe(false)
-    await expect(gapBelow(group, button)).toBe(formSpace.alternativesGap)
+    await expect(column.firstElementChild).toBe(button)
+    // The button, line 1, line 2, the city and county row, the postcode.
+    await expect(column.children).toHaveLength(5)
+    await expectGaps([...column.children], formSpace.fieldGap)
+    const row = column.children[3] as HTMLElement
+    await expect(within(row).getByLabelText(/^City/)).toBeVisible()
+    await expect(within(row).getByLabelText(/^County/)).toBeVisible()
   },
 }
 
-/** An error is 4 under line 1, and the button still hangs 8 under the group. */
+/** An error is 4 under line 1, and the next field still 20 under it. */
 export const SpacingWithError: Story = {
   args: { addressErrors: { addressLine1: 'addressLine1Required' } },
   play: async ({ canvasElement }) => {
@@ -191,11 +222,10 @@ export const SpacingWithError: Story = {
     const shell = (field.querySelector('input') as HTMLElement)
       .parentElement as HTMLElement
     const error = within(field).getByText('Add the first line of the address.')
-    const button = canvas.getByRole('button', { name: `Use ${PIN_ADDRESS}` })
 
     await expect(gapBelow(shell, error)).toBe(formSpace.controlToHelper)
-    await expect(gapBelow(field.parentElement as HTMLElement, button)).toBe(
-      formSpace.alternativesGap,
+    await expect(gapBelow(field, field.nextElementSibling as HTMLElement)).toBe(
+      formSpace.fieldGap,
     )
     await expect(
       canvas.getByLabelText(/Address line 1/),

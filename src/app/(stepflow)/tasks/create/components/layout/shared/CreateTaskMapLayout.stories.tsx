@@ -6,17 +6,15 @@ import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   desktop1280,
-  expectNoBarLine,
   expectStepFlowFrame,
   expectWidth,
   phone390,
   phone390Keyboard,
-  stepFlowOf,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { formSpace } from '@/theme/styles'
-import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import { gapBelow } from '@/ui/FormField/formGap.testing'
 import { townOnly } from '@/utils/taskLocationDisplay'
-import { Button, StepFlowHeader, StepFlowProgress } from '@ui'
+import { Button, FormStack, StepFlowHeader, StepFlowProgress } from '@ui'
 import type { CreateTaskFormFieldValues } from '../../../createTaskFormSchema'
 import { createTaskProgress } from '../../../helpers/createTaskSteps'
 import bag from '../../../i11n.json'
@@ -36,16 +34,14 @@ import { CreateTaskMapLayout } from './CreateTaskMapLayout'
 import { CreateTaskStepper } from './CreateTaskStepper'
 
 /** The demo's steps: one per map mode, and the review for Post. */
-const DEMO_STEPS = ['location', 'address', 'details', 'review'] as const
+const DEMO_STEPS = ['location', 'details', 'review'] as const
 type DemoStep = (typeof DEMO_STEPS)[number]
 
 const ORDER: CreateTaskStepId[] = [
   'location',
-  'address',
   'details',
-  'timing',
   'photos',
-  'budget',
+  'timingBudget',
   'review',
 ]
 
@@ -82,8 +78,8 @@ const REVIEW_SUMMARY = {
 }
 
 /**
- * Location (full-screen map) to the address (band) to details (the whole
- * screen on phones, the band on desktop) to the review.
+ * Location (the map over the form, the whole stage on desktop) to the task
+ * (the whole screen on phones, under a band on desktop) to the review.
  */
 function CreateTaskMapDemo({
   accessToken,
@@ -143,6 +139,7 @@ function CreateTaskMapDemo({
           onLocationChange={setLocation}
           onLocationLatChange={setLocationLat}
           onLocationLngChange={setLocationLng}
+          publicArea={townOnly(location) ?? ''}
           collapsed={view.map !== 'full'}
         />
       }
@@ -176,16 +173,15 @@ function CreateTaskMapDemo({
       }}
     >
       {step === 'location' ? (
-        <CreateTaskLocationSection
-          publicArea={townOnly(location) ?? ''}
-          locateUnavailable={locateUnavailable}
-        />
-      ) : step === 'address' ? (
-        <CreateTaskAddressSection
-          register={register}
-          pinAddress={location}
-          onUsePinAddress={() => {}}
-        />
+        <FormStack gap="section">
+          <CreateTaskLocationSection locateUnavailable={locateUnavailable} />
+          <CreateTaskAddressSection
+            titled
+            register={register}
+            pinAddress={location}
+            onUsePinAddress={() => {}}
+          />
+        </FormStack>
       ) : step === 'details' ? (
         <CreateTaskBasicsSection
           bare
@@ -229,13 +225,26 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Step 1: full-screen map, centre pin, the short card floating on desktop. */
-export const FullScreenLocation: Story = {}
+/** Step 1 on desktop: the map fills the stage, the form is a card on it. */
+export const FullScreenLocation: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole('heading', { name: 'Where is the task?' }),
+    ).toBeVisible()
+    await expect(canvas.getByText('Workers will see: Watford')).toBeVisible()
+    // The page is one window tall: a long form scrolls inside its card.
+    const page = canvasElement.ownerDocument.documentElement
+    await expect(page.scrollHeight).toBeLessThanOrEqual(window.innerHeight)
+    const card = canvasElement.querySelector('[data-create-task-card]')
+    await expect(
+      card?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
+    ).toBeLessThan(window.innerHeight)
+    await expect(canvas.getByRole('button', { name: /Continue/ })).toBeVisible()
+  },
+}
 
-/** The address step: the same map collapsed into the task-detail band. */
-export const Collapsed: Story = { args: { start: 'address' } }
-
-/** Desktop, details onward: the band stays above the form, with its area chip. */
+/** Desktop, the later steps: the band stays above the form, with its area chip. */
 export const DesktopBandForm: Story = {
   args: { start: 'details' },
   play: async ({ canvasElement }) => {
@@ -274,7 +283,7 @@ export const MissingMapboxToken: Story = {
   args: { accessToken: undefined },
 }
 
-/** Location step with a save error above the area. */
+/** Location step with a save error above the address. */
 export const FullScreenWithError: Story = {
   args: { errorText: 'Search or move the map to set your task area.' },
 }
@@ -282,7 +291,7 @@ export const FullScreenWithError: Story = {
 /** Later step with a save error above the fields. */
 export const CollapsedWithError: Story = {
   args: {
-    start: 'address',
+    start: 'details',
     errorText: 'Some details are missing - check earlier steps.',
   },
 }
@@ -292,8 +301,11 @@ export const Publishing: Story = {
   args: { start: 'review', publishing: true },
 }
 
-/** iPhone SE (1st gen), location step: a short card, no address field. */
-export const MobileFullScreen: Story = {
+/**
+ * iPhone SE (1st gen), location step: the map on top with the area under the
+ * pin, the form on a sheet over its foot, Continue pinned.
+ */
+export const MobileLocation: Story = {
   globals: { viewport: { value: 'iphoneSe1' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -302,18 +314,16 @@ export const MobileFullScreen: Story = {
     ).toBeVisible()
     await expect(canvas.getByText('Workers will see: Watford')).toBeVisible()
     await expect(canvas.getByRole('button', { name: /Continue/ })).toBeVisible()
-    await expect(canvas.queryByLabelText(/Address line 1/)).toBeNull()
+    await expect(canvas.getByLabelText(/Address line 1/)).toBeInTheDocument()
+    // 40% of the screen, less the 16 the sheet covers.
+    await expect(await storyVisibleMapHeight(canvasElement)).toBe(
+      Math.round(window.innerHeight * 0.4) - 16,
+    )
   },
 }
 
-/** Phones, the address step: the map band, the progress strip and the form. */
-export const MobileCollapsed: Story = {
-  args: { start: 'address' },
-  globals: { viewport: { value: 'mobile1' } },
-}
-
 /**
- * Phones, details onward (FE-355): one clean screen. The header and the
+ * Phones, the later steps (FE-355): one clean screen. The header and the
  * progress strip, then the step heading right under them, the fields and the
  * sticky Back and Continue; no band and no area chip.
  */
@@ -335,17 +345,18 @@ export const MobileFullScreenForm: Story = {
 }
 
 /**
- * Phones: Continue on the address step slides the form up over the band
+ * Phones: Continue on the location step slides the form up over the map
  * until it fills the screen; between full-screen steps only the content
- * changes; Back to the address step slides it down and the band opens again.
+ * changes; Back to the location brings the map in again.
  */
-export const MobileFormSlidesOverTheBand: Story = {
-  args: { start: 'address' },
+export const MobileFormSlidesOverTheMap: Story = {
+  args: { start: 'location' },
   globals: { viewport: { value: 'iphoneSe2' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "What's the exact address?" })
-    await expect(await storyVisibleMapHeight(canvasElement)).toBe(160)
+    await canvas.findByRole('heading', { name: 'Where is the task?' })
+    const map = await storyVisibleMapHeight(canvasElement)
+    await expect(map).toBeGreaterThan(200)
 
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     await canvas.findByRole('heading', { name: 'What needs doing?' })
@@ -368,11 +379,8 @@ export const MobileFormSlidesOverTheBand: Story = {
     await expect(storyStepCard(canvasElement).getAnimations()).toHaveLength(0)
 
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }))
-    await canvas.findByRole('heading', { name: "What's the exact address?" })
-    await expect(await storyVisibleMapHeight(canvasElement)).toBe(160)
-    await expect(
-      canvas.getByRole('button', { name: 'Change the task location' }),
-    ).toBeVisible()
+    await canvas.findByRole('heading', { name: 'Where is the task?' })
+    await expect(await storyVisibleMapHeight(canvasElement)).toBe(map)
   },
 }
 
@@ -382,7 +390,7 @@ export const MobileFormSlidesOverTheBand: Story = {
  * the middle of the screen, clear of the sticky Continue bar (FE-352).
  */
 export const KeyboardResizeKeepsFieldInView: Story = {
-  args: { start: 'address' },
+  args: { start: 'location' },
   globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {
     const field = await within(canvasElement).findByLabelText(/address line 1/i)
@@ -477,63 +485,38 @@ export const SpacingReview: Story = {
   },
 }
 
-/**
- * The location step keeps its tighter header so the map keeps half the screen:
- * the title and description 4 apart, the first block 8 under them on a phone,
- * and the body still ends 20 above Continue (48 tall), with no line over the bar.
- */
-export const SpacingLocationCompactPhone: Story = {
+/** The location step has the same frame, on the sheet under the map. */
+export const SpacingLocationPhone: Story = {
   ...phone390,
   play: async ({ canvasElement }) => {
     expectWidth(canvasElement, 390)
-    const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: 'Where is the task?' })
-    const { title, description, heading, main } = stepFlowOf(
-      canvasElement,
-      /Continue/,
-    )
-    const first = heading.parentElement?.nextElementSibling as HTMLElement
-    await expect(gapBelow(title, description as HTMLElement)).toBe(4)
-    await expect(gapBelow(description as HTMLElement, first)).toBe(8)
-    await expect(gapBelow(first, main as HTMLElement)).toBe(
-      formSpace.bodyToAction,
-    )
-    await expect(heightOf(main as HTMLElement)).toBe(formSpace.controlHeight)
-    await expectNoBarLine(main as HTMLElement)
-  },
-}
-
-/** The same tight header on desktop: the first block is 16 under it. */
-export const SpacingLocationCompactDesktop: Story = {
-  ...desktop1280,
-  play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('heading', {
       name: 'Where is the task?',
     })
-    const { title, description, heading, main } = stepFlowOf(
-      canvasElement,
-      /Continue/,
-    )
-    const first = heading.parentElement?.nextElementSibling as HTMLElement
-    await expect(gapBelow(title, description as HTMLElement)).toBe(4)
-    await expect(gapBelow(description as HTMLElement, first)).toBe(16)
-    await expect(gapBelow(first, main as HTMLElement)).toBe(
-      formSpace.bodyToAction,
-    )
-    await expectNoBarLine(main as HTMLElement)
+    await expectStepFlowFrame(canvasElement)
   },
 }
 
-/** A hint and an error under the area chip are field groups: 20 apart, as in any form. */
+/** And on desktop, in the card on the map. */
+export const SpacingLocationDesktop: Story = {
+  ...desktop1280,
+  play: async ({ canvasElement }) => {
+    expectWidth(canvasElement, 1280)
+    await within(canvasElement).findByRole('heading', {
+      name: 'Where is the task?',
+    })
+    await expectStepFlowFrame(canvasElement)
+  },
+}
+
+/** What there is to say about the map comes first, then the address, a section (32) away. */
 export const SpacingLocationNotes: Story = {
   ...phone390,
   args: { locateUnavailable: true, errorText: undefined },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const chip = await canvas.findByText(/Workers will see: /)
-    const hint = canvas.getByText(/couldn.t get your location/i)
-    await expect(
-      gapBelow(chip.closest('[aria-live]') as HTMLElement, hint),
-    ).toBe(formSpace.fieldGap)
+    const hint = await canvas.findByText(/couldn.t get your location/i)
+    const address = canvas.getByRole('heading', { name: 'Exact address' })
+    await expect(gapBelow(hint, address)).toBe(formSpace.sectionGap)
   },
 }

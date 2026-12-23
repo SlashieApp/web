@@ -38,24 +38,16 @@ describe('getCreateTaskView', () => {
     })
   })
 
-  it('starts on the full-screen map', () => {
+  it('starts on the map', () => {
     expect(view()).toBe('create.location')
   })
 
-  it('asks for the exact address after the map', () => {
-    expect(view({ step: 'address' })).toBe('create.address')
-  })
-
-  it('asks what needs doing after the address, without the photos', () => {
+  it('asks what needs doing after the location, without the photos', () => {
     expect(view({ step: 'details' })).toBe('create.details')
     expect(CREATE_TASK_VIEWS['create.details']).toMatchObject({
       sections: ['basics'],
       fields: ['title', 'categories'],
     })
-  })
-
-  it('asks when the job is needed', () => {
-    expect(view({ step: 'timing' })).toBe('create.timing')
   })
 
   it('asks for an optional description with the photos', () => {
@@ -68,8 +60,23 @@ describe('getCreateTaskView', () => {
     })
   })
 
-  it('asks for the budget', () => {
-    expect(view({ step: 'budget' })).toBe('create.budget')
+  it('asks when the job is needed and for the budget on one screen', () => {
+    expect(view({ step: 'timingBudget' })).toBe('create.timingBudget')
+    expect(CREATE_TASK_VIEWS['create.timingBudget']).toMatchObject({
+      sections: ['timing', 'budget'],
+      fields: [
+        'datetimeType',
+        'preferredDate',
+        'preferredTime',
+        'budgetMajor',
+        'budgetUnit',
+        'budgetAnswered',
+        'openBudget',
+        'budgetCurrency',
+        'paymentMethods',
+      ],
+      primary: 'continue',
+    })
   })
 
   it('ends on a review of what workers will see, with Post task', () => {
@@ -82,26 +89,26 @@ describe('getCreateTaskView', () => {
     })
   })
 
-  it('keeps the exact address off the map, on its own step under the band', () => {
+  it('asks for the pin and the exact address on one screen', () => {
     expect(CREATE_TASK_VIEWS['create.location']).toMatchObject({
       map: 'full',
-      sections: ['location'],
+      sections: ['location', 'address'],
       fields: [
         'mapPlaceName',
         'locationLat',
         'locationLng',
         'acceptedProhibitedUse',
+        'addressLine1',
+        'addressLine2',
+        'city',
+        'county',
+        'postcode',
       ],
-    })
-    expect(CREATE_TASK_VIEWS['create.address']).toMatchObject({
-      map: 'band',
-      sections: ['address'],
-      fields: ['addressLine1', 'addressLine2', 'city', 'county', 'postcode'],
       primary: 'continue',
     })
   })
 
-  it('keeps the map full screen only on the location step', () => {
+  it('shows the map to move only on the location step', () => {
     const steps = Object.values(CREATE_TASK_VIEWS).filter(
       (config) => config.layout === 'step',
     )
@@ -110,16 +117,13 @@ describe('getCreateTaskView', () => {
     ).toEqual(['location'])
   })
 
-  it('gives phones the whole screen for the form from the details step on', () => {
+  it('gives phones the whole screen for the form from the second step on', () => {
     const steps = Object.values(CREATE_TASK_VIEWS).filter(
       (config) => config.layout === 'step',
     )
     expect(
-      steps.filter((config) => config.map === 'band').map((c) => c.step),
-    ).toEqual(['address'])
-    expect(
       steps.filter((config) => config.map === 'desktopBand').map((c) => c.step),
-    ).toEqual(['details', 'timing', 'photos', 'budget', 'review'])
+    ).toEqual(['details', 'photos', 'timingBudget', 'review'])
   })
 
   it('posts only from the review step', () => {

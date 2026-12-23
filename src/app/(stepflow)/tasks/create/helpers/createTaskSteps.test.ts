@@ -11,46 +11,32 @@ import {
 } from './createTaskSteps'
 
 describe('create task steps', () => {
-  it('goes map, address, details, timing, photos, budget, then review', () => {
-    expect(createTaskNextStep('location')).toBe('address')
-    expect(createTaskNextStep('address')).toBe('details')
-    expect(createTaskNextStep('details')).toBe('timing')
-    expect(createTaskNextStep('timing')).toBe('photos')
-    expect(createTaskNextStep('photos')).toBe('budget')
-    expect(createTaskNextStep('budget')).toBe('review')
+  it('goes location, task, details, timing and budget, then review', () => {
+    expect(createTaskNextStep('location')).toBe('details')
+    expect(createTaskNextStep('details')).toBe('photos')
+    expect(createTaskNextStep('photos')).toBe('timingBudget')
+    expect(createTaskNextStep('timingBudget')).toBe('review')
     expect(createTaskNextStep('review')).toBeNull()
   })
 
   it('goes back one step at a time, and nowhere from the map', () => {
-    expect(createTaskPreviousStep('review')).toBe('budget')
-    expect(createTaskPreviousStep('budget')).toBe('photos')
-    expect(createTaskPreviousStep('photos')).toBe('timing')
-    expect(createTaskPreviousStep('details')).toBe('address')
-    expect(createTaskPreviousStep('address')).toBe('location')
+    expect(createTaskPreviousStep('review')).toBe('timingBudget')
+    expect(createTaskPreviousStep('timingBudget')).toBe('photos')
+    expect(createTaskPreviousStep('photos')).toBe('details')
+    expect(createTaskPreviousStep('details')).toBe('location')
     expect(createTaskPreviousStep('location')).toBeNull()
   })
 
-  it('counts progress through the seven steps', () => {
-    expect(createTaskProgress('location')).toEqual({
-      index: 1,
-      total: 7,
-      percent: 14,
-    })
-    expect(createTaskProgress('address')).toEqual({
-      index: 2,
-      total: 7,
-      percent: 29,
-    })
-    expect(createTaskProgress('photos')).toEqual({
-      index: 5,
-      total: 7,
-      percent: 71,
-    })
-    expect(createTaskProgress('review')).toEqual({
-      index: 7,
-      total: 7,
-      percent: 100,
-    })
+  it('counts progress through the five steps', () => {
+    for (const [index, step] of (
+      ['location', 'details', 'photos', 'timingBudget', 'review'] as const
+    ).entries()) {
+      expect(createTaskProgress(step)).toEqual({
+        index: index + 1,
+        total: 5,
+        percent: (index + 1) * 20,
+      })
+    }
   })
 
   it('sends a missing field back to the step that asks for it', () => {
@@ -58,10 +44,10 @@ describe('create task steps', () => {
     expect(createTaskFirstErroredStep(['locationLat', 'locationLng'])).toBe(
       'location',
     )
-    expect(createTaskFirstErroredStep(['addressLine1'])).toBe('address')
+    expect(createTaskFirstErroredStep(['addressLine1'])).toBe('location')
     expect(createTaskFirstErroredStep(['budgetMajor', 'title'])).toBe('details')
-    expect(createTaskFirstErroredStep(['preferredDate'])).toBe('timing')
-    expect(createTaskFirstErroredStep(['budgetMajor'])).toBe('budget')
+    expect(createTaskFirstErroredStep(['preferredDate'])).toBe('timingBudget')
+    expect(createTaskFirstErroredStep(['budgetMajor'])).toBe('timingBudget')
     expect(createTaskFirstErroredStep(['acceptedProhibitedUse'])).toBe(
       'location',
     )
@@ -70,10 +56,10 @@ describe('create task steps', () => {
 
   it('goes to the earliest of several steps with a problem', () => {
     expect(createTaskFirstErroredStep(['title', 'addressLine1'])).toBe(
-      'address',
-    )
-    expect(createTaskFirstErroredStep(['postcode', 'mapPlaceName'])).toBe(
       'location',
+    )
+    expect(createTaskFirstErroredStep(['paymentMethods', 'description'])).toBe(
+      'photos',
     )
   })
 
@@ -81,51 +67,45 @@ describe('create task steps', () => {
     expect(createTaskStep('photos').fields).toEqual(['description'])
     expect(createTaskFirstErroredStep(['description'])).toBe('photos')
     expect(createTaskFirstErroredStep(['photos'])).toBeNull()
-    // A problem on either side of the photos step skips it.
-    expect(createTaskFirstErroredStep(['preferredTime', 'budgetMajor'])).toBe(
-      'timing',
-    )
-    expect(createTaskFirstErroredStep(['budgetMajor', 'paymentMethods'])).toBe(
-      'budget',
-    )
   })
 
   it('opens a step once every step before it is done', () => {
-    const done = new Set(['location', 'address', 'details'] as const)
-    expect(createTaskIsStepUnlocked('timing', 'details', done)).toBe(true)
-    expect(createTaskIsStepUnlocked('budget', 'details', done)).toBe(false)
-    expect(createTaskIsStepUnlocked('location', 'timing', done)).toBe(true)
+    const done = new Set(['location', 'details'] as const)
+    expect(createTaskIsStepUnlocked('photos', 'details', done)).toBe(true)
+    expect(createTaskIsStepUnlocked('timingBudget', 'details', done)).toBe(
+      false,
+    )
+    expect(createTaskIsStepUnlocked('location', 'photos', done)).toBe(true)
   })
 
-  it('opens the budget once the photos step is passed, with or without photos', () => {
-    const done = new Set(['location', 'address', 'details', 'timing'] as const)
-    expect(createTaskIsStepUnlocked('photos', 'timing', done)).toBe(true)
-    expect(createTaskIsStepUnlocked('budget', 'photos', done)).toBe(false)
+  it('opens timing and budget once the photos step is passed, with or without photos', () => {
+    const done = new Set(['location', 'details'] as const)
+    expect(createTaskIsStepUnlocked('timingBudget', 'photos', done)).toBe(false)
     expect(
       createTaskIsStepUnlocked(
-        'budget',
+        'timingBudget',
         'photos',
-        new Set([...done, 'photos']),
+        new Set([...done, 'photos'] as const),
       ),
     ).toBe(true)
   })
 
-  it('opens the address step once the pin is set', () => {
+  it('opens the task step once the pin and the address are set', () => {
     expect(
-      createTaskIsStepUnlocked('address', 'location', new Set(['location'])),
+      createTaskIsStepUnlocked('details', 'location', new Set(['location'])),
     ).toBe(true)
-    expect(createTaskIsStepUnlocked('address', 'location', new Set())).toBe(
+    expect(createTaskIsStepUnlocked('details', 'location', new Set())).toBe(
       false,
     )
   })
 
   it('says which way a step change travels, for the side the next step slides in from', () => {
-    expect(createTaskStepDirection('details', 'timing')).toBe('forward')
-    expect(createTaskStepDirection('timing', 'details')).toBe('back')
+    expect(createTaskStepDirection('details', 'photos')).toBe('forward')
+    expect(createTaskStepDirection('photos', 'details')).toBe('back')
     // A summary row jumps back several steps; a failed Post to the first one with a problem.
     expect(createTaskStepDirection('review', 'details')).toBe('back')
     expect(createTaskStepDirection('location', 'review')).toBe('forward')
     // Staying put moves nothing.
-    expect(createTaskStepDirection('budget', 'budget')).toBeNull()
+    expect(createTaskStepDirection('timingBudget', 'timingBudget')).toBeNull()
   })
 })

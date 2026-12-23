@@ -837,27 +837,6 @@ export const HeadingDefault: PartStory = {
   },
 }
 
-/** Heading, compact: a smaller title with tighter spacing. */
-export const HeadingCompact: PartStory = {
-  parameters: partParameters,
-  render: () => (
-    <Box maxW="lg">
-      <StepFlowHeading
-        compact
-        title="Your price"
-        description="Quote the total for the whole job."
-      />
-    </Box>
-  ),
-  play: async ({ canvasElement }) => {
-    // The map step's tighter header: 4 between the title and the description,
-    // and no 24 under it (the card around it sets how far the first block is).
-    const { title, description, heading } = stepFlowOf(canvasElement)
-    await expect(gapBelow(title, description as HTMLElement)).toBe(4)
-    await expect(getComputedStyle(heading).marginBottom).toBe('0px')
-  },
-}
-
 /** Heading, title only: no supporting copy. */
 export const HeadingTitleOnly: PartStory = {
   parameters: partParameters,

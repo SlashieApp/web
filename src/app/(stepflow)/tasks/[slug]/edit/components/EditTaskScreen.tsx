@@ -16,7 +16,7 @@ import { CreateTaskLocationSection } from '@/app/(stepflow)/tasks/create/compone
 import { CreateTaskScheduleSection } from '@/app/(stepflow)/tasks/create/components/ui/sections/CreateTaskScheduleSection'
 import { CreateTaskVisualsSection } from '@/app/(stepflow)/tasks/create/components/ui/sections/CreateTaskVisualsSection'
 import type { CreateTaskFormFieldValues } from '@/app/(stepflow)/tasks/create/createTaskFormSchema'
-import { parseExactAddress } from '@/app/(stepflow)/tasks/create/helpers/exactAddress'
+import { withPinAddress } from '@/app/(stepflow)/tasks/create/helpers/exactAddress'
 import {
   resolvePublicAreaName,
   usePublicTaskArea,
@@ -125,9 +125,11 @@ export function EditTaskScreen({
     register as unknown as UseFormRegister<CreateTaskFormFieldValues>
 
   const photos = useTaskPhotos(existing.length)
-  // "Use pin address" only once the pin has moved: before that, the label is
-  // the stored town, not an address.
+  // "Use {address}" only once the pin has moved: before that, the address is
+  // the one on the task. The map says where the pin stands (empty while it
+  // looks); the search field keeps the words typed.
   const [pinMoved, setPinMoved] = useState(false)
+  const [pinAddress, setPinAddress] = useState('')
   // Locate-me found nothing: create's hint, until the pin moves (FE-356).
   const [locateUnavailable, setLocateUnavailable] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -353,6 +355,7 @@ export function EditTaskScreen({
                 setValue('locationLat', v, UPDATE)
               }}
               onLocationLngChange={(v) => setValue('locationLng', v, UPDATE)}
+              onPinAddress={setPinAddress}
               onLocateFailed={() => setLocateUnavailable(true)}
             />
             <CreateTaskLocationSection
@@ -373,18 +376,16 @@ export function EditTaskScreen({
                 city: errors.city?.message,
                 postcode: errors.postcode?.message,
               }}
-              pinAddress={values.mapPlaceName}
+              pinAddress={pinAddress}
               onUsePinAddress={
                 pinMoved
                   ? () => {
-                      const parsed = parseExactAddress(
-                        getValues('mapPlaceName'),
-                      )
-                      setValue('addressLine1', parsed.addressLine1, UPDATE)
-                      setValue('addressLine2', parsed.addressLine2, UPDATE)
-                      setValue('city', parsed.city, UPDATE)
-                      setValue('county', parsed.county, UPDATE)
-                      setValue('postcode', parsed.postcode, UPDATE)
+                      const next = withPinAddress(getValues(), pinAddress)
+                      setValue('addressLine1', next.addressLine1, UPDATE)
+                      setValue('addressLine2', next.addressLine2, UPDATE)
+                      setValue('city', next.city, UPDATE)
+                      setValue('county', next.county, UPDATE)
+                      setValue('postcode', next.postcode, UPDATE)
                     }
                   : undefined
               }

@@ -182,6 +182,8 @@ export type TaskLocationMapPickerProps = {
   onLocationChange: (value: string) => void
   onLocationLatChange: (value: string) => void
   onLocationLngChange: (value: string) => void
+  /** The address where the pin now stands; empty while it is looked up. */
+  onPinAddress?: (address: string) => void
   /** Locate-me couldn't tell where the poster is (denied, off, or too slow). */
   onLocateFailed?: () => void
 }
@@ -200,6 +202,7 @@ export function TaskLocationMapPicker({
   onLocationChange,
   onLocationLatChange,
   onLocationLngChange,
+  onPinAddress,
   onLocateFailed,
 }: TaskLocationMapPickerProps) {
   const t = useI11n(bag).location
@@ -218,6 +221,7 @@ export function TaskLocationMapPicker({
     onLocationChange,
     onLocationLatChange,
     onLocationLngChange,
+    onPinAddress,
     onLocateFailed,
     mapOptions: { cooperativeGestures: true },
   })

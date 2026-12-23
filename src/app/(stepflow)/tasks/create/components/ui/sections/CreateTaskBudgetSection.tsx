@@ -44,7 +44,7 @@ export type CreateTaskBudgetSectionProps = {
   bare?: boolean
   sectionHeading?: string
   /**
-   * The screen's own title already asks "Do you have a budget in mind?" (the
+   * The section's title already asks "Do you have a budget in mind?" (the
    * create step), so the choice's label is for screen readers only.
    */
   questionInTitle?: boolean
@@ -99,7 +99,9 @@ const STAGGER_MS = 60
  * Open budget shows the one-line note. "Your accepted payment method"
  * follows either answer: Cash, Bank transfer and Pay by card, any number of
  * them (FE-599). The customer pays the worker directly, card included. Each
- * part slides open from the answer that revealed it (`Reveal`).
+ * part slides open from the answer that revealed it (`Reveal`). What a tap
+ * opened stays above the pinned bar (`keepInView`); the page never moves while
+ * the poster is typing.
  * Changing the answer keeps what was typed. The same in Edit task and the
  * Expo app.
  */
@@ -205,7 +207,7 @@ export function CreateTaskBudgetSection({
           errorText={taskFieldError(t.errors, budgetChoiceError)}
         />
 
-        <Reveal open={choice === 'set'} spaceAbove="form.fieldGap">
+        <Reveal open={choice === 'set'} keepInView spaceAbove="form.fieldGap">
           <FormField
             label={f.amount}
             required
@@ -297,6 +299,7 @@ export function CreateTaskBudgetSection({
             </Wrap>
             <Reveal
               open={otherOn && unitChoice === 'all'}
+              keepInView
               spaceAbove="form.labelToControl"
             >
               <FormField
@@ -320,7 +323,7 @@ export function CreateTaskBudgetSection({
           </Stack>
         </Reveal>
 
-        <Reveal open={choice === 'open'} spaceAbove="form.fieldGap">
+        <Reveal open={choice === 'open'} keepInView spaceAbove="form.fieldGap">
           <Box data-open-budget px={4} py={3} borderRadius="lg" bg="bg.subtle">
             <Text fontSize="sm" color="text.muted">
               {f.openBudgetBody}

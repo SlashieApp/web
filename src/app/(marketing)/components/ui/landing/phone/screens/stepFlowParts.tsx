@@ -18,7 +18,7 @@ import { CompactBar } from '../phoneParts'
 
 /**
  * The app's forms for the phone demos: Post a task goes step by step (the
- * progress track with "Step N of M · Name", one question per step, Continue
+ * progress track with "Step N of M · Name", the step's questions, Continue
  * pinned at the foot); Send a quote and Leave a review are one screen each.
  * Replicas in SDL tokens; the labels are the forms' own strings
  * (`phoneAppCopy.test.ts`).
@@ -27,7 +27,7 @@ import { CompactBar } from '../phoneParts'
 /** The compact action bar: 8px over the button, the button (44px) and the rest, down to the crop. */
 const COMPACT_ACTION_H = 62
 
-/** "Step 3 of 7 · Details", from the flow's own pattern. */
+/** "Step 2 of 5 · Task", from the flow's own pattern. */
 export function stepCaption(
   pattern: string,
   step: number,
@@ -117,7 +117,7 @@ export function FlowShell({
   compact = false,
 }: {
   title: string
-  /** The step ("Step 3 of 7 · Details"). In the compact bar only, for a one-screen form: what it is about. */
+  /** The step ("Step 2 of 5 · Task"). In the compact bar only, for a one-screen form: what it is about. */
   caption: string
   /** 0 to 1. Left out by a one-screen form, which has no track. */
   progress?: number

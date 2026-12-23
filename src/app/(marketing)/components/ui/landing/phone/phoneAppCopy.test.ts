@@ -64,16 +64,13 @@ describe('the phone demos use the app’s own labels', () => {
       expect(f.progress).toBe(create.progress)
       expect(f.continue).toBe(create.continue)
       expect(f.submit).toBe(create.post)
-      for (const step of ['details', 'timing', 'budget', 'review'] as const) {
-        expect(f.steps[step]).toEqual({
-          label: create.steps[step].label,
-          title: create.steps[step].title,
-          description: create.steps[step].description,
-        })
+      for (const step of ['details', 'timingBudget', 'review'] as const) {
+        expect(f.steps[step]).toEqual(create.steps[step])
       }
+      expect(f.whenQuestion).toBe(create.steps.timing.title)
+      expect(f.budgetQuestion).toBe(create.steps.budget.title)
       expect(f.titleLabel).toBe(create.fields.title)
       expect(f.categoriesLabel).toBe(create.fields.categories)
-      expect(f.whenLabel).toBe(create.fields.when)
       expect(f.whenFlexible).toBe(create.fields.flexible)
       expect(f.whenBefore).toBe(create.fields.before)
       expect(f.whenExact).toBe(create.fields.exact)

@@ -41,11 +41,9 @@ import {
 const USER = 'story-poster'
 const ORDER: CreateTaskStepId[] = [
   'location',
-  'address',
   'details',
-  'timing',
   'photos',
-  'budget',
+  'timingBudget',
   'review',
 ]
 
@@ -99,8 +97,8 @@ async function arrived(heading: HTMLElement) {
   return heading
 }
 
-/** On the address step with the pin set but no exact address yet. */
-const addressToAdd = atStep('address', {
+/** On the location step with the pin set but no exact address yet. */
+const addressToAdd = atStep('location', {
   ...answers,
   addressLine1: '',
   city: '',
@@ -132,8 +130,8 @@ function photoLibrary(canvasElement: HTMLElement): HTMLInputElement {
   return library
 }
 
-/** The band's map, hidden on phones once the form has the whole screen. */
-function bandMap(canvasElement: HTMLElement): Element {
+/** The map, hidden on phones once the form has the whole screen. */
+function stepMap(canvasElement: HTMLElement): Element {
   const map = canvasElement.querySelector('[data-map-style]')
   if (!map) throw new Error('No map')
   return map
@@ -160,12 +158,12 @@ function shareLocation() {
 }
 
 /**
- * Phones, location step (FE-352): the short card and how much of the screen
- * the map keeps above it. Fresh visits, so no draft notice takes room.
+ * Phones, location step (FE-706): the map with the area under its pin, then
+ * the question on a sheet over its foot, and the start of the exact address
+ * above Continue. Fresh visits, so no draft notice takes room.
  */
 function phoneLocation(
   viewport: keyof typeof CREATE_TASK_PHONE_VIEWPORTS,
-  minMapShare: number,
 ): Story {
   const { width, height } = CREATE_TASK_PHONE_VIEWPORTS[viewport].styles
   return {
@@ -178,7 +176,7 @@ function phoneLocation(
       await canvas.findByRole('heading', { name: 'Where is the task?' })
       await expect(`${window.innerWidth}px`).toBe(width)
       await expect(`${window.innerHeight}px`).toBe(height)
-      await expect(canvas.getByText('Step 1 of 7 · Location')).toBeVisible()
+      await expect(canvas.getByText('Step 1 of 5 · Location')).toBeVisible()
       await expect(
         canvas.getByText(
           'Move the map so the pin sits near the job. Workers only see this approximate area, not your address.',
@@ -190,12 +188,17 @@ function phoneLocation(
           /^(Workers will see: .+|Move the map to set the area\.)$/,
         ),
       ).toBeVisible()
-      await expect(
-        canvas.getByRole('button', { name: /Continue/ }),
-      ).toBeVisible()
-      await expect(canvas.queryByLabelText(/Address line 1/)).toBeNull()
+      // 40% of the screen, less the 16 the sheet covers.
       const map = await storyVisibleMapHeight(canvasElement)
-      await expect(map / window.innerHeight).toBeGreaterThanOrEqual(minMapShare)
+      await expect(map).toBe(Math.round(window.innerHeight * 0.4) - 16)
+      // The address has started before anyone scrolls.
+      const next = canvas.getByRole('button', { name: /Continue/ })
+      await expect(next).toBeVisible()
+      await expect(
+        canvas
+          .getByRole('heading', { name: 'Exact address' })
+          .getBoundingClientRect().bottom,
+      ).toBeLessThan(next.getBoundingClientRect().top)
     },
   }
 }
@@ -303,7 +306,10 @@ function locationRulesAt(width: number): Story {
   }
 }
 
-/** create.location: the full-screen map and a short card; no address, no Back. */
+/**
+ * create.location: the map, the question, and the exact address with who it is
+ * shared with; one screen, no Back. "Use {address}" waits for the pin.
+ */
 export const Location: Story = {
   decorators: [fresh],
   play: async ({ canvasElement }) => {
@@ -315,58 +321,25 @@ export const Location: Story = {
     await expect(
       canvas.getByText(/Workers only see this approximate area/),
     ).toBeVisible()
-    await expect(canvas.queryByLabelText(/Address line 1/)).toBeNull()
-    await expect(canvas.queryByRole('button', { name: /Back/ })).toBeNull()
-  },
-}
-
-/** Continue on the map, with the pin set, goes to the exact address. */
-export const LocationContinue: Story = {
-  decorators: [atStep('location')],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: 'Where is the task?' })
-    await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
-    // The map shrinks to the band and the form fades in.
-    const heading = await canvas.findByRole('heading', {
-      name: "What's the exact address?",
-    })
-    await waitFor(() => expect(heading).toBeVisible())
-  },
-}
-
-/** create.address: the exact address under the map band, and why it's safe. */
-export const Address: Story = {
-  decorators: [addressToAdd],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { name: "What's the exact address?" }),
-    ).toBeVisible()
-    await expect(
-      canvas.getByText(
-        'Only shared with the worker you accept, after you accept their quote.',
-      ),
-    ).toBeVisible()
+      canvas.getByRole('region', { name: 'Exact address' }),
+    ).toHaveTextContent(
+      'Only shared with the worker you accept, after you accept their quote.',
+    )
     const field = canvas.getByLabelText(/Address line 1/)
     await expect(field).toHaveValue('')
+    // Said once, under the section's title.
     await expect(field).not.toHaveAccessibleDescription()
     await expect(
       canvas.queryByText('Shared only with the worker you accept.'),
     ).toBeNull()
-    await expect(
-      canvas.getByRole('button', { name: 'Use Westminster, London' }),
-    ).toBeEnabled()
-    await expect(
-      canvas.getByRole('button', { name: 'Change the task location' }),
-    ).toBeVisible()
-    await expect(canvas.getByRole('button', { name: /Back/ })).toBeVisible()
+    await expect(canvas.queryByRole('button', { name: /Back/ })).toBeNull()
   },
 }
 
-/** A draft with an address restores it here; Continue goes on to the details. */
-export const AddressFilled: Story = {
-  decorators: [atStep('address')],
+/** A draft with an address restores it here; Continue goes on to the task. */
+export const LocationContinue: Story = {
+  decorators: [atStep('location')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByLabelText(/Address line 1/)).toHaveValue(
@@ -375,24 +348,51 @@ export const AddressFilled: Story = {
     await expect(canvas.getByLabelText(/^City/)).toHaveValue('London')
     await expect(canvas.getByLabelText(/Postcode/)).toHaveValue('SW1A 1AA')
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
-    await expect(
+    // The map shrinks to the band and the form fades in.
+    await arrived(
       await canvas.findByRole('heading', { name: 'What needs doing?' }),
-    ).toBeVisible()
+    )
   },
 }
 
-/** Continue with no address: the field says what's missing and takes focus. */
-export const AddressMissing: Story = {
+/** Continue with the pin but no address: the field says what's missing and takes focus. */
+export const LocationAddressMissing: Story = {
   decorators: [addressToAdd],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "What's the exact address?" })
+    await canvas.findByRole('heading', { name: 'Where is the task?' })
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     const field = canvas.getByLabelText(/Address line 1/)
     await waitFor(() => expect(field).toHaveFocus())
     await expect(field).toHaveAccessibleDescription(
       /Add the first line of the address\./,
     )
+    // It goes as soon as something is typed, not when the field is left.
+    await userEvent.type(field, '12')
+    await waitFor(() => expect(field).not.toHaveAccessibleDescription())
+  },
+}
+
+/**
+ * Continue with nothing at all: the map says what it needs, and so does the
+ * address. The first of them takes the focus.
+ */
+export const LocationNothingYet: Story = {
+  decorators: [fresh],
+  play: async ({ canvasElement }) => {
+    await confirmAllowedTasks(canvasElement)
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
+    const note = await canvas.findByText(
+      'Search or move the map to set the area.',
+    )
+    await waitFor(() => expect(note).toHaveFocus())
+    await expect(
+      canvas.getByLabelText(/Address line 1/),
+    ).toHaveAccessibleDescription(/Add the first line of the address\./)
+    await expect(
+      canvas.getByRole('heading', { name: 'Where is the task?' }),
+    ).toBeVisible()
   },
 }
 
@@ -400,9 +400,9 @@ export const AddressMissing: Story = {
  * "Use {address}" splits the pin's label into the five fields, only when
  * tapped. The label here has a street, so line 1 is filled too.
  */
-export const AddressUsePinAddress: Story = {
+export const LocationUsePinAddress: Story = {
   decorators: [
-    atStep('address', {
+    atStep('location', {
       ...answers,
       addressLine1: '',
       city: '',
@@ -416,42 +416,14 @@ export const AddressUsePinAddress: Story = {
     const field = await canvas.findByLabelText(/Address line 1/)
     await expect(field).toHaveValue('')
     await userEvent.click(
-      canvas.getByRole('button', { name: /^Use 12 Clarendon Road/ }),
+      canvas.getByRole('button', {
+        name: 'Use 12 Clarendon Road, Watford, Hertfordshire, WD17 1JJ',
+      }),
     )
     await expect(field).toHaveValue('12 Clarendon Road')
     await expect(canvas.getByLabelText(/^City/)).toHaveValue('Watford')
     await expect(canvas.getByLabelText(/^County/)).toHaveValue('Hertfordshire')
     await expect(canvas.getByLabelText(/Postcode/)).toHaveValue('WD17 1JJ')
-  },
-}
-
-/** Phones: the band, the address form, and "Step 2 of 7". */
-export const AddressPhone: Story = {
-  decorators: [addressToAdd],
-  globals: { viewport: { value: 'iphoneSe2' } },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByRole('heading', { name: "What's the exact address?" }),
-    ).toBeVisible()
-    await expect(canvas.getByText('Step 2 of 7 · Address')).toBeVisible()
-    await expect(canvas.getByLabelText(/Address line 1/)).toBeVisible()
-    await expect(canvas.getByRole('button', { name: /Continue/ })).toBeVisible()
-  },
-}
-
-/** zh-HK: the address step in Traditional Chinese. */
-export const AddressZhHk: Story = {
-  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/create' } } },
-  decorators: [addressToAdd, zhHk],
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByRole('heading', { name: '工作的詳細地址是？' }),
-    ).toBeVisible()
-    await expect(
-      canvas.getByText('只會在你接受報價後，分享給你選擇的工作者。'),
-    ).toBeVisible()
   },
 }
 
@@ -476,7 +448,7 @@ export const Details: Story = {
   },
 }
 
-/** Phones, details onward (FE-355): the form has the whole screen, with no band or area chip. */
+/** Phones, the later steps (FE-355): the form has the whole screen, with no map or area chip. */
 export const DetailsPhone: Story = {
   globals: { viewport: { value: 'mobile1' } },
   decorators: [atStep('details')],
@@ -485,9 +457,9 @@ export const DetailsPhone: Story = {
     await expect(
       await canvas.findByRole('heading', { name: 'What needs doing?' }),
     ).toBeVisible()
-    await expect(canvas.getByText('Step 3 of 7 · Task')).toBeVisible()
+    await expect(canvas.getByText('Step 2 of 5 · Task')).toBeVisible()
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
-    await expect(bandMap(canvasElement)).not.toBeVisible()
+    await expect(stepMap(canvasElement)).not.toBeVisible()
     await expect(
       canvas.queryByRole('button', { name: 'Change the task location' }),
     ).toBeNull()
@@ -497,18 +469,22 @@ export const DetailsPhone: Story = {
 }
 
 /**
- * Phones: Continue on the address step slides the form up from the bottom
- * over the band; then it has the whole screen and the band is gone. The
- * title takes focus once the form has stopped, without scrolling the page.
+ * Phones: Continue on the location step slides the form up from the bottom
+ * over the map; then it has the whole screen and the map is gone. The title
+ * takes focus once the form has stopped, at the top of the page.
  */
-export const AddressToDetailsPhone: Story = {
-  decorators: [atStep('address')],
+export const LocationToDetailsPhone: Story = {
+  decorators: [atStep('location')],
   globals: { viewport: { value: 'iphoneSe2' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "What's the exact address?" })
-    await expect(await storyVisibleMapHeight(canvasElement)).toBe(160)
-    await expect(bandMap(canvasElement)).toBeVisible()
+    await canvas.findByRole('heading', { name: 'Where is the task?' })
+    await expect(await storyVisibleMapHeight(canvasElement)).toBeGreaterThan(
+      200,
+    )
+    await expect(stepMap(canvasElement)).toBeVisible()
+    // As someone who has just filled in the address: at the end of the page.
+    window.scrollTo(0, document.body.scrollHeight)
 
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     const heading = await canvas.findByRole('heading', {
@@ -518,11 +494,11 @@ export const AddressToDetailsPhone: Story = {
       getComputedStyle(storyStepCard(canvasElement)).animationName,
     ).toBe('slide-from-bottom-full')
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
-    await expect(bandMap(canvasElement)).not.toBeVisible()
+    await expect(stepMap(canvasElement)).not.toBeVisible()
     await expect(
       canvas.queryByRole('button', { name: 'Change the task location' }),
     ).toBeNull()
-    await expect(canvas.getByText('Step 3 of 7 · Task')).toBeVisible()
+    await expect(canvas.getByText('Step 2 of 5 · Task')).toBeVisible()
     await waitFor(() =>
       expect(heading.closest('[tabindex="-1"]')).toHaveFocus(),
     )
@@ -530,8 +506,8 @@ export const AddressToDetailsPhone: Story = {
   },
 }
 
-/** Phones: Back from the details slides the form down, and the band opens again. */
-export const DetailsBackToAddressPhone: Story = {
+/** Phones: Back from the task brings the map in again, with the address kept. */
+export const DetailsBackToLocationPhone: Story = {
   decorators: [atStep('details')],
   globals: { viewport: { value: 'iphoneSe2' } },
   play: async ({ canvasElement }) => {
@@ -540,42 +516,53 @@ export const DetailsBackToAddressPhone: Story = {
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
 
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }))
-    await canvas.findByRole('heading', { name: "What's the exact address?" })
-    await expect(await storyVisibleMapHeight(canvasElement)).toBe(160)
-    await expect(bandMap(canvasElement)).toBeVisible()
-    await expect(
-      canvas.getByRole('button', { name: 'Change the task location' }),
-    ).toBeVisible()
+    await canvas.findByRole('heading', { name: 'Where is the task?' })
+    await expect(await storyVisibleMapHeight(canvasElement)).toBeGreaterThan(
+      200,
+    )
+    await expect(stepMap(canvasElement)).toBeVisible()
+    await expect(canvas.getByLabelText(/Address line 1/)).toHaveValue(
+      '12 Example Street',
+    )
   },
 }
 
-/** Desktop is unchanged: the details step keeps the band and its area chip, with no slide. */
-export const AddressToDetailsDesktop: Story = {
-  decorators: [atStep('address')],
+/** Desktop: from the task on, the map is a band over the form with its area chip, and nothing slides. */
+export const LocationToDetailsDesktop: Story = {
+  decorators: [atStep('location')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "What's the exact address?" })
-    const band = await storyVisibleMapHeight(canvasElement)
-    await expect(band).toBeGreaterThan(90)
-
+    await canvas.findByRole('heading', { name: 'Where is the task?' })
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     await canvas.findByRole('heading', { name: 'What needs doing?' })
     await expect(
       getComputedStyle(storyStepCard(canvasElement)).animationName,
     ).toBe('none')
-    await expect(await storyVisibleMapHeight(canvasElement)).toBe(band)
-    await expect(bandMap(canvasElement)).toBeVisible()
+    await expect(await storyVisibleMapHeight(canvasElement)).toBeGreaterThan(90)
+    await expect(stepMap(canvasElement)).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'Change the task location' }),
     ).toBeVisible()
   },
 }
 
-/** create.timing: picking a date and time shows the date and time fields. */
+/**
+ * create.timingBudget: both questions on one screen, each a section with its
+ * own title. Picking a date and time shows the date and time fields.
+ */
 export const Timing: Story = {
-  decorators: [atStep('timing')],
+  decorators: [atStep('timingBudget')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole('heading', { name: 'Timing and budget' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('region', { name: 'When do you need it?' }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('region', { name: 'Do you have a budget in mind?' }),
+    ).toBeVisible()
     await userEvent.click(
       await canvas.findByRole('radio', { name: 'On a date and time' }),
     )
@@ -602,11 +589,11 @@ export const Timing: Story = {
 }
 
 /**
- * create.timing with Slashie Pro (FE-603, Ryan 22 Nov): "Mark as urgent"
+ * create.timingBudget with Slashie Pro (FE-603, Ryan 22 Nov): "Mark as urgent"
  * follows the timing choice, off until it is ticked.
  */
 export const TimingUrgentWithPro: Story = {
-  decorators: [atStep('timing'), withPro],
+  decorators: [atStep('timingBudget'), withPro],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const urgent = await canvas.findByRole('checkbox', {
@@ -621,10 +608,10 @@ export const TimingUrgentWithPro: Story = {
   },
 }
 
-/** A date that has passed is turned down on Continue. */
+/** A date that has passed is turned down on Continue, and takes the focus. */
 export const DateInThePast: Story = {
   decorators: [
-    atStep('timing', {
+    atStep('timingBudget', {
       ...answers,
       datetimeType: TaskDateTimeType.Before,
       preferredDate: storyDateInDays(-2),
@@ -638,6 +625,9 @@ export const DateInThePast: Story = {
     await expect(
       await canvas.findByText('Pick today or a later date.'),
     ).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: /^Done by/ })).toHaveFocus(),
+    )
   },
 }
 
@@ -664,7 +654,7 @@ export const Photos: Story = {
   },
 }
 
-/** No photos: Continue goes straight on to the budget. */
+/** No photos: Continue goes straight on to timing and budget. */
 export const PhotosContinueWithout: Story = {
   decorators: [atStep('photos')],
   play: async ({ canvasElement }) => {
@@ -672,21 +662,19 @@ export const PhotosContinueWithout: Story = {
     await canvas.findByRole('heading', { name: 'Details' })
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     await arrived(
-      await canvas.findByRole('heading', {
-        name: 'Do you have a budget in mind?',
-      }),
+      await canvas.findByRole('heading', { name: 'Timing and budget' }),
     )
   },
 }
 
-/** Phones: two photos picked, each with a preview and a remove button; "Step 5 of 7". */
+/** Phones: two photos picked, each with a preview and a remove button; "Step 3 of 5". */
 export const PhotosWithPhotos: Story = {
   decorators: [atStep('photos')],
   globals: { viewport: { value: 'mobile1' } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: 'Details' })
-    await expect(canvas.getByText('Step 5 of 7 · Details')).toBeVisible()
+    await expect(canvas.getByText('Step 3 of 5 · Details')).toBeVisible()
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
     await userEvent.upload(photoLibrary(canvasElement), [
       await storyPng('tap.png', '#9ec5e8'),
@@ -729,12 +717,12 @@ export const PhotosConvertingPhoto: Story = {
 }
 
 /**
- * create.budget, a saved draft with an amount (Ryan 22 Nov): Set a budget is
- * picked under the title that asks, the amount and what it's for show, and
+ * create.timingBudget, a saved draft with an amount (Ryan 22 Nov): Set a budget
+ * is picked under the title that asks, the amount and what it's for show, and
  * Open budget folds them into the note. The accepted payment methods are asked either way.
  */
 export const Budget: Story = {
-  decorators: [atStep('budget')],
+  decorators: [atStep('timingBudget')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
@@ -760,9 +748,9 @@ export const Budget: Story = {
   },
 }
 
-/** create.budget with Slashie Pro: what the amount is for can be picked. */
+/** create.timingBudget with Slashie Pro: what the amount is for can be picked. */
 export const BudgetUnitsWithPro: Story = {
-  decorators: [atStep('budget'), withPro],
+  decorators: [atStep('timingBudget'), withPro],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByLabelText(/^Amount/)).toHaveValue(80)
@@ -804,12 +792,17 @@ export const ReviewKeepsProChoicesWithPro: Story = {
 }
 
 /**
- * create.budget on a new task: neither answer is picked and nothing shows
- * under them. Continue asks for one, and stays on the step.
+ * create.timingBudget on a new task: neither answer is picked and nothing shows
+ * under them. Continue asks for one, brings the question into view, and stays
+ * on the step.
  */
 export const BudgetNotAnswered: Story = {
   decorators: [
-    atStep('budget', { ...answers, budgetMajor: '', budgetAnswered: false }),
+    atStep('timingBudget', {
+      ...answers,
+      budgetMajor: '',
+      budgetAnswered: false,
+    }),
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -828,6 +821,9 @@ export const BudgetNotAnswered: Story = {
     await expect(
       await canvas.findByText('Choose one to continue.'),
     ).toBeVisible()
+    await waitFor(() =>
+      expect(canvas.getByRole('radio', { name: 'Set a budget' })).toHaveFocus(),
+    )
     // Open budget is a full answer: Continue then moves on to the review.
     await userEvent.click(canvas.getByRole('radio', { name: 'Open budget' }))
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
@@ -837,7 +833,10 @@ export const BudgetNotAnswered: Story = {
   },
 }
 
-/** create.review: what workers will see, then Post task. */
+/**
+ * create.review: what workers will see in one box, the exact address in another
+ * that says who gets it, then Post task.
+ */
 export const Review: Story = {
   decorators: [atStep('review')],
   play: async ({ canvasElement }) => {
@@ -846,9 +845,13 @@ export const Review: Story = {
       await canvas.findByRole('heading', { name: 'What workers will see' }),
     ).toBeVisible()
     await expect(canvas.getByText('Fix a leaking kitchen tap')).toBeVisible()
-    await expect(
-      canvas.getByText('12 Example Street, London, SW1A 1AA'),
-    ).toBeVisible()
+    const address = canvas.getByText('12 Example Street, London, SW1A 1AA')
+    await expect(address).toBeVisible()
+    const box = address.closest('[data-private-address]')
+    await expect(box).toHaveTextContent(
+      'Shared only with the worker you accept.',
+    )
+    await expect(box).not.toHaveTextContent('Fix a leaking kitchen tap')
     await expect(canvas.getByText('£80 · Cash')).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'Post task' }),
@@ -856,7 +859,7 @@ export const Review: Story = {
   },
 }
 
-/** Each summary row goes back to the step that asks for it. */
+/** Each summary row goes back to the step that asks for it: when and budget share one. */
 export const ReviewEditGoesBack: Story = {
   decorators: [atStep('review')],
   play: async ({ canvasElement }) => {
@@ -865,7 +868,7 @@ export const ReviewEditGoesBack: Story = {
       await canvas.findByRole('button', { name: 'Edit Timing' }),
     )
     await arrived(
-      await canvas.findByRole('heading', { name: 'When do you need it?' }),
+      await canvas.findByRole('heading', { name: 'Timing and budget' }),
     )
   },
 }
@@ -886,9 +889,7 @@ export const StepsSlideTheWayYouGo: Story = {
     await expect(arriving()).toBeNull()
 
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
-    await canvas.findByRole('heading', {
-      name: 'Do you have a budget in mind?',
-    })
+    await canvas.findByRole('heading', { name: 'Timing and budget' })
     await expect(arriving()).toHaveAttribute('data-step-in', 'forward')
     const forward = getComputedStyle(arriving() as HTMLElement)
     await expect(forward.animationName).toBe('step-in-forward')
@@ -903,7 +904,7 @@ export const StepsSlideTheWayYouGo: Story = {
   },
 }
 
-/** The exact address row's Edit goes to the address step, address kept. */
+/** The exact address row's Edit goes to the location step, address kept. */
 export const ReviewEditAddress: Story = {
   decorators: [atStep('review')],
   play: async ({ canvasElement }) => {
@@ -912,7 +913,7 @@ export const ReviewEditAddress: Story = {
       await canvas.findByRole('button', { name: 'Edit Address' }),
     )
     await arrived(
-      await canvas.findByRole('heading', { name: "What's the exact address?" }),
+      await canvas.findByRole('heading', { name: 'Where is the task?' }),
     )
     await expect(canvas.getByLabelText(/Address line 1/)).toHaveValue(
       '12 Example Street',
@@ -947,7 +948,7 @@ export const ReviewEditArea: Story = {
   },
 }
 
-/** Post task with no exact address: back to the address step, saying why. */
+/** Post task with no exact address: back to the location step, at the field, saying why. */
 export const ReviewMissingAddress: Story = {
   decorators: [
     atStep('review', {
@@ -961,16 +962,18 @@ export const ReviewMissingAddress: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Post task' }))
     await arrived(
-      await canvas.findByRole('heading', { name: "What's the exact address?" }),
+      await canvas.findByRole('heading', { name: 'Where is the task?' }),
     )
     await expect(
       canvas.getByText(
         "Some details are missing. We've taken you to the first one.",
       ),
     ).toBeVisible()
-    await expect(
-      canvas.getByLabelText(/Address line 1/),
-    ).toHaveAccessibleDescription(/Add the first line of the address\./)
+    const field = canvas.getByLabelText(/Address line 1/)
+    await expect(field).toHaveAccessibleDescription(
+      /Add the first line of the address\./,
+    )
+    await waitFor(() => expect(field).toHaveFocus(), { timeout: 2000 })
   },
 }
 
@@ -1017,7 +1020,7 @@ export const ReviewNeedsConfirmation: Story = {
 
 /** Start over clears the draft and goes back to an unset map. */
 export const StartOver: Story = {
-  decorators: [atStep('budget')],
+  decorators: [atStep('timingBudget')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(
@@ -1049,16 +1052,16 @@ export const ZhHk: Story = {
   },
 }
 
-/** iPhone SE (2nd and 3rd gen): the short card leaves the map half the screen. */
-export const LocationPhone: Story = phoneLocation('iphoneSe2', 0.5)
+/** iPhone SE (2nd and 3rd gen): the map, the question and the start of the address. */
+export const LocationPhone: Story = phoneLocation('iphoneSe2')
 
-/** iPhone SE (1st gen): the short card still leaves the map 40% of the screen. */
-export const LocationSmallPhone: Story = phoneLocation('iphoneSe1', 0.4)
+/** iPhone SE (1st gen): the same, on the smallest screen. */
+export const LocationSmallPhone: Story = phoneLocation('iphoneSe1')
 
-/** iPhone 15: the short card. */
-export const LocationLargePhone: Story = phoneLocation('iphone15', 0.5)
+/** iPhone 15. */
+export const LocationLargePhone: Story = phoneLocation('iphone15')
 
-/** zh-HK, iPhone SE (2nd and 3rd gen): the short card, still half the screen of map. */
+/** zh-HK, iPhone SE (2nd and 3rd gen): the location step in Traditional Chinese. */
 export const LocationPhoneZhHk: Story = {
   parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/create' } } },
   decorators: [fresh, zhHk],
@@ -1075,8 +1078,11 @@ export const LocationPhoneZhHk: Story = {
         '移動地圖，把圖釘放在工作地點附近。工作者只會看到這個大約位置，不會看到你的地址。',
       ),
     ).toBeVisible()
+    await expect(
+      canvas.getByText('只會在你接受報價後，分享給你選擇的工作者。'),
+    ).toBeInTheDocument()
     const map = await storyVisibleMapHeight(canvasElement, /繼續/)
-    await expect(map / window.innerHeight).toBeGreaterThanOrEqual(0.5)
+    await expect(map).toBe(Math.round(window.innerHeight * 0.4) - 16)
   },
 }
 
@@ -1197,9 +1203,8 @@ export const DetailsRules1920: Story = {
 }
 
 /**
- * R5: the location step keeps its compact map card; the card (its content on
- * phones and tablets) sits on the container line, under the flow header on the
- * logo line.
+ * R5: the location step's card on the map (its content on phones and tablets)
+ * sits on the container line, under the flow header on the logo line.
  */
 export const LocationRules390: Story = locationRulesAt(390)
 

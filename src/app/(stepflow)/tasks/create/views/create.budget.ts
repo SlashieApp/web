@@ -1,15 +1,12 @@
-import type { CreateTaskViewConfig } from './types'
+import type { CreateTaskStepPart } from './types'
 
 /**
- * "Do you have a budget in mind?" first (Ryan 22 Nov): Set a budget (the
- * amount, then what it's for) or Open budget, then the payment methods the
- * poster accepts.
+ * "Do you have a budget in mind?" (Ryan 22 Nov): Set a budget (the amount,
+ * then what it's for) or Open budget, then the payment methods the poster
+ * accepts. The second half of the timing and budget step.
  */
-export const createBudget: CreateTaskViewConfig = {
-  layout: 'step',
-  step: 'budget',
-  map: 'desktopBand',
-  sections: ['budget'],
+export const budgetPart: CreateTaskStepPart = {
+  section: 'budget',
   fields: [
     'budgetMajor',
     'budgetUnit',
@@ -18,5 +15,4 @@ export const createBudget: CreateTaskViewConfig = {
     'budgetCurrency',
     'paymentMethods',
   ],
-  primary: 'continue',
 }

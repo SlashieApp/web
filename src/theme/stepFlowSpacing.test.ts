@@ -89,13 +89,9 @@ describe('the step flow frame', () => {
   const layout = SURFACES.StepFlowLayout
 
   it('is title 8 description, 24 to the first field, fields 20 apart', () => {
-    expect(layout).toContain("'form.titleToSubtitle'")
-    expect(layout).toContain("mb={compact ? 0 : 'form.headerToBody'}")
+    expect(layout).toContain('gap="form.titleToSubtitle"')
+    expect(layout).toContain('mb="form.headerToBody"')
     expect(layout).toContain('<FormStack>')
-  })
-
-  it('keeps the compact map step header at 4 (the tighter header)', () => {
-    expect(layout).toContain('gap={compact ? 1 :')
   })
 
   it('ends the body 20 above Continue and draws no line over the bar', () => {
@@ -106,12 +102,10 @@ describe('the step flow frame', () => {
     expect(bar).toContain('size="form"')
   })
 
-  it('post a task: the form steps share it, the map step keeps its tight card', () => {
+  it('post a task: every step shares it, the one with the map too (FE-706)', () => {
     const map = SURFACES.CreateTaskMapLayout
-    expect(map).toContain('<StepFlowBody errorText={errorText}>')
+    expect(map.match(/<StepFlowBody errorText=\{errorText\}>/g)).toHaveLength(2)
     expect(map.match(/pb="form\.bodyToAction"/g)).toHaveLength(2)
-    // The compact card's header-to-block gaps stay 8 (phone) and 16 (lg).
-    expect(map).toContain('gap={{ base: 2, lg: 4 }}')
   })
 })
 
@@ -222,7 +216,7 @@ describe('sections and fields', () => {
     expect(paywall).toContain('size="form"')
   })
 
-  it('the address: the field is the input alone, the Use pin address button is the next piece', () => {
+  it('the address: "Use {address}" first, then each field with the input alone', () => {
     const address = SURFACES.CreateTaskAddressSection
     const field = address.slice(
       address.indexOf('<FormField'),
@@ -230,7 +224,12 @@ describe('sections and fields', () => {
     )
     expect(field).toContain('<Input')
     expect(field).not.toContain('<Button')
-    expect(address).toContain('<Stack gap="form.alternativesGap">')
+    expect(address.indexOf('onClick={onUsePinAddress}')).toBeLessThan(
+      address.indexOf('<FormField'),
+    )
+    // Titled in the create flow, plain fields in Edit task: 20 apart in both.
+    expect(address).toContain('<FormSection')
+    expect(address).toContain('<FormStack>{fields}</FormStack>')
   })
 
   it('a choice group and the category tiles draw their error with the shared error line', () => {

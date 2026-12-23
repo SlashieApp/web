@@ -52,7 +52,9 @@ function normalizePostcode(outward: string, inward: string): string {
  * A Mapbox label, or an older one-line address, as the form's parts.
  * "12 Clarendon Road, Watford, Hertfordshire, WD17 1JJ, United Kingdom"
  * becomes line 1, city Watford, county Hertfordshire, postcode WD17 1JJ.
- * A second street segment (a flat) is line 2.
+ * A second street segment (a flat) is line 2. What follows a postcode is left
+ * out, unless the postcode comes first: a searched postcode's label is
+ * "WD17 1JJ, Watford, Hertfordshire, England, United Kingdom".
  */
 export function parseExactAddress(raw: string): ExactAddress {
   const segments = raw
@@ -61,21 +63,23 @@ export function parseExactAddress(raw: string): ExactAddress {
     .filter((part) => part && !NATIONS.has(part.toLowerCase()))
 
   let postcode = ''
-  const before: string[] = []
+  let postcodeFirst = false
+  const parts: string[] = []
   for (const segment of segments) {
     const match = POSTCODE.exec(segment)
     if (!match || postcode) {
-      if (!postcode) before.push(segment)
+      if (!postcode || postcodeFirst) parts.push(segment)
       continue
     }
     postcode = normalizePostcode(match[1], match[2])
     const cityInSegment = segment.slice(0, match.index).trim()
-    if (cityInSegment) before.push(cityInSegment)
+    if (cityInSegment) parts.push(cityInSegment)
+    postcodeFirst = parts.length === 0
   }
 
   const lines: string[] = []
   const places: string[] = []
-  for (const segment of before) {
+  for (const segment of parts) {
     if (isAddressLine(segment)) lines.push(segment)
     else places.push(segment)
   }
@@ -101,4 +105,35 @@ export function formatExactAddress(address: ExactAddress): string {
     .map((part) => part.trim())
     .filter(Boolean)
     .join(', ')
+}
+
+/**
+ * A label the map gave ("..., United Kingdom"), not the words someone typed
+ * to search with.
+ */
+export function isMapLabel(value: string): boolean {
+  const parts = value.split(',')
+  return (
+    parts.length > 1 &&
+    NATIONS.has(parts[parts.length - 1].trim().toLowerCase())
+  )
+}
+
+/**
+ * The form's address after "Use {address}". A street address replaces every
+ * part. A town or a postcode has no first line, so it fills the parts it has
+ * and leaves the rest as typed.
+ */
+export function withPinAddress(
+  typed: ExactAddress,
+  pinAddress: string,
+): ExactAddress {
+  const pin = parseExactAddress(pinAddress)
+  if (pin.addressLine1) return pin
+  return {
+    ...typed,
+    city: pin.city || typed.city,
+    county: pin.county || typed.county,
+    postcode: pin.postcode || typed.postcode,
+  }
 }

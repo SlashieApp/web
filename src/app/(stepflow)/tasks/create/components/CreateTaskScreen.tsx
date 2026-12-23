@@ -19,6 +19,7 @@ import { LuMapPin } from 'react-icons/lu'
 
 import { AppStatusBanners } from '@/app/(auth)/components/ui/AppStatusBanners'
 import type { ContactOption } from '@/app/(dashboard)/profile/profileEligibility'
+import { showFirstProblem } from '@/app/(stepflow)/showFirstProblem'
 import CreateTask from '@/app/(stepflow)/tasks/create/graphql/CreateTask.gql'
 import { MARKETPLACE_MAP_MOTION_MS } from '@/app/(task)/helpers/marketplaceMap/motion'
 import {
@@ -61,6 +62,8 @@ import { townOnly } from '@/utils/taskLocationDisplay'
 import {
   Button,
   FormCheckbox,
+  FormSection,
+  FormStack,
   Modal,
   ModalButton,
   StepFlowHeader,
@@ -112,12 +115,12 @@ import {
   type CreateTaskSection,
   type CreateTaskStepId,
   type CreateTaskStepView,
+  addressPart,
   createTaskStep,
   getCreateTaskView,
 } from '../views'
 import { CreateTaskLocationMap } from './layout/map/CreateTaskLocationMap'
 import {
-  CREATE_TASK_SHEET_MS,
   CreateTaskMapLayout,
   type StepDirection,
 } from './layout/shared/CreateTaskMapLayout'
@@ -209,12 +212,12 @@ export type CreateTaskScreenProps = {
 }
 
 /**
- * /tasks/create (FE-295). Pick the spot on the full-screen map, then the
- * exact address (FE-352) under the map band, then details, timing, photos
- * (optional, FE-355) and budget, then review what workers will see and
- * post. From the details step on, phones give the form the whole screen.
- * What each step shows comes from its named view (views/README.md). Answers
- * are kept as a draft on this browser until the task is posted.
+ * /tasks/create (FE-295), in five steps (FE-706): the spot on the map and the
+ * exact address on one screen, the task, its details (optional), timing and
+ * budget on one screen, then review what workers will see and post. From the
+ * second step on, phones give the form the whole screen. What each step shows
+ * comes from its named view (views/README.md). Answers are kept as a draft on
+ * this browser until the task is posted.
  */
 export function CreateTaskScreen({
   userId,
@@ -258,9 +261,26 @@ export function CreateTaskScreen({
         }
       : defaults,
   })
-  const { register, setValue, watch, getValues, trigger, handleSubmit } = form
+  const {
+    register,
+    setValue,
+    watch,
+    getValues,
+    getFieldState,
+    trigger,
+    handleSubmit,
+  } = form
   const errors = form.formState.errors
   const values = watch()
+  // Continue checks a step without a submit, so an error it finds would stay
+  // until the field is left. It is checked again as the poster types.
+  useEffect(() => {
+    const typing = watch((_, { name, type }) => {
+      if (type !== 'change' || !name) return
+      if (getFieldState(name).error) void trigger(name)
+    })
+    return () => typing.unsubscribe()
+  }, [getFieldState, trigger, watch])
   // Slashie Pro on the account (FE-603): urgent and budget units. Without it
   // a unit a draft or a copied task carried is not shown, and never sent.
   const hasPro = useAccountHasPro()
@@ -280,6 +300,9 @@ export function CreateTaskScreen({
   const [publishing, setPublishing] = useState(false)
   const [photoProgress, setPhotoProgress] =
     useState<PhotoUploadProgress | null>(null)
+  // Continue or Post found something to put right: counted, so the same step
+  // can say so again.
+  const [problems, setProblems] = useState(0)
   const headingRef = useRef<HTMLDivElement>(null)
   // One publish at a time, and none after a success (FE-213).
   const publishLockRef = useRef(false)
@@ -292,8 +315,8 @@ export function CreateTaskScreen({
     startCentre,
     skipGeolocation:
       Boolean(repostTaskId) || Boolean(draft?.values.locationLat),
-    initialPinChosen: Boolean(draft?.values.locationLat),
   })
+  const { keepPin } = location
   const publicArea = usePublicTaskArea(
     values.locationLat,
     values.locationLng,
@@ -318,9 +341,6 @@ export function CreateTaskScreen({
     if (!source || repostAppliedRef.current) return
     repostAppliedRef.current = true
     const copied = taskToEditFormValues(source, budgetCopy)
-    if (copied.locationLat && copied.locationLng) {
-      location.pinChosenRef.current = true
-    }
     form.reset({
       ...getValues(),
       title: copied.title,
@@ -341,7 +361,8 @@ export function CreateTaskScreen({
       openBudget: copied.openBudget,
       paymentMethods: copied.paymentMethods,
     })
-  }, [budgetCopy, form, getValues, location.pinChosenRef, repostData])
+    keepPin()
+  }, [budgetCopy, form, getValues, keepPin, repostData])
 
   // Keep the draft: at every step change, and a moment after each answer.
   const stepRef = useRef(step)
@@ -378,26 +399,29 @@ export function CreateTaskScreen({
     }
   }, [draftKey, getValues, watch])
 
-  // Move focus to the new step's title once it has stopped moving: after the
-  // map resizes between full screen and the band, or after the phone form
-  // slides over or off the band (FE-355). Sooner, focus would scroll the
-  // page to where the title still is on its way in.
-  const prevStepRef = useRef(step)
+  // Where the focus goes: to the new step's title, or to the first problem
+  // when Continue or Post found one (on this step, or the step Post went back
+  // to). Once it has stopped moving: leaving or entering the map takes a
+  // moment, and sooner the focus would scroll the page to where the title
+  // still is on its way in.
+  const shownRef = useRef({ step, problems })
   useEffect(() => {
-    const prev = prevStepRef.current
-    if (prev === step) return
-    prevStepRef.current = step
-    const from = createTaskStep(prev).map
-    const to = createTaskStep(step).map
-    const wait =
-      reducedMotion || from === to
-        ? 0
-        : from === 'full' || to === 'full'
-          ? MARKETPLACE_MAP_MOTION_MS
-          : CREATE_TASK_SHEET_MS
-    const timer = window.setTimeout(() => headingRef.current?.focus(), wait)
+    const before = shownRef.current
+    const moved = before.step !== step
+    const failed = before.problems !== problems
+    if (!moved && !failed) return
+    shownRef.current = { step, problems }
+    const sameMap = createTaskStep(before.step).map === createTaskStep(step).map
+    const timer = window.setTimeout(
+      () => {
+        const screen = headingRef.current?.closest('main')
+        if (failed && screen && showFirstProblem(screen)) return
+        if (moved) headingRef.current?.focus()
+      },
+      reducedMotion || sameMap ? 0 : MARKETPLACE_MAP_MOTION_MS,
+    )
     return () => window.clearTimeout(timer)
-  }, [step, reducedMotion])
+  }, [step, problems, reducedMotion])
 
   const view = CREATE_TASK_VIEWS[
     getCreateTaskView({ session: 'ready', step })
@@ -408,8 +432,10 @@ export function CreateTaskScreen({
     (view.primary === 'post' || view.sections.includes('photos'))
 
   // Every step change says which way it travels: the next step slides in
-  // from that side (Ryan 22 Nov).
+  // from that side (Ryan 22 Nov). It opens at its top, at once: a page
+  // scrolled down to one step's last field would show the next one half-way.
   const moveTo = (next: CreateTaskStepId) => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
     setStepDirection(createTaskStepDirection(step, next))
     setStep(next)
   }
@@ -429,7 +455,7 @@ export function CreateTaskScreen({
   const startOver = () => {
     const storage = draftStorage()
     if (storage) clearCreateTaskDraft(storage, draftKey)
-    location.pinChosenRef.current = startCentre.source !== 'default'
+    location.forgetPin()
     form.reset(defaults)
     setDone(new Set())
     setDraftNotice(false)
@@ -437,6 +463,19 @@ export function CreateTaskScreen({
     setAllowedChecked(false)
     setAllowedDismissed(false)
     moveTo('location')
+  }
+
+  /** The step's own fields; on the map's step, the address and then the pin. */
+  async function checkStep(): Promise<boolean> {
+    if (step !== 'location') return trigger([...view.fields])
+    const addressReady = await trigger([...addressPart.fields])
+    const placed = await location.applyResolvedLocation({ addressReady })
+    // A pin that could not be placed has said why: checking its fields again
+    // would replace the message.
+    const rest = await trigger(
+      placed ? [...view.fields] : ['acceptedProhibitedUse'],
+    )
+    return addressReady && placed && rest
   }
 
   async function continueStep() {
@@ -448,11 +487,14 @@ export function CreateTaskScreen({
     setServerError(null)
     setAdvancing(true)
     try {
-      if (step === 'location' && !(await location.applyResolvedLocation())) {
-        return
-      }
-      if (!(await trigger([...view.fields], { shouldFocus: true }))) {
-        if (!getValues('acceptedProhibitedUse')) setAllowedDismissed(false)
+      if (!(await checkStep())) {
+        // The allowed-tasks box comes first: it opens over the step.
+        if (
+          view.fields.includes('acceptedProhibitedUse') &&
+          !getValues('acceptedProhibitedUse')
+        )
+          setAllowedDismissed(false)
+        else setProblems((count) => count + 1)
         return
       }
       setDone((prev) => new Set(prev).add(step))
@@ -470,9 +512,6 @@ export function CreateTaskScreen({
     setPublishing(true)
     let created = false
     try {
-      if (!(await trigger([...view.fields], { shouldFocus: true }))) {
-        return false
-      }
       await handleSubmit(
         async (raw) => {
           created = await submit(raw as CreateTaskFormValues)
@@ -480,7 +519,9 @@ export function CreateTaskScreen({
         (formErrors) => {
           setServerError(t.missingDetails)
           const first = createTaskFirstErroredStep(Object.keys(formErrors))
-          if (first) moveTo(first)
+          if (!first) return
+          moveTo(first)
+          setProblems((count) => count + 1)
         },
       )()
       return created
@@ -515,8 +556,9 @@ export function CreateTaskScreen({
       setServerError(t.errors.verifyPhone)
       return false
     }
-    if (!(await location.applyResolvedLocation())) {
+    if (!(await location.applyResolvedLocation({ addressReady: true }))) {
       moveTo('location')
+      setProblems((count) => count + 1)
       return false
     }
     const located = getValues()
@@ -615,7 +657,6 @@ export function CreateTaskScreen({
       case 'location':
         return (
           <CreateTaskLocationSection
-            publicArea={area}
             locationError={
               errors.mapPlaceName?.message ??
               errors.locationLat?.message ??
@@ -627,13 +668,14 @@ export function CreateTaskScreen({
       case 'address':
         return (
           <CreateTaskAddressSection
+            titled
             register={register}
             addressErrors={{
               addressLine1: errors.addressLine1?.message,
               city: errors.city?.message,
               postcode: errors.postcode?.message,
             }}
-            pinAddress={values.mapPlaceName}
+            pinAddress={location.pinAddress}
             onUsePinAddress={location.onUsePinAddress}
           />
         )
@@ -669,56 +711,75 @@ export function CreateTaskScreen({
         )
       case 'timing':
         return (
-          <CreateTaskScheduleSection
-            bare
-            datetimeType={values.datetimeType}
-            onDatetimeTypeChange={(v) => setValue('datetimeType', v, UPDATE)}
-            preferredDate={values.preferredDate}
-            preferredTime={values.preferredTime}
-            onPreferredDateChange={(v) => setValue('preferredDate', v, UPDATE)}
-            onPreferredTimeChange={(v) => setValue('preferredTime', v, UPDATE)}
-            fieldErrors={{
-              preferredDate: errors.preferredDate?.message,
-              preferredTime: errors.preferredTime?.message,
-            }}
-            urgent={{
-              checked: values.isUrgent,
-              locked: !hasPro,
-              onChange: (v) => {
-                if (!hasPro && v) return
-                setValue('isUrgent', v, UPDATE)
-              },
-            }}
-          />
+          <FormSection
+            title={t.steps.timing.title}
+            description={t.steps.timing.description}
+          >
+            <CreateTaskScheduleSection
+              bare
+              questionInTitle
+              datetimeType={values.datetimeType}
+              onDatetimeTypeChange={(v) => setValue('datetimeType', v, UPDATE)}
+              preferredDate={values.preferredDate}
+              preferredTime={values.preferredTime}
+              onPreferredDateChange={(v) =>
+                setValue('preferredDate', v, UPDATE)
+              }
+              onPreferredTimeChange={(v) =>
+                setValue('preferredTime', v, UPDATE)
+              }
+              fieldErrors={{
+                preferredDate: errors.preferredDate?.message,
+                preferredTime: errors.preferredTime?.message,
+              }}
+              urgent={{
+                checked: values.isUrgent,
+                locked: !hasPro,
+                onChange: (v) => {
+                  if (!hasPro && v) return
+                  setValue('isUrgent', v, UPDATE)
+                },
+              }}
+            />
+          </FormSection>
         )
       case 'budget':
         return (
-          <CreateTaskBudgetSection
-            bare
-            questionInTitle
-            register={register}
-            budgetCurrency={values.budgetCurrency}
-            budgetMajor={values.budgetMajor}
-            budgetUnit={unitText}
-            unitChoice={budgetUnitChoice(hasPro)}
-            budgetAnswered={values.budgetAnswered}
-            openBudget={values.openBudget}
-            paymentMethods={values.paymentMethods}
-            onBudgetUnitChange={(v) => setValue('budgetUnit', v, UPDATE)}
-            onBudgetChoiceChange={(choice) => {
-              setValue('budgetAnswered', true, UPDATE)
-              setValue('openBudget', choice === 'open', UPDATE)
-              form.clearErrors(['budgetAnswered', 'budgetMajor', 'budgetUnit'])
-            }}
-            onPaymentMethodsChange={(v) => {
-              setValue('paymentMethods', v, UPDATE)
-              if (v.length > 0) form.clearErrors('paymentMethods')
-            }}
-            budgetChoiceError={errors.budgetAnswered?.message}
-            budgetMajorError={errors.budgetMajor?.message}
-            budgetUnitError={errors.budgetUnit?.message}
-            paymentMethodsError={errors.paymentMethods?.message}
-          />
+          <FormSection
+            title={t.steps.budget.title}
+            description={t.steps.budget.description}
+          >
+            <CreateTaskBudgetSection
+              bare
+              questionInTitle
+              register={register}
+              budgetCurrency={values.budgetCurrency}
+              budgetMajor={values.budgetMajor}
+              budgetUnit={unitText}
+              unitChoice={budgetUnitChoice(hasPro)}
+              budgetAnswered={values.budgetAnswered}
+              openBudget={values.openBudget}
+              paymentMethods={values.paymentMethods}
+              onBudgetUnitChange={(v) => setValue('budgetUnit', v, UPDATE)}
+              onBudgetChoiceChange={(choice) => {
+                setValue('budgetAnswered', true, UPDATE)
+                setValue('openBudget', choice === 'open', UPDATE)
+                form.clearErrors([
+                  'budgetAnswered',
+                  'budgetMajor',
+                  'budgetUnit',
+                ])
+              }}
+              onPaymentMethodsChange={(v) => {
+                setValue('paymentMethods', v, UPDATE)
+                if (v.length > 0) form.clearErrors('paymentMethods')
+              }}
+              budgetChoiceError={errors.budgetAnswered?.message}
+              budgetMajorError={errors.budgetMajor?.message}
+              budgetUnitError={errors.budgetUnit?.message}
+              paymentMethodsError={errors.paymentMethods?.message}
+            />
+          </FormSection>
         )
       case 'summary':
         return (
@@ -789,6 +850,8 @@ export function CreateTaskScreen({
             onLocationChange={location.onMapPlaceNameChange}
             onLocationLatChange={location.onLocationLatChange}
             onLocationLngChange={location.onLocationLngChange}
+            onPinAddress={location.onPinAddress}
+            publicArea={area}
             collapsed={view.map !== 'full'}
             onLocateFailed={location.onLocateFailed}
           />
@@ -828,7 +891,7 @@ export function CreateTaskScreen({
         stepKey={step}
         stepDirection={stepDirection}
         title={copy.title}
-        description={copy.description}
+        description={'description' in copy ? copy.description : undefined}
         errorText={serverError}
         actions={{
           showBack: step !== 'location',
@@ -873,9 +936,12 @@ export function CreateTaskScreen({
             </Button>
           </HStack>
         ) : null}
-        {view.sections.map((id) => (
-          <Fragment key={id}>{section(id)}</Fragment>
-        ))}
+        {/* A step with two questions gives each its own section, 32 apart. */}
+        <FormStack gap="section">
+          {view.sections.map((id) => (
+            <Fragment key={id}>{section(id)}</Fragment>
+          ))}
+        </FormStack>
       </CreateTaskMapLayout>
       <Modal
         open={showAllowed}

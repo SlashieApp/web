@@ -28,7 +28,7 @@ export function createTaskStepDirection(
   return change > 0 ? 'forward' : 'back'
 }
 
-/** 1-based position, for the progress strip ("Step 2 of 7"). */
+/** 1-based position, for the progress strip ("Step 2 of 5"). */
 export function createTaskProgress(id: CreateTaskStepId) {
   const index = ORDER.indexOf(id) + 1
   return {

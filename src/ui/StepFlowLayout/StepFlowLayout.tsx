@@ -206,7 +206,6 @@ export function StepFlowColumn(props: BoxProps) {
 export type StepFlowHeadingProps = {
   title: string
   description?: string
-  compact?: boolean
   /** Callback ref for the title, e.g. to focus it when the step changes. */
   headingRef?: (node: HTMLElement | null) => void
 }
@@ -216,34 +215,24 @@ export type StepFlowHeadingProps = {
  * `titleToSubtitle` (8) under the title, and the first field is `headerToBody`
  * (24) below the block: the heading owns that 24, so put it in a plain
  * container, not a gapped stack.
- *
- * `compact` is the post-a-task map step's tighter header, so the map keeps half
- * the screen: its title and description are 4 apart, and the card around it
- * sets how far the first block sits (8 on phones, 16 from lg).
  */
 export function StepFlowHeading({
   title,
   description,
-  compact = false,
   headingRef,
 }: StepFlowHeadingProps) {
   return (
-    <Stack
-      gap={compact ? 1 : 'form.titleToSubtitle'}
-      mb={compact ? 0 : 'form.headerToBody'}
-    >
+    <Stack gap="form.titleToSubtitle" mb="form.headerToBody">
       <Text
         as="h1"
         ref={headingRef}
         tabIndex={headingRef ? -1 : undefined}
         outline="none"
-        fontSize={compact ? 'xl' : { base: '2xl', md: '3xl' }}
+        fontSize={{ base: '2xl', md: '3xl' }}
         fontWeight={500}
         lineHeight="short"
         color="text.default"
-        letterSpacing={
-          compact ? '-0.015em' : { base: '-0.02em', md: '-0.025em' }
-        }
+        letterSpacing={{ base: '-0.02em', md: '-0.025em' }}
       >
         {title}
       </Text>
@@ -297,6 +286,8 @@ export type StepFlowActionsProps = {
   sticky?: boolean
   /** The bar of the centred card: the button takes the card's width at every size. */
   card?: boolean
+  /** The bar's side padding, when what it sits in is not inset by {@link STEP_FLOW_PX}. */
+  px?: BoxProps['px']
 }
 
 /**
@@ -332,6 +323,7 @@ export function StepFlowActions({
   onContinue,
   sticky = false,
   card = false,
+  px = card ? STEP_FLOW_CARD_PADDING : STEP_FLOW_PX,
 }: StepFlowActionsProps) {
   const barRef = useRef<HTMLDivElement>(null)
   // Only a pinned bar covers anything: a static one sits after the content.
@@ -342,7 +334,7 @@ export function StepFlowActions({
       // A pinned bar tells `globals.css` to keep focused controls above it.
       {...(sticky ? { [STEP_FLOW_BAR_ATTR]: '' } : {})}
       bg="bg.surface"
-      px={card ? STEP_FLOW_CARD_PADDING : STEP_FLOW_PX}
+      px={px}
       pt={0}
       position={sticky ? 'sticky' : 'static'}
       bottom={0}
@@ -534,7 +526,7 @@ type StepFlowPanelProps = {
   description?: string
   headingRef?: StepFlowHeadingProps['headingRef']
   errorText?: string | null
-  actions: Omit<StepFlowActionsProps, 'sticky' | 'card'>
+  actions: Omit<StepFlowActionsProps, 'sticky' | 'card' | 'px'>
   stepRef?: RefObject<HTMLDivElement | null>
   stepDirection?: StepDirection | null
   /** The panel is the centred card of a one-screen form. */
@@ -604,7 +596,7 @@ export type StepFlowLayoutProps = {
   headingRef?: StepFlowHeadingProps['headingRef']
   /** Save/submit error shown above the step content. */
   errorText?: string | null
-  actions: Omit<StepFlowActionsProps, 'sticky' | 'card'>
+  actions: Omit<StepFlowActionsProps, 'sticky' | 'card' | 'px'>
   /**
    * The step's place in the flow (0, 1, 2...). When it changes, the step
    * slides in from the side you are heading to (`useStepIn`). Leave it out

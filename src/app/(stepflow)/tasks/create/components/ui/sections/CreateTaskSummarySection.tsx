@@ -7,6 +7,7 @@ import {
   type TaskPaymentMethod,
 } from '@codegen/schema'
 import type { ReactNode } from 'react'
+import { LuLock } from 'react-icons/lu'
 
 import {
   budgetPhrase,
@@ -21,7 +22,7 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { richTextToPlain } from '@/ui/RichText'
-import { Button } from '@ui'
+import { Button, FormStack } from '@ui'
 
 import bag from '../../../i11n.json'
 import type { CreateTaskStepId } from '../../../views'
@@ -71,7 +72,7 @@ function Row({
   onEdit,
   children,
 }: {
-  label: string
+  label: ReactNode
   editLabel: string
   onEdit: () => void
   children: ReactNode
@@ -108,10 +109,20 @@ function Row({
   )
 }
 
+/** What a row's Edit is called: the question it goes back to, not the step. */
+type SummaryPart =
+  | 'details'
+  | 'location'
+  | 'timing'
+  | 'budget'
+  | 'photos'
+  | 'address'
+
 /**
- * Review step (FE-295): what workers will see, one row per answer, and the
- * exact address marked as shared only with the worker you accept. Each row
- * goes back to the step that asks for it.
+ * Review step (FE-295): "What workers will see", one row per public answer,
+ * then the exact address in a box of its own, because workers do not see it:
+ * only the worker you accept does. Each row goes back to the step that asks
+ * for it.
  */
 export function CreateTaskSummarySection({
   summary,
@@ -122,8 +133,8 @@ export function CreateTaskSummarySection({
   const paymentCopy = useI11n(taskPaymentBag)
   const s = t.summary
   const locale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
-  const editLabel = (step: CreateTaskStepId) =>
-    formatMessage(s.editStep, { step: t.steps[step].label })
+  const editLabel = (part: SummaryPart) =>
+    formatMessage(s.editStep, { step: t.steps[part].label })
 
   const day = (ymd: string) =>
     new Date(`${ymd}T12:00:00`).toLocaleDateString(locale, {
@@ -157,66 +168,81 @@ export function CreateTaskSummarySection({
         : formatMessage(s.photoCount, { count: summary.photoCount })
 
   return (
-    <Stack
-      gap={0}
-      p={4}
-      borderRadius="xl"
-      borderWidth="1px"
-      borderColor="border.default"
-      bg="bg.subtle"
-    >
-      <Text as="h2" fontSize="md" fontWeight={500} pb={3}>
-        {s.heading}
-      </Text>
-      <Row
-        label={s.task}
-        editLabel={editLabel('details')}
-        onEdit={() => onEdit('details')}
+    <FormStack>
+      <Stack
+        gap={0}
+        p={4}
+        borderRadius="xl"
+        borderWidth="1px"
+        borderColor="border.default"
+        bg="bg.subtle"
       >
-        <Text fontWeight={500}>{summary.title}</Text>
-        <Text color="text.muted">{summary.categories.join(' · ')}</Text>
-      </Row>
-      <Row
-        label={s.area}
-        editLabel={editLabel('location')}
-        onEdit={() => onEdit('location')}
+        <Text as="h2" fontSize="md" fontWeight={500} pb={3}>
+          {s.heading}
+        </Text>
+        <Row
+          label={s.task}
+          editLabel={editLabel('details')}
+          onEdit={() => onEdit('details')}
+        >
+          <Text fontWeight={500}>{summary.title}</Text>
+          <Text color="text.muted">{summary.categories.join(' · ')}</Text>
+        </Row>
+        <Row
+          label={s.area}
+          editLabel={editLabel('location')}
+          onEdit={() => onEdit('location')}
+        >
+          {summary.area || t.location.areaPending}
+        </Row>
+        <Row
+          label={s.when}
+          editLabel={editLabel('timing')}
+          onEdit={() => onEdit('timingBudget')}
+        >
+          {summary.isUrgent ? `${when} · ${s.urgent}` : when}
+        </Row>
+        <Row
+          label={s.budget}
+          editLabel={editLabel('budget')}
+          onEdit={() => onEdit('timingBudget')}
+        >
+          {[budget, payment].filter(Boolean).join(' · ')}
+        </Row>
+        <Row
+          label={s.photos}
+          editLabel={editLabel('photos')}
+          onEdit={() => onEdit('photos')}
+        >
+          {richTextToPlain(summary.description) ? (
+            <Text color="text.muted" lineClamp={2}>
+              {richTextToPlain(summary.description)}
+            </Text>
+          ) : null}
+          {photos}
+        </Row>
+      </Stack>
+      <Box
+        data-private-address=""
+        p={4}
+        borderRadius="xl"
+        borderWidth="1px"
+        borderColor="border.default"
       >
-        {summary.area || t.location.areaPending}
-      </Row>
-      <Row
-        label={t.location.addressLabel}
-        editLabel={editLabel('address')}
-        onEdit={() => onEdit('address')}
-      >
-        <Text>{summary.streetAddress}</Text>
-        <Text color="text.muted">{t.location.addressHelper}</Text>
-      </Row>
-      <Row
-        label={s.when}
-        editLabel={editLabel('timing')}
-        onEdit={() => onEdit('timing')}
-      >
-        {summary.isUrgent ? `${when} · ${s.urgent}` : when}
-      </Row>
-      <Row
-        label={s.budget}
-        editLabel={editLabel('budget')}
-        onEdit={() => onEdit('budget')}
-      >
-        {[budget, payment].filter(Boolean).join(' · ')}
-      </Row>
-      <Row
-        label={s.photos}
-        editLabel={editLabel('photos')}
-        onEdit={() => onEdit('photos')}
-      >
-        {richTextToPlain(summary.description) ? (
-          <Text color="text.muted" lineClamp={2}>
-            {richTextToPlain(summary.description)}
-          </Text>
-        ) : null}
-        {photos}
-      </Row>
-    </Stack>
+        <Row
+          label={
+            <HStack as="span" gap={1.5}>
+              <LuLock size={12} aria-hidden />
+              {t.location.addressLabel}
+            </HStack>
+          }
+          editLabel={editLabel('address')}
+          onEdit={() => onEdit('location')}
+        >
+          <Text>{summary.streetAddress}</Text>
+          <Text color="text.muted">{t.location.addressHelper}</Text>
+        </Row>
+      </Box>
+    </FormStack>
   )
 }

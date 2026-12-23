@@ -1,13 +1,11 @@
 import type { CreateTaskFormFieldValues } from '../createTaskFormSchema'
 
-/** The screens of the create flow, in order (README.md). */
+/** The five steps of the create flow, in order (README.md). */
 export type CreateTaskStepId =
   | 'location'
-  | 'address'
   | 'details'
-  | 'timing'
   | 'photos'
-  | 'budget'
+  | 'timingBudget'
   | 'review'
 
 export type CreateTaskViewName =
@@ -16,11 +14,9 @@ export type CreateTaskViewName =
   | 'create.loadError'
   | 'create.verifyEmail'
   | 'create.location'
-  | 'create.address'
   | 'create.details'
-  | 'create.timing'
   | 'create.photos'
-  | 'create.budget'
+  | 'create.timingBudget'
   | 'create.review'
 
 export type CreateTaskViewInput = {
@@ -43,11 +39,21 @@ export type CreateTaskSection =
   | 'summary'
 
 /**
- * Where the map sits: full screen behind a short card (location), the band
- * above the form (address), or the band on desktop only, while phones and
- * tablets give the form the whole screen (details onward, FE-355).
+ * One question's part of a step that asks two: the block it draws and the
+ * fields it asks for.
  */
-export type CreateTaskMapMode = 'full' | 'band' | 'desktopBand'
+export type CreateTaskStepPart = {
+  section: CreateTaskSection
+  fields: readonly (keyof CreateTaskFormFieldValues)[]
+}
+
+/**
+ * Where the map sits. `full` (location) is the map the poster moves: the top
+ * of the screen on phones and tablets, the whole stage behind the card on
+ * desktop. `desktopBand` (every later step) is a still band above the form on
+ * desktop; phones and tablets give the form the whole screen (FE-355).
+ */
+export type CreateTaskMapMode = 'full' | 'desktopBand'
 
 export type CreateTaskStepView = {
   layout: 'step'

@@ -23,6 +23,7 @@ import { getSafeNextPath } from '@/app/(auth)/helpers/authRedirect'
 import { isEmailVerified } from '@/app/(auth)/helpers/emailVerification'
 import { isPhoneVerified } from '@/app/(auth)/helpers/phoneVerification'
 import { useUserStore } from '@/app/(auth)/store/user'
+import { showFirstProblem } from '@/app/(stepflow)/showFirstProblem'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
@@ -134,19 +135,6 @@ export function useWorkerSetup() {
 }
 
 type SavedWorker = SaveWorkerSetupStepMutation['saveWorkerSetupStep']
-
-/** Scrolls to the first field with an error and focuses its control. */
-function showFirstProblem(container: HTMLElement) {
-  const field = container.querySelector<HTMLElement>(
-    '[data-invalid], [aria-invalid="true"]',
-  )
-  if (!field) return
-  field.scrollIntoView({ block: 'center' })
-  const control = field.matches('input, textarea, button')
-    ? field
-    : field.querySelector<HTMLElement>('input, textarea, button')
-  control?.focus({ preventScroll: true })
-}
 
 export function WorkerSetupProvider({ children }: { children: ReactNode }) {
   const me = useUserStore((s) => s.me)

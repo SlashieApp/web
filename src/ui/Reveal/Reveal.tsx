@@ -33,6 +33,12 @@ export type RevealProps = Omit<BoxProps, 'children'> & {
    * after load), not chosen just now. Nothing moves on arrival.
    */
   instant?: boolean
+  /**
+   * The page scrolls along as it opens, by just enough to show all of it. For
+   * a short answer that can open at the foot of the screen, where a pinned
+   * bar would hide it (the scroller's `scroll-padding-bottom` is respected).
+   */
+  keepInView?: boolean
   children: ReactNode
 }
 
@@ -58,6 +64,7 @@ export function Reveal({
   spaceAbove,
   spaceBelow,
   instant = false,
+  keepInView = false,
   children,
   ...rest
 }: RevealProps) {
@@ -67,6 +74,8 @@ export function Reveal({
   const [shown, setShown] = useState(open)
   const [settled, setSettled] = useState(open)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const foldRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(open)
 
   // In the tree in the same render that opens it, so a field inside can take
   // the focus straight away.
@@ -112,11 +121,26 @@ export function Reveal({
     [],
   )
 
+  // Frame by frame, so the scroll has the fold's own curve. Only when it is
+  // opened here: one that arrives open leaves the page where it is.
+  useEffect(() => {
+    const opened = open && !wasOpen.current
+    wasOpen.current = open
+    if (!opened || !keepInView || instant) return undefined
+    const until = performance.now() + REVEAL_MS + delayMs + 50
+    let frame = requestAnimationFrame(function follow() {
+      foldRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      if (performance.now() < until) frame = requestAnimationFrame(follow)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [open, keepInView, instant, delayMs])
+
   if (!mounted) return null
 
   const arriving = shown && delayMs > 0 && !settled
   return (
     <Box
+      ref={foldRef}
       data-reveal={shown ? 'open' : 'closed'}
       // Open and at rest: what a story waits for before it measures.
       data-reveal-at-rest={settled ? 'true' : 'false'}

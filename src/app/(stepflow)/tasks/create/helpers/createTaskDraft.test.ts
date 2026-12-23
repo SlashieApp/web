@@ -136,27 +136,27 @@ describe('create task draft', () => {
     saveCreateTaskDraft(
       storage,
       KEY,
-      { step: 'timing', done: ['location', 'details'], values },
+      { step: 'photos', done: ['location', 'details'], values },
       NOW,
     )
     expect(readCreateTaskDraft(storage, KEY, NOW + 60_000)).toMatchObject({
-      step: 'timing',
+      step: 'photos',
       done: ['location', 'details'],
       savedAt: NOW,
       values: { title: 'Fix a leaking tap', categories: ['Plumbing'] },
     })
   })
 
-  it('reopens on the address step with the exact address', () => {
+  it('reopens on the location step with the exact address', () => {
     const storage = memoryStorage()
     saveCreateTaskDraft(
       storage,
       KEY,
-      { step: 'address', done: ['location'], values },
+      { step: 'location', done: ['location'], values },
       NOW,
     )
     expect(readCreateTaskDraft(storage, KEY, NOW)).toMatchObject({
-      step: 'address',
+      step: 'location',
       done: ['location'],
       values: {
         addressLine1: '12 Example Street',
@@ -166,9 +166,65 @@ describe('create task draft', () => {
     })
   })
 
+  describe('a draft from the old seven steps (FE-706)', () => {
+    const opened = (
+      step: string,
+      done: string[],
+      kept: Record<string, unknown> = values,
+    ) => {
+      const storage = memoryStorage()
+      storage.setItem(
+        KEY,
+        JSON.stringify({ v: 1, savedAt: NOW, step, done, values: kept }),
+      )
+      return readCreateTaskDraft(storage, KEY, NOW)
+    }
+
+    it('opens on the step that took its own in, with every answer', () => {
+      expect(opened('address', ['location'])).toMatchObject({
+        step: 'location',
+        done: [],
+        values,
+      })
+      const toTiming = ['location', 'address', 'details']
+      expect(opened('timing', toTiming)).toMatchObject({
+        step: 'timingBudget',
+        done: ['location', 'details'],
+        values,
+      })
+      expect(opened('budget', [...toTiming, 'timing', 'photos'])).toMatchObject(
+        {
+          step: 'timingBudget',
+          done: ['location', 'details', 'photos'],
+          values,
+        },
+      )
+    })
+
+    it('counts a joined step as done only when both halves were', () => {
+      const all = ['location', 'address', 'details', 'timing', 'photos']
+      expect(opened('review', [...all, 'budget'])?.done).toEqual([
+        'location',
+        'details',
+        'photos',
+        'timingBudget',
+      ])
+      // The date was given, the budget not yet asked for.
+      expect(opened('photos', all)?.done).toEqual([
+        'location',
+        'details',
+        'photos',
+      ])
+      // The pin was set, the address not yet asked for.
+      expect(
+        opened('location', ['location'], { title: 'Fix a leaking tap' })?.done,
+      ).toEqual([])
+    })
+  })
+
   it('reopens on the photos step, without the photos (they are never kept)', () => {
     const storage = memoryStorage()
-    const done = ['location', 'address', 'details', 'timing'] as const
+    const done = ['location', 'details'] as const
     saveCreateTaskDraft(
       storage,
       KEY,
