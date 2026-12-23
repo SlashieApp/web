@@ -13,7 +13,7 @@ import { Button } from '@ui'
 import { AuthCard } from './AuthCard'
 import { AuthShell } from './AuthShell'
 
-/** Every auth page: logo, one centred column, and the legal links. */
+/** Every auth page: logo, one centred column, and the links row. */
 const meta = {
   title: 'Auth/Parts/AuthShell',
   component: AuthShell,
@@ -41,7 +41,7 @@ function expectAuthColumn(canvasElement: HTMLElement, width: number) {
   expectPx(boxOf(column).width, width, 'auth column width')
 }
 
-/** Desktop: the card in the middle, legal links at the bottom. */
+/** Desktop: the card in the middle, the links row at the bottom. */
 export const Desktop: Story = {
   ...viewportAt(1366),
   play: async ({ canvasElement }) => {
@@ -97,15 +97,20 @@ export const Phone: Story = {
 }
 
 /**
- * FE-541, Ryan 13 Nov: a guest on a phone reaches Language, Terms, Privacy and
- * Cookie settings from the links row under the form, which wraps inside the
- * column at 390 rather than running off it.
+ * FE-541, Ryan 13 Nov, and FE-711: a guest on a phone reaches Find workers,
+ * Language, Terms, Privacy and Cookie settings from the links row under the
+ * form, which wraps inside the column at 390 rather than running off it.
  */
 export const GuestLinksRow: Story = {
   ...viewportAt(390),
   play: async ({ canvasElement }) => {
-    const nav = within(canvasElement).getByRole('navigation', { name: 'Legal' })
+    const nav = within(canvasElement).getByRole('navigation', {
+      name: 'More links',
+    })
     const row = within(nav)
+    await expect(
+      row.getByRole('link', { name: 'Find workers' }),
+    ).toHaveAttribute('href', '/workers')
     await expect(
       row.getByRole('button', { name: 'Language: English' }),
     ).toBeVisible()

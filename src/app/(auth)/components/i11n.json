@@ -39,7 +39,8 @@
     "shell": {
       "home": "Slashie home",
       "back": "Back",
-      "legalAria": "Legal",
+      "linksAria": "More links",
+      "findWorkers": "Find workers",
       "terms": "Terms",
       "privacy": "Privacy",
       "contact": "Contact",
@@ -118,7 +119,8 @@
     "shell": {
       "home": "Slashie 主頁",
       "back": "返回",
-      "legalAria": "法律資訊",
+      "linksAria": "更多連結",
+      "findWorkers": "尋找工作者",
       "terms": "條款",
       "privacy": "私隱",
       "contact": "聯絡我們",

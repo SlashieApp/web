@@ -10,15 +10,18 @@ import { formatMessage } from '@/i18n/loadPageI11n'
 import { LOCALE_LABELS } from '@/i18n/locales'
 import { useI11n } from '@/i18n/useI11n'
 import { openCookieSettings } from '@/utils/analytics'
+import { WORKER_SEARCH_HREF } from '@/utils/appRoutes'
 import { Link } from '@ui'
 
 import bag from '../i11n.json'
 
 /**
- * The links row under every auth page: Language, Terms, Privacy, Cookie
- * settings, Contact. Signed out on a phone, Account goes straight to Log in
- * (12 Oct), so this row is how a guest reaches the language and the cookie
- * choice (FE-541, Ryan 13 Nov).
+ * The links row under every auth page: Find workers, Language, Terms, Privacy,
+ * Cookie settings, Contact. Signed out on a phone, Account goes straight to
+ * Log in (12 Oct), so this row is how a guest reaches the parts of the account
+ * menu that need no account: the language and the cookie choice (FE-541, Ryan
+ * 13 Nov) and Find workers, which has no place in the phone's dock (FE-711).
+ * The app's row (`LegalLinks`) is the same.
  */
 export function AuthLinks(props: StackProps) {
   const t = useI11n(bag).shell
@@ -29,7 +32,7 @@ export function AuthLinks(props: StackProps) {
     <>
       <HStack
         as="nav"
-        aria-label={t.legalAria}
+        aria-label={t.linksAria}
         justify="center"
         flexWrap="wrap"
         columnGap={5}
@@ -38,6 +41,9 @@ export function AuthLinks(props: StackProps) {
         data-auth-links=""
         {...props}
       >
+        <Link href={WORKER_SEARCH_HREF} color="text.muted">
+          {t.findWorkers}
+        </Link>
         <ShellLinkButton onClick={() => setLanguageOpen(true)}>
           {formatMessage(t.language, { name: LOCALE_LABELS[locale].native })}
         </ShellLinkButton>
