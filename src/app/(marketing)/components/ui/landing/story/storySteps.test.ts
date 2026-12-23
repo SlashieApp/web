@@ -4,7 +4,10 @@ import messages from '@/app/(marketing)/i11n.json'
 
 import { STORY_STAGES } from './storyState'
 import {
+  CELL_STEPS,
+  CUSTOMER_FIRST_NUMBER,
   CUSTOMER_STAGES,
+  STEP_STAGES,
   WORKER_STAGES,
   buildIndexGroups,
   stepDomId,
@@ -20,29 +23,31 @@ const locales = {
 
 describe('the how-it-works steps', () => {
   it('lists the customer act, then the worker act, in the order of the story stages', () => {
-    const stages = [...CUSTOMER_STAGES, ...WORKER_STAGES]
-    const positions = stages.map((stage) => STORY_STAGES.indexOf(stage))
+    expect(STEP_STAGES).toEqual([...CUSTOMER_STAGES, ...WORKER_STAGES])
+    const positions = STEP_STAGES.map((stage) => STORY_STAGES.indexOf(stage))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
-    expect(new Set(stages).size).toBe(stages.length)
+    expect(new Set(STEP_STAGES).size).toBe(STEP_STAGES.length)
   })
 
-  it('puts the chat step right after Hire: people message once a quote is accepted', () => {
-    expect([...CUSTOMER_STAGES]).toEqual([
-      'post',
-      'quotes',
-      'hire',
-      'chat',
-      'review',
-    ])
+  it("tells each of the customer's steps once, in the product's order", () => {
+    // The cells tell the steps up to the booking and the story carries on
+    // (FE-712), so its numbers do too. Chat follows Hire: people message once
+    // a quote is accepted (FE-288).
+    const told = [...CELL_STEPS, ...CUSTOMER_STAGES]
+    expect(told).toEqual(['post', 'quotes', 'hire', 'chat', 'review'])
+    for (const { customer } of Object.values(locales)) {
+      expect(Object.keys(customer.steps)).toEqual(told)
+    }
+    expect(CUSTOMER_FIRST_NUMBER).toBe(told.indexOf('chat') + 1)
   })
 
   it('gives every step its own row id, which the index links to', () => {
-    const ids = [...CUSTOMER_STAGES, ...WORKER_STAGES].map(stepDomId)
+    const ids = STEP_STAGES.map(stepDomId)
     expect(new Set(ids).size).toBe(ids.length)
     // The section's own id is "how-it-works": a step's id must not repeat it.
     expect(ids).not.toContain('how-it-works')
-    expect(stepDomId('quotes')).toBe('how-it-works-quotes')
+    expect(stepDomId('chat')).toBe('how-it-works-chat')
   })
 })
 
@@ -74,8 +79,9 @@ describe('the section index', () => {
         }
       })
 
-      it('names the index', () => {
+      it('names the index, and has no label without a step', () => {
         expect(story.index.label.trim().length).toBeGreaterThan(0)
+        expect(Object.keys(story.index)).toEqual(['label', ...STEP_STAGES])
       })
     })
   }

@@ -76,16 +76,13 @@ export const Desktop: Story = {
     })
     await expect(getComputedStyle(nav).position).toBe('sticky')
     // `list-style: none` drops the list in Safari with VoiceOver unless the
-    // role is stated: the index is a list of its eight steps.
+    // role is stated: the index is a list of its five steps.
     const list = within(nav).getByRole('list')
     await expect(list.tagName).toBe('OL')
     await expect(list).toHaveAttribute('role', 'list')
-    await expect(within(list).getAllByRole('listitem')).toHaveLength(8)
+    await expect(within(list).getAllByRole('listitem')).toHaveLength(5)
     const links = within(nav).getAllByRole('link')
     await expect(links.map((link) => link.textContent)).toEqual([
-      en.post,
-      en.quotes,
-      en.hire,
       en.chat,
       en.review,
       en.workerFind,
@@ -115,14 +112,14 @@ export const Desktop: Story = {
 export const DesktopActiveStep: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
-    setStoryStage('quotes')
+    setStoryStage('review')
     const canvas = within(canvasElement)
-    const quotes = await canvas.findByRole('link', { name: en.quotes })
-    await waitFor(() => expect(quotes).toHaveAttribute('aria-current'))
-    await expect(getComputedStyle(quotes).color).toBe(
+    const review = await canvas.findByRole('link', { name: en.review })
+    await waitFor(() => expect(review).toHaveAttribute('aria-current'))
+    await expect(getComputedStyle(review).color).toBe(
       tokenColor(canvasElement, 'text.default'),
     )
-    const bar = quotes.querySelector<HTMLElement>('[data-story-index-bar]')
+    const bar = review.querySelector<HTMLElement>('[data-story-index-bar]')
     if (!bar) throw new Error('The active link has no bar')
     const style = getComputedStyle(bar)
     await expect(style.backgroundColor).toBe(
@@ -240,9 +237,6 @@ export const TraditionalChinese: Story = {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual([
-      zh.post,
-      zh.quotes,
-      zh.hire,
       zh.chat,
       zh.review,
       zh.workerFind,

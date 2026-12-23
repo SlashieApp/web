@@ -24,6 +24,13 @@ const PINS: Record<DemoTaskId, { x: number; y: number }> = {
 
 const ORDER: DemoTaskId[] = ['move', 'wardrobe', 'paint', 'hedge', 'clean']
 
+/** The task the worker starts on, then the one whose pin is tapped. */
+const FIRST: DemoTaskId = 'paint'
+const SECOND: DemoTaskId = 'wardrobe'
+
+/** The cropped phone's three pins: those two and one more. */
+const COMPACT_ORDER: DemoTaskId[] = [FIRST, SECOND, 'move']
+
 /**
  * Where the three pins of the `compact` map sit: x as a fraction of the
  * width, y in px from the top (the cropped phone is drawn at 1:1). They clear
@@ -134,37 +141,28 @@ function TaskCard({
 /**
  * The app's search tab: the logo over the search field, the map with its
  * price pins (the selected one a card with how far the task is), the selected
- * task's card and the Dock. Customers and workers start on one task and tap a
- * pin to see another. `compact` is the cropped phone's layout: the search
- * bar, three pins and the card, all above the crop.
+ * task's card and the Dock. The worker starts on one task and taps a pin to
+ * see another. `compact` is the cropped phone's layout: the search bar, three
+ * pins and the card, all above the crop.
  */
 export function SearchScreen({
   copy,
   active,
   intro,
-  variant,
   compact = false,
 }: {
   copy: PhoneCopy
   active: boolean
   intro?: boolean
-  variant: 'customer' | 'worker'
   compact?: boolean
 }) {
   const { entered, done, trigger } = useDemoBeat(active, intro)
-  const [first, second]: DemoTaskId[] =
-    variant === 'worker' ? ['paint', 'wardrobe'] : ['move', 'hedge']
-  const selected = done ? second : first
-  const placeholder =
-    variant === 'worker'
-      ? copy.search.workerPlaceholder
-      : copy.search.placeholder
+  const selected = done ? SECOND : FIRST
   const selectPin = formatMessage(copy.search.selectPin, {
-    price: copy.tasks[second].price,
+    price: copy.tasks[SECOND].price,
   })
 
   if (compact) {
-    const third = ORDER.find((id) => id !== first && id !== second) ?? first
     return (
       <Box position="absolute" inset={0}>
         <PhoneMap labels={false} />
@@ -187,14 +185,14 @@ export function SearchScreen({
         >
           <LuSearch size={16} aria-hidden />
           <Text flex={1} minW={0} fontSize="13px" color="text.subtle">
-            {placeholder}
+            {copy.search.placeholder}
           </Text>
           <Box color="text.default" display="inline-flex">
             <LuCrosshair size={16} aria-hidden />
           </Box>
         </HStack>
 
-        {[first, second, third].map((id, index) => {
+        {COMPACT_ORDER.map((id, index) => {
           const isSelected = id === selected
           const pin = (
             <PricePin
@@ -213,7 +211,7 @@ export function SearchScreen({
               zIndex={isSelected ? 2 : 1}
             >
               <Box style={enterStyle(entered, index, 10)}>
-                {id === second ? (
+                {id === SECOND ? (
                   <Hotspot label={selectPin} onPress={trigger} pulse={!done}>
                     {pin}
                   </Hotspot>
@@ -287,7 +285,7 @@ export function SearchScreen({
       >
         <LuSearch size={20} aria-hidden />
         <Text flex={1} fontSize="16px" color="text.subtle">
-          {placeholder}
+          {copy.search.placeholder}
         </Text>
         <Box color="text.default" display="inline-flex">
           <LuCrosshair size={20} aria-hidden />
@@ -314,7 +312,7 @@ export function SearchScreen({
             zIndex={isSelected ? 2 : 1}
           >
             <Box style={enterStyle(entered, index, 10)}>
-              {id === second ? (
+              {id === SECOND ? (
                 <Hotspot label={selectPin} onPress={trigger} pulse={!done}>
                   {pin}
                 </Hotspot>
@@ -337,11 +335,7 @@ export function SearchScreen({
         <TaskCard key={selected} id={selected} copy={copy} />
       </Box>
 
-      <PhoneTabBar
-        copy={copy.nav}
-        active="search"
-        unread={variant === 'customer' ? 2 : 1}
-      />
+      <PhoneTabBar copy={copy.nav} active="search" unread={1} />
     </Box>
   )
 }

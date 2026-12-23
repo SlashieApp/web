@@ -10,10 +10,13 @@
  */
 
 /** The share of each step's scroll in which it holds still. */
-export const RAIL_HOLD = 0.45
+export const RAIL_HOLD = 0.5
 
-/** The scroll one step takes, in `lvh` (a share of the screen's height). */
-export const RAIL_STEP_LVH = 70
+/**
+ * The scroll one step takes, in `lvh` (a share of the screen's height): half a
+ * screen, about one flick of the thumb (FE-712; it was 70).
+ */
+export const RAIL_STEP_LVH = 50
 
 /** The gap between two cards, and how much of the next one shows, in px. */
 export const RAIL_GAP_PX = 16

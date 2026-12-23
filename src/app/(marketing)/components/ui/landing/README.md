@@ -9,11 +9,11 @@ The sideways story). Lives
 inside the production app (Chakra v3 + SDL tokens): **no Tailwind, no
 styling-system fork** (FE-205).
 
-> **FE-542.** The page is being redesigned around Stageshow scenes and demos
-> that look like the real app. Done: the hero's scene (the real task page) and
-> its Post a task action; the sideways story on phones; the 3D props, the map
-> panel and their packages (`three`, `@react-three/*`) are removed (11 Nov
-> 2026). In hand: the phone demos, rebuilt from the app's own screens.
+> **FE-542** (Nov 2026) rebuilt the page around a Stageshow scene and demos
+> that look like the real app, with the sideways story on phones. **FE-712**
+> (23 Dec 2026) brought the scene up to the task page's Compare quotes and made
+> the page shorter: the customer's five steps are told once, three in the
+> cells and two in the story, numbered 01 to 05 across both.
 
 ## Run / build
 
@@ -27,9 +27,9 @@ bun run build
 
 | Stage | Copy (`landing.story`) | Phone screen |
 | --- | --- | --- |
-| `hero` | hero heading + Post a task field + the hero scene, then (until the first step) the bento | Search (customer) |
-| `post` · `quotes` · `hire` · `chat` · `review` | customer act | Post · Quotes · Hire · Chat · Review |
-| `workerFind` · `workerQuote` · `workerProfile` | worker act | Search (worker) · Quote form · Profile |
+| `hero` | hero heading + Post a task field + the hero scene, then (until the story starts) the bento: the customer's steps 01 to 03 (`post` · `quotes` · `hire`, each with its own live snippet) | Chat (it plays once the phone is on screen) |
+| `chat` · `review` | customer act, steps 04 and 05 | Chat · Review |
+| `workerFind` · `workerQuote` · `workerProfile` | worker act, steps 01 to 03 | Search · Quote form · Profile |
 | `trust` · `pricing` | the trust row, live pricing | (phone has left) |
 | `cta` | Post a task / Become a worker | |
 
@@ -44,7 +44,8 @@ components/ui/landing/
   hero/HeroSection.tsx       the centred hero: h1, body, task pill, trust checks, the worker's Browse tasks line, then the scene
   hero/HeroTaskCta.tsx       the 52px "What do you need done?" pill + green Post a task pill (sign-up, then Post a task with the text as its title)
   stage/
-    HeroStage.tsx            the hero scene on the Stageshow kit: a wide design (browser window + a worker's quote card) and a compact one (the app on a phone)
+    HeroStage.tsx            the hero scene on the Stageshow kit: a wide design (the task page in a browser window) and a compact one (the app on a phone)
+    heroStageCopy.ts         its words: the scene's people and tasks (`landing.heroStage`) with the task page's own labels (unit-tested)
     heroStage.css            its styles, flat (no nesting), colours from the look tokens
     StageMap.tsx             the drawn map behind a task (the art is `stageMapArt.ts`: river, roads, parks, streets)
     REHEARSAL.md             what was filmed and checked, and what was not
@@ -52,20 +53,20 @@ components/ui/landing/
   story/
     storyState.ts            module store: active stage, pointer, scene-ready
     StoryTracker.tsx         stage markers + IntersectionObserver on the viewport middle
-    LandingStory.tsx         the hero, then how it works: the acts as hairline rows, the pinned phone
+    LandingStory.tsx         the hero, then how it works: the cells (`showcase`), the acts as hairline rows, the pinned phone
     StoryIndex.tsx           the section index (vertical from lg, a sticky row below), driven by the tracker
     StoryRail.tsx            on a phone (below md): an act pinned under the index, its steps as cards that ride across, a docked phone
     storyRailMotion.ts             pure: the rail's scroll maths (each step holds, then moves; where a link lands) (unit-tested)
-    storySteps.ts            pure: the steps of each act, the rows' ids, the index's groups (unit-tested)
+    storySteps.ts            pure: the cells' steps, the steps of each act, the rows' ids, the index's groups (unit-tested)
     storyLayout.ts           header, index row and scroll-margin measures
   phone/
     PhoneFrame.tsx           device chrome; 375x812 screens scaled to the frame width · PhoneCrop, the inline phone's 340px well
     PhoneDemo.tsx            stage -> screen; StickyPhone (desktop) / DockedPhone (the rail's, on a phone) / StepPhone (inline: tablet, reduced motion); a phone is named by its step
-    screens/*                one scripted beat per screen (useDemoBeat: tap or autoplay), each with a `compact` layout for the cropped phone · taskPageParts (the task page), stepFlowParts (the step flows)
+    screens/*                one scripted beat per screen (useDemoBeat: tap or autoplay), each with a `compact` layout for the cropped phone · taskPageParts (the task page), stepFlowParts (the step flows). PostScreen, QuotesScreen and HireScreen are no longer on the page (FE-712): kept until Ryan agrees to remove them (FE-687)
     PhoneMap.tsx             the drawn monochrome map + the app's price pins (white pills; the selected one a card)
     phoneParts.tsx           tab bar, hotspot, avatar, card, primary button
   bento/
-    BentoSection.tsx         the bento: three hairline-divided cells, each a step and its snippet
+    BentoSection.tsx         the bento: three hairline-divided cells, each a numbered step and its snippet
     BentoSnippets.tsx        the three live snippets: post form, quote rows, accepted row
     useSnippetEntrance.ts    the snippets' once-only entrance (static | waiting | playing)
   sections/                  TrustSection (the trust row) · PricingTeaser (two plan cards and a pill) · FinalCtaBand (the closing call: heading, body, two pills)
@@ -92,8 +93,12 @@ section builds on it:
 - `SectionHead` is the left-aligned section head: a small green 600 icon and
   the eyebrow, then the heading (34/41 on a phone, 44/48 from `lg`, 500) and
   an optional body. Only the hero and the closing call to action are centred.
+- `StepNumber` is the "01" beside a numbered step's title: Geist Mono 12 in
+  `text.subtle` (never green), hidden from assistive technology, in a 2.5rem
+  column (`STEP_NUMBER_COLUMNS`). The cells and the story both use it.
 - `SECTION_PY` is the section's vertical padding: 56px on a phone, 80 on a
-  tablet, 96 on a laptop, 128 on a wide screen.
+  tablet, 96 on a laptop, 128 on a wide screen. On a phone the cells and the
+  trust row, whose parts have rules of their own, keep 40px (FE-712).
 - Motion: `Reveal` fades in with an 8px rise over 400ms on the decelerate
   curve, once. Reduced motion (and no JS) shows the content as it is.
 - **One green fill per screen, the header included.** The marketing header's
@@ -182,28 +187,32 @@ with the Stageshow kit and filmed with its tools (`stage/REHEARSAL.md`). It
 replaced the grey map panel and the 3D props (removed 11 Nov 2026), which
 showed nothing of the product.
 
-- **It is the real task page (11 Nov rebuild).** The owner's review of push
-  1: the demo must look like the app. The scene is the customer's own task
-  page, with the page's layout and the page's strings (`heroStageCopy.ts`
-  reads the task page's bag and the accept dialog's, so the scene follows the
-  page's copy). From `lg` (1024px, the site's desktop split) it is the web
-  page in a browser window: the map header, the title and chips, Preview, the
-  summary card and Quotes beside Help & actions and Analytics. Below `lg` it
-  is the same page as the app draws it, on a phone: the taller map, borderless
-  cards, the pinned Preview button, the accept dialog as a bottom sheet, and
-  a notification for each quote.
-- **One story.** The customer scrolls down to the quotes; two quotes arrive
-  at the top of the list; they accept the Best match and confirm its time;
-  the page goes back to the top, where the status is Awarded, the summary
-  says Worker booked, and Preview has become Your worker with Message. A
-  second task then gets its first quote, which is how the loop starts again
-  without anything rewinding in view. About 22 seconds a loop.
+- **It is the real task page (11 Nov 2026; brought up to date 23 Dec, FE-712).**
+  The owner's review of push 1: the demo must look like the app. The scene is
+  the customer's own task page, with the page's layout and the page's strings
+  (`heroStageCopy.ts` reads the task page's bag, the accept dialog's and the
+  shared dialog's, so the scene follows the page's copy). From `lg` (1024px,
+  the site's desktop split) it is the web page in a browser window: the map
+  header, the title and its chips with the page's one green button on the
+  right, the summary card and Quotes beside Help & actions. Below `lg` it is
+  the same page as the app draws it, on a phone: the taller map, the same
+  button pinned across the screen's foot, and a notification for each quote.
+- **One story.** The button counts the quotes as they arrive: View 1 quote,
+  Compare 2 quotes, Compare 3 quotes. The customer presses it and the page
+  moves to the quotes; they press Accept on the best match and confirm it in
+  the dialog; the page goes back to the top, where the task is Booked and the
+  button has become Your worker with Message. A second task then gets
+  its second quote, which is how the loop starts again without anything
+  rewinding in view. About 19 seconds a loop on a laptop and 21 on a phone.
+- **One green button at a time, and it is never Preview.** The button is the
+  page's (`viewQuote`, `compareQuotes`), and only the best match has a green
+  Accept. Help & actions keeps the real page's "Preview task" row.
 - **Framing.** The wide stage is the page column (1216 by 600) on the page's
   own white, no plate: the window is pinned near the top and runs off the
   bottom. The phone stage is a phone screen wide (390 by 690, the host takes
   back the page's 16px gutters): the phone sits a 32px gutter in from the
   sides and top and runs off the foot. Only the page's lower parts run off;
-  the quotes being acted on, their buttons and the sheet are whole.
+  the quotes being acted on, their buttons and the dialog are whole.
 - **It is one picture.** `role="img"` with one label (`heroStage.label`);
   nothing in it takes focus (the kit's buttons are spans) and its markup has
   no headings or landmarks. Its words are real copy (`landing.heroStage`, en
@@ -214,9 +223,9 @@ showed nothing of the product.
   on the window, off the address field.
 - **It plays only on screen.** The kit's stage starts its script when it is in
   view and stops it when it is not (and when the tab is hidden). Reduced
-  motion shows the still poster instead (the booked state, the frame that
-  tells the story on its own); no JS shows the first frame (the task with one
-  quote).
+  motion shows the still poster instead: three quotes in and "Compare 3
+  quotes", the frame that tells the story on its own. No JS shows the first
+  frame (the task with one quote).
 - **The kit is vendored** under `(marketing)/components/stage/kit` (38 files,
   MIT, React only; `kit/README.md` says where it came from and how to refresh
   it). Scenes import it through `(marketing)/components/stage` (the entry
@@ -238,12 +247,14 @@ showed nothing of the product.
 ## Bento
 
 The bento (`bento/BentoSection.tsx`) is the customer's first three steps as
-three cells divided by hairlines: "Post a task in a minute", "Compare quotes"
-and "Hire and pay directly" (`landing.story.customer.steps`, title and body as
-they are). `home/page.tsx` passes it to `LandingStory` in the `showcase` slot,
-with a `SectionRule` on each side, so the order is hero, bento, then how it
-works (on both layouts). It belongs to no story stage, and it is opaque
-(`bg.surface`).
+three cells divided by hairlines: 01 "Post a task in a minute", 02 "Compare
+quotes" and 03 "Hire and pay directly" (`landing.story.customer.steps`, title
+and body as they are; the list is `CELL_STEPS` in `storySteps.ts`).
+`home/page.tsx` passes it to `LandingStory` in the `showcase` slot, with a
+`SectionRule` on each side, so the order is hero, bento, then the acts (on
+both layouts). It is the only place these three steps are told (FE-712: they
+used to come again as the story's first three, with a phone each). It belongs
+to no story stage, and it is opaque (`bg.surface`).
 
 - **Layout.** From `lg` the three cells sit side by side across the page column
   (`sizes.page`), divided by 1px `border.default` lines that run from rule to
@@ -255,9 +266,12 @@ works (on both layouts). It belongs to no story stage, and it is opaque
   (FE-288): the short Hire snippet used to be centred in its panel, so its
   first row was out of line with the other two. Below
   `lg` the cells stack with a hairline between them; from `md` each sets its
-  text beside its snippet. A cell's vertical padding is the section rhythm
-  (`BENTO_CELL_PY`: 56px on a phone and a tablet, 96 from `lg`, 128 from
-  `xl`; the first and last cell are the section's padding).
+  text beside its snippet. A cell's vertical padding is the section rhythm from
+  `lg` (`BENTO_CELL_PY`: 96, 128 from `xl`; the first and last cell are the
+  section's padding) and tighter where the cells stack, each with a rule of its
+  own: 40px on a phone (it was 56) and 56 on a tablet.
+- **The number** sits left of the title, on its baseline, in the column the
+  story's rows use (`StepNumber`), so the five steps read as one list.
 - **No head of its own.** Only the how-it-works index's labels are new strings,
   so the section has no heading: each cell's title is an `h2`, and the section
   landmark is named by the three of them (`aria-labelledby` with three ids).
@@ -269,8 +283,9 @@ works (on both layouts). It belongs to no story stage, and it is opaque
   the focus colour of the title field while it types, and the accepted row
   (success tint, green 400 check with an ink glyph). Prices are ink at 600 with
   tabular figures. There is no button to press in them that is green.
-  - *Post a task:* what, where, when and budget as the product's fields (8px
-    corners, `border.strong`). The title types itself; "When" is a real radio
+  - *Post a task:* what, where, when and budget as the product's fields (no
+    box, a 1px `border.strong` rule under the text, 2px in `border.focus` while
+    it is typed in: FE-672). The title types itself; "When" is a real radio
     group (native radios, so the arrow keys work).
   - *Compare quotes:* three quote rows (avatar, name, rating, price, message).
     The name is a `button` with `aria-expanded` (named by `phone.quotes.expand`)
@@ -291,9 +306,14 @@ works (on both layouts). It belongs to no story stage, and it is opaque
 
 ## How it works
 
-The customer act, then the worker act (`story/LandingStory.tsx`), in the page
-column under the bento's rule. `id="how-it-works"` is on the section (a link to it lands
-it under the sticky header).
+The cells (Bento), then the customer act and the worker act
+(`story/LandingStory.tsx`), in the page column under the bento's rule.
+`id="how-it-works"` is on the box round all three, so a link to it (the
+footer's How it works) lands on step 01, under the sticky header.
+
+**Each step is told once** (FE-712). The customer's five steps are numbered
+across the two: 01 to 03 are the cells and the customer act carries on with 04
+and 05 (`CUSTOMER_FIRST_NUMBER`); the worker act counts its own 01 to 03.
 
 - **Layout from `lg`.** Two halves (text on the left, the phone on the right; from `xl` they are equal
   halves, from `lg` the right one is 22rem). The left half is the index (9rem,
@@ -308,10 +328,10 @@ it under the sticky header).
   drops the list in Safari with VoiceOver; each row is an `li` with a 1px
   `border.default` on top, the last also below). The number is Geist Mono 12 in
   `text.subtle` (never green), the title is an h3 at 18/500 (`heading-sm`) and
-  the body is 14 in `text.muted`. The first step keeps the tap hint (a green 600
-  pointer icon, the text muted). From `lg` a row is at least 240px tall
+  the body is 14 in `text.muted`. The first step keeps the tap hint, which names
+  the demo's own button (a green 600 pointer icon, the text muted). From `lg` a row is at least 240px tall
   (`STORY_STEP_MIN_H`; it was `max(300px, 42vh)`, 378px on a 900px screen, so
-  the eight steps ran to more than three screens that were mostly white), with
+  the steps were mostly white), with
   its text at the top: the phone changes as the row's top crosses the middle of
   the screen, so the new text arrives just under that line, and the row is
   still tall enough that a fast scroll cannot skip it (the tracker watches one
@@ -334,12 +354,14 @@ it under the sticky header).
   before you choose", which the product does not allow). Its demo thread opens
   on the accepted quote ("Quote accepted", the price and the slot, then "You
   and Alex can message here now"), not on a new quote. The order lives in
-  `CUSTOMER_STAGES` (`storySteps.ts`) and `STORY_STAGES` (`storyState.ts`); the
-  index, the phone and the scene follow them.
-- **The section index** (`StoryIndex`) lists one short label per step, the two
-  acts apart: a list in the left column from `lg` (a 1px `border.default`
+  `CELL_STEPS` and `CUSTOMER_STAGES` (`storySteps.ts`) and in `STORY_STAGES`
+  (`storyState.ts`); the cells, the index and the phone follow them.
+- **The section index** (`StoryIndex`) lists one short label per step of the
+  two acts (five), the acts apart: a list in the left column from `lg` (a 1px `border.default`
   hairline with the active label's 2px green 600 bar over it), a row below it
-  that sticks right under the header, full width, scrolls sideways when the
+  that starts right under the section's rule (FE-712: there were 56px of white
+  over it, 80 on a tablet), sticks right under the header, full width, scrolls
+  sideways when the
   labels do not fit and keeps the active label in view (the bar is then an
   underline). The row's right edge fades out over 2.5rem (a mask), so a label
   that runs off it reads as more to scroll, not as cut; a spacer as wide as the
@@ -356,17 +378,18 @@ it under the sticky header).
   active link carries `aria-current="location"`, and it must be a direct child
   of the box that spans both acts, so that `position: sticky` runs along them.
 - **Copy:** the only new strings are the index's: `landing.story.index` (a name
-  for the nav and the eight short labels), in English and Traditional Chinese.
+  for the nav and a short label for each step), in English and Traditional
+  Chinese.
   The group names are not new strings: the index has none (a gap, or a hairline
   in the row, separates the acts).
 - **The sideways story (on a phone, below `md`, FE-542).** Ryan's review of
   push 1: on a phone, the steps scroll sideways as the visitor scrolls down, with the phone
   stuck at the bottom showing the step in view. `StoryRail` does it per act:
   the act pins under the index row (its head, its steps as cards in one row,
-  the next card peeking 36px), and the scroll carries the cards across. Each
-  step first holds still for 45% of its scroll (70% of the screen's height a
-  step), then moves on, eased (`storyRailMotion.ts`); the last holds too before the
-  act lets go. One phone per act is docked at the screen's foot
+  the next card peeking 36px), and the scroll carries the cards across. A step
+  takes half a screen of scroll (`RAIL_STEP_LVH`; it was 70% of one until
+  FE-712): it holds still for the first half of that, then moves on, eased
+  (`storyRailMotion.ts`); the last holds too before the act lets go. One phone per act is docked at the screen's foot
   (`DockedPhone`, the cropped phone without its well, its foot faded out over
   the 32px it has under the compact layout's action) and slides to the step
   in place, in the direction the cards went. The index row, the story's stage
@@ -377,8 +400,17 @@ it under the sticky header).
   story below; so does the server's first paint, and the switch happens after
   hydration, far below the fold. A tablet keeps the one-column story too: its
   screen is too wide for one card and too tall for one phone (the rail left a
-  band of white between them). A short screen (under about 700px) crops the
-  docked phone more, never the cards; it always keeps 160px of it.
+  band of white between them).
+- **On a short screen the act is laid out tighter** (FE-712). Most phones have
+  700 to 750px of page once the browser's bars are away, and there the docked
+  phone's button, its lowest part, was cut by the screen's foot while the card
+  asked for a tap on it. Under about 780px the head is 24/30, the gaps and the
+  card's padding are a step smaller and the phone's fade is half as long, so
+  the button is whole down to about 660px. The hint names the button ("Try it:
+  tap Send", from the demo's own label) and goes under about 700px. The queries
+  ask the pinned frame's own height (a size container, set in `lvh`), not the
+  window's, so nothing jumps as the browser's bars move. A shorter screen still
+  crops the docked phone, never the cards, and keeps 160px of it.
 - **The inline phone (a tablet, or a phone with reduced motion) is cropped** (`PhoneCrop`, FE-288): the top of
   a phone in a well 340px tall and as wide as the step's text (38rem at most),
   drawn like the bento's figures (canvas ground, a hairline, 16px corners). A
@@ -394,10 +426,10 @@ it under the sticky header).
   stories show both layouts, and the compact ones check that nothing to read
   or tap is under the crop and no text is under 11px
   (`screens/screenStoryDecorator.tsx`).
-- **A phone is named by its step** (FE-288): "Slashie app demo: Post" and so on
-  (`landing.phone.demoStepLabel` with the index's label), so the eight inline
-  phones are not eight figures with one name, and the pinned phone's name
-  follows the step it shows; the hero's search screen keeps the plain name.
+- **A phone is named by its step** (FE-288): "Slashie app demo: Chat" and so on
+  (`landing.phone.demoStepLabel` with the index's label), so the five inline
+  phones are not five figures with one name, and the pinned phone's name
+  follows the step it shows.
 - **A phone is tagged "Example"** (`ExampleTag`, FE-678; 「例子」): the names,
   prices and dates in it are made up, and only a screen reader was told it is
   a demo. The tag is the neutral `Badge` at 20px, centred on the phone's top
@@ -407,16 +439,14 @@ it under the sticky header).
   tight: on a short desktop window the pinned phone starts 10px under the
   header, and in a cropped phone's well there are 16px over the phone.
 - **The screens are the app's own (FE-542, 11 Nov 2026).** Each is a replica
-  of the real screen, laid out and worded as the app is: Search (the logo,
-  the price pins with the selected one a card, the task card, the Dock); Post
-  a task, Send a quote and Review as the app's step flows (the close bar, the
-  progress track with "Step N of M", one question, Continue), each shown as
-  its key step, a quick tap through the rest and the page it lands on
-  (`screens/stepFlowParts.tsx`); Quotes and Hire as the customer's task page
-  (the quote rows, the accept sheet, the booked page:
-  `screens/taskPageParts.tsx`); Chat as the thread (the booking card pinned
-  under the header, Send); Profile as the public profile (the card, the stats
-  grid, Skills, Reviews). Their labels are the app's own strings, held in
+  of the real screen, laid out and worded as the app is: Chat as the thread
+  (the booking card pinned under the header, Send); Review and Send a quote as
+  the app's one-screen flows, then the page each lands on
+  (`screens/stepFlowParts.tsx`); Search (the logo, the price pins with the
+  selected one a card, the task card, the Dock); Profile as the public profile
+  (the card, the stats grid, Skills, Reviews). The task page itself is the
+  hero's scene and the cells' snippets. Their labels are the app's own strings,
+  held in
   `landing.phone` and tied to the app's bags by `phone/phoneAppCopy.test.ts`,
   which fails when a screen's copy changes and the demo did not. The demo's
   people, tasks and prices stay fictional.
@@ -424,26 +454,26 @@ it under the sticky header).
   server HTML already has it in place and reduced motion changes nothing. The
   old sideways slide (the phone travelled from the hero's centre into the right
   column) and the empty spacer it started in are gone: the hero no longer holds
-  a phone. The phone starts on the search screen (`hero` stage) until the first
-  step is under the middle line.
+  a phone. Before the story starts (`hero`) the phone is on the first step
+  already, so nothing else is on it as it comes into view (FE-712; it opened on
+  an unrelated search map), and after the last step it stays there. It plays
+  once a third of it is on screen and resets when it has left, as the inline
+  phones do (`usePlaysOnScreen`), so it never comes in as an empty thread.
 - **Motion in the phone.** Every entrance in the phone is the 8px `fade-rise`
   (the screens' own CSS animations) or `enterStyle` (a transition of opacity and
   an 8px rise, staggered 70ms; the explicit longer distances are the app's own
   sheets and nav). `PhoneFrame` zeroes every transition and animation inside it
   under `prefers-reduced-motion` (`animation-duration: 0ms !important`, one
   iteration), so no screen needs its own guard: nothing in the phone moves under
-  reduced motion. Under reduced motion the post screen rests on its Details
-  step, with the hotspot a still green 600 ring (not a pulse), rather than on
-  the page it lands on; a tap plays the result (`useDemoBeat(active, intro,
-  false)`). Every other screen jumps to its finished state.
+  reduced motion, and every screen jumps to its finished state.
 - **The phone's screens** follow the product after Train 1: neutral tiles and
   avatars (no mint), the drawn map in neutral tokens, price pins as pills
   (hairline, green 800 price; the selected one green 400 with an ink price),
-  pill buttons and chips, 8px fields on `border.strong`, 12px cards, prices in
-  ink at 600 with tabular figures, a bottom bar whose active tab is ink (the
-  green Post button is its only green), a tab underline in green 600 and the
-  tap ring in green 600. Green stays for state: the selected "When" chip and the
-  success cards (task posted, quote accepted, quote sent).
+  pill buttons and chips, underlined fields, 12px cards, prices in ink at 600
+  with tabular figures, a bottom bar whose active tab is ink (the green Post
+  button is its only green), a tab underline in green 600 and the tap ring in
+  green 600. Green stays for state: the selected chip and the success cards
+  (quote accepted, quote sent).
 
 ## Trust
 
@@ -463,11 +493,12 @@ it has no card: no tint, radius or shadow.
   with the first line, so a point that wraps keeps it at the top. Green is the
   state icon here, never a fill (the old green 400 disc is gone).
 - **Rhythm.** Cells touch the rules (the dividers run from rule to rule), so a
-  cell's padding is the section's. The section's edges take the frame's
-  `SECTION_PY` like every other section (56px on a phone, 80 on a tablet, 96 on
-  a laptop, 128 on a wide screen), and the padding between points that sit above
-  one another is tighter (20px stacked, 32px in the 2 x 2 grid) so four short
-  lines do not become a block of white (`trustCellPadding`, unit-tested). From
+  cell's padding is the section's. From a tablet the section's edges take the
+  frame's `SECTION_PY` like every other section (80px, 96 on a laptop, 128 on a
+  wide screen); on a phone they are 40px, as the cells' are (FE-712; it was 56).
+  The padding between points that sit above one another is tighter (12px
+  stacked, 32px in the 2 x 2 grid) so four short lines do not become a block of
+  white (`trustCellPadding`, unit-tested). From
   `lg`, where the four sit in one row, every cell is `SECTION_PY`. The first
   build had them a step tighter all round (a row 177px tall at 1366), below the
   spec's "generous section padding (96 to 128px desktop, 56 to 64px phones)".
@@ -790,8 +821,7 @@ each `page.tsx` only loads the copy and adds the footer under the frame.
   pins, its steps ride across as the page scrolls, and one phone is docked at
   the screen's foot.
 - **Reduced motion / no JS:** the one-column layout with a phone per step;
-  phone screens show their finished state (the post screen rests as its form,
-  with a still ring on its hotspot). Every transition inside the phone is
+  phone screens show their finished state. Every transition inside the phone is
   zeroed by `PhoneFrame`; the index does not animate. The hero scene shows
   its poster frame.
 

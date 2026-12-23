@@ -7,8 +7,11 @@ import { LuHardHat, LuPointer, LuUser } from 'react-icons/lu'
 
 import {
   SECTION_PY,
+  STEP_NUMBER_COLUMNS,
   SectionHead,
+  StepNumber,
 } from '@/app/(marketing)/components/layout/MarketingFrame'
+import { formatMessage } from '@/i18n/loadPageI11n'
 import { PageContainer } from '@/ui/PageContainer'
 
 import { Reveal } from '../Reveal'
@@ -29,10 +32,11 @@ import {
   STORY_STEP_PB,
   STORY_STEP_SCROLL_MARGIN,
 } from './storyLayout'
-import type { StoryStage } from './storyState'
 import {
+  CUSTOMER_FIRST_NUMBER,
   CUSTOMER_STAGES,
   type CustomerStage,
+  type StepStage,
   WORKER_STAGES,
   type WorkerStage,
   buildIndexGroups,
@@ -52,8 +56,8 @@ const STORY_END_ROOM = `calc((${PHONE_H} - ${STORY_STEP_MIN_H}) / 2)`
 type StepCopy = { title: string; body: string }
 
 /**
- * One step as a hairline row: its number in Geist Mono 12 (`text.subtle`,
- * never green), the title at 18/500 and the body at 14 in `text.muted`.
+ * One step as a hairline row: its number (`StepNumber`), the title at 18/500
+ * and the body at 14 in `text.muted`.
  *
  * The row is the step's story stage: the tracker marks it active when it
  * crosses the middle of the viewport, and the phone and the section index
@@ -72,7 +76,7 @@ function StepRow({
   phoneName,
   hint,
 }: {
-  stage: StoryStage
+  stage: StepStage
   number: number
   step: StepCopy
   phone: PhoneCopy
@@ -97,22 +101,11 @@ function StepRow({
     >
       <Reveal>
         <Grid
-          templateColumns="2.5rem minmax(0, 1fr)"
+          templateColumns={STEP_NUMBER_COLUMNS}
           alignItems="baseline"
           maxW="38rem"
         >
-          <Text
-            as="span"
-            aria-hidden
-            fontFamily="mono"
-            fontSize="12px"
-            lineHeight="16px"
-            fontWeight={500}
-            fontVariantNumeric="tabular-nums"
-            color="text.subtle"
-          >
-            {String(number).padStart(2, '0')}
-          </Text>
+          <StepNumber value={number} />
           <Stack gap={1.5}>
             <Heading as="h3" textStyle="heading-sm" color="text.default">
               {step.title}
@@ -157,6 +150,7 @@ function Act({
   eyebrow,
   heading,
   steps,
+  firstNumber = 1,
   phone,
   index,
   hint,
@@ -165,7 +159,9 @@ function Act({
   icon: IconType
   eyebrow: string
   heading: string
-  steps: { stage: StoryStage; copy: StepCopy }[]
+  steps: { stage: StepStage; copy: StepCopy }[]
+  /** The first step's number: the customer act carries on from the cells. */
+  firstNumber?: number
   phone: PhoneCopy
   /** The section index's labels, which name each step's phone. */
   index: StoryCopy['index']
@@ -183,6 +179,7 @@ function Act({
         eyebrow={eyebrow}
         heading={heading}
         steps={steps}
+        firstNumber={firstNumber}
         phone={phone}
         index={index}
         hint={hint}
@@ -221,7 +218,7 @@ function Act({
           <StepRow
             key={stage}
             stage={stage}
-            number={position + 1}
+            number={firstNumber + position}
             step={copy}
             phone={phone}
             phoneName={phoneLabel(phone, index, stage)}
@@ -244,10 +241,12 @@ const workerSteps = (steps: StoryCopy['worker']['steps']) =>
 
 /**
  * The scroll story (tone refresh, train 2, item 4): the hero, then how it
- * works, the customer act and the worker act. A `showcase` (the bento, with
- * its own section rules) sits between the two.
+ * works. That opens with the `showcase` (the bento, with its own section
+ * rules: the customer's first three steps) and goes on with the acts: the
+ * customer's last two steps, then the worker's three. Each step is told once
+ * (FE-712), and the numbers run on from the cells to the customer act.
  *
- * How it works is three columns from `lg`: the section index (sticky, left),
+ * The acts are three columns from `lg`: the section index (sticky, left),
  * the steps (middle) and the demo phone, pinned in the right column from the
  * first step to the last (`STORY_END_ROOM` keeps it there for the last one).
  * Below `lg` it is one column: the index is a row that sticks under the header
@@ -273,14 +272,19 @@ export function LandingStory({
   return (
     <Box position="relative">
       <StoryStageMarker stage="hero">{hero}</StoryStageMarker>
-      {showcase}
       <Box
         id="how-it-works"
         data-how-it-works=""
-        // "See how it works" lands the section under the sticky header.
+        // The footer's How it works lands on step 01, under the sticky header.
         scrollMarginTop={STORY_HEADER_H}
       >
-        <PageContainer py={SECTION_PY}>
+        {showcase}
+        {/* Below lg the index is a bar: it sits right under the section's
+            rule, as it does under the header once it sticks. */}
+        <PageContainer
+          pt={{ base: 0, lg: SECTION_PY.lg, xl: SECTION_PY.xl }}
+          pb={SECTION_PY}
+        >
           {/* From lg two halves: the steps (with the index) on the left,
               the phone on the right. */}
           <Grid
@@ -312,10 +316,14 @@ export function LandingStory({
                   icon={LuUser}
                   eyebrow={customer.eyebrow}
                   heading={customer.heading}
-                  hint={story.tapHint}
+                  // The hint names the demo's own button, on the first step.
+                  hint={formatMessage(story.tapHint, {
+                    button: phone.chat.send,
+                  })}
                   phone={phone}
                   index={story.index}
                   steps={customerSteps(customer.steps)}
+                  firstNumber={CUSTOMER_FIRST_NUMBER}
                 />
                 <Act
                   icon={LuHardHat}

@@ -1,36 +1,34 @@
 import { Box, Grid, Heading, Stack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 
+import {
+  STEP_NUMBER_COLUMNS,
+  StepNumber,
+} from '@/app/(marketing)/components/layout/MarketingFrame'
 import { PAGE_GUTTER_X } from '@/theme/pageContainer'
 import { PageBleed } from '@/ui/PageContainer'
 
 import { Reveal } from '../Reveal'
 import type { PhoneCopy, StoryCopy } from '../phone/phoneCopy'
+import { CELL_STEPS, type CellStep } from '../story/storySteps'
 import { AcceptedSnippet, PostSnippet, QuotesSnippet } from './BentoSnippets'
 
-/** The three customer steps the bento shows (`landing.story.customer.steps`). */
-export type BentoSteps = Pick<
-  StoryCopy['customer']['steps'],
-  'post' | 'quotes' | 'hire'
->
-
-type BentoKey = keyof BentoSteps
-
-/** The cells, in reading order. */
-const BENTO_KEYS: readonly BentoKey[] = ['post', 'quotes', 'hire']
+/** The words of the cells' three steps (`landing.story.customer.steps`). */
+export type BentoSteps = Pick<StoryCopy['customer']['steps'], CellStep>
 
 /** A cell's heading id: it names the cell's snippet and, together, the section. */
-export const bentoTitleId = (key: BentoKey) => `bento-${key}-title`
+export const bentoTitleId = (key: CellStep) => `bento-${key}-title`
 
 /**
- * A cell's vertical padding. Cells touch the section rules, so this is the
- * section's own rhythm (the frame's `SECTION_PY`): 56px on a phone and a
- * tablet (a step tighter than the frame's 80 where the cells stack), 96px from
- * `lg` and 128px on a wide screen.
+ * A cell's vertical padding. Cells touch the section rules, so from `lg` this
+ * is the section's own rhythm (the frame's `SECTION_PY`): 96px, and 128px on a
+ * wide screen. Where the cells stack it is tighter than the frame's, because
+ * each cell has a rule of its own: 40px on a phone (FE-712; it was 56) and
+ * 56px on a tablet.
  */
-export const BENTO_CELL_PY = { base: 14, md: 14, lg: 24, xl: 32 } as const
+export const BENTO_CELL_PY = { base: 10, md: 14, lg: 24, xl: 32 } as const
 
-function snippetFor(key: BentoKey, phone: PhoneCopy): ReactNode {
+function snippetFor(key: CellStep, phone: PhoneCopy): ReactNode {
   const labelledBy = bentoTitleId(key)
   switch (key) {
     case 'post':
@@ -43,9 +41,10 @@ function snippetFor(key: BentoKey, phone: PhoneCopy): ReactNode {
 }
 
 /**
- * The bento (tone refresh, train 2, item 3): the customer's three steps as
- * three cells divided by hairlines, each a title and body (today's strings)
- * over a small live product snippet on a `bg.canvas` panel.
+ * The bento (tone refresh, train 2, item 3): the customer's first three steps
+ * as three cells divided by hairlines, each its number, a title and body
+ * (today's strings) over a small live product snippet on a `bg.canvas` panel.
+ * The story below carries on from step 04 (FE-712: each step is told once).
  *
  * From `lg` the cells sit side by side between the frame's rails, divided by
  * 1px `border.default` lines, and share their rows (a subgrid), so the three
@@ -69,7 +68,7 @@ export function BentoSection({
   return (
     <PageBleed
       as="section"
-      aria-labelledby={BENTO_KEYS.map(bentoTitleId).join(' ')}
+      aria-labelledby={CELL_STEPS.map(bentoTitleId).join(' ')}
       data-bento=""
       bg="bg.surface"
       gutters="none"
@@ -81,7 +80,7 @@ export function BentoSection({
         }}
         templateRows={{ lg: 'auto 1fr' }}
       >
-        {BENTO_KEYS.map((key, index) => (
+        {CELL_STEPS.map((key, index) => (
           <Grid
             key={key}
             data-bento-cell={key}
@@ -102,19 +101,22 @@ export function BentoSection({
             borderInlineStartWidth={{ base: 0, lg: index === 0 ? 0 : '1px' }}
           >
             <Reveal delayMs={index * 70}>
-              <Stack gap={3}>
-                <Heading
-                  as="h2"
-                  id={bentoTitleId(key)}
-                  textStyle="heading-lg"
-                  textWrap="balance"
-                >
-                  {steps[key].title}
-                </Heading>
-                <Text textStyle="text-md" color="text.muted">
-                  {steps[key].body}
-                </Text>
-              </Stack>
+              <Grid templateColumns={STEP_NUMBER_COLUMNS} alignItems="baseline">
+                <StepNumber value={index + 1} />
+                <Stack gap={3}>
+                  <Heading
+                    as="h2"
+                    id={bentoTitleId(key)}
+                    textStyle="heading-lg"
+                    textWrap="balance"
+                  >
+                    {steps[key].title}
+                  </Heading>
+                  <Text textStyle="text-md" color="text.muted">
+                    {steps[key].body}
+                  </Text>
+                </Stack>
+              </Grid>
             </Reveal>
             {snippetFor(key, phone)}
           </Grid>

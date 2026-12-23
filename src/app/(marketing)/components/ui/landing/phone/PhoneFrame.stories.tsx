@@ -99,7 +99,7 @@ export const Cropped: Story = {
   render: ({ label, exampleTag }) => (
     <Box w="full" minW="256px" maxW="358px">
       <PhoneCrop label={label} exampleTag={exampleTag}>
-        <SearchScreen copy={copy} variant="customer" active compact />
+        <SearchScreen copy={copy} active compact />
       </PhoneCrop>
     </Box>
   ),
@@ -147,6 +147,6 @@ export const Large: Story = {
 /** With a real demo screen (map search) inside the frame. */
 export const WithScreen: Story = {
   args: {
-    children: <SearchScreen copy={copy} variant="customer" active />,
+    children: <SearchScreen copy={copy} active />,
   },
 }

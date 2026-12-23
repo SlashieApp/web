@@ -6,15 +6,16 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 
-import { type StoryStage, useStoryStage } from '../story/storyState'
-import { CUSTOMER_STAGES, WORKER_STAGES } from '../story/storySteps'
+import { useStoryStage } from '../story/storyState'
+import {
+  CUSTOMER_STAGES,
+  STEP_STAGES,
+  type StepStage,
+} from '../story/storySteps'
 import { PhoneCrop, PhoneFrame } from './PhoneFrame'
 import type { PhoneCopy, StoryCopy } from './phoneCopy'
 import { ChatScreen } from './screens/ChatScreen'
-import { HireScreen } from './screens/HireScreen'
-import { PostScreen } from './screens/PostScreen'
 import { ProfileScreen } from './screens/ProfileScreen'
-import { QuotesScreen } from './screens/QuotesScreen'
 import { ReviewScreen } from './screens/ReviewScreen'
 import { SearchScreen } from './screens/SearchScreen'
 import { WorkerQuoteScreen } from './screens/WorkerQuoteScreen'
@@ -27,49 +28,30 @@ type ScreenProps = {
   compact?: boolean
 }
 
-const STEP_STAGES = [...CUSTOMER_STAGES, ...WORKER_STAGES]
-
-/** The stages the phone has a screen for: the hero's, then one per step. */
-const STORY_SCREENS: readonly StoryStage[] = ['hero', ...STEP_STAGES]
-
-/**
- * The name of a phone showing `stage`: the demo, then the step it is on (as
- * the section index names it). The hero's screen is no step: the plain name.
- */
+/** The name of a phone showing `stage`: the demo, then the step it is on (as the section index names it). */
 export function phoneLabel(
   copy: PhoneCopy,
   index: StoryCopy['index'],
-  stage: StoryStage,
+  stage: StepStage,
 ): string {
-  const step = STEP_STAGES.find((id) => id === stage)
-  return step
-    ? formatMessage(copy.demoStepLabel, { step: index[step] })
-    : copy.demoLabel
+  return formatMessage(copy.demoStepLabel, { step: index[stage] })
 }
 
-/** The phone screen for each story stage (after the story: the last one). */
+/** The phone screen of each step of the story. */
 export function PhoneScreen({
   stage,
   ...props
-}: ScreenProps & { stage: StoryStage }) {
+}: ScreenProps & { stage: StepStage }) {
   switch (stage) {
-    case 'hero':
-      return <SearchScreen variant="customer" {...props} />
-    case 'post':
-      return <PostScreen {...props} />
-    case 'quotes':
-      return <QuotesScreen {...props} />
-    case 'hire':
-      return <HireScreen {...props} />
     case 'chat':
       return <ChatScreen {...props} />
     case 'review':
       return <ReviewScreen {...props} />
     case 'workerFind':
-      return <SearchScreen variant="worker" {...props} />
+      return <SearchScreen {...props} />
     case 'workerQuote':
       return <WorkerQuoteScreen {...props} />
-    default:
+    case 'workerProfile':
       return <ProfileScreen {...props} />
   }
 }
@@ -85,13 +67,42 @@ function useHydrated(): boolean {
   )
 }
 
+/**
+ * Whether a phone plays: it starts once a third of it is on screen and only
+ * resets when it has left the screen entirely, so a half-visible phone never
+ * sits empty.
+ */
+function usePlaysOnScreen() {
+  const ref = useRef<HTMLElement>(null)
+  const [plays, setPlays] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return
+        if (!entry.isIntersecting) setPlays(false)
+        else if (entry.intersectionRatio >= 0.33) setPlays(true)
+      },
+      { threshold: [0, 0.33] },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  return { ref, plays }
+}
+
 /** Width of the pinned desktop phone: up to 300px, shorter on short screens. */
 export const STICKY_PHONE_W = 'min(300px, calc((100vh - 150px) / 2.1))'
 
 /**
  * Desktop: one phone that follows the scroll story, crossfading to each
- * stage's screen. Screens that arrive after first paint play their intro.
- * Its name follows the step it shows.
+ * step's screen. Before the story starts it is on the first step already, and
+ * plays it as it comes on screen (FE-712: it opened on an unrelated map).
+ * After the last step it stays there. Screens that arrive after first paint
+ * play their intro. Its name follows the step it shows.
  */
 export function StickyPhone({
   copy,
@@ -101,12 +112,16 @@ export function StickyPhone({
   index: StoryCopy['index']
 }) {
   const stage = useStoryStage()
-  const screen = STORY_SCREENS.includes(stage) ? stage : 'workerProfile'
+  const screen =
+    STEP_STAGES.find((step) => step === stage) ??
+    (stage === 'hero' ? CUSTOMER_STAGES[0] : 'workerProfile')
+  const { ref, plays } = usePlaysOnScreen()
   const hydrated = useHydrated()
   const reduced = useReducedMotion()
 
   return (
     <PhoneFrame
+      ref={ref}
       label={phoneLabel(copy, index, screen)}
       exampleTag={copy.exampleTag}
       nominalWidth={300}
@@ -121,7 +136,12 @@ export function StickyPhone({
           exit={{ opacity: 0, x: -28 }}
           transition={{ duration: reduced ? 0 : 0.36, ease: [0.2, 0, 0, 1] }}
         >
-          <PhoneScreen stage={screen} copy={copy} active intro={hydrated} />
+          <PhoneScreen
+            stage={screen}
+            copy={copy}
+            active={plays}
+            intro={hydrated}
+          />
         </motion.div>
       </AnimatePresence>
     </PhoneFrame>
@@ -130,33 +150,15 @@ export function StickyPhone({
 
 /**
  * Below `lg`: a phone per step, in the flow, cropped to its top in a well and
- * named by its step. It starts playing once a third of it is on screen and
- * only resets when it has left the screen entirely, so a half-visible phone
- * never sits empty.
+ * named by its step.
  */
 export function StepPhone({
   stage,
   copy,
   label,
   ...boxProps
-}: BoxProps & { stage: StoryStage; copy: PhoneCopy; label: string }) {
-  const ref = useRef<HTMLElement>(null)
-  const [active, setActive] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return
-        if (!entry.isIntersecting) setActive(false)
-        else if (entry.intersectionRatio >= 0.33) setActive(true)
-      },
-      { threshold: [0, 0.33] },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+}: BoxProps & { stage: StepStage; copy: PhoneCopy; label: string }) {
+  const { ref, plays } = usePlaysOnScreen()
 
   return (
     <PhoneCrop
@@ -168,7 +170,7 @@ export function StepPhone({
       <PhoneScreen
         stage={stage}
         copy={copy}
-        active={active}
+        active={plays}
         intro={false}
         compact
       />
@@ -198,7 +200,7 @@ export function DockedPhone({
   active,
   ...boxProps
 }: BoxProps & {
-  stage: StoryStage
+  stage: StepStage
   /** 1 when the last change went forward, -1 when it went back. */
   direction: 1 | -1
   copy: PhoneCopy

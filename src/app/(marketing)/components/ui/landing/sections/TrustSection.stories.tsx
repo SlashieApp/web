@@ -199,16 +199,16 @@ export const Mobile: Story = {
       await expect(getComputedStyle(node).borderInlineStartWidth).toBe('0px')
     }
 
-    // 56px under the rule above and over the rule below, 20px between points.
+    // 40px under the rule above and over the rule below, 12px between points.
     const pads = nodes.map((node) => {
       const style = getComputedStyle(node)
       return [style.paddingTop, style.paddingBottom]
     })
     await expect(pads).toEqual([
-      ['56px', '20px'],
-      ['20px', '20px'],
-      ['20px', '20px'],
-      ['20px', '56px'],
+      ['40px', '12px'],
+      ['12px', '12px'],
+      ['12px', '12px'],
+      ['12px', '40px'],
     ])
 
     const root = canvasElement.ownerDocument.documentElement

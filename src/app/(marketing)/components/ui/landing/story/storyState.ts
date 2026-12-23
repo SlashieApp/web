@@ -3,14 +3,12 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Scroll stages of the landing story, top to bottom. The phone shows each
- * stage's screen and the index row marks it.
+ * Scroll stages of the landing, top to bottom. The phone shows each step's
+ * screen and the index marks it. The cells under the hero (the customer's
+ * first three steps) are no stage: `hero` lasts until the story starts.
  */
 export const STORY_STAGES = [
   'hero',
-  'post',
-  'quotes',
-  'hire',
   'chat',
   'review',
   'workerFind',

@@ -5,7 +5,11 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { IconType } from 'react-icons'
 import { LuPointer } from 'react-icons/lu'
 
-import { SectionHead } from '@/app/(marketing)/components/layout/MarketingFrame'
+import {
+  STEP_NUMBER_COLUMNS,
+  SectionHead,
+  StepNumber,
+} from '@/app/(marketing)/components/layout/MarketingFrame'
 import { BREAKPOINT_PX } from '@/theme/breakpoints'
 
 import { DockedPhone, phoneLabel } from '../phone/PhoneDemo'
@@ -21,8 +25,8 @@ import {
   railPosition,
   railTravel,
 } from './storyRailMotion'
-import { type StoryStage, setRailOnScreen, setStoryStage } from './storyState'
-import { stepDomId } from './storySteps'
+import { setRailOnScreen, setStoryStage } from './storyState'
+import { type StepStage, stepDomId } from './storySteps'
 
 /**
  * The sideways story runs on phones (below `md`), unless the visitor asks for
@@ -66,20 +70,31 @@ const RAIL_TOP = `calc(${STORY_HEADER_H.base} + ${STORY_INDEX_BAR_H})`
  */
 const FRAME_H = `calc(100lvh - ${RAIL_TOP})`
 
-/** The docked phone fades out over the room it has under its screen's action. */
-const PHONE_FOOT_FADE_MASK = `linear-gradient(to bottom, #000 calc(100% - ${PHONE_DOCK_EXTRA}px), transparent)`
-const PHONE_FOOT_FADE = {
-  maskImage: PHONE_FOOT_FADE_MASK,
-  WebkitMaskImage: PHONE_FOOT_FADE_MASK,
-} as const
+/**
+ * The tighter layout for a short screen (FE-712): most phones have 700 to
+ * 750px once the browser's bars are away, and there the phone's button, its
+ * lowest part, was cut by the screen's foot. The queries ask the pinned
+ * frame's own height, which is set in `lvh`, so nothing jumps as the bars move
+ * (a `max-height` media query would). Where the button cannot fit even so, the
+ * hint that asks for a tap on it goes.
+ */
+const RAIL_CONTAINER = 'story-rail'
+/** The screen is under about 780px tall. */
+const SHORT = `@container ${RAIL_CONTAINER} (max-height: 676px)`
+/** The screen is under about 700px tall. */
+const SHORTEST = `@container ${RAIL_CONTAINER} (max-height: 595px)`
+
+/** The docked phone fades out at its cropped foot, over the last `px`. */
+const footFade = (px: number) =>
+  `linear-gradient(to bottom, #000 calc(100% - ${px}px), transparent)`
 
 /** The page's `scroll-padding-top` (`globals.css`), which a link lands under. */
 const PAGE_SCROLL_PADDING = '80px'
 
-type RailStep = { stage: StoryStage; copy: { title: string; body: string } }
+type RailStep = { stage: StepStage; copy: { title: string; body: string } }
 
 /**
- * One step as a card on the rail: its number in Geist Mono 12, the title at
+ * One step as a card on the rail: its number (`StepNumber`), the title at
  * 18/500 and the body at 14 in `text.muted`, as the one-column rows have them.
  * The card in place is whole; the others wait at half strength.
  */
@@ -99,6 +114,7 @@ function RailCard({
       flex={`0 0 calc(100% - ${RAIL_PEEK_PX}px)`}
       minW={0}
       p={5}
+      css={{ [SHORT]: { p: 4 } }}
       bg="bg.surface"
       borderWidth="1px"
       borderColor="border.default"
@@ -107,19 +123,8 @@ function RailCard({
       transition="opacity 0.3s ease"
       aria-current={current ? 'step' : undefined}
     >
-      <Grid templateColumns="2.5rem minmax(0, 1fr)" alignItems="baseline">
-        <Text
-          as="span"
-          aria-hidden
-          fontFamily="mono"
-          fontSize="12px"
-          lineHeight="16px"
-          fontWeight={500}
-          fontVariantNumeric="tabular-nums"
-          color="text.subtle"
-        >
-          {String(number).padStart(2, '0')}
-        </Text>
+      <Grid templateColumns={STEP_NUMBER_COLUMNS} alignItems="baseline">
+        <StepNumber value={number} />
         <Stack gap={1.5}>
           <Heading as="h3" textStyle="heading-sm" color="text.default">
             {step.title}
@@ -128,7 +133,13 @@ function RailCard({
             {step.body}
           </Text>
           {hint ? (
-            <HStack gap={2} mt={2} textStyle="text-sm" fontWeight={500}>
+            <HStack
+              gap={2}
+              mt={2}
+              textStyle="text-sm"
+              fontWeight={500}
+              css={{ [SHORTEST]: { display: 'none' } }}
+            >
               <Box as="span" display="inline-flex" color="accent.active">
                 <LuPointer size={16} aria-hidden />
               </Box>
@@ -157,6 +168,7 @@ export function StoryRail({
   eyebrow,
   heading,
   steps,
+  firstNumber = 1,
   phone,
   index,
   hint,
@@ -165,7 +177,10 @@ export function StoryRail({
   icon: IconType
   eyebrow: string
   heading: string
+  /** The act's steps: at least one. */
   steps: RailStep[]
+  /** The first step's number: the customer act carries on from the cells. */
+  firstNumber?: number
   phone: PhoneCopy
   index: StoryCopy['index']
   hint?: string
@@ -246,8 +261,8 @@ export function StoryRail({
   }, [railId])
 
   const [first] = steps
-  const headingId = `${first?.stage}-heading`
-  const shownStage = stages[current] ?? first?.stage ?? 'post'
+  const headingId = `${first.stage}-heading`
+  const shownStage = stages[current] ?? first.stage
   const travel = railTravel(count)
   return (
     <Box
@@ -281,7 +296,9 @@ export function StoryRail({
         h={FRAME_H}
         display="flex"
         flexDirection="column"
-        pt={6}
+        // Its children ask its height (`SHORT`).
+        containerType="size"
+        containerName={RAIL_CONTAINER}
         // A short screen crops the docked phone, never the cards above it.
         overflow="hidden"
       >
@@ -290,10 +307,24 @@ export function StoryRail({
           eyebrow={eyebrow}
           heading={heading}
           headingId={headingId}
+          pt={6}
+          css={{
+            [SHORT]: {
+              pt: 3,
+              '& h2': { textStyle: 'heading-lg' },
+            },
+          }}
         />
         {/* The cards run from screen edge to screen edge: the row takes back
             the page's gutters and pads them in again. */}
-        <Box mt={6} mx={-4} px={4} overflow="hidden" flexShrink={0}>
+        <Box
+          mt={6}
+          mx={-4}
+          px={4}
+          overflow="hidden"
+          flexShrink={0}
+          css={{ [SHORT]: { mt: 4 } }}
+        >
           <List.Root
             as="ol"
             ref={trackRef}
@@ -314,7 +345,7 @@ export function StoryRail({
             {steps.map(({ stage, copy }, position) => (
               <RailCard
                 key={stage}
-                number={position + 1}
+                number={firstNumber + position}
                 step={copy}
                 hint={position === 0 ? hint : undefined}
                 current={position === current}
@@ -322,7 +353,7 @@ export function StoryRail({
             ))}
           </List.Root>
         </Box>
-        <Box flex={1} minH={4} />
+        <Box flex={1} minH={4} css={{ [SHORT]: { minH: 2 } }} />
         <DockedPhone
           stage={shownStage}
           direction={direction}
@@ -335,8 +366,11 @@ export function StoryRail({
           minH="160px"
           mx={-4}
           // The phone fades out at its cropped foot, which then never reads
-          // as a cut, at the screen's edge or as the act scrolls away.
-          style={PHONE_FOOT_FADE}
+          // as a cut, at the screen's edge or as the act scrolls away: over
+          // the room it has under its screen's action, and less where it is
+          // cropped, so the fade stays off the action.
+          maskImage={footFade(PHONE_DOCK_EXTRA)}
+          css={{ [SHORT]: { maskImage: footFade(PHONE_DOCK_EXTRA / 2) } }}
         />
       </Box>
     </Box>

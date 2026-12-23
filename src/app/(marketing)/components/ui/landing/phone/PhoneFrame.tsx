@@ -1,6 +1,13 @@
 'use client'
 
-import { Box, type BoxProps, HStack, Text, chakra } from '@chakra-ui/react'
+import {
+  Box,
+  type BoxProps,
+  HStack,
+  Text,
+  chakra,
+  mergeRefs,
+} from '@chakra-ui/react'
 import {
   type ReactNode,
   type Ref,
@@ -187,14 +194,15 @@ export function PhoneFrame({
   exampleTag,
   nominalWidth,
   children,
+  ref,
   ...boxProps
-}: PhoneFrameProps) {
-  const ref = useRef<HTMLElement>(null)
+}: PhoneFrameProps & { ref?: Ref<HTMLElement> }) {
+  const frameRef = useRef<HTMLElement>(null)
   const [width, setWidth] = useState(nominalWidth)
   const scale = (width * INNER) / SCREEN_W
 
   useIsoLayoutEffect(() => {
-    const el = ref.current
+    const el = frameRef.current
     if (!el) return
     const measure = () => {
       if (el.offsetWidth > 0) setWidth(el.offsetWidth)
@@ -207,7 +215,7 @@ export function PhoneFrame({
 
   return (
     <Figure
-      ref={ref}
+      ref={mergeRefs(frameRef, ref)}
       aria-label={label}
       m={0}
       position="relative"

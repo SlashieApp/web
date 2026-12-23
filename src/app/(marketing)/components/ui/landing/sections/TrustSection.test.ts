@@ -4,16 +4,19 @@ import { SECTION_PY } from '@/app/(marketing)/components/layout/MarketingFrame'
 
 import { trustCellPadding } from './TrustSection'
 
+/** 40px: the row's edges on a phone. */
+const PHONE_EDGE = 10
+
 describe('trustCellPadding', () => {
-  it('gives the section its edges the frame rhythm on a phone, and the gaps between points less', () => {
+  it('keeps the edges and the gaps between points tight on a phone', () => {
     const cells = [0, 1, 2, 3].map((index) => trustCellPadding(index, 4))
-    // Stacked: 56px above the first and under the last, 20px between.
-    expect(cells[0].pt.base).toBe(SECTION_PY.base)
-    expect(cells[0].pb.base).toBe(5)
-    expect(cells[1].pt.base).toBe(5)
-    expect(cells[2].pb.base).toBe(5)
-    expect(cells[3].pt.base).toBe(5)
-    expect(cells[3].pb.base).toBe(SECTION_PY.base)
+    // Stacked: 40px above the first and under the last, 12px between.
+    expect(cells[0].pt.base).toBe(PHONE_EDGE)
+    expect(cells[0].pb.base).toBe(3)
+    expect(cells[1].pt.base).toBe(3)
+    expect(cells[2].pb.base).toBe(3)
+    expect(cells[3].pt.base).toBe(3)
+    expect(cells[3].pb.base).toBe(PHONE_EDGE)
   })
 
   it('does the same by row in the two-column grid on a tablet', () => {
@@ -41,7 +44,7 @@ describe('trustCellPadding', () => {
 
   it('treats a short list by its own last point and row', () => {
     // Three points: the third is alone in the second row.
-    expect(trustCellPadding(2, 3).pb.base).toBe(SECTION_PY.base)
+    expect(trustCellPadding(2, 3).pb.base).toBe(PHONE_EDGE)
     expect(trustCellPadding(2, 3).pb.md).toBe(SECTION_PY.md)
     expect(trustCellPadding(1, 3).pb.md).toBe(8)
     // Two points: one row, so both carry both edges on a tablet.

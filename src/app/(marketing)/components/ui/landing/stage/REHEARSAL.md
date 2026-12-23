@@ -155,3 +155,48 @@ Not checked:
 
 - The film gate (`film.mjs --gate`), and the loop past its first 6 seconds.
 - A real iPhone or Android device, Safari and Firefox.
+
+## FE-712: Compare quotes (23 Dec)
+
+The task page changed on 22 December (its quotes moved to the top, and its one
+green button counts them), so the scene was redrawn from it. This section
+replaces the beats above; the framing is the same.
+
+- **The page.** Quotes sit right under the title. The green button is the
+  page's own: "View 1 quote", then "Compare 2 quotes", then "Compare 3 quotes".
+  The shortcut pills and Preview as the main button are gone; Help & actions
+  keeps the page's "Preview task" row. Only the best match has a green Accept.
+- **Beats.** 1 two quotes arrive, and the button counts them … 2 the customer
+  presses Compare and the page moves to the quotes … 3 they press Accept on the
+  best match and confirm it in the dialog … payoff: back at the top the task is
+  Booked and the button is Your worker with Message. Then a second task gets
+  its second quote, which is the reset.
+- **Loop.** 18.8s on the laptop design, 21.4s on the phone.
+- **Still** (reduced motion): three quotes in, "Compare 3 quotes".
+
+Captured in Storybook (`Marketing/Landing/HeroStage`), the whole loop with
+`--gate`: English and Traditional Chinese on the laptop design (at 1248) and
+the phone (390), and English at 1440. Every run ended `rehearsal passed`.
+
+Fixed on the way:
+
+- On the phone the notification covered the pin's price → the pin sits lower
+  and is drawn above the map's fade.
+- The address bar kept the first task's address after the swap → each task has
+  its own.
+- An arriving quote showed as an empty card for a moment → it uses the kit's
+  arrival for cards (`Collapse reveal="drop"`).
+- `tight inset` and `uneven padding` around the map header and the dialog →
+  fixed in the scene's spacing.
+
+Left, with reasons:
+
+- `inconclusive`: Storybook has no favicon, and the machine it was filmed on
+  drops frames.
+- `hard edge`: the map cut by the page's header while the page scrolls, as on
+  the real page.
+
+Not checked:
+
+- A real iPhone or Android device, Safari and Firefox.
+- The loop past its second round.

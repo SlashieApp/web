@@ -1,4 +1,4 @@
-import { Box, Stack } from '@chakra-ui/react'
+import { Box, Grid, Heading, Stack } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { LuMapPin, LuUsers, LuWallet } from 'react-icons/lu'
 import { expect, within } from 'storybook/test'
@@ -10,8 +10,10 @@ import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import {
   MarketingFrame,
   SECTION_PY,
+  STEP_NUMBER_COLUMNS,
   SectionHead,
   SectionRule,
+  StepNumber,
 } from './MarketingFrame'
 import {
   expectContainersOnLines,
@@ -291,6 +293,51 @@ export const SectionHeadTitleSize: Story = {
     await expect(title.fontSize).toBe('34px')
     await expect(title.lineHeight).toBe('41px')
     await expect(title.fontWeight).toBe('500')
+  },
+}
+
+/**
+ * `StepNumber`: two digits in Geist Mono 12, `text.subtle` (never green), in a
+ * column of its own before the step's title, on the title's baseline. Hidden
+ * from assistive technology.
+ */
+export const StepNumbers: Story = {
+  render: () => (
+    <PageContainer py={SECTION_PY}>
+      <Stack gap={6}>
+        {[story.customer.steps.post, story.customer.steps.chat].map(
+          (step, index) => (
+            <Grid
+              key={step.title}
+              templateColumns={STEP_NUMBER_COLUMNS}
+              alignItems="baseline"
+            >
+              <StepNumber value={index === 0 ? 1 : 4} />
+              <Heading as="h3" textStyle="heading-sm">
+                {step.title}
+              </Heading>
+            </Grid>
+          ),
+        )}
+      </Stack>
+    </PageContainer>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const text of ['01', '04']) {
+      const number = canvas.getByText(text)
+      await expect(number).toHaveAttribute('aria-hidden', 'true')
+      const style = getComputedStyle(number)
+      await expect(style.fontFamily).toContain('Geist Mono')
+      await expect(style.fontSize).toBe('12px')
+      await expect(style.fontWeight).toBe('500')
+      await expect(style.color).toBe(TEXT_SUBTLE)
+    }
+    const titles = canvas.getAllByRole('heading', { level: 3 })
+    await expect(
+      titles[0].getBoundingClientRect().left -
+        canvas.getByText('01').getBoundingClientRect().left,
+    ).toBe(40)
   },
 }
 

@@ -30,10 +30,10 @@
 .sh .ss-stage {
   /* The stage is the crop */
   overflow: hidden;
-  /* The page is white, as the task page is since FE-524; the Quotes panel is
-     the grey one (Home's Compare quotes panel) */
+  /* The page is white; the Quotes panel is the grey one */
   --sh-canvas: var(--chakra-colors-bg-surface);
   --sh-panel: var(--chakra-colors-bg-canvas);
+  --sh-hairline-strong: var(--chakra-colors-border-strong);
   --sh-scroll: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
@@ -108,24 +108,19 @@
   opacity: 1;
   transition: opacity 0.3s ease;
 }
+/* Clear white over the map, nothing on the solid bar */
 .sh .sh-iconbtn {
   display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-  background: var(--ss-surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+  background: color-mix(in srgb, var(--ss-surface) 72%, transparent);
   color: var(--ss-text-strong);
-  transition: box-shadow 0.25s ease 0.65s;
-}
-.sh .sh-appbar[data-solid] .sh-iconbtn {
-  box-shadow: none;
-  transition: box-shadow 0.3s ease;
 }
 
-/* ---- The map header: the task's own pin, the title, its chips ---- */
+/* ---- The map header: the task's own pin, the title and its status ---- */
 .sh .sh-maphead {
   position: relative;
   height: 200px;
@@ -166,18 +161,29 @@
   stroke-width: 9;
   stroke-linecap: round;
 }
-/* The owner's pin: the price in a white pill with a green rim, over its dot */
+/* The owner's pin: the quotes' price range in a white box with a green rim,
+   over its dot */
 .sh .sh-pin {
   position: absolute;
-  padding: 4px 12px;
+  padding: 5px 12px;
   border: 2px solid var(--sh-green-line);
   border-radius: 10px;
   background: var(--ss-surface);
   box-shadow: 0 4px 10px -2px rgb(0 0 0 / 0.18);
+  color: var(--ss-accent-text);
   font-size: 15px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
   transform: translate(-50%, -50%);
+}
+/* The old price leaves inside the box, not over its rim */
+.sh .sh-pin__price {
+  display: block;
+  margin-block: -5px;
+  padding-block: 5px;
+  overflow: clip;
 }
 .sh .sh-pin::after {
   position: absolute;
@@ -191,83 +197,98 @@
   content: "";
   transform: translateX(-50%);
 }
-/* The map fades into the page under the title */
+/* The map fades into the page under the title, and at its left */
 .sh .sh-maphead__fade {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 120px;
-  background: linear-gradient(to bottom, transparent, var(--sh-canvas) 80%);
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 40%, var(--sh-canvas) 92%),
+    linear-gradient(to right, var(--sh-canvas) 4%, transparent 46%);
 }
 .sh .sh-titleblock {
   position: absolute;
   right: 28px;
-  bottom: 14px;
+  bottom: 0;
   left: 28px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 24px;
-}
-.sh .sh-titletext {
-  min-width: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ss-line);
 }
 .sh .sh-title {
+  min-width: 0;
   font-size: 22px;
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
-.sh .sh-chips {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-  overflow: hidden;
-}
-.sh .sh-chip {
+
+/* The status pill, at the end of the title's line: Open in green, Booked in
+   amber */
+.sh .sh-status {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--chakra-colors-border-strong);
+  height: 24px;
+  margin-left: 8px;
+  padding: 0 9px;
+  border: 1px solid var(--chakra-colors-status-success-border);
   border-radius: 999px;
-  background: var(--ss-surface);
-  font-size: 13px;
+  background: var(--chakra-colors-status-success-soft);
+  color: var(--chakra-colors-status-success-fg);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
   white-space: nowrap;
+  vertical-align: 4px;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s
+    ease;
+}
+.sh .sh-status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ss-accent);
+  transition: background-color 0.3s ease;
+}
+.sh .sh-status[data-tone="booked"] {
+  border-color: var(--chakra-colors-status-warning-border);
+  background: var(--chakra-colors-status-warning-soft);
+  color: var(--chakra-colors-status-warning-fg);
+}
+.sh .sh-status[data-tone="booked"] .sh-status__dot {
+  background: var(--chakra-colors-status-warning-solid);
 }
 
-/* The main action: Preview while open, then your worker and Message */
+/* The main action: it counts the quotes, then it is your worker and Message */
 .sh .sh-cta {
   flex: none;
 }
 /* The kit's button, at the page's size: flat beside the title, as on the
-   page (FE-524); the phone's pinned one floats and keeps a shadow */
-.sh .sh-preview {
-  --ss-button-height: 44px;
-  --ss-button-pad: 20px;
-  --ss-button-pad-icon: 17px;
+   page; the phone's pinned one floats and keeps a shadow */
+.sh .sh-main {
+  --ss-button-height: 42px;
+  --ss-button-pad: 18px;
   font-size: 15px;
 }
-.sh .sh-chip--person {
-  padding-left: 6px;
+.sh .ss-button[data-variant="secondary"] {
+  box-shadow: inset 0 0 0 1px var(--sh-hairline-strong);
 }
 /* Your worker beside Message, in one card: Message is the card's button */
 .sh .sh-worker {
   display: inline-flex;
   align-items: center;
   gap: 16px;
-  padding: 10px 10px 10px 18px;
-  border-radius: 16px;
+  padding: 9px 9px 9px 16px;
+  border-radius: 12px;
   background: var(--ss-surface);
   box-shadow: 0 0 0 1px var(--ss-line);
 }
 .sh .sh-worker__who {
   display: grid;
-  gap: 2px;
-  min-width: 280px;
+  gap: 1px;
+  min-width: 270px;
 }
 .sh .sh-worker__label {
   color: var(--ss-text);
@@ -279,16 +300,16 @@
 }
 .sh .sh-worker__name {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.3;
 }
 .sh .sh-worker__message {
-  --ss-button-height: 40px;
-  --ss-button-pad: 20px;
-  font-size: 15px;
+  --ss-button-height: 36px;
+  --ss-button-pad: 16px;
+  font-size: 14px;
 }
 
-/* ---- The cards: the summary and quotes, beside Help & actions ---- */
+/* ---- The page's columns: the quotes and the task, beside the rail ---- */
 .sh .sh-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 296px;
@@ -296,17 +317,37 @@
   gap: 20px;
   padding: 16px 28px 28px;
 }
-.sh .sh-col,
+.sh .sh-stack,
 .sh .sh-rail {
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+.sh .sh-main-col {
+  display: grid;
+  align-items: start;
+  width: 100%;
+  min-width: 0;
+}
+/* Each state of a part runs the part's width, as the page's cards do */
+.sh .sh-main-col > .ss-states__item,
+.sh .sh-help__list > .ss-states__item {
+  justify-self: stretch;
   min-width: 0;
 }
 .sh .sh-card {
+  width: 100%;
   padding: 20px;
   border: 1px solid var(--ss-line);
   border-radius: 16px;
   background: var(--ss-surface);
+}
+.sh .sh-cardtitle {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
 }
 .sh .sh-eyebrow {
   color: var(--ss-text);
@@ -317,166 +358,98 @@
   text-transform: uppercase;
 }
 
-/* The status pill: Open in green, Awarded in amber */
-.sh .sh-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--chakra-colors-green-50);
-  color: var(--chakra-colors-green-700);
-  font-size: 12px;
-  font-weight: 500;
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-.sh .sh-status__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--chakra-colors-green-500);
-  transition: background-color 0.3s ease;
-}
-.sh .sh-status[data-tone="awarded"] {
-  background: var(--chakra-colors-status-warning-soft);
-  color: var(--chakra-colors-status-warning-fg);
-}
-.sh .sh-status[data-tone="awarded"] .sh-status__dot {
-  background: var(--chakra-colors-status-warning-solid);
-}
-.sh .sh-headline {
-  margin-top: 10px;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.sh .sh-subline {
-  display: grid;
-  margin-top: 4px;
-  color: var(--ss-text);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.sh .sh-summary__body {
-  display: grid;
-  width: 100%;
-  margin-top: 16px;
-}
-.sh .sh-body {
-  display: grid;
-  width: 100%;
-}
-/* Each state of the card's body runs the card's width, as the page's rows do,
-   and the subline wraps at it */
-.sh .sh-summary__body > .ss-states__item,
-.sh .sh-subline > .ss-states__item {
-  justify-self: stretch;
-}
-.sh .sh-budget {
-  display: grid;
-  gap: 4px;
-  padding-bottom: 14px;
-}
-.sh .sh-budget__amount {
-  font-size: 36px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.sh .sh-row {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  border-top: 1px solid var(--ss-line);
-  font-size: 13px;
-}
-.sh .sh-row__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.sh .sh-row__label svg {
-  color: var(--ss-text);
-}
-.sh .sh-pill {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 10px;
-  border: 1px solid var(--ss-line);
-  border-radius: 999px;
-  background: var(--chakra-colors-bg-subtle);
-  font-size: 12px;
-  white-space: nowrap;
-}
-.sh .sh-person {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-}
-
-/* ---- Quotes: newest on top, as the task page draws them since FE-524:
-   Home's Compare quotes panel (grey, a hairline, 16px corners) with a white
-   card per quote ---- */
+/* ---- Quotes: a grey panel with a white card per quote ---- */
 .sh .sh-quotes {
+  padding: 14px 20px 20px;
+  border: 1px solid var(--ss-line);
+  border-radius: 16px;
   background: var(--sh-panel);
 }
 .sh .sh-quotes__head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 12px;
+  height: 36px;
 }
-.sh .sh-count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--ss-line);
-  border-radius: 999px;
+/* Sort comes with the second quote */
+.sh .sh-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.sh .sh-sort[data-on] {
+  opacity: 1;
+}
+.sh .sh-sort__label {
   color: var(--ss-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
+}
+.sh .sh-sort__value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 36px;
+  border-bottom: 1px solid var(--sh-hairline-strong);
+}
+.sh .sh-sort__value svg {
+  color: var(--ss-text);
 }
 .sh .sh-quote {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 12px;
+  gap: 8px;
   /* 12 above each card, inside its row's opening, so a new card brings its
      own space */
   margin-top: 12px;
-  /* 12 at the sides puts the avatar's circle 12 in; its letter (what the eye
-     reads as the edge) sits about 26 in, so the words get 18 above and below
-     to match it. The phone's smaller scale needs 16 (below) */
-  padding: 18px 12px;
+  padding: 14px;
   border: 1px solid var(--ss-line);
   border-radius: 12px;
   background: var(--ss-surface);
-  box-shadow: 0 1px 2px rgb(10 21 18 / 0.04), 0 2px 10px rgb(10 21 18 / 0.05);
   /* Pushed down as each new row opens: a layer keeps the text with its box */
   will-change: transform;
 }
-/* A row's words arrive once its space is open */
-.sh .sh-quote > * {
-  opacity: 0;
-  transition: opacity 0.2s ease;
+.sh .sh-quote__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
 }
-.sh .sh-quote[data-landed] > * {
-  opacity: 1;
-  transition: opacity 0.45s ease 0.05s;
+/* The product's avatar with no photo: two initials on the neutral disc */
+.sh .sh-initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--chakra-colors-bg-subtle);
+  color: var(--ss-text);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
-.sh .sh-quote__body {
+.sh .sh-initials--small {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.sh .sh-quote__who {
+  flex: 1;
   min-width: 0;
 }
 .sh .sh-quote__line {
   display: flex;
   align-items: center;
   gap: 8px;
+  height: 20px;
 }
 .sh .sh-quote__name {
   font-size: 15px;
@@ -484,61 +457,245 @@
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
+/* It fades from one quote to the next, as on the page */
 .sh .sh-best {
+  position: relative;
+  /* On the name's own centre, which sits under the line's */
+  top: 1px;
   display: inline-flex;
   align-items: center;
-  height: 20px;
+  height: 22px;
   padding: 0 8px;
+  border: 1px solid var(--chakra-colors-status-success-border);
   border-radius: 999px;
-  background: var(--chakra-colors-green-50);
-  color: var(--chakra-colors-green-700);
+  background: var(--chakra-colors-status-success-soft);
+  color: var(--chakra-colors-status-success-fg);
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.sh .sh-best[data-on] {
+  opacity: 1;
 }
 .sh .sh-quote__price {
-  margin-left: auto;
   font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
 .sh .sh-quote__meta {
   margin-top: 2px;
-  overflow: hidden;
   color: var(--ss-text);
   font-size: 12px;
-  text-overflow: ellipsis;
+}
+.sh .sh-quote__meta > span {
   white-space: nowrap;
 }
+/* Under the name on a desktop, as on the page */
 .sh .sh-quote__note {
-  margin-top: 8px;
+  padding-left: 50px;
+  color: var(--ss-text);
   font-size: 13px;
 }
 .sh .sh-quote__actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 14px;
-  margin-top: 10px;
+  gap: 18px;
 }
 .sh .sh-chat {
   display: inline-flex;
+  color: var(--ss-text-strong);
+}
+/* Its outline goes as the green comes, when a quote becomes the best match */
+.sh .sh-accept {
+  --ss-button-height: 36px;
+  --ss-button-pad: 16px;
+  font-size: 14px;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), background-color
+    0.25s ease, box-shadow 0.25s ease;
+}
+
+/* ---- The summary card: headed groups down a line, a dot for each ---- */
+.sh .sh-groups {
+  display: grid;
+  margin-top: 14px;
+}
+.sh .sh-group {
+  position: relative;
+  padding: 0 0 12px 22px;
+}
+.sh .sh-group:last-child {
+  padding-bottom: 0;
+}
+.sh .sh-group::before {
+  position: absolute;
+  top: 10px;
+  bottom: -10px;
+  left: 6px;
+  width: 2px;
+  background: var(--ss-line);
+  content: "";
+}
+.sh .sh-group:last-child::before {
+  display: none;
+}
+.sh .sh-group::after {
+  position: absolute;
+  top: 6px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ss-accent);
+  content: "";
+}
+.sh .sh-group__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  color: var(--ss-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.sh .sh-fact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  margin-top: 4px;
+}
+.sh .sh-fact svg {
+  flex: none;
   color: var(--ss-text);
 }
-.sh .sh-accept {
-  --ss-button-height: 34px;
-  --ss-button-pad: 18px;
+.sh .sh-fact__text {
+  font-size: 13px;
+  font-weight: 500;
+}
+.sh .sh-fact__note {
+  margin: 2px 0 0;
+  padding-left: 26px;
+  color: var(--ss-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.sh .sh-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--ss-line);
+  border-radius: 999px;
+  background: var(--chakra-colors-bg-subtle);
+  color: var(--ss-text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sh .sh-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.sh .sh-total__price {
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.sh .sh-method {
+  color: var(--ss-text);
+  font-size: 13px;
+}
+.sh .sh-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Booked: the time is the card's one large figure, over the four stages */
+.sh .sh-subline {
+  margin: 2px 0 0;
+  color: var(--ss-text);
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.sh .sh-figure {
+  margin-top: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.sh .sh-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.sh .sh-stagebit {
+  display: grid;
+  gap: 5px;
+  color: var(--ss-text);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.sh .sh-stagebit[data-now] {
+  color: var(--ss-text-strong);
+  font-weight: 500;
+}
+.sh .sh-stagebit__bar {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ss-line);
+}
+/* The first stage fills from the left once the card has landed */
+.sh .sh-stagebit[data-now] .sh-stagebit__bar::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ss-accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.55s var(--sh-travel) 0.25s;
+}
+.sh .sh-booking[data-on] .sh-stagebit[data-now] .sh-stagebit__bar::after {
+  transform: none;
 }
 
 /* ---- Help & actions, analytics ---- */
 .sh .sh-help,
 .sh .sh-analytics {
-  padding: 18px 20px 8px;
+  padding: 18px 20px 10px;
 }
+/* As tall as the actions it shows, so the card closes up once booked */
 .sh .sh-help__list {
   display: grid;
+  align-items: start;
   width: 100%;
+  height: 220px;
   margin-top: 8px;
+  transition: height 0.35s var(--sh-travel);
+}
+.sh .sh-help[data-booked] .sh-help__list {
+  height: 176px;
 }
 .sh .sh-actions {
   display: grid;
@@ -548,12 +705,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 40px;
+  height: 44px;
   font-size: 14px;
+  font-weight: 500;
   white-space: nowrap;
 }
-/* One tone, as on the page (FE-524): ink labels, muted icons, Cancel red */
-.sh .sh-action svg {
+/* One tone, as on the page: ink labels, muted icons, Cancel red */
+.sh .sh-action svg,
+.sh .sh-stat svg {
   color: var(--ss-text);
 }
 .sh .sh-action[data-tone="danger"],
@@ -564,22 +723,26 @@
   display: grid;
 }
 .sh .sh-stat {
-  display: flex;
+  display: grid;
+  grid-template-columns: 16px 76px minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  height: 40px;
+  gap: 10px;
+  height: 42px;
   border-top: 1px solid var(--ss-line);
+  color: var(--ss-text);
   font-size: 13px;
-}
-.sh .sh-stat:first-of-type {
-  margin-top: 8px;
-}
-.sh .sh-stat__value {
-  font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
+.sh .sh-stat:first-of-type {
+  margin-top: 14px;
+  border-top: 0;
+}
+.sh .sh-stat__value {
+  color: var(--ss-text-strong);
+  font-variant-numeric: tabular-nums;
+}
 
-/* ---- The accept dialog: a dialog on a desktop, a bottom sheet on a phone ---- */
+/* ---- The accept dialog, centred over the page in both designs ---- */
 .sh .sh-modal {
   position: absolute;
   inset: 0;
@@ -587,11 +750,18 @@
   display: grid;
   place-items: center;
   pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 0.25s;
+}
+.sh .sh-modal[data-open] {
+  visibility: visible;
+  transition: none;
 }
 .sh .sh-modal__scrim {
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--ss-text-strong) 40%, transparent);
+  background: var(--chakra-colors-bg-overlay);
+  backdrop-filter: blur(4px);
   opacity: 0;
   transition: opacity 0.25s ease;
 }
@@ -601,9 +771,9 @@
 .sh .sh-dialog {
   position: relative;
   display: grid;
-  width: 400px;
-  padding: 22px 22px 20px;
-  border-radius: 16px;
+  width: 396px;
+  padding: 20px;
+  border-radius: 12px;
   background: var(--ss-surface);
   box-shadow: var(--ss-shadow-float);
   opacity: 0;
@@ -624,24 +794,19 @@
 .sh .sh-dialog__title {
   font-size: 18px;
   font-weight: 500;
+  letter-spacing: -0.01em;
   line-height: 1.3;
 }
 .sh .sh-dialog__close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ss-line);
   border-radius: 50%;
-  color: var(--ss-text);
-}
-.sh .sh-dialog__hint {
-  margin: 8px 0 18px;
-  color: var(--ss-text);
-  font-size: 13px;
-  line-height: 1.5;
 }
 .sh .sh-dialog__label {
-  margin-bottom: 8px;
+  margin: 12px 0 8px;
   font-size: 13px;
   font-weight: 500;
 }
@@ -649,31 +814,50 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid var(--sh-green-line);
-  border-radius: 10px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--ss-accent-text);
+  border-radius: 8px;
   background: var(--ss-accent-soft);
+  color: var(--ss-accent-text);
   font-size: 13px;
   font-weight: 500;
 }
+/* A radio that is on: a green ring with a green dot in it */
 .sh .sh-radio__dot {
-  width: 16px;
-  height: 16px;
-  border: 5px solid var(--ss-accent);
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--ss-accent-text);
   border-radius: 50%;
-  background: var(--ss-surface);
-}
-.sh .sh-confirm {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  margin-top: 18px;
-  border-radius: 999px;
   background: var(--ss-accent);
-  color: var(--sh-ink);
-  font-size: 15px;
+  box-shadow: inset 0 0 0 2px var(--ss-surface);
+}
+.sh .sh-dialog__hint {
+  margin-top: 5px;
+  color: var(--ss-text);
+  font-size: 13px;
+}
+.sh .sh-dialog__text {
+  margin: 14px 0 0;
+  color: var(--ss-text);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sh .sh-dialog__link {
+  color: var(--ss-accent-text);
   font-weight: 500;
+}
+.sh .sh-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.sh .sh-dialog__button {
+  --ss-button-height: 42px;
+  --ss-button-pad: 16px;
+  font-size: 15px;
 }
 
 /* ================================================================ wide ==== */
@@ -695,6 +879,19 @@
   position: absolute;
   inset: 0;
 }
+.sh-wide .sh-title {
+  white-space: nowrap;
+}
+/* Two lines in both languages, so what is under it stops at the same place */
+.sh-wide .sh-subline {
+  max-width: 400px;
+}
+/* The window runs off the stage, so the dialog is centred in the part of it
+   that shows. Set from the top, it sits in one place in both languages */
+.sh-wide .sh-dialog {
+  align-self: start;
+  margin-top: 73px;
+}
 
 /* ============================================================= compact ==== */
 /* The app on a phone, pinned a gutter from the top and centred; it runs off
@@ -715,115 +912,175 @@
   padding: 50px 8px 0;
 }
 .sh-compact .sh-appbar__title {
-  font-size: 17px;
+  font-size: 18px;
 }
 .sh-compact .sh-iconbtn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 .sh-compact .sh-maphead {
-  height: 300px;
+  height: 320px;
+}
+.sh-compact .sh-maphead__fade {
+  background: linear-gradient(to bottom, transparent 45%, var(--sh-canvas) 82%);
 }
 .sh-compact .sh-titleblock {
-  right: 0;
+  right: 16px;
   left: 16px;
-  bottom: 12px;
+  padding-bottom: 12px;
 }
 .sh-compact .sh-title {
-  padding-right: 16px;
-  font-size: 23px;
+  font-size: 24px;
+  text-wrap: balance;
 }
-.sh-compact .sh-chip {
-  height: 34px;
-  font-size: 15px;
-}
-.sh-compact .sh-chip--person {
-  padding-left: 8px;
+.sh-compact .sh-status {
+  gap: 7px;
+  height: 27px;
+  font-size: 14px;
 }
 .sh-compact .sh-pin {
-  font-size: 17px;
+  font-size: 18px;
 }
-/* One column: the cards sit on the page, divided by space */
+/* One column: the quotes keep their panel a page gutter in, and the rest
+   sits on the page, divided by hairlines */
 .sh-compact .sh-grid {
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 4px 0 130px;
+  padding: 20px 16px 130px;
+}
+.sh-compact .sh-stack {
+  gap: 32px;
 }
 .sh-compact .sh-card {
-  padding: 16px;
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-/* The Quotes panel keeps its frame on a phone too, a page gutter in */
-.sh-compact .sh-quotes {
-  margin: 0 16px;
-  border: 1px solid var(--ss-line);
-  border-radius: 16px;
-  background: var(--sh-panel);
+.sh-compact .sh-task {
+  padding-top: 32px;
+  border-top: 1px solid var(--ss-line);
 }
-.sh-compact .sh-status {
-  gap: 8px;
-  height: 28px;
-  font-size: 14px;
+.sh-compact .sh-task .sh-groups {
+  margin-top: 28px;
 }
-.sh-compact .sh-headline {
+.sh-compact .sh-cardtitle {
   font-size: 19px;
 }
-.sh-compact .sh-subline,
-.sh-compact .sh-row,
-.sh-compact .sh-quote__note {
-  font-size: 15px;
+.sh-compact .sh-quotes {
+  padding: 10px 16px 16px;
 }
-.sh-compact .sh-eyebrow {
+.sh-compact .sh-quotes__head {
+  height: 44px;
+}
+.sh-compact .sh-sort {
+  font-size: 16px;
+}
+.sh-compact .sh-sort__label {
   font-size: 14px;
 }
-.sh-compact .sh-budget__amount {
-  font-size: 40px;
+.sh-compact .sh-sort__value {
+  gap: 16px;
+  height: 44px;
 }
-.sh-compact .sh-row {
-  grid-template-columns: 112px minmax(0, 1fr);
-  min-height: 50px;
+.sh-compact .sh-quote {
+  padding: 12px;
+}
+.sh-compact .sh-initials {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.sh-compact .sh-initials--small {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+.sh-compact .sh-quote__line {
+  height: 24px;
+}
+.sh-compact .sh-quote__name {
+  font-size: 16px;
+}
+.sh-compact .sh-best {
+  height: 26px;
+  font-size: 14px;
+}
+.sh-compact .sh-quote__price {
+  font-size: 19px;
+}
+.sh-compact .sh-quote__meta {
+  font-size: 14px;
+}
+/* At the card's edge on a phone, under the avatar */
+.sh-compact .sh-quote__note {
+  padding-left: 0;
+  font-size: 15px;
+}
+.sh-compact .sh-accept {
+  --ss-button-height: 44px;
+  --ss-button-pad: 18px;
+  font-size: 16px;
+}
+.sh-compact .sh-group__head {
+  height: 24px;
+  font-size: 15px;
+}
+.sh-compact .sh-group {
+  padding-bottom: 16px;
+}
+.sh-compact .sh-group::before {
+  top: 12px;
+  bottom: -12px;
+}
+.sh-compact .sh-group::after {
+  top: 8px;
+}
+.sh-compact .sh-fact__text,
+.sh-compact .sh-fact__note,
+.sh-compact .sh-total,
+.sh-compact .sh-method,
+.sh-compact .sh-person,
+.sh-compact .sh-subline {
+  font-size: 15px;
 }
 .sh-compact .sh-pill {
   height: 28px;
   font-size: 14px;
 }
-.sh-compact .sh-quote {
-  grid-template-columns: 40px minmax(0, 1fr);
-  padding: 16px 12px;
+.sh-compact .sh-total__price {
+  font-size: 19px;
 }
-.sh-compact .sh-quote__name {
-  font-size: 16px;
+.sh-compact .sh-figure {
+  margin-top: 16px;
+  font-size: 26px;
 }
-.sh-compact .sh-quote__price {
-  font-size: 18px;
+.sh-compact .sh-stages {
+  margin-top: 14px;
 }
-.sh-compact .sh-quote__meta {
+.sh-compact .sh-stagebit {
   font-size: 14px;
 }
-.sh-compact .sh-best {
-  height: 22px;
-  font-size: 14px;
+.sh-compact .sh-groups {
+  margin-top: 20px;
 }
-.sh-compact .sh-accept {
-  --ss-button-height: 40px;
-  --ss-button-pad: 22px;
-  font-size: 16px;
-}
-/* The pinned button over the page's foot, above the home indicator */
+/* The pinned button over the page's foot, above the home indicator: the page
+   fades out behind it. It steps aside once the quotes are in view */
 .sh-compact .sh-pinbar {
+  will-change: transform;
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
   z-index: 4;
   display: grid;
-  padding: 16px 16px 40px;
-  transition: opacity 0.2s ease;
+  padding: 48px 8px 40px;
+  background: linear-gradient(to bottom, transparent, var(--sh-canvas) 42%);
+  transition: opacity 0.25s ease, transform 0.35s var(--sh-arrive);
 }
-.sh-compact .sh-pinbar[data-covered] {
+.sh-compact .sh-pinbar[data-off] {
   opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.2s ease, transform 0.25s ease;
 }
 /* The pinned button runs the screen's width, as in the app */
 .sh-compact .sh-pinbar .ss-states {
@@ -836,13 +1093,13 @@
 .sh-compact .sh-pinbar .ss-states__item > * {
   flex: 1;
 }
-.sh-compact .sh-preview {
-  --ss-button-height: 52px;
+.sh-compact .sh-main {
+  --ss-button-height: 48px;
   box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.25);
   font-size: 17px;
 }
 .sh-compact .sh-worker {
-  padding: 12px 12px 12px 20px;
+  padding: 12px 12px 12px 16px;
   box-shadow: 0 0 0 1px var(--ss-line), 0 6px 16px -8px rgb(0 0 0 / 0.2);
 }
 .sh-compact .sh-worker__who {
@@ -857,36 +1114,35 @@
 }
 .sh-compact .sh-worker__message {
   --ss-button-height: 44px;
-  --ss-button-pad: 22px;
-  font-size: 17px;
+  --ss-button-pad: 18px;
+  font-size: 16px;
 }
-/* The accept dialog is a bottom sheet */
-.sh-compact .sh-modal {
-  place-items: end stretch;
-}
+/* The dialog's phone sizes: a gutter and a bit in from the screen's sides */
 .sh-compact .sh-dialog {
-  width: auto;
-  padding: 22px 20px 40px;
-  border-radius: 20px 20px 0 0;
-  transform: translateY(100%);
-  transition: transform 0.38s var(--sh-arrive);
-}
-.sh-compact .sh-modal[data-open] .sh-dialog {
-  transform: none;
+  align-self: start;
+  width: 362px;
+  margin-top: 222px;
+  padding: 22px 20px;
 }
 .sh-compact .sh-dialog__title {
   font-size: 21px;
 }
-.sh-compact .sh-dialog__hint,
+.sh-compact .sh-dialog__close {
+  border: 0;
+  margin-right: -8px;
+}
 .sh-compact .sh-dialog__label,
+.sh-compact .sh-dialog__hint,
+.sh-compact .sh-dialog__text,
 .sh-compact .sh-radio {
   font-size: 15px;
 }
 .sh-compact .sh-radio {
-  height: 52px;
+  height: 48px;
 }
-.sh-compact .sh-confirm {
-  height: 52px;
+.sh-compact .sh-dialog__button {
+  --ss-button-height: 48px;
+  --ss-button-pad: 18px;
   font-size: 17px;
 }
 

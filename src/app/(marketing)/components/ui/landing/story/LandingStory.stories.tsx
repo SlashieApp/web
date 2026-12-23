@@ -8,6 +8,7 @@ import {
 } from '@/app/(marketing)/components/layout/MarketingFrame'
 import messages from '@/app/(marketing)/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { BentoSection } from '../bento/BentoSection'
 import { expectExampleTag } from '../exampleTag.testing'
@@ -18,9 +19,9 @@ import { StoryTracker } from './StoryTracker'
 import { setStoryStage } from './storyState'
 import {
   CUSTOMER_STAGES,
-  type CustomerStage,
+  STEP_STAGES,
+  type StepStage,
   WORKER_STAGES,
-  type WorkerStage,
   stepDomId,
 } from './storySteps'
 
@@ -31,7 +32,7 @@ const { ctas } = messages.en.common
 const anyDemoPhone = new RegExp(`^${phone.demoLabel}`)
 
 /** Story-only: the name of the demo phone showing `step`. */
-function demoPhoneName(step: keyof typeof story.index): string {
+function demoPhoneName(step: StepStage): string {
   return formatMessage(phone.demoStepLabel, { step: story.index[step] })
 }
 
@@ -96,6 +97,13 @@ function deviceIn(well: HTMLElement): Element {
   return device
 }
 
+/** Story-only: the numbers beside the steps, in page order. */
+function stepNumbers(canvasElement: HTMLElement): (string | null)[] {
+  return [
+    ...canvasElement.querySelectorAll<HTMLElement>('[data-step-number]'),
+  ].map((number) => number.textContent)
+}
+
 /** Story-only: the section index, whose active link follows the tracker. */
 function getIndex(canvasElement: HTMLElement): HTMLElement {
   return within(canvasElement).getByRole('navigation', {
@@ -136,7 +144,7 @@ export const Desktop: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     const index = getIndex(canvasElement)
-    const firstStep = getStep(canvasElement, 'post')
+    const firstStep = getStep(canvasElement, 'chat')
     const phoneColumn = canvasElement.querySelector<HTMLElement>(
       '[data-phone-column]',
     )
@@ -164,18 +172,22 @@ export const Desktop: Story = {
     for (const list of lists) await expect(list).toHaveAttribute('role', 'list')
     const [pinnedPhone] = phones as [HTMLElement]
     await expectExampleTag(pinnedPhone, pinnedPhone, phone.exampleTag)
+    // At the top of the page the phone is on the first step already: nothing
+    // else is on it as it comes into view.
+    await expect(pinnedPhone).toHaveAccessibleName(demoPhoneName('chat'))
   },
 }
 
 /**
  * Desktop: the steps are hairline rows, 240px tall with 72px under their
  * text. The number is Geist Mono 12 in `text.subtle` (never green), the title
- * 18/500 and the body 14 in `text.muted`.
+ * 18/500 and the body 14 in `text.muted`. The customer act counts on from the
+ * cells above it (04, 05); the worker act starts at 01.
  */
 export const DesktopHairlineRows: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
-    const row = getStep(canvasElement, 'quotes')
+    const row = getStep(canvasElement, 'review')
     await expect(row.tagName).toBe('LI')
     const rowStyle = getComputedStyle(row)
     await expect(Math.round(row.getBoundingClientRect().height)).toBe(240)
@@ -186,16 +198,23 @@ export const DesktopHairlineRows: Story = {
     )
     const title = within(row).getByRole('heading', {
       level: 3,
-      name: story.customer.steps.quotes.title,
+      name: story.customer.steps.review.title,
     })
     await expect(getComputedStyle(title).fontSize).toBe('18px')
     await expect(getComputedStyle(title).fontWeight).toBe('500')
-    const body = within(row).getByText(story.customer.steps.quotes.body)
+    const body = within(row).getByText(story.customer.steps.review.body)
     await expect(getComputedStyle(body).fontSize).toBe('14px')
     await expect(getComputedStyle(body).color).toBe(
       tokenColor(canvasElement, 'text.muted'),
     )
-    const number = within(row).getByText('02')
+    await expect(stepNumbers(canvasElement)).toEqual([
+      '04',
+      '05',
+      '01',
+      '02',
+      '03',
+    ])
+    const number = within(row).getByText('05')
     const numberStyle = getComputedStyle(number)
     await expect(numberStyle.fontSize).toBe('12px')
     await expect(numberStyle.fontFamily).toContain('Geist Mono')
@@ -216,9 +235,9 @@ export const DesktopHairlineRows: Story = {
 }
 
 /**
- * Desktop, scrolled to the chat step (the one after Hire): the pinned phone
- * has moved on to the thread, which opens on the accepted quote, it is named
- * by the step, and the index has moved with it.
+ * Desktop, scrolled to the chat step (the story's first, after the cells'
+ * Hire): the pinned phone plays the thread, which opens on the accepted quote,
+ * and the index marks the step.
  */
 export const DesktopChatStep: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
@@ -229,19 +248,17 @@ export const DesktopChatStep: Story = {
     const pinnedPhone = within(canvasElement).getByRole('figure', {
       name: anyDemoPhone,
     })
+    await expect(pinnedPhone).toHaveAccessibleName(demoPhoneName('chat'))
+    // It plays: the accepted line, held back until the phone is on screen, comes in.
     await waitFor(
-      () => {
+      () =>
         expect(
-          within(pinnedPhone).getByText(phone.chat.acceptedBody),
-        ).toBeInTheDocument()
-        expect(
-          within(pinnedPhone).queryByText(phone.search.placeholder),
-        ).toBeNull()
-      },
+          pinnedPhone.querySelector<HTMLElement>('[data-chat-accepted]')?.style
+            .opacity,
+        ).toBe('1'),
       { timeout: 5000 },
     )
-    await expect(pinnedPhone).toHaveAccessibleName(demoPhoneName('chat'))
-    // The step says people message once a quote is accepted, and follows Hire.
+    // The step says people message once a quote is accepted, and is number 04.
     const chatRow = getStep(canvasElement, 'chat')
     await expect(
       within(chatRow).getByRole('heading', {
@@ -249,9 +266,8 @@ export const DesktopChatStep: Story = {
         name: story.customer.steps.chat.title,
       }),
     ).toBeInTheDocument()
-    await expect(chatRow.previousElementSibling).toBe(
-      getStep(canvasElement, 'hire'),
-    )
+    await expect(within(chatRow).getByText('04')).toBeInTheDocument()
+    await expect(chatRow.previousElementSibling).toBeNull()
     // The index is driven by the same tracker: the chat step is the current one.
     const chat = within(getIndex(canvasElement)).getByRole('link', {
       name: story.index.chat,
@@ -262,9 +278,10 @@ export const DesktopChatStep: Story = {
     await expect(
       getIndex(canvasElement).querySelectorAll('[aria-current]'),
     ).toHaveLength(1)
-    await expect(getComputedStyle(chat).color).toBe(
-      tokenColor(canvasElement, 'text.default'),
-    )
+    // The label fades to ink, so wait for the fade to end. The token is read
+    // first: it adds an element, which would set `waitFor` off again for ever.
+    const ink = tokenColor(canvasElement, 'text.default')
+    await waitFor(() => expect(getComputedStyle(chat).color).toBe(ink))
   },
 }
 
@@ -349,10 +366,7 @@ function getRails(canvasElement: HTMLElement): HTMLElement[] {
  * target scrolled to the top, under the page's scroll padding), without
  * changing the test frame's own address.
  */
-async function followIndexLink(
-  canvasElement: HTMLElement,
-  step: CustomerStage | WorkerStage,
-) {
+async function followIndexLink(canvasElement: HTMLElement, step: StepStage) {
   const link = within(getIndex(canvasElement)).getByRole('link', {
     name: story.index[step],
   })
@@ -399,7 +413,7 @@ export const Phone: Story = {
         PHONE_CROP_H + PHONE_DOCK_EXTRA,
       )
     }
-    await expect(phones[0]).toHaveAccessibleName(demoPhoneName('post'))
+    await expect(phones[0]).toHaveAccessibleName(demoPhoneName('chat'))
     // The steps are cards in one row, in the story's order.
     const cards = within(customers).getAllByRole('listitem')
     await expect(cards).toHaveLength(CUSTOMER_STAGES.length)
@@ -410,6 +424,14 @@ export const Phone: Story = {
     await expect(second.getBoundingClientRect().left).toBeGreaterThan(
       first.getBoundingClientRect().right,
     )
+    // The cards count on from the cells: 04 and 05, then the worker's own.
+    await expect(stepNumbers(canvasElement)).toEqual([
+      '04',
+      '05',
+      '01',
+      '02',
+      '03',
+    ])
     // Every step keeps a link target, in the act it belongs to.
     for (const stage of CUSTOMER_STAGES) {
       await expect(
@@ -420,21 +442,80 @@ export const Phone: Story = {
       await expect(workers.querySelector(`#${stepDomId(stage)}`)).not.toBeNull()
     }
     // A link lands its step's card in place, and the phone shows that step.
-    await followIndexLink(canvasElement, 'quotes')
+    await followIndexLink(canvasElement, 'review')
     await waitFor(
       () =>
-        expect(cardInPlace(customers)).toBe(story.customer.steps.quotes.title),
+        expect(cardInPlace(customers)).toBe(story.customer.steps.review.title),
       { timeout: 4000 },
     )
     await waitFor(() =>
       expect(
         within(customers).getByRole('figure', { name: anyDemoPhone }),
-      ).toHaveAccessibleName(demoPhoneName('quotes')),
+      ).toHaveAccessibleName(demoPhoneName('review')),
     )
     // Each act's phone is tagged, whichever step it shows.
     for (const docked of phones) {
       await expectExampleTag(docked, deviceIn(docked), phone.exampleTag)
     }
+  },
+}
+
+/**
+ * A short phone (360 x 720: a common phone with the browser's bars away): the
+ * act is laid out tighter, so the button the hint names is whole above the
+ * docked phone's fade.
+ */
+export const PhoneShortScreen: Story = {
+  ...viewportAt(360, 720),
+  beforeEach: () => emulateReducedMotion(false),
+  play: async ({ canvasElement }) => {
+    const customers = await waitFor(() => {
+      const [rail] = getRails(canvasElement)
+      expect(rail).toBeDefined()
+      return rail as HTMLElement
+    })
+    await followIndexLink(canvasElement, 'chat')
+    const hint = formatMessage(story.tapHint, { button: phone.chat.send })
+    await expect(within(customers).getByText(hint)).toBeVisible()
+    const button = await within(customers).findByRole('button', {
+      name: phone.chat.sendLabel,
+    })
+    const foot = canvasElement.ownerDocument.documentElement.clientHeight
+    await waitFor(() =>
+      expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        foot - PHONE_DOCK_EXTRA / 2,
+      ),
+    )
+    // The head and the card are whole over the phone.
+    const heading = within(customers).getByRole('heading', { level: 2 })
+    await expect(getComputedStyle(heading).fontSize).toBe('24px')
+    const card = customers.querySelector('[aria-current="step"]')
+    await expect(card?.getBoundingClientRect().bottom).toBeLessThan(
+      within(customers)
+        .getByRole('figure', { name: anyDemoPhone })
+        .getBoundingClientRect().top,
+    )
+  },
+}
+
+/**
+ * A very short phone (320 x 568): the docked phone's button cannot be on the
+ * screen, so the hint that asks for a tap on it goes.
+ */
+export const PhoneShortestScreen: Story = {
+  ...viewportAt(320, 568),
+  beforeEach: () => emulateReducedMotion(false),
+  play: async ({ canvasElement }) => {
+    const customers = await waitFor(() => {
+      const [rail] = getRails(canvasElement)
+      expect(rail).toBeDefined()
+      return rail as HTMLElement
+    })
+    const hint = formatMessage(story.tapHint, { button: phone.chat.send })
+    await expect(within(customers).getByText(hint)).not.toBeVisible()
+    await expect(
+      within(customers).getByText(story.customer.steps.chat.body),
+    ).toBeVisible()
   },
 }
 
@@ -454,20 +535,17 @@ export const PhoneReducedMotion: Story = {
     const phones = within(canvasElement).getAllByRole('figure', {
       name: anyDemoPhone,
     })
-    await expect(phones).toHaveLength(8)
+    await expect(phones).toHaveLength(STEP_STAGES.length)
     for (const figure of phones) {
       await expect(figure.closest('li[data-story-stage]')).not.toBeNull()
       await expect(Math.round(figure.getBoundingClientRect().height)).toBe(
         PHONE_CROP_H,
       )
     }
-    // Each is named by its step, in the story's order: chat follows hire.
+    // Each is named by its step, in the story's order.
     await expect(
       phones.map((figure) => figure.getAttribute('aria-label')),
-    ).toEqual([...CUSTOMER_STAGES, ...WORKER_STAGES].map(demoPhoneName))
-    await expect(CUSTOMER_STAGES.indexOf('chat')).toBe(
-      CUSTOMER_STAGES.indexOf('hire') + 1,
-    )
+    ).toEqual(STEP_STAGES.map(demoPhoneName))
     // The index comes before the steps.
     const [firstPhone] = phones
     await expect(
@@ -506,38 +584,37 @@ export const TabletRoomUnderTheIndex: Story = {
 }
 
 /**
- * Phone width, at the quotes step: the docked phone shows the quotes screen and
- * plays it (its first quote's entrance runs).
+ * Phone width, at the last worker step: the docked phone shows the profile and
+ * plays it (its first part's entrance runs).
  */
-export const PhoneQuotesStep: Story = {
+export const PhoneProfileStep: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   beforeEach: () => emulateReducedMotion(false),
   play: async ({ canvasElement }) => {
-    const customers = await waitFor(() => {
-      const [rail] = getRails(canvasElement)
+    const workers = await waitFor(() => {
+      const rail = getRails(canvasElement)[1]
       expect(rail).toBeDefined()
       return rail as HTMLElement
     })
-    await followIndexLink(canvasElement, 'quotes')
+    await followIndexLink(canvasElement, 'workerProfile')
     const docked = await waitFor(
       () =>
-        within(customers).getByRole('figure', {
-          name: demoPhoneName('quotes'),
+        within(workers).getByRole('figure', {
+          name: demoPhoneName('workerProfile'),
         }),
       { timeout: 4000 },
     )
-    // The first quote's wrapper carries the entrance opacity: it plays in.
-    const firstQuote = await waitFor(() => {
-      const row = docked.querySelector<HTMLElement>(
-        `[data-quote-row="${phone.quotes.items[0].name}"]`,
-      )
-      expect(row).not.toBeNull()
-      return row as HTMLElement
-    })
-    const entrance = firstQuote.parentElement as HTMLElement
-    await waitFor(() => expect(entrance.style.opacity).toBe('1'), {
-      timeout: 3000,
-    })
+    // Nothing of it is still held back.
+    await waitFor(
+      () => {
+        const held = [
+          ...docked.querySelectorAll<HTMLElement>('[style*="opacity"]'),
+        ].filter((node) => node.style.opacity === '0')
+        expect(docked.textContent).toContain(phone.profile.reviewsTitle)
+        expect(held).toHaveLength(0)
+      },
+      { timeout: 4000 },
+    )
   },
 }
 
@@ -567,9 +644,17 @@ function getShowcase(canvasElement: HTMLElement): { bento: Element } {
   return { bento }
 }
 
+/** Story-only: what a link to `#how-it-works` (the footer's) lands on. */
+function howItWorks(canvasElement: HTMLElement): Element {
+  const section = canvasElement.querySelector('#how-it-works')
+  if (!section) throw new Error('The how-it-works section is missing')
+  return section
+}
+
 /**
  * Desktop with the showcase: the hero, the bento between rules, then the
- * first step of the story.
+ * story. Each of the customer's five steps is told once, counted across the
+ * two, and "How it works" lands on the first of them.
  */
 export const DesktopWithShowcase: Story = {
   args: { showcase },
@@ -577,7 +662,34 @@ export const DesktopWithShowcase: Story = {
   play: async ({ canvasElement }) => {
     const { bento } = getShowcase(canvasElement)
     await expect(isBefore(getStep(canvasElement, 'hero'), bento)).toBe(true)
-    await expect(isBefore(bento, getStep(canvasElement, 'post'))).toBe(true)
+    await expect(isBefore(bento, getStep(canvasElement, 'chat'))).toBe(true)
+    await expect(stepNumbers(canvasElement)).toEqual([
+      '01',
+      '02',
+      '03',
+      '04',
+      '05',
+      '01',
+      '02',
+      '03',
+    ])
+    for (const step of Object.values(story.customer.steps)) {
+      await expect(
+        within(canvasElement).getAllByRole('heading', { name: step.title }),
+      ).toHaveLength(1)
+    }
+    // From lg the acts start a section's padding under the bento's rule.
+    await expect(
+      Math.round(
+        getIndex(canvasElement).getBoundingClientRect().top -
+          bento.getBoundingClientRect().bottom,
+      ),
+    ).toBeGreaterThanOrEqual(96)
+    const section = howItWorks(canvasElement)
+    await expect(section).toContainElement(bento as HTMLElement)
+    await expect(
+      bento.getBoundingClientRect().top - section.getBoundingClientRect().top,
+    ).toBeLessThanOrEqual(1)
     // A rule on each side of the bento.
     await expect(bento.previousElementSibling).toHaveAttribute(
       'data-section-rule',
@@ -606,6 +718,14 @@ export const PhoneWithShowcase: Story = {
     })
     await expect(isBefore(bento, getIndex(canvasElement))).toBe(true)
     await expect(isBefore(getIndex(canvasElement), customers)).toBe(true)
+    // The index row starts right under the bento's rule, with no white between.
+    const rule = bento.nextElementSibling as HTMLElement
+    await expect(
+      Math.abs(
+        getIndex(canvasElement).getBoundingClientRect().top -
+          rule.getBoundingClientRect().bottom,
+      ),
+    ).toBeLessThanOrEqual(1)
     // The first phone is the first act's: nothing sits between the bento and the steps.
     await expect(customers).toContainElement(firstPhone as HTMLElement)
   },

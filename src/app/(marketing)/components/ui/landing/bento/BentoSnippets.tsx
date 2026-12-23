@@ -87,8 +87,12 @@ export function SnippetPanel({
   )
 }
 
-/** A form field's box, drawn like the product's input: 8px corners, a 1px `border.strong` hairline, white. */
-function FieldBox({
+/**
+ * A form field, drawn like the product's (FE-672): no box, a 1px
+ * `border.strong` rule under the text, 2px in the focus colour while it is
+ * typed in.
+ */
+function FieldLine({
   focused = false,
   children,
 }: {
@@ -98,17 +102,16 @@ function FieldBox({
   return (
     <HStack
       data-bento-field=""
-      minH="44px"
-      px={3}
-      py={2}
+      minH="40px"
       gap={2}
-      bg="bg.surface"
       color="text.default"
-      borderRadius="md"
-      borderWidth="1px"
+      borderBottomWidth="1px"
       borderColor={focused ? 'border.focus' : 'border.strong'}
+      boxShadow={
+        focused ? '0 1px 0 0 var(--chakra-colors-border-focus)' : undefined
+      }
       textStyle="text-sm"
-      transitionProperty="border-color"
+      transitionProperty="border-color, box-shadow"
       transitionDuration={sdlMotion.duration.moderate}
       css={{
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
@@ -144,9 +147,9 @@ export function PostSnippet({
   return (
     <SnippetPanel snippet="post" labelledBy={labelledBy} panelRef={ref}>
       <Stack gap={4}>
-        <Stack gap={1.5} style={snippetEnter(phase, 0)}>
+        <Stack gap={1} style={snippetEnter(phase, 0)}>
           <Text textStyle="label-md">{copy.whatLabel}</Text>
-          <FieldBox focused={typing}>
+          <FieldLine focused={typing}>
             <Text as="span" minW={0} data-bento-title="">
               {title}
               {typing ? (
@@ -162,20 +165,20 @@ export function PostSnippet({
                 />
               ) : null}
             </Text>
-          </FieldBox>
+          </FieldLine>
         </Stack>
 
-        <Stack gap={1.5} style={snippetEnter(phase, 1)}>
+        <Stack gap={1} style={snippetEnter(phase, 1)}>
           <Text textStyle="label-md">{copy.whereLabel}</Text>
-          <FieldBox>
+          <FieldLine>
             <Box as="span" display="inline-flex" color="text.muted" aria-hidden>
               <LuMapPin size={16} />
             </Box>
             <Text as="span">{copy.whereValue}</Text>
-          </FieldBox>
+          </FieldLine>
         </Stack>
 
-        <Stack gap={1.5} style={snippetEnter(phase, 2)}>
+        <Stack gap={2} style={snippetEnter(phase, 2)}>
           <Text id={whenLabelId} textStyle="label-md">
             {copy.whenLabel}
           </Text>
@@ -226,13 +229,13 @@ export function PostSnippet({
           </HStack>
         </Stack>
 
-        <Stack gap={1.5} style={snippetEnter(phase, 3)}>
+        <Stack gap={1} style={snippetEnter(phase, 3)}>
           <Text textStyle="label-md">{copy.budgetLabel}</Text>
-          <FieldBox>
+          <FieldLine>
             <Text as="span" {...sdlFigure}>
               {copy.budgetValue}
             </Text>
-          </FieldBox>
+          </FieldLine>
         </Stack>
       </Stack>
     </SnippetPanel>

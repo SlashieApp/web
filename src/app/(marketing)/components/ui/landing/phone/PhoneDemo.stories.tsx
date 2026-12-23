@@ -7,22 +7,19 @@ import messages from '@/app/(marketing)/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
 
 import { expectExampleTag } from '../exampleTag.testing'
-import {
-  STORY_STAGES,
-  type StoryStage,
-  setStoryStage,
-} from '../story/storyState'
+import { type StoryStage, setStoryStage } from '../story/storyState'
+import { STEP_STAGES, type StepStage } from '../story/storySteps'
 import { PhoneScreen, StepPhone, StickyPhone, phoneLabel } from './PhoneDemo'
 import { PHONE_CROP_H, PhoneFrame } from './PhoneFrame'
 
 const copy = messages.en.landing.phone
 const { index } = messages.en.landing.story
 
-function DemoPhone({ stage, width }: { stage: StoryStage; width: number }) {
+function DemoPhone({ stage, width }: { stage: StepStage; width: number }) {
   return (
     <Box p={8} bg="bg.surface" display="inline-block">
       <PhoneFrame
-        label={copy.demoLabel}
+        label={phoneLabel(copy, index, stage)}
         exampleTag={copy.exampleTag}
         nominalWidth={width}
         w={`${width}px`}
@@ -55,34 +52,22 @@ const workerPinLabel = formatMessage(copy.search.selectPin, {
 const meta = {
   title: 'Marketing/Landing/PhoneDemo',
   component: DemoPhone,
-  args: { stage: 'hero', width: 300 },
+  args: { stage: 'chat', width: 300 },
   argTypes: {
-    stage: { control: 'select', options: STORY_STAGES.slice(0, 9) },
+    stage: { control: 'select', options: STEP_STAGES },
   },
 } satisfies Meta<typeof DemoPhone>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Map search with price pins; the second pin is the tap beat. */
-export const Search: Story = {}
-
-/** Create task: the title types itself, a pin drops, then "Post task" posts it. */
-export const PostTask: Story = { args: { stage: 'post' } }
-
-/** Task detail, Quotes tab: three quotes arrive and the first opens on a tap. */
-export const Quotes: Story = { args: { stage: 'quotes' } }
-
-/** Hire sheet over the task: accepting the quote confirms the booking. */
-export const Hire: Story = { args: { stage: 'hire' } }
-
 /** Task thread: it opens on "Quote accepted", then a short chat; sending adds a message and a reply. */
-export const Chat: Story = { args: { stage: 'chat' } }
+export const Chat: Story = {}
 
 /** Review prompt: rating the stars types the review and thanks the customer. */
 export const Review: Story = { args: { stage: 'review' } }
 
-/** Worker map search: the same map, with "Send quote" on the task card. */
+/** Worker map search with price pins; the second pin is the tap beat. */
 export const WorkerSearch: Story = { args: { stage: 'workerFind' } }
 
 /** Worker quote form: a price, a short message and "Send quote". */
@@ -91,15 +76,27 @@ export const WorkerQuote: Story = { args: { stage: 'workerQuote' } }
 /** Worker profile: rating, jobs, skills and reviews; "See all reviews" lists them. */
 export const Profile: Story = { args: { stage: 'workerProfile' } }
 
-/** Desktop pinned phone on the hero stage: it shows the customer map search, under the demo's plain name (the hero is no step), tagged as an example. */
-export const StickyPhoneHero: Story = {
-  argTypes: { width: { table: { disable: true } } },
-  render: ({ stage }) => <PinnedPhone stage={stage} />,
+/**
+ * Desktop pinned phone before the story starts: it is on the first step
+ * already, named by it and tagged as an example, and plays it as it comes on
+ * screen, so it is never an empty thread.
+ */
+export const StickyPhoneBeforeTheStory: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => <PinnedPhone stage="hero" />,
   play: async ({ canvasElement }) => {
     const phone = await within(canvasElement).findByRole('figure', {
-      name: copy.demoLabel,
+      name: phoneLabel(copy, index, 'chat'),
     })
     await expectExampleTag(phone, phone, copy.exampleTag)
+    await waitFor(
+      () =>
+        expect(
+          phone.querySelector<HTMLElement>('[data-chat-accepted]')?.style
+            .opacity,
+        ).toBe('1'),
+      { timeout: 3000 },
+    )
   },
 }
 
@@ -111,7 +108,7 @@ export const StickyPhoneWorkerAct: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('figure', {
-        name: `${copy.demoLabel}: ${index.workerQuote}`,
+        name: phoneLabel(copy, index, 'workerQuote'),
       }),
     ).toBeInTheDocument()
   },
@@ -120,20 +117,20 @@ export const StickyPhoneWorkerAct: Story = {
 /** Desktop pinned phone as the story moves on: the old screen slides out, the next in. */
 export const StickyPhoneStageChange: Story = {
   parameters: { controls: { disable: true } },
-  render: () => <PinnedPhone stage="hero" />,
+  render: () => <PinnedPhone stage="workerFind" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByText(copy.search.placeholder),
     ).toBeInTheDocument()
-    setStoryStage('post')
+    setStoryStage('workerQuote')
     // Both screens show during the crossfade; the old one leaves afterwards.
     await waitFor(
       () => expect(canvas.queryByText(copy.search.placeholder)).toBeNull(),
       { timeout: 5000 },
     )
     await expect(
-      await canvas.findByText(copy.post.flow.header),
+      await canvas.findByText(copy.worker.flow.header),
     ).toBeInTheDocument()
   },
 }
@@ -143,7 +140,6 @@ export const StickyPhoneStageChange: Story = {
  * named by its step and tagged as an example, playing right away.
  */
 export const StepPhoneInView: Story = {
-  args: { stage: 'post' },
   argTypes: { width: { table: { disable: true } } },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   render: ({ stage }) => (
@@ -157,7 +153,7 @@ export const StepPhoneInView: Story = {
   ),
   play: async ({ canvasElement }) => {
     const well = await within(canvasElement).findByRole('figure', {
-      name: `${copy.demoLabel}: ${index.post}`,
+      name: phoneLabel(copy, index, 'chat'),
     })
     await expect(Math.round(well.getBoundingClientRect().height)).toBe(
       PHONE_CROP_H,

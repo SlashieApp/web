@@ -17,6 +17,7 @@ const steps = story.customer.steps
 
 /** Resolved token values the stories check. */
 const WHITE = 'rgb(255, 255, 255)'
+const TRANSPARENT = 'rgba(0, 0, 0, 0)'
 const BG_CANVAS = 'rgb(250, 250, 250)'
 const INK = 'rgb(10, 21, 18)'
 const BORDER_DEFAULT = 'rgb(228, 228, 231)'
@@ -83,8 +84,8 @@ type Story = StoryObj<typeof meta>
 /**
  * Desktop: one section landmark named by its three cell titles, three cells
  * side by side divided by 1px hairlines (no line before the first: the frame's
- * rail is there), each a title (500, tight tracking) over its body in muted
- * text and a snippet on a `bg.canvas` panel. The panels start on one line
+ * rail is there), each its number, then a title (500, tight tracking) over its
+ * body in muted text and a snippet on a `bg.canvas` panel. The panels start on one line
  * whatever the length of the copy above them (the cells share their rows).
  */
 export const Default: Story = {
@@ -113,6 +114,15 @@ export const Default: Story = {
     for (const key of KEYS) {
       const body = canvas.getByText(steps[key].body)
       await expect(getComputedStyle(body).color).toBe(TEXT_MUTED)
+    }
+    // The customer's first three steps: numbered, the number before the title.
+    for (const [index, heading] of headings.entries()) {
+      const number = canvas.getByText(`0${index + 1}`)
+      await expect(number).toHaveAttribute('aria-hidden', 'true')
+      await expect(
+        heading.getBoundingClientRect().left -
+          number.getBoundingClientRect().left,
+      ).toBe(40)
     }
 
     // Side by side, divided by hairlines; the first cell leaves its edge to the rail.
@@ -165,8 +175,8 @@ export const Default: Story = {
 }
 
 /**
- * The post form's field rows, drawn like the product's: labels at 500, white
- * fields with 8px corners and a 1px `border.strong` hairline, the price in ink
+ * The post form's field rows, drawn like the product's: labels at 500, fields
+ * with no box and a 1px `border.strong` rule under the text, the price in ink
  * at 600 with tabular figures. "When" is a real radio group: the chosen chip
  * wears the selected colours (success tint, green 800 label), a click or an
  * arrow key moves it.
@@ -198,10 +208,10 @@ export const PostForm: Story = {
     await expect(fields).toHaveLength(3)
     for (const field of fields) {
       const style = getComputedStyle(field)
-      await expect(style.borderTopLeftRadius).toBe('8px')
-      await expect(style.borderTopWidth).toBe('1px')
-      await expect(style.borderTopColor).toBe(BORDER_STRONG)
-      await expect(style.backgroundColor).toBe(WHITE)
+      await expect(style.borderTopWidth).toBe('0px')
+      await expect(style.borderBottomWidth).toBe('1px')
+      await expect(style.borderBottomColor).toBe(BORDER_STRONG)
+      await expect(style.backgroundColor).toBe(TRANSPARENT)
     }
     const budget = getComputedStyle(form.getByText(t.budgetValue))
     await expect(Number(budget.fontWeight)).toBe(600)
@@ -389,9 +399,11 @@ export const Mobile: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const cells = KEYS.map((key) => cell(canvasElement, key))
-    // 56px above and below the content: the phone's section rhythm.
-    await expect(getComputedStyle(cells[0]).paddingTop).toBe('56px')
-    await expect(getComputedStyle(cells[2]).paddingBottom).toBe('56px')
+    // 40px above and below the content: each cell has a rule of its own.
+    for (const node of cells) {
+      await expect(getComputedStyle(node).paddingTop).toBe('40px')
+      await expect(getComputedStyle(node).paddingBottom).toBe('40px')
+    }
     const boxes = cells.map((node) => node.getBoundingClientRect())
     await expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom - 1)
     await expect(boxes[2].top).toBeGreaterThanOrEqual(boxes[1].bottom - 1)
@@ -505,7 +517,7 @@ export const EntersOnScroll: Story = {
     })
 
     // The title types itself out: first a part of it, with the field in its
-    // focus colour, then the whole of it and the resting border again.
+    // focus colour, then the whole of it and the resting rule again.
     const title = form.querySelector<HTMLElement>('[data-bento-title]')
     const field = title?.closest<HTMLElement>('[data-bento-field]')
     if (!title || !field) throw new Error('The title is missing')
@@ -517,13 +529,13 @@ export const EntersOnScroll: Story = {
       },
     )
     await waitFor(() =>
-      expect(getComputedStyle(field).borderTopColor).toBe(BORDER_FOCUS),
+      expect(getComputedStyle(field).borderBottomColor).toBe(BORDER_FOCUS),
     )
     await waitFor(() => expect(title.textContent).toBe(full), {
       timeout: 10000,
     })
     await waitFor(() =>
-      expect(getComputedStyle(field).borderTopColor).toBe(BORDER_STRONG),
+      expect(getComputedStyle(field).borderBottomColor).toBe(BORDER_STRONG),
     )
   },
 }

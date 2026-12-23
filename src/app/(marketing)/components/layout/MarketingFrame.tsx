@@ -27,6 +27,7 @@ import { PageContainer } from '@/ui/PageContainer'
  *                       eyebrow icon, the eyebrow, the heading, an optional
  *                       body. Only the hero and the closing call to action
  *                       are centred.
+ *   - `StepNumber`      the "01" beside a numbered step's title.
  *   - `SECTION_PY`      the vertical rhythm of a section.
  *
  * The page itself is white (`bg.surface`), so the frame is transparent and
@@ -151,6 +152,33 @@ export function Eyebrow({ icon: Icon, children }: EyebrowProps) {
     </HStack>
   )
 }
+
+/**
+ * A step's number ("01"), beside its title: Geist Mono 12 in `text.subtle`,
+ * never green. The landing counts the customer's five steps across two
+ * sections with it (FE-712: the cells, then the story). It is hidden from
+ * assistive technology, where the steps are read in order.
+ */
+export function StepNumber({ value }: { value: number }) {
+  return (
+    <Text
+      as="span"
+      aria-hidden
+      data-step-number=""
+      fontFamily="mono"
+      fontSize="12px"
+      lineHeight="16px"
+      fontWeight={500}
+      fontVariantNumeric="tabular-nums"
+      color="text.subtle"
+    >
+      {String(value).padStart(2, '0')}
+    </Text>
+  )
+}
+
+/** The columns of a numbered step: its number, then its text. */
+export const STEP_NUMBER_COLUMNS = '2.5rem minmax(0, 1fr)'
 
 export type SectionHeadProps = Omit<StackProps, 'children'> & {
   /** The small uppercase label above the heading. */

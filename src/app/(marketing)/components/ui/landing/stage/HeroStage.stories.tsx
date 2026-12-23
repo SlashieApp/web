@@ -33,6 +33,20 @@ async function expectTaggedScene(
   await expectExampleTag(shown, device, text)
 }
 
+/**
+ * What the picture may never show (FE-712): a main button that is not about
+ * the quotes, or two green Accepts at once.
+ */
+async function expectOneWayForward(shown: HTMLElement, quote: string) {
+  const page = shown.querySelector<HTMLElement>('.sh-scene[data-on]')
+  const main = page?.querySelector('.sh-main')
+  if (!page || !main) throw new Error('The scene has no main button')
+  await expect(main).toHaveTextContent(quote)
+  await expect(
+    page.querySelectorAll('.sh-accept[data-variant="primary"]').length,
+  ).toBeLessThanOrEqual(1)
+}
+
 const meta = {
   title: 'Marketing/Landing/HeroStage',
   component: HeroStage,
@@ -45,11 +59,12 @@ type Story = StoryObj<typeof meta>
 
 /**
  * A desktop column: the customer's task page in a browser window, laid out as
- * the web page is. The page scrolls to its quotes, two arrive at the top of
- * the list, the customer accepts the Best match and confirms its time, and
- * the page returns to the top, booked. A second task then gets its first
- * quote before the loop starts again. One picture to a screen reader, tagged
- * as an example on the window's top edge.
+ * the web page is. Two quotes arrive at the top of the list, and the heading,
+ * the pin and the green button count them. The customer presses Compare 3
+ * quotes, accepts the Best match and confirms its time, and the page returns
+ * to the top, booked. A second task then gets its second quote before the loop
+ * starts again. One picture to a screen reader, tagged as an example on the
+ * window's top edge.
  */
 export const Desktop: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
@@ -75,6 +90,7 @@ export const Desktop: Story = {
     // Not a control: nothing in the picture takes keyboard focus.
     await expect(shown.querySelector('button, a, input, [tabindex]')).toBeNull()
 
+    await expectOneWayForward(shown, 'quote')
     await expectTaggedScene(canvasElement, 'wide', copy.exampleTag)
     // The tag stays off the window's address field.
     const address = shown.querySelector('.ss-window__url')
@@ -87,8 +103,9 @@ export const Desktop: Story = {
 
 /**
  * A phone column: the same task page as the app draws it, on a phone that
- * runs off the foot. Each quote is announced by a notification, opens as a
- * row, and a tap accepts it in a bottom sheet.
+ * runs off the foot. Each quote is announced by a notification and opens as a
+ * card, the green button is pinned to the foot of the screen until the quotes
+ * are in view, and a tap accepts the best match in a dialog.
  */
 export const Phone: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
@@ -103,6 +120,7 @@ export const Phone: Story = {
     await expect(box.right).toBeLessThanOrEqual(
       canvasElement.getBoundingClientRect().right,
     )
+    await expectOneWayForward(shown, 'quote')
     await expectTaggedScene(canvasElement, 'compact', copy.exampleTag)
   },
 }
@@ -111,14 +129,18 @@ export const Phone: Story = {
 export const TraditionalChinese: Story = {
   args: { copy: zhCopy },
   globals: { viewport: { value: 'desktop', isRotated: false } },
-  play: ({ canvasElement }) =>
-    expectTaggedScene(canvasElement, 'wide', zhCopy.exampleTag),
+  play: async ({ canvasElement }) => {
+    await expectOneWayForward(shownHost(canvasElement, 'wide').shown, '報價')
+    await expectTaggedScene(canvasElement, 'wide', zhCopy.exampleTag)
+  },
 }
 
 /** Traditional Chinese on a phone column. */
 export const TraditionalChinesePhone: Story = {
   args: { copy: zhCopy },
   globals: { viewport: { value: 'mobile1', isRotated: false } },
-  play: ({ canvasElement }) =>
-    expectTaggedScene(canvasElement, 'compact', zhCopy.exampleTag),
+  play: async ({ canvasElement }) => {
+    await expectOneWayForward(shownHost(canvasElement, 'compact').shown, '報價')
+    await expectTaggedScene(canvasElement, 'compact', zhCopy.exampleTag)
+  },
 }

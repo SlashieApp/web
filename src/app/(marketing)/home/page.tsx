@@ -45,14 +45,16 @@ export async function generateMetadata() {
  * Marketing landing at `/home`: a scroll story (the hero with its scene, the
  * bento, customer act, worker act, trust, pricing, close) on a white page,
  * and a demo phone that follows the story. The hero's scene (`HeroStage`,
- * FE-542) is the product doing its job: quotes arrive on a task and the
- * customer accepts one. The sections sit in the marketing frame (rails down
- * the content column from `lg`, a full-width rule between sections); the
- * footer is its own band under it. A floating "Post a task" pill (to the same
- * place as the close's) shows once the hero is out of view and gives way to
- * the close and the footer. All copy is server-rendered (SEO + no-JS
- * legible); the scene, phone motion and scroll tracking are client layers on
- * top. Root `/` auth-redirects guests here and signed-in users to `/search`.
+ * FE-542, FE-712) is the product doing its job: quotes arrive on a task, the
+ * customer compares them and accepts one. The customer's five steps are told
+ * once each: three in the bento, two in the customer act. The sections sit in
+ * the marketing frame (rails down the content column from `lg`, a full-width
+ * rule between sections); the footer is its own band under it. A floating
+ * "Post a task" pill (to the same place as the close's) shows once the hero is
+ * out of view and gives way to the close and the footer. All copy is
+ * server-rendered (SEO + no-JS legible); the scene, phone motion and scroll
+ * tracking are client layers on top. Root `/` auth-redirects guests here and
+ * signed-in users to `/search`.
  */
 export default async function MarketingHomePage() {
   const locale = await getRequestLocale()

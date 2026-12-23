@@ -37,13 +37,12 @@
         "trustChips": ["No cut of the job", "Local workers", "Pay directly"]
       },
       "heroStage": {
-        "label": "A picture of Slashie: quotes arrive on a task, and the customer accepts one.",
-        "url": "slashie.app/tasks/hedge-trimming",
+        "label": "A picture of Slashie: quotes arrive on a task, and the customer compares them and accepts one.",
         "sentQuote": "{name} sent a quote",
-        "poster": "Maya T.",
         "tasks": [
           {
             "title": "Hedge trimming and garden tidy-up",
+            "url": "slashie.app/tasks/hedge-trimming",
             "area": "Clapham",
             "date": "Saturday",
             "kind": "Gardening",
@@ -54,7 +53,8 @@
                 "name": "Sam R.",
                 "note": "Price includes green-waste bags.",
                 "price": 110,
-                "slot": "Sun, 10:00–12:00"
+                "slot": "Sun, 10:00–12:00",
+                "minutes": 12
               }
             ],
             "pulses": [
@@ -74,18 +74,27 @@
           },
           {
             "title": "Help moving two boxes",
+            "url": "slashie.app/tasks/moving-two-boxes",
             "area": "Camden",
             "date": "Wednesday",
             "kind": "Moving",
             "budget": 45,
             "views": 9,
-            "base": [],
+            "base": [
+              {
+                "name": "Nina F.",
+                "note": "I have a small van.",
+                "price": 50,
+                "slot": "Thu, 10:00–11:00",
+                "minutes": 8
+              }
+            ],
             "pulses": [
               {
                 "name": "Dan W.",
                 "note": "Can be there within the hour.",
                 "price": 40,
-                "slot": "Wed, 15:00"
+                "slot": "Wed, 15:00–16:00"
               }
             ]
           }
@@ -115,12 +124,9 @@
         "body": "Post a task or start quoting as a worker. It only takes a minute."
       },
       "story": {
-        "tapHint": "Try it: tap the glowing part of the phone.",
+        "tapHint": "Try it: tap {button}.",
         "index": {
           "label": "How it works",
-          "post": "Post",
-          "quotes": "Quotes",
-          "hire": "Hire",
           "chat": "Chat",
           "review": "Review",
           "workerFind": "Find work",
@@ -145,7 +151,7 @@
             },
             "chat": {
               "title": "Message once you accept",
-              "body": "Once you accept a quote, you and your worker can message in the task thread. Quotes, bookings and replies all land in Messages."
+              "body": "Plan the job in the task's chat. Quotes, bookings and replies all land in Messages."
             },
             "review": {
               "title": "Leave a review",
@@ -184,8 +190,7 @@
           "account": "Account"
         },
         "search": {
-          "placeholder": "Search a task",
-          "workerPlaceholder": "Tasks near you",
+          "placeholder": "Tasks near you",
           "quotes": "{count} quotes",
           "selectPin": "Show the {price} task"
         },
@@ -522,13 +527,12 @@
         "trustChips": ["不從任務抽成", "本地工作者", "直接付款"]
       },
       "heroStage": {
-        "label": "Slashie 示意圖：任務收到報價，顧客接受其中一個報價。",
-        "url": "slashie.app/tasks/hedge-trimming",
+        "label": "Slashie 示意圖：任務陸續收到報價，顧客比較後接受其中一個。",
         "sentQuote": "{name} 發送了報價",
-        "poster": "Maya T.",
         "tasks": [
           {
             "title": "修剪樹籬及整理花園",
+            "url": "slashie.app/tasks/hedge-trimming",
             "area": "Clapham",
             "date": "週六",
             "kind": "園藝",
@@ -539,7 +543,8 @@
                 "name": "Sam R.",
                 "note": "價錢已包括園藝垃圾袋。",
                 "price": 110,
-                "slot": "週日 10:00–12:00"
+                "slot": "週日 10:00–12:00",
+                "minutes": 12
               }
             ],
             "pulses": [
@@ -559,18 +564,27 @@
           },
           {
             "title": "幫忙搬兩個箱",
+            "url": "slashie.app/tasks/moving-two-boxes",
             "area": "Camden",
             "date": "週三",
             "kind": "搬運",
             "budget": 45,
             "views": 9,
-            "base": [],
+            "base": [
+              {
+                "name": "Nina F.",
+                "note": "我有小型客貨車。",
+                "price": 50,
+                "slot": "週四 10:00–11:00",
+                "minutes": 8
+              }
+            ],
             "pulses": [
               {
                 "name": "Dan W.",
                 "note": "一小時內可以到。",
                 "price": 40,
-                "slot": "週三 15:00"
+                "slot": "週三 15:00–16:00"
               }
             ]
           }
@@ -600,12 +614,9 @@
         "body": "發佈任務，或以工作者身份開始報價。只需一分鐘。"
       },
       "story": {
-        "tapHint": "試試看：點按手機上發亮的位置。",
+        "tapHint": "試試看：點按「{button}」。",
         "index": {
           "label": "運作方式",
-          "post": "發佈",
-          "quotes": "報價",
-          "hire": "聘用",
           "chat": "對話",
           "review": "評價",
           "workerFind": "搵工作",
@@ -630,7 +641,7 @@
             },
             "chat": {
               "title": "接受報價後即可傳訊息",
-              "body": "接受報價後，你和工作者就可以在任務對話中傳送訊息。報價、預約和回覆都會出現在訊息中。"
+              "body": "在任務對話中商量工作細節。報價、預約和回覆都會出現在訊息中。"
             },
             "review": {
               "title": "留下評價",
@@ -669,8 +680,7 @@
           "account": "帳戶"
         },
         "search": {
-          "placeholder": "搜尋任務",
-          "workerPlaceholder": "你附近的任務",
+          "placeholder": "你附近的任務",
           "quotes": "{count} 個報價",
           "selectPin": "顯示 {price} 的任務"
         },
