@@ -58,31 +58,109 @@ export function getIdentityCheckView({
 export type RightToWorkViewName =
   | 'notStarted'
   | 'pending'
+  | 'passportPending'
   | 'verified'
   | 'recheckDue'
   | 'renewalPending'
+  | 'passportRenewalPending'
   | 'failed'
+  | 'passportFailed'
   | 'expired'
+
+/**
+ * What the right to work screen shows in one state. Where it has a `form`, the
+ * worker picks one of two ways: a share code to type, or a manual check of a
+ * British or Irish passport to ask for (BE-174).
+ */
+export type RightToWorkCheckView = WorkerSetupCheckView & {
+  /** Under the passport option, say what happens next: not while one is waiting. */
+  passportNote: boolean
+}
 
 export const RIGHT_TO_WORK_VIEWS: Record<
   RightToWorkViewName,
-  WorkerSetupCheckView
+  RightToWorkCheckView
 > = {
-  notStarted: { tone: 'neutral', form: true, onFile: false, expiry: false },
-  /** Waiting for the check; the worker can correct the code. */
-  pending: { tone: 'info', form: true, onFile: true, expiry: false },
-  verified: { tone: 'success', form: false, onFile: false, expiry: true },
-  /** Still verified; a new code is wanted before the right ends. */
-  recheckDue: { tone: 'warning', form: true, onFile: false, expiry: true },
+  notStarted: {
+    tone: 'neutral',
+    form: true,
+    onFile: false,
+    expiry: false,
+    passportNote: true,
+  },
+  /** A share code is waiting for its check; the worker can correct it. */
+  pending: {
+    tone: 'info',
+    form: true,
+    onFile: true,
+    expiry: false,
+    passportNote: true,
+  },
+  /** A passport check is waiting for an admin; a share code can take its place. */
+  passportPending: {
+    tone: 'info',
+    form: true,
+    onFile: false,
+    expiry: false,
+    passportNote: false,
+  },
+  verified: {
+    tone: 'success',
+    form: false,
+    onFile: false,
+    expiry: true,
+    passportNote: false,
+  },
+  /** Still verified; a new check is wanted before the right ends. */
+  recheckDue: {
+    tone: 'warning',
+    form: true,
+    onFile: false,
+    expiry: true,
+    passportNote: true,
+  },
   /** Still verified; the new code is waiting for its check. */
-  renewalPending: { tone: 'info', form: false, onFile: true, expiry: true },
-  failed: { tone: 'danger', form: true, onFile: false, expiry: false },
-  expired: { tone: 'danger', form: true, onFile: false, expiry: true },
+  renewalPending: {
+    tone: 'info',
+    form: false,
+    onFile: true,
+    expiry: true,
+    passportNote: false,
+  },
+  /** Still verified; a passport check for the renewal is waiting for an admin. */
+  passportRenewalPending: {
+    tone: 'info',
+    form: false,
+    onFile: false,
+    expiry: true,
+    passportNote: false,
+  },
+  failed: {
+    tone: 'danger',
+    form: true,
+    onFile: false,
+    expiry: false,
+    passportNote: true,
+  },
+  passportFailed: {
+    tone: 'danger',
+    form: true,
+    onFile: false,
+    expiry: false,
+    passportNote: true,
+  },
+  expired: {
+    tone: 'danger',
+    form: true,
+    onFile: false,
+    expiry: true,
+    passportNote: true,
+  },
 }
 
 type RightToWorkInput = Pick<
   WorkerSetupVerification['rightToWork'],
-  'status' | 'recheckDue' | 'renewalPending'
+  'status' | 'method' | 'pendingMethod' | 'recheckDue' | 'renewalPending'
 >
 
 /** The one place that decides what the right to work check shows. */
@@ -90,11 +168,18 @@ export function getRightToWorkView(
   check: RightToWorkInput | null | undefined,
 ): RightToWorkViewName {
   if (!check) return 'notStarted'
-  if (check.status === 'PENDING') return 'pending'
-  if (check.status === 'FAILED') return 'failed'
+  const verified = check.status === 'VERIFIED'
+  const passportWaits = check.pendingMethod === 'MANUAL_PASSPORT'
+  if (check.status === 'PENDING' || check.renewalPending) {
+    // An old right can run out while its new check waits: then it is a first check.
+    if (!verified) return passportWaits ? 'passportPending' : 'pending'
+    return passportWaits ? 'passportRenewalPending' : 'renewalPending'
+  }
+  if (check.status === 'FAILED') {
+    return check.method === 'MANUAL_PASSPORT' ? 'passportFailed' : 'failed'
+  }
   if (check.status === 'EXPIRED') return 'expired'
-  if (check.status !== 'VERIFIED') return 'notStarted'
-  if (check.renewalPending) return 'renewalPending'
+  if (!verified) return 'notStarted'
   return check.recheckDue ? 'recheckDue' : 'verified'
 }
 

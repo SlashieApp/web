@@ -16,6 +16,8 @@ export type ProfileChecksVerification = {
   identity: { status: string; providerAvailable: boolean }
   rightToWork: {
     status: string
+    method?: string | null
+    pendingMethod?: string | null
     expiresAt?: unknown
     recheckDue: boolean
     renewalPending: boolean
@@ -40,8 +42,8 @@ type Row<Check extends string, State extends string> = {
 export type ProfileChecks = {
   identity: Row<'identity', IdentityCheckViewName>
   rightToWork: Row<'rightToWork', RightToWorkViewName> & {
-    /** The worker has to send a code: say why under the row. */
-    needsCode: boolean
+    /** The badge is not enough: the state's own sentence shows under the row. */
+    explain: boolean
     /** When a time-limited right ends, when the state shows it. */
     expiresAt: string | null
   }
@@ -50,11 +52,18 @@ export type ProfileChecks = {
   action: 'finish' | 'view'
 }
 
-/** Right to work states where the worker has to send a new code. */
-const NEEDS_CODE: ReadonlySet<RightToWorkViewName> = new Set([
+/** Right to work states where the worker has to show it again. */
+const SHOW_AGAIN: ReadonlySet<RightToWorkViewName> = new Set([
   'recheckDue',
   'failed',
+  'passportFailed',
   'expired',
+])
+
+/** A passport check is waiting: the card says who gets in touch (BE-174). */
+const PASSPORT_WAITING: ReadonlySet<RightToWorkViewName> = new Set([
+  'passportPending',
+  'passportRenewalPending',
 ])
 
 /**
@@ -88,7 +97,7 @@ export function getProfileChecks(input: {
   const waitingForWorker =
     identity === 'notStarted' ||
     rightToWork === 'notStarted' ||
-    NEEDS_CODE.has(rightToWork) ||
+    SHOW_AGAIN.has(rightToWork) ||
     taxDetails === 'notStarted'
 
   return {
@@ -101,7 +110,7 @@ export function getProfileChecks(input: {
       check: 'rightToWork',
       state: rightToWork,
       tone: RIGHT_TO_WORK_VIEWS[rightToWork].tone,
-      needsCode: NEEDS_CODE.has(rightToWork),
+      explain: SHOW_AGAIN.has(rightToWork) || PASSPORT_WAITING.has(rightToWork),
       expiresAt:
         RIGHT_TO_WORK_VIEWS[rightToWork].expiry && expiresAt
           ? String(expiresAt)

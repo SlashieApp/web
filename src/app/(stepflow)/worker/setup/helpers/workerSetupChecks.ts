@@ -54,8 +54,8 @@ export function isCheckScreen(
 }
 
 /**
- * The checks the worker has done their part of: ID verified, a share code
- * sent (waiting counts) or verified, tax details on file.
+ * The checks the worker has done their part of: ID verified, a right to work
+ * check that passed or is waiting for us, tax details on file.
  */
 export function doneCheckSteps(
   verification: WorkerSetupVerification | null | undefined,
@@ -63,8 +63,8 @@ export function doneCheckSteps(
   if (!verification) return []
   const done: WorkerSetupCheckStepId[] = []
   if (verification.identity.status === 'VERIFIED') done.push('check.identity')
-  const right = verification.rightToWork.status
-  if (right === 'PENDING' || right === 'VERIFIED') {
+  const { status, renewalPending } = verification.rightToWork
+  if (status === 'PENDING' || status === 'VERIFIED' || renewalPending) {
     done.push('check.rightToWork')
   }
   if (verification.taxDetails.complete) done.push('check.taxDetails')
@@ -105,18 +105,48 @@ export function isUtr(value: string): boolean {
   return /^\d{10}$/.test(strip(value).replace(/K$/, ''))
 }
 
+/** What Continue sends from the right to work screen. */
+export type RightToWorkToSend =
+  | { method: 'SHARE_CODE'; shareCode: string }
+  | { method: 'MANUAL_PASSPORT' }
+
+/**
+ * The way the worker chose: a typed share code, or a request for a manual
+ * passport check (BE-174). Null when there is nothing to send: no code typed,
+ * or the passport check is waiting already.
+ */
+export function rightToWorkToSend(
+  form: Pick<WorkerSetupFormState, 'rightToWorkMethod' | 'shareCode'>,
+  check:
+    | Pick<WorkerSetupVerification['rightToWork'], 'pendingMethod'>
+    | null
+    | undefined,
+): RightToWorkToSend | null {
+  if (form.rightToWorkMethod === 'MANUAL_PASSPORT') {
+    return check?.pendingMethod === 'MANUAL_PASSPORT'
+      ? null
+      : { method: 'MANUAL_PASSPORT' }
+  }
+  const shareCode = form.shareCode.trim()
+  return shareCode ? { method: 'SHARE_CODE', shareCode } : null
+}
+
 /**
  * Problems that stop the worker leaving a check screen. An empty field is
  * fine when the check is passable (nothing is sent); a typed value must be
- * the right shape.
+ * the right shape. A passport check needs nothing typed.
  */
 export function validateCheckScreen(
   screen: WorkerSetupCheckScreenId,
-  form: Pick<WorkerSetupFormState, 'shareCode' | 'taxKind' | 'taxValue'>,
+  form: Pick<
+    WorkerSetupFormState,
+    'rightToWorkMethod' | 'shareCode' | 'taxKind' | 'taxValue'
+  >,
   passable: readonly string[],
 ): WorkerSetupFieldErrors {
   const required = !passable.includes(CHECK_STEPS[screen])
   if (screen === 'rightToWork') {
+    if (form.rightToWorkMethod === 'MANUAL_PASSPORT') return {}
     const code = form.shareCode.trim()
     if (!code) return required ? { shareCode: 'shareCodeRequired' } : {}
     return isShareCode(code) ? {} : { shareCode: 'shareCodeInvalid' }

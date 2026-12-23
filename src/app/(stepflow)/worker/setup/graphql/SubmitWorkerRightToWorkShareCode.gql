@@ -11,6 +11,8 @@ mutation SubmitWorkerRightToWorkShareCode($shareCode: String!) {
       }
       rightToWork {
         status
+        method
+        pendingMethod
         shareCode
         expiresAt
         recheckAt

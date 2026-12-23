@@ -72,7 +72,7 @@ export function WorkerChecksCard({
   const locale = useLocale()
   const rightToWork = setup.checks.rightToWork
   const rightNotes: string[] = []
-  if (checks.rightToWork.needsCode) {
+  if (checks.rightToWork.explain) {
     rightNotes.push(rightToWork.states[checks.rightToWork.state].body)
   }
   if (checks.rightToWork.expiresAt) {

@@ -25,7 +25,7 @@ sub-steps it saves (in order), the sections it renders
 | `setup.area` | Step 4 | Town or postcode, an approximate map and the town customers see, travel distance (optional: 5, 10, 15, 25 or 50 miles) | `area.location`, `area.travel` | Continue |
 | `setup.phone` | Step 5 | Verify a phone (the API won't finish setup without one) | `verify.phone` | Continue |
 | `setup.identity` | Checks on: step 6 | ID check status. No provider yet, so it says "coming soon" and can be passed | | Continue |
-| `setup.rightToWork` | Checks on: step 7 | Right to work status, a share code field (W + 8 characters), the recorded end date, a passport note | `submitWorkerRightToWorkShareCode` when typed | Continue |
+| `setup.rightToWork` | Checks on: step 7 | Right to work status, the recorded end date, and a choice of two: a share code field (W + 8 characters), or a manual check of a British or Irish passport (nothing to type or upload) | `submitWorkerRightToWorkShareCode` when typed, `requestWorkerManualRightToWorkCheck` when the passport is chosen and not already waiting | Continue |
 | `setup.taxDetails` | Checks on: step 8 | Tax details status, NI number or UTR (never shown back), uses the date of birth from About you | `setWorkerTaxDetails` when typed | Continue (Done in the checks-only flow) |
 | `setup.review` | Step 6 (step 9 with checks) | Profile strength with links to fix gaps, the profile as customers see it, notes | `review.submit` | Start quoting |
 
@@ -58,3 +58,11 @@ The three check screens show only when the API's `workerVerificationSettings` re
 - A worker who already finished setup reaches them alone at `/worker/setup?checks=1`, or is sent there when the gate is on and a check is missing (`checks`).
 - Gate off: every check can be passed without filling it in. Gate on: right to work and tax details are needed; the ID check can be passed while no provider is connected.
 - The state of each check (not started, pending, verified, failed, expired, recheck needed) is named in `checks.ts`.
+
+### A British or Irish passport (BE-174)
+
+British and Irish passport holders cannot get a share code. Until a provider checks passports (BE-160), they ask for a manual check in the right to work step: choose "British or Irish passport", then Continue. The step turns to "Being checked", a toast says a Slashie admin will reach out, and the admin records the result. **No photo, copy or number of the passport is asked for, uploaded or kept.**
+
+- The states with their own words are `passportPending`, `passportRenewalPending` and `passportFailed`; a passed or expired check reads the same whichever way it was done. The API's `pendingMethod` says what is waiting, `method` how the last check was done.
+- The step starts on the share code. It starts on the passport only while that check is waiting, so going past the step after a failed check never asks for another by itself.
+- `rightToWorkToSend` (`helpers/workerSetupChecks.ts`) decides what Continue sends. The newest choice takes the place of the one that is waiting: a passport request drops the share code, and a share code drops the passport request.

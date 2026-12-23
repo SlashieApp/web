@@ -1,0 +1,30 @@
+mutation RequestWorkerManualRightToWorkCheck {
+  requestWorkerManualRightToWorkCheck {
+    id
+    verification {
+      gateEnabled
+      complete
+      missing
+      identity {
+        status
+        providerAvailable
+      }
+      rightToWork {
+        status
+        method
+        pendingMethod
+        shareCode
+        expiresAt
+        recheckAt
+        recheckDue
+        renewalPending
+        renewalShareCode
+      }
+      taxDetails {
+        complete
+        kind
+        dateOfBirthOnFile
+      }
+    }
+  }
+}

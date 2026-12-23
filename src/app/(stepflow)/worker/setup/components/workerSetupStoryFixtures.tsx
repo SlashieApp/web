@@ -1,6 +1,6 @@
 import { LoginMethod } from '@codegen/schema'
 import type { Decorator } from '@storybook/nextjs-vite'
-import { type ReactNode, useRef } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { storyImage } from '@/app/(stepflow)/stepflowStoryHelpers'
@@ -70,6 +70,7 @@ export const completedWorkerSetupForm: WorkerSetupFormState = {
   locationLng: -0.1426,
   travelRadiusMiles: '10',
   portfolioUrls: [storyImage('#9ec5e8', 200), storyImage('#f0c987', 200)],
+  rightToWorkMethod: 'SHARE_CODE',
   shareCode: '',
   taxKind: 'NI_NUMBER',
   taxValue: '',
@@ -180,6 +181,25 @@ function SeedAccount({
   return children
 }
 
+/** The story's context with fields that work: an edit changes the form. */
+function StorySetup({
+  value,
+  children,
+}: { value: WorkerSetupContextValue; children: ReactNode }) {
+  const [form, setForm] = useState(value.form)
+  return (
+    <WorkerSetupContext.Provider
+      value={{
+        ...value,
+        form,
+        patchForm: (patch) => setForm((current) => ({ ...current, ...patch })),
+      }}
+    >
+      {children}
+    </WorkerSetupContext.Provider>
+  )
+}
+
 /** Setup context plus the signed-in account; the profile screen by default. */
 export function withWorkerSetup(
   overrides: Partial<WorkerSetupContextValue> = {},
@@ -187,11 +207,9 @@ export function withWorkerSetup(
 ): Decorator {
   return (Story) => (
     <SeedAccount me={workerSetupStoryMe(account)}>
-      <WorkerSetupContext.Provider
-        value={workerSetupStoryValue(overrides, account)}
-      >
+      <StorySetup value={workerSetupStoryValue(overrides, account)}>
         <Story />
-      </WorkerSetupContext.Provider>
+      </StorySetup>
     </SeedAccount>
   )
 }

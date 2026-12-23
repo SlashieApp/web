@@ -12,6 +12,7 @@ import {
 import type { MeSnapshot } from '@/app/(auth)/store/user'
 import SaveWorkerSetupStep from '@/app/(stepflow)/worker/setup/graphql/SaveWorkerSetupStep.gql'
 import { categoryEnumFromSlug } from '@/app/(stepflow)/worker/setup/helpers/workerSetupCategories'
+import { emptyWorkerSetupFormState } from '@/app/(stepflow)/worker/setup/helpers/workerSetupFormState'
 import { resolveWorkerSetupLocation } from '@/app/(stepflow)/worker/setup/helpers/workerSetupLocation'
 import { mergeSaveWorkerSetupIntoMe } from '@/app/(stepflow)/worker/setup/helpers/workerSetupSyncMe'
 
@@ -45,23 +46,10 @@ function splitLegalName(legalName: string): {
 
 async function resolveLocation(values: WorkerFormValues) {
   const resolved = await resolveWorkerSetupLocation({
+    ...emptyWorkerSetupFormState(),
     locationName: values.locationName,
     locationLat: values.locationLat,
     locationLng: values.locationLng,
-    firstName: '',
-    lastName: '',
-    dateOfBirth: '',
-    tagline: '',
-    bio: '',
-    primaryCategory: '',
-    skills: [],
-    yearsExperience: '',
-    qualifications: [],
-    travelRadiusMiles: '',
-    portfolioUrls: [],
-    shareCode: '',
-    taxKind: 'NI_NUMBER',
-    taxValue: '',
   })
   if (!resolved) throw new WorkerProfileSaveError('LOCATION_REQUIRED')
   return resolved.location

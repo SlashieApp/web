@@ -49,8 +49,9 @@ phone is the `workerVerifyPhone` next step, not a to-do.
 Under the worker card, a worker who finished setup sees **Your checks**
 (`components/ui/cards/WorkerChecksCard.tsx`): ID check, Right to work and Tax details, each with the status badge
 worker setup uses, and one link to `/worker/setup?checks=1` ("Finish checks"
-when something waits for the worker, else "View checks"). A right to work
-that needs a new code (recheck needed, not passed, expired) says why, and a
+when something waits for the worker, else "View checks"). A right to work the
+worker has to show again (recheck needed, not passed, expired) says why, a
+passport check that is waiting says an admin will reach out (BE-174), and a
 time-limited right shows its end date. `helpers/workerChecks.ts` decides all
 of it from its own small query (statuses and dates only, never the share code
 or tax number). The card shows only when `workerVerificationSettings` says the

@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from '@apollo/client/react'
 import type {
   MeWorkerSetupQuery,
+  RequestWorkerManualRightToWorkCheckMutation,
   SaveWorkerSetupStepInput,
   SaveWorkerSetupStepMutation,
   SetWorkerTaxDetailsMutation,
@@ -31,6 +32,7 @@ import { APP_HOME } from '@/utils/appRoutes'
 import { showAppToast } from '@/utils/appToast'
 
 import MeWorkerSetup from '../graphql/MeWorkerSetup.gql'
+import RequestWorkerManualRightToWorkCheck from '../graphql/RequestWorkerManualRightToWorkCheck.gql'
 import SaveWorkerSetupStep from '../graphql/SaveWorkerSetupStep.gql'
 import SetWorkerTaxDetails from '../graphql/SetWorkerTaxDetails.gql'
 import SubmitWorkerRightToWorkShareCode from '../graphql/SubmitWorkerRightToWorkShareCode.gql'
@@ -41,6 +43,7 @@ import {
   doneCheckSteps,
   isCheckScreen,
   passableCheckSteps,
+  rightToWorkToSend,
   validateCheckScreen,
   workerSetupFlow,
 } from '../helpers/workerSetupChecks'
@@ -179,6 +182,10 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
   const [submitShareCode] =
     useMutation<SubmitWorkerRightToWorkShareCodeMutation>(
       SubmitWorkerRightToWorkShareCode,
+    )
+  const [requestPassportCheck] =
+    useMutation<RequestWorkerManualRightToWorkCheckMutation>(
+      RequestWorkerManualRightToWorkCheck,
     )
   const [saveTaxDetails] =
     useMutation<SetWorkerTaxDetailsMutation>(SetWorkerTaxDetails)
@@ -344,15 +351,32 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
       }
 
       if (isCheckScreen(screen)) {
-        // A check: send what was typed (nothing typed, nothing sent), then on.
-        if (screen === 'rightToWork' && form.shareCode.trim()) {
+        // A check: send what was typed or asked for (else nothing), then on.
+        const rightToWork =
+          screen === 'rightToWork'
+            ? rightToWorkToSend(form, verification?.rightToWork)
+            : null
+        if (rightToWork?.method === 'SHARE_CODE') {
           const result = await submitShareCode({
-            variables: { shareCode: form.shareCode.trim() },
+            variables: { shareCode: rightToWork.shareCode },
           })
           const next = result.data?.submitWorkerRightToWorkShareCode
           if (!next?.verification) throw new Error('No verification')
           setVerification(next.verification)
           setForm((current) => ({ ...current, shareCode: '' }))
+        }
+        if (rightToWork?.method === 'MANUAL_PASSPORT') {
+          const result = await requestPassportCheck()
+          const next = result.data?.requestWorkerManualRightToWorkCheck
+          if (!next?.verification) throw new Error('No verification')
+          setVerification(next.verification)
+          setForm((current) => ({ ...current, shareCode: '' }))
+          // An admin gets in touch, so say so before the next screen opens.
+          showAppToast({
+            title: t.checks.rightToWork.passportRequestedTitle,
+            description: t.checks.rightToWork.passportRequestedBody,
+            type: 'success',
+          })
         }
         if (screen === 'taxDetails' && form.taxValue.trim()) {
           const result = await saveTaxDetails({
@@ -441,6 +465,7 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
     nextPath,
     passable,
     photoStage,
+    requestPassportCheck,
     router,
     saveStep,
     saveTaxDetails,
@@ -450,6 +475,7 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
     showProblems,
     showScreen,
     t,
+    verification,
   ])
 
   const headingRef = useCallback(

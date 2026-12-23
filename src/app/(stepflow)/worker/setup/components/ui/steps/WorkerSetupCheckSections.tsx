@@ -84,7 +84,11 @@ export function IdentityCheckSection() {
   return <CheckStatus view={IDENTITY_CHECK_VIEWS[name]} copy={t.states[name]} />
 }
 
-/** Right to work: a share code to send, and where its check stands. */
+/**
+ * Right to work: where its check stands, and two ways to show it, a share code
+ * or a manual check of a British or Irish passport (BE-174). No photo or copy
+ * of the passport is ever asked for.
+ */
 export function RightToWorkCheckSection() {
   const all = useI11n(bag)
   const t = all.checks.rightToWork
@@ -94,6 +98,7 @@ export function RightToWorkCheckSection() {
   const name = getRightToWorkView(check)
   const view = RIGHT_TO_WORK_VIEWS[name]
   const code = check?.renewalShareCode ?? check?.shareCode
+  const passport = form.rightToWorkMethod === 'MANUAL_PASSPORT'
   return (
     <FormStack>
       <CheckStatus view={view} copy={t.states[name]} />
@@ -112,6 +117,18 @@ export function RightToWorkCheckSection() {
         </Note>
       ) : null}
       {view.form ? (
+        <RadioButtonGroup
+          label={t.method}
+          value={form.rightToWorkMethod}
+          options={[
+            { value: 'SHARE_CODE', label: t.SHARE_CODE },
+            { value: 'MANUAL_PASSPORT', label: t.MANUAL_PASSPORT },
+          ]}
+          onChange={(rightToWorkMethod) => patchForm({ rightToWorkMethod })}
+          columns={1}
+        />
+      ) : null}
+      {view.form && !passport ? (
         <FormField
           label={view.onFile || view.expiry ? t.newShareCode : t.shareCode}
           helperText={t.shareCodeHelper}
@@ -128,7 +145,7 @@ export function RightToWorkCheckSection() {
           />
         </FormField>
       ) : null}
-      <Note>{t.passportNote}</Note>
+      {view.passportNote && passport ? <Note>{t.passportNote}</Note> : null}
     </FormStack>
   )
 }

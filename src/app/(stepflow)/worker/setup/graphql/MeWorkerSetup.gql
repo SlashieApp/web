@@ -47,6 +47,8 @@ query MeWorkerSetup {
         }
         rightToWork {
           status
+          method
+          pendingMethod
           shareCode
           expiresAt
           recheckAt
