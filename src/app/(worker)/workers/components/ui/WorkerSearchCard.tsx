@@ -138,7 +138,9 @@ export function WorkerSearchCard({
           </Box>
         ) : null}
 
-        <Stack gap={3} p={4} minW={0}>
+        {/* Under a photo the text is as tall as it needs and the photo takes the
+            rest; without one it fills the card. */}
+        <Stack gap={3} p={4} minW={0} flex={workPhoto ? undefined : 1}>
           <HStack gap={3} minW={0} align="center">
             <Avatar name={name} src={avatarUrl ?? undefined} size="person" />
             <Stack gap={0.5} flex={1} minW={0}>
@@ -201,7 +203,7 @@ export function WorkerSearchCard({
             </Box>
           </HStack>
 
-          <Stack gap={2} minW={0}>
+          <Stack gap={2} minW={0} flex={1}>
             {title || pro ? (
               <HStack minW={0} gap={1.5}>
                 {title ? (
@@ -250,8 +252,9 @@ export function WorkerSearchCard({
               </HStack>
             </Stack>
 
+            {/* At the foot of the card, so they line up along a row of cards. */}
             {visibleSkills.length > 0 ? (
-              <HStack gap={1.5} flexWrap="wrap" pt={0.5}>
+              <HStack gap={1.5} flexWrap="wrap" pt={0.5} mt="auto">
                 {visibleSkills.map((skill) => (
                   <Badge key={skill} variant="neutral" shape="pill" size="sm">
                     {skill}

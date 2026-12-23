@@ -119,6 +119,32 @@ export const TallCardTakesTwoRows: Story = {
     await expect(tall.bottom).toBe(seventh.bottom)
     await expect(seventh.left).toBe(first.left)
     await expect(eighth.left).toBe(sixth.left)
+    // Maya has a title and Daniel has none: their skills still share a line.
+    const foot = (text: string) =>
+      canvas.getByText(text).getBoundingClientRect().bottom
+    await expect(foot('Plumbing')).toBe(foot('Assembly'))
+    await expect(foot('Cleaning')).toBe(foot('Assembly'))
+  },
+}
+
+/**
+ * A few workers, one with a photo of their work: the tall card reaches below
+ * the row, and the cards beside it stay as tall as what they say.
+ */
+export const FewWithATallCard: Story = {
+  parameters: { ...viewportAt(1280).parameters, layout: 'fullscreen' },
+  globals: viewportAt(1280).globals,
+  decorators: [withWorkersStory({ workers: storyWorkers.slice(3, 6) })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Tom Hargreaves')
+    const [left, tall, right] = canvas
+      .getAllByRole('listitem')
+      .map((card) => card.getBoundingClientRect())
+    await expect(left.bottom).toBe(right.bottom)
+    await expect(left.height).toBeLessThan(220)
+    await expect(tall.top).toBe(left.top)
+    await expect(tall.height).toBeGreaterThan(left.height + 180)
   },
 }
 
