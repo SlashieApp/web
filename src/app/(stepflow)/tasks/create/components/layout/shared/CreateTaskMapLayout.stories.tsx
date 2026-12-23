@@ -30,7 +30,7 @@ import { CreateTaskBasicsSection } from '../../ui/sections/CreateTaskBasicsSecti
 import { CreateTaskLocationSection } from '../../ui/sections/CreateTaskLocationSection'
 import { CreateTaskSummarySection } from '../../ui/sections/CreateTaskSummarySection'
 import { CreateTaskLocationMap } from '../map/CreateTaskLocationMap'
-import { CreateTaskMapLayout } from './CreateTaskMapLayout'
+import { CreateTaskMapLayout, type StepDirection } from './CreateTaskMapLayout'
 import { CreateTaskStepper } from './CreateTaskStepper'
 
 /** The demo's steps: one per map mode, and the review for Post. */
@@ -100,8 +100,11 @@ function CreateTaskMapDemo({
   const copy = bag.en.steps[step]
   const progress = createTaskProgress(step)
   const view = createTaskStep(step)
-  const move = (by: 1 | -1) =>
+  const [direction, setDirection] = useState<StepDirection | null>(null)
+  const move = (by: 1 | -1) => {
+    setDirection(by === 1 ? 'forward' : 'back')
     setStep((now) => DEMO_STEPS[DEMO_STEPS.indexOf(now) + by] ?? now)
+  }
 
   return (
     <CreateTaskMapLayout
@@ -156,6 +159,8 @@ function CreateTaskMapDemo({
           {`Near ${townOnly(location) ?? 'Watford'} · Change`}
         </Button>
       }
+      stepKey={step}
+      stepDirection={direction}
       title={copy.title}
       description={copy.description}
       errorText={errorText}
@@ -347,7 +352,8 @@ export const MobileFullScreenForm: Story = {
 /**
  * Phones: Continue on the location step slides the form up over the map
  * until it fills the screen; between full-screen steps only the content
- * changes; Back to the location brings the map in again.
+ * slides, from the side you are heading to; Back to the location brings the
+ * map in again.
  */
 export const MobileFormSlidesOverTheMap: Story = {
   args: { start: 'location' },
@@ -357,26 +363,34 @@ export const MobileFormSlidesOverTheMap: Story = {
     await canvas.findByRole('heading', { name: 'Where is the task?' })
     const map = await storyVisibleMapHeight(canvasElement)
     await expect(map).toBeGreaterThan(200)
+    const stepSlides = () =>
+      canvasElement
+        .querySelector('[data-step-in]')
+        ?.getAttribute('data-step-in')
 
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     await canvas.findByRole('heading', { name: 'What needs doing?' })
     await expect(
       getComputedStyle(storyStepCard(canvasElement)).animationName,
     ).toBe('slide-from-bottom-full')
+    // The whole form is arriving: the step inside it does not slide as well.
+    await expect(stepSlides()).toBeUndefined()
     await expect(await storyVisibleMapHeight(canvasElement)).toBe(0)
     await expect(
       canvas.queryByRole('button', { name: 'Change the task location' }),
     ).toBeNull()
 
-    // Between full-screen steps only the content changes: no slide.
+    // Between full-screen steps the form stays and its content slides.
     await userEvent.click(canvas.getByRole('button', { name: /Continue/ }))
     await canvas.findByRole('heading', { name: 'Check and post' })
     await expect(
       storyStepCard(canvasElement, /Post task/).getAnimations(),
     ).toHaveLength(0)
+    await expect(stepSlides()).toBe('forward')
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }))
     await canvas.findByRole('heading', { name: 'What needs doing?' })
     await expect(storyStepCard(canvasElement).getAnimations()).toHaveLength(0)
+    await expect(stepSlides()).toBe('back')
 
     await userEvent.click(canvas.getByRole('button', { name: 'Back' }))
     await canvas.findByRole('heading', { name: 'Where is the task?' })

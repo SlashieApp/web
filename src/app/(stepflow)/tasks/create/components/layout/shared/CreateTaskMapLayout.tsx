@@ -221,12 +221,19 @@ export function CreateTaskMapLayout({
   stepDirection = null,
   children,
 }: CreateTaskMapLayoutProps) {
-  // The previous step's map mode: the form rises over the map only when it
-  // leaves the location step, not when a saved draft opens on a later step.
-  const [modes, setModes] = useState({ now: mapMode, before: mapMode })
-  if (modes.now !== mapMode) setModes({ now: mapMode, before: modes.now })
+  // Where the map was on the step before this one: the form rises over it only
+  // on the step that leaves the location step, not on the ones after that, and
+  // not when a saved draft opens on a later step.
+  const [shown, setShown] = useState({
+    step: stepKey,
+    map: mapMode,
+    mapBefore: mapMode,
+  })
+  if (shown.step !== stepKey || shown.map !== mapMode) {
+    setShown({ step: stepKey, map: mapMode, mapBefore: shown.map })
+  }
   const mapFull = mapMode === 'full'
-  const formRises = !mapFull && modes.before === 'full'
+  const formRises = !mapFull && shown.mapBefore === 'full'
   // The whole form arriving is that change's motion: the step inside it
   // doesn't slide as well.
   const stepSlides = Boolean(stepDirection) && !formRises
