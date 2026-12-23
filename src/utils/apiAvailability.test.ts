@@ -43,6 +43,29 @@ describe('redirectToLandingIfAppRoute', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it.each(['/tasks/abc', '/tasks/abc/', '/zh-hk/tasks/abc', '/search'])(
+    'stays on %s, which is readable without the API (FE-720)',
+    (path) => {
+      const assign = fakeWindow(path)
+      redirectToLandingIfAppRoute()
+      expect(assign).not.toHaveBeenCalled()
+      expect(isApiUnavailable()).toBe(false)
+    },
+  )
+
+  it.each([
+    '/tasks',
+    '/tasks/create',
+    '/tasks/abc/edit',
+    '/tasks/abc/quote',
+    '/tasks/abc/review',
+    '/tasks/abc/preview',
+    '/tasks/abc/find-worker',
+    '/messages',
+  ])('still leaves %s for the marketing home', (path) => {
+    expect(shouldFallbackToLandingOnApiFailure(path)).toBe(true)
+  })
+
   it('never navigates in Storybook, and says a story reached the app client (FE-551)', () => {
     vi.stubEnv('NEXT_PUBLIC_STORYBOOK', 'true')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

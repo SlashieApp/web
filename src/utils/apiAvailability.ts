@@ -1,5 +1,5 @@
 import { stripLocalePrefix } from '@/i18n/navigation'
-import { APP_HOME, MARKETING_HOME } from '@/utils/appRoutes'
+import { APP_HOME, MARKETING_HOME, MY_TASKS_HREF } from '@/utils/appRoutes'
 
 const API_UNAVAILABLE_KEY = 'slashie_api_unavailable'
 
@@ -44,14 +44,14 @@ export function isAuthRoute(pathname: string): boolean {
 export function isPublicTaskBrowseRoute(pathname: string): boolean {
   const path = stripLocalePrefix(pathname)
   if (path === APP_HOME) return true
-  if (!path.startsWith(`${APP_HOME}/`)) return false
+  if (!path.startsWith(`${MY_TASKS_HREF}/`)) return false
 
-  const rest = path.slice(`${APP_HOME}/`.length)
-  const segment = rest.split('/')[0]
-  if (!segment || segment === 'create') return false
-  if (rest.includes('/edit') || rest.includes('/quote')) return false
-
-  return true
+  // The task's own page: not Post a task, nor the pages under a task.
+  const [slug, ...under] = path
+    .slice(`${MY_TASKS_HREF}/`.length)
+    .split('/')
+    .filter(Boolean)
+  return Boolean(slug) && slug !== 'create' && under.length === 0
 }
 
 /** App routes that should fall back to marketing home when the API is unreachable. */
