@@ -103,6 +103,10 @@ export const EVENTS = {
   order_confirm_fail: 'order_confirm_fail',
   invoice_dispute_success: 'invoice_dispute_success',
   invoice_dispute_fail: 'invoice_dispute_fail',
+  // The booked worker said "I'm on my way" (BE-180 / FE-718). Outside the
+  // funnel. The minutes they gave are not in it.
+  order_on_the_way_success: 'order_on_the_way_success',
+  order_on_the_way_fail: 'order_on_the_way_fail',
   // Booking requests; `action` says which (request / confirm / decline / withdraw).
   order_reschedule_success: 'order_reschedule_success',
   order_reschedule_fail: 'order_reschedule_fail',

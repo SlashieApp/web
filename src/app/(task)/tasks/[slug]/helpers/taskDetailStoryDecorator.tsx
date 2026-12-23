@@ -171,6 +171,9 @@ function TaskDetailStorySeed({
                     ),
                   }
                 : null,
+              onTheWay: o.onTheWay
+                ? { __typename: 'OrderOnTheWay', ...o.onTheWay }
+                : null,
               invoice: o.invoice
                 ? {
                     __typename: 'OrderInvoice',

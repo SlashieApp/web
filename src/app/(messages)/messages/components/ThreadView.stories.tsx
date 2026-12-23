@@ -10,6 +10,7 @@ import {
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { greenButtons } from '@/app/(task)/helpers/taskPageRules.testing'
 import {
   STORY_WORKER_ID,
   storyTaskDetail,
@@ -532,6 +533,123 @@ export const BookingDrawerSendInvoice: Story = {
     await expect(
       within(sheet).queryByRole('button', { name: 'Slide to mark Done' }),
     ).toBeNull()
+  },
+}
+
+/** Forty minutes before the booked start, on the day (FE-718). */
+const SOON = {
+  bookedStart: new Date(Date.now() + 40 * 60_000).toISOString(),
+  bookedEnd: new Date(Date.now() + 160 * 60_000).toISOString(),
+}
+
+/** The drawer's actions, in order, and which of them are green. */
+async function openBookingDrawer(canvasElement: HTMLElement, band: RegExp) {
+  const canvas = within(canvasElement)
+  await userEvent.click(await canvas.findByRole('button', { name: band }))
+  const sheet = await canvas.findByRole('dialog', { name: 'Your booking' })
+  const actions = () =>
+    within(sheet)
+      .getAllByRole('button', {
+        name: /on my way|invoice|paid|reschedule|cancel/i,
+      })
+      .map((button) => button.textContent)
+  return { sheet, actions }
+}
+
+/**
+ * On the day (FE-718): the worker's drawer leads with "I'm on my way", green
+ * and at full width, and it opens the same "How far away are you?".
+ */
+export const BookingDrawerOnMyWay: Story = {
+  decorators: messagesStory({
+    viewer: 'worker',
+    thread: taskThread('worker', {}, workerItems),
+    items: workerItems,
+    ...FRAME,
+    height: '900px',
+    task: bookedTaskWith({ ...SOON, canMarkOnTheWay: true }),
+  }),
+  play: async ({ canvasElement }) => {
+    const { sheet, actions } = await openBookingDrawer(
+      canvasElement,
+      /^Your booking with Alex Chen/,
+    )
+    await expect(actions()).toEqual([
+      "I'm on my way",
+      'Reschedule',
+      'Cancel booking',
+    ])
+    await expect(greenButtons(sheet)).toEqual(["I'm on my way"])
+    await userEvent.click(
+      within(sheet).getByRole('button', { name: "I'm on my way" }),
+    )
+    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'How far away are you?',
+    })
+  },
+}
+
+/** Running late: Send invoice is the green one, "I'm on my way" is outlined under it. */
+export const BookingDrawerOnMyWayLate: Story = {
+  decorators: messagesStory({
+    viewer: 'worker',
+    thread: sendInvoiceThread,
+    items: bookedConversation('worker'),
+    ...FRAME,
+    height: '900px',
+    task: invoicedTask('worker', 'none', { canMarkOnTheWay: true }),
+  }),
+  play: async ({ canvasElement }) => {
+    const { sheet, actions } = await openBookingDrawer(
+      canvasElement,
+      /^Your booking with Alex Chen/,
+    )
+    await expect(actions()).toEqual([
+      'Send invoice',
+      "I'm on my way",
+      'Ask to cancel booking',
+    ])
+    await expect(greenButtons(sheet)).toEqual(['Send invoice'])
+  },
+}
+
+/** Newest first, as the API returns them. */
+const onTheWayItems = [
+  conversationFlash(
+    'f-on-the-way',
+    FlashKind.WorkerOnTheWay,
+    'Jordan Lee is on the way',
+    'Due about 13:40.',
+    new Date(new Date().setHours(13, 20, 0, 0)).toISOString(),
+  ),
+  ...ownerItems,
+]
+
+/** The customer's side (FE-718): one line in the chat, in the API's words. */
+export const OnTheWayInThread: Story = {
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread('owner', {}, onTheWayItems),
+    items: onTheWayItems,
+    ...FRAME,
+    task: bookedTaskWith({
+      ...SOON,
+      onTheWay: {
+        at: new Date().toISOString(),
+        minutes: 20,
+        dueAt: new Date(Date.now() + 20 * 60_000).toISOString(),
+      },
+    }),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const log = await canvas.findByRole('log')
+    await expect(
+      await within(log).findByText('Jordan Lee is on the way'),
+    ).toBeVisible()
+    await expect(within(log).getByText('Due about 13:40.')).toBeVisible()
+    // The newest line: nothing comes after it.
+    await expect(log).toHaveTextContent(/Due about 13:40\.$/)
   },
 }
 

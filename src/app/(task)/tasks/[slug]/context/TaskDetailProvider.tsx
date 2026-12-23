@@ -4,6 +4,7 @@ import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
 import { taskPaymentBag } from '@/app/(task)/helpers/taskPayment/taskPayment'
 import { invitedProperty } from '@/content/quoteInvitations/invitedProperty'
 import { useLocale } from '@/i18n/LocaleProvider'
+import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import type { DocumentNode } from '@apollo/client'
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react'
@@ -57,6 +58,7 @@ import DeclineOrderCancellation from '@/app/(task)/tasks/[slug]/graphql/DeclineO
 import DeclineReschedule from '@/app/(task)/tasks/[slug]/graphql/DeclineReschedule.gql'
 import DisputeOrderInvoice from '@/app/(task)/tasks/[slug]/graphql/DisputeOrderInvoice.gql'
 import MarkOrderInvoicePaid from '@/app/(task)/tasks/[slug]/graphql/MarkOrderInvoicePaid.gql'
+import MarkOrderOnTheWay from '@/app/(task)/tasks/[slug]/graphql/MarkOrderOnTheWay.gql'
 import ReopenTask from '@/app/(task)/tasks/[slug]/graphql/ReopenTask.gql'
 import RequestOrderCancellation from '@/app/(task)/tasks/[slug]/graphql/RequestOrderCancellation.gql'
 import RequestReschedule from '@/app/(task)/tasks/[slug]/graphql/RequestReschedule.gql'
@@ -75,9 +77,10 @@ import {
   resolveTaskDetailTab,
   writeTaskDetailHash,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailTabs'
-import type {
-  TaskClientRecord,
-  TaskDetailRecord,
+import {
+  type TaskClientRecord,
+  type TaskDetailRecord,
+  orderCounterpart,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailUtils'
 import { taskQueryVariables } from '@/app/(task)/tasks/[slug]/helpers/taskQueryVariables'
 import {
@@ -116,6 +119,7 @@ import {
   validateTimeSlotDrafts,
 } from '@/utils/timeSlots'
 import { InvoiceDialogHost } from '../components/invoice/InvoiceDialogs'
+import { OnTheWayDialog } from '../components/overview/OnTheWayDialog'
 import type { InvoiceActionKind } from '../helpers/invoiceActions'
 import { canReviewOrder } from '../helpers/reviewEligibility'
 import { useOrderReviewState } from '../helpers/useOrderReviewState'
@@ -134,13 +138,19 @@ const ORDER_POLL_MS = 30_000
 
 /**
  * Codes that mean the task or booking changed under the viewer (BE-108 adds
- * the suspensions): read it again so the page shows where it stands.
+ * the suspensions): read it again so the page shows where it stands. The last
+ * three are "I'm on my way" (FE-718) said on another device, said for a time
+ * that has been moved, or said once the invoice is out.
  */
 const STALE_TASK_CODES = new Set([
   'ORDER_CHANGED',
+  'ORDER_NOT_ACTIVE',
   'TASK_CHANGED',
   'TASK_SUSPENDED',
   'COUNTERPARTY_SUSPENDED',
+  'ON_THE_WAY_ALREADY_SENT',
+  'ON_THE_WAY_TOO_EARLY',
+  'ON_THE_WAY_TOO_LATE',
 ])
 
 function isStaleTaskError(error: unknown): boolean {
@@ -155,7 +165,11 @@ type OrderActionSpec = {
   variables: Record<string, unknown>
   /** Mutation root field returning the updated Order. */
   field: string
-  flow: 'order_invoice' | 'order_reschedule' | 'order_cancel'
+  flow:
+    | 'order_invoice'
+    | 'order_on_the_way'
+    | 'order_reschedule'
+    | 'order_cancel'
 }
 
 function orderActionSpec(
@@ -190,6 +204,13 @@ function orderActionSpec(
         variables: { orderId, reason: action.reason },
         field: 'disputeOrderInvoice',
         flow: 'order_invoice',
+      }
+    case 'markOnTheWay':
+      return {
+        document: MarkOrderOnTheWay,
+        variables: { orderId, minutes: action.minutes },
+        field: 'markOrderOnTheWay',
+        flow: 'order_on_the_way',
       }
     case 'requestReschedule':
       return {
@@ -259,6 +280,28 @@ function orderActionSpec(
       }
   }
 }
+
+/** The toast once an order action went through (the app's `successToast`). */
+function orderActionToast(
+  action: OrderAction['type'],
+  status: OrderStatus,
+  copy: Pick<(typeof bag)['en'], 'close' | 'invoice' | 'onTheWay' | 'requests'>,
+  /** The other person on the booking. */
+  name: string,
+): string {
+  if (action === 'sendInvoice') return copy.invoice.sentToast
+  if (action === 'markInvoicePaid') return copy.invoice.paidToast
+  if (action === 'disputeInvoice') return copy.invoice.disputedToast
+  if (action === 'markOnTheWay') {
+    return formatMessage(copy.onTheWay.toast, { name })
+  }
+  if (status === OrderStatus.Cancelled) return copy.close.cancelledToast
+  if (action === 'requestReschedule' || action === 'requestCancellation') {
+    return copy.requests.requestSentToast
+  }
+  return copy.requests.updatedToast
+}
+
 const clientSnapshot = () => true
 const serverSnapshot = () => false
 const subscribeNoop = () => () => {}
@@ -338,6 +381,11 @@ export function TaskDetailProvider({
       setInvoiceDialog((open) => (open === dialog ? null : open)),
     [],
   )
+  // "How far away are you?" (FE-718), held once for the task too.
+  // One booking action at a time. The buttons go quiet only at the next
+  // draw, so a second tap in the same moment is stopped here.
+  const orderActionBusyRef = useRef(false)
+  const [onTheWayOpen, setOnTheWayOpen] = useState(false)
   const [explicitTab, setExplicitTab] = useState<TaskDetailTab | null>(() => {
     const hash = readTaskDetailHash()
     return hash ? resolveTaskDetailTab(hash, TASK_DETAIL_TAB.overview) : null
@@ -817,10 +865,9 @@ export function TaskDetailProvider({
         action.type === 'disputeInvoice'
           ? Boolean(myOrder?.canDisputeInvoice) && !permissions.isFrozen
           : permissions.showOrderActions
-      if (!myOrder || !allowed) return false
+      if (!myOrder || !allowed || orderActionBusyRef.current) return false
+      orderActionBusyRef.current = true
       const c = t.close
-      const r = t.requests
-      const inv = t.invoice
       const spec = orderActionSpec(action, myOrder.id)
       const failEvent =
         action.type === 'sendInvoice'
@@ -829,9 +876,11 @@ export function TaskDetailProvider({
             ? EVENTS.order_confirm_fail
             : action.type === 'disputeInvoice'
               ? EVENTS.invoice_dispute_fail
-              : spec.flow === 'order_reschedule'
-                ? EVENTS.order_reschedule_fail
-                : EVENTS.order_cancel_fail
+              : action.type === 'markOnTheWay'
+                ? EVENTS.order_on_the_way_fail
+                : spec.flow === 'order_reschedule'
+                  ? EVENTS.order_reschedule_fail
+                  : EVENTS.order_cancel_fail
       setJobActionError(null)
       setOrderActionPending(action.type)
       try {
@@ -855,6 +904,8 @@ export function TaskDetailProvider({
           trackFlowSucceeded(EVENTS.order_confirm_success, props)
         } else if (action.type === 'disputeInvoice') {
           trackFlowSucceeded(EVENTS.invoice_dispute_success, props)
+        } else if (action.type === 'markOnTheWay') {
+          trackFlowSucceeded(EVENTS.order_on_the_way_success, props)
         } else {
           trackFlowSucceeded(
             spec.flow === 'order_reschedule'
@@ -864,19 +915,14 @@ export function TaskDetailProvider({
           )
         }
 
-        const title =
-          action.type === 'sendInvoice'
-            ? inv.sentToast
-            : action.type === 'markInvoicePaid'
-              ? inv.paidToast
-              : action.type === 'disputeInvoice'
-                ? inv.disputedToast
-                : order.status === OrderStatus.Cancelled
-                  ? c.cancelledToast
-                  : action.type === 'requestReschedule' ||
-                      action.type === 'requestCancellation'
-                    ? r.requestSentToast
-                    : r.updatedToast
+        const title = orderActionToast(
+          action.type,
+          order.status,
+          t,
+          task
+            ? orderCounterpart(task, myOrder, permissions.isOwner, t).name
+            : '',
+        )
         showAppToast({ title, type: 'success' })
         refreshPageData()
         // The Activity log (FE-372): the poll stops once the order closes.
@@ -897,6 +943,7 @@ export function TaskDetailProvider({
         if (isStaleTaskError(error)) void refetchClientTask()
         return false
       } finally {
+        orderActionBusyRef.current = false
         setOrderActionPending(null)
       }
     },
@@ -904,13 +951,13 @@ export function TaskDetailProvider({
       apollo,
       myOrder,
       permissions.isFrozen,
+      permissions.isOwner,
       permissions.showOrderActions,
       refetchClientTask,
       refreshPageData,
       serverError,
-      t.close,
-      t.invoice,
-      t.requests,
+      t,
+      task,
       taskId,
     ],
   )
@@ -1092,11 +1139,23 @@ export function TaskDetailProvider({
           : null,
         myOrder,
         me
-          ? { userId: me.id, hasWorkerProfile: permissions.hasWorkerProfile }
+          ? {
+              userId: me.id,
+              hasWorkerProfile: permissions.hasWorkerProfile,
+              canMarkOnTheWay: permissions.canMarkOnTheWay,
+            }
           : null,
         new Date(nowMs),
       ),
-    [statusReady, task, myOrder, me, permissions.hasWorkerProfile, nowMs],
+    [
+      statusReady,
+      task,
+      myOrder,
+      me,
+      permissions.hasWorkerProfile,
+      permissions.canMarkOnTheWay,
+      nowMs,
+    ],
   )
 
   // Asked to quote and not yet "Not for me", on the worker's open, not-quoted
@@ -1222,6 +1281,8 @@ export function TaskDetailProvider({
       invoiceDialog,
       openInvoiceDialog,
       closeInvoiceDialog,
+      onTheWayOpen,
+      setOnTheWayOpen,
       onCancelTask,
       onReopenTask,
       reopeningTask,
@@ -1281,6 +1342,7 @@ export function TaskDetailProvider({
       invoiceDialog,
       openInvoiceDialog,
       closeInvoiceDialog,
+      onTheWayOpen,
       onCancelTask,
       onReopenTask,
       reopeningTask,
@@ -1314,6 +1376,7 @@ export function TaskDetailProvider({
       ) : null}
       {children}
       <InvoiceDialogHost />
+      <OnTheWayDialog />
     </TaskDetailContext.Provider>
   )
 }

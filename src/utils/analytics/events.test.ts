@@ -126,6 +126,31 @@ describe('marketplace capture call sites', () => {
     )
   })
 
+  // FE-718, the same names as the Expo app's useOrderActions. They must never be
+  // counted as a cancellation, which is where an unnamed action would fall.
+  it("I'm on my way emits order_on_the_way_success / _fail, without the minutes", () => {
+    const src = readRepo(
+      'src/app/(task)/tasks/[slug]/context/TaskDetailProvider.tsx',
+    )
+    expect(EVENTS.order_on_the_way_success).toBe('order_on_the_way_success')
+    expect(EVENTS.order_on_the_way_fail).toBe('order_on_the_way_fail')
+    expect(isCanonicalAnalyticsEvent('order_on_the_way_success')).toBe(true)
+    expect(isCanonicalAnalyticsEvent('order_on_the_way_fail')).toBe(true)
+    expect(src).toMatch(
+      /action\.type === 'markOnTheWay'\s*\?\s*EVENTS\.order_on_the_way_fail/,
+    )
+    expect(src).toContain(
+      'trackFlowSucceeded(EVENTS.order_on_the_way_success, props)',
+    )
+    // Both carry the ids and the action only.
+    expect(src).toMatch(
+      /const props = \{\s*order_id: myOrder\.id,\s*task_id: taskId,\s*action: action\.type,\s*status: order\.status,\s*\}/,
+    )
+    expect(src).toMatch(
+      /operation: spec\.field,\s*extra: \{ order_id: myOrder\.id, task_id: taskId \},/,
+    )
+  })
+
   it('product feedback uses canonical success names', () => {
     const src = readRepo('src/content/feedback/FeedbackProvider.tsx')
     expect(src).toContain('EVENTS.feedback_submit_success')

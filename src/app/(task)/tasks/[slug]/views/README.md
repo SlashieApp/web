@@ -47,7 +47,7 @@ same file.
 | Stage | From | Large figure |
 |---|---|---|
 | Booked | the booking is made | the booked time, with the countdown when it is close |
-| Job day | the first minute of the booked day, until an invoice is sent | the booked time |
+| Job day, or On the way | the first minute of the booked day, or the worker saying they are on the way, until an invoice is sent | the booked time |
 | Invoice sent | the worker sends their invoice | the invoice total, and when it was sent |
 | Paid | the worker marks it paid | the invoice total, and when it was marked paid |
 
@@ -57,7 +57,10 @@ same file.
 - A pending request and a dispute do not move the bar: the headline speaks for
   the request, and a Disputed badge sits by the total.
 - No bar on a cancelled booking, or on one completed before invoices (FE-641).
-- "On the way" is not a stage: the API has nothing that says it.
+- "On the way" is what the second stage reads while the worker is
+  (`Order.onTheWay`, FE-718), not a fifth one: a worker who never says it leaves
+  nothing unfilled. The countdown is left out then; the line above says when
+  they are due.
 - When it moves on while the page is open, the next stage fills and the new
   figure fades in (200ms). Nothing moves on arrival or under reduced motion.
 
@@ -120,8 +123,8 @@ No sub-line carries a date: nothing completes by itself.
 | `loading` | Viewer-scoped task (and order) still loading. | (skeleton) | (skeleton) | (skeleton) | location, categories, description, photos, preferredTime, budget | - | none |
 | `owner.open.noQuotes` | Owner, task OPEN, no pending quotes yet. | Open | Your task is live - reaching workers | Nearby workers can see your task. Share it to get quotes faster. | location, categories, description, photos, preferredTime, budget | - | Preview |
 | `owner.open.quotes` | Owner, task OPEN, one or more pending (live) quotes. The quotes come first (FE-682). | Open | Your task | - | location, categories, description, photos, preferredTime, budget | - | Compare {count} quotes / View 1 quote (Preview while the task is suspended) |
-| `owner.booked.beforeStart` | Owner, booking ACTIVE, before the booked start. | Awarded | Worker booked | Coordinate the job in Messages. When it is done, your worker sends you an invoice and you pay them directly. | progress, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | Message |
-| `owner.booked.ready` | Owner, booking ACTIVE (or still stored in the retired CONFLICT), start time passed, no invoice yet. | Awarded | Job time has started | When the work is done, {name} sends you an invoice here. You pay them directly. | progress, otherParty, agreedPrice, description, photos | Ask to cancel booking, Report profile | Message |
+| `owner.booked.beforeStart` | Owner, booking ACTIVE, before the booked start. | Awarded | Worker booked, or while the worker is on the way: {name} is on the way | Coordinate the job in Messages. When it is done, your worker sends you an invoice and you pay them directly. On the way: Due about {time}. (or: It may be more than 30 minutes.) When the work is done, {name} sends you an invoice and you pay them directly. | progress, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | Message |
+| `owner.booked.ready` | Owner, booking ACTIVE (or still stored in the retired CONFLICT), start time passed, no invoice yet. | Awarded | Job time has started, or on the way as above | When the work is done, {name} sends you an invoice here. You pay them directly. Or on the way as above. | progress, otherParty, agreedPrice, description, photos | Ask to cancel booking, Report profile | Message |
 | `owner.booked.invoiceSent` | The worker sent their invoice; it is not marked paid (FE-641). | Awarded | {name} sent you an invoice | Pay {name} directly, by one of the ways on the invoice. If something is wrong, dispute it. | progress, invoice, agreedPrice, otherParty, bookedTime, description, photos | Ask to cancel booking, Report profile | Message (Dispute invoice is on the invoice) |
 | `owner.booked.invoiceDisputed` | The owner disputed the invoice. The booking stays open; reviews are open. | Awarded | You disputed the invoice | {name} has been told and can send a corrected invoice. You can leave a review now, or report them. | progress, invoice, agreedPrice, otherParty, bookedTime, reviews, description, photos | Ask to cancel booking, Report profile | Review, then Message |
 | `owner.booked.rescheduleByMe` | Owner asked to move the booking (RESCHEDULING). | Awarded | Reschedule requested | You asked to move the booking. Waiting for {name}. | request, progress, bookedTime, otherParty, agreedPrice, description, photos | Withdraw request | Message |
@@ -132,7 +135,9 @@ No sub-line carries a date: nothing completes by itself.
 | `owner.bookingCancelled` | Owner, booking CANCELLED (a cancel request was accepted). The task stays AWARDED. | Cancelled | Booking cancelled | When Reopen task is the main button (`canReopen`): The booking with {name} was cancelled. Reopen the task to take quotes again. Otherwise (Repost is): The booking with {name} was cancelled. Post the task again if you still need help. | record, invoice, otherParty, agreedPrice, reviews (the invoice and the reviews only when there are any) | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions), else Repost this task |
 | `owner.cancelled` | Owner, task CANCELLED. | Cancelled | Task cancelled | Post it again if you still need help. | location, categories, description, photos, preferredTime, budget | - | Reopen task when the API says the owner can (`canReopen`, asks first; Repost stays in Help & actions) |
 | `worker.booked.beforeStart` | Booked worker, booking ACTIVE, before the booked start. | Awarded | You are booked for this job | Coordinate the job in Messages. When it is done, send your invoice here and get paid directly. | progress, otherParty, agreedPrice, location, description, photos | Reschedule, Cancel booking | Message |
-| `worker.booked.ready` | Booked worker, booking ACTIVE (or still stored in the retired CONFLICT), start time passed, no invoice yet. | Awarded | Job time has started | When the work is done, send your invoice. Mark it paid once you have been paid. | progress, location, otherParty, agreedPrice, description, photos | Ask to cancel booking | Send invoice |
+| `worker.booked.setOff` | The same, and the API lets them say they have set off (`canMarkOnTheWay`, FE-718). | Awarded | You are booked for this job | Tell {name} when you set off. Send your invoice when the work is done. | progress, location, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | I'm on my way |
+| `worker.booked.onTheWay` | They said so, before the booked start (`Order.onTheWay`). | Awarded | You're on the way | You told {name} you're due about {time}. Send your invoice when the work is done. Without a time: You told {name} it may be more than 30 minutes. Send your invoice when the work is done. | progress, location, otherParty, agreedPrice, description, photos | Reschedule, Cancel booking | Message |
+| `worker.booked.ready` | Booked worker, booking ACTIVE (or still stored in the retired CONFLICT), start time passed, no invoice yet. | Awarded | Job time has started | When the work is done, send your invoice. Mark it paid once you have been paid. | progress, location, otherParty, agreedPrice, description, photos | I'm on my way (while `canMarkOnTheWay`), Ask to cancel booking | Send invoice |
 | `worker.booked.invoiceSent` | Booked worker sent their invoice; it is not marked paid. | Awarded | Invoice sent | Mark it paid once {name} has paid you. That completes the job. | progress, invoice, agreedPrice, otherParty, bookedTime, description, photos | Ask to cancel booking | Mark as paid (Change invoice is on the invoice) |
 | `worker.booked.invoiceDisputed` | The owner disputed the invoice. Reviews are open. | Awarded | {name} disputed your invoice | Send a corrected invoice, or mark it paid if you have been paid. Reviews are open. | progress, invoice, agreedPrice, otherParty, bookedTime, reviews, description, photos | Ask to cancel booking | Send corrected invoice (Mark as paid and Leave a review are in the summary) |
 | `worker.booked.rescheduleByMe` | Booked worker asked to move the booking (RESCHEDULING). | Awarded | Reschedule requested | You asked to move the booking. Waiting for {name}. | request, progress, bookedTime, otherParty, agreedPrice, location, description, photos | Withdraw request | Message |
@@ -164,6 +169,27 @@ other times, which replace theirs (`OrderRescheduleDialog` with `counter`);
 "Keep current time" is gone (`declineReschedule` stays in the API for
 installed apps). `useOrderRequestOptions` holds the rules for the task page
 and the Messages thread.
+
+## On the way (FE-718, Ryan 23 Dec 2026)
+
+The booked worker says it with one tap and then "How far away are you?"
+(`OnTheWayDialog`): about 10, 20 or 30 minutes, or "Longer, or not sure". Each
+sends at once (`markOrderOnTheWay`); the customer gets a push and a line in the
+chat. No location is collected.
+
+- **When:** `Order.canMarkOnTheWay`, the API's answer: from 3 hours before the
+  booked start to 12 hours after it, once for each booked time, and not once an
+  invoice is sent or while a request waits. The page never works it out.
+  `permissions.canMarkOnTheWay` leaves out a frozen booking, which the API's
+  answer does not look at.
+- **Where:** the green main button before the start (`worker.booked.setOff`).
+  From the start that is Send invoice, so it is the first row of Help & actions,
+  and a plain button in the Messages booking drawer.
+- **While it holds** (`Order.onTheWay`): the customer's page is headed "{name}
+  is on the way" with the time they are due, before the booked start or after
+  it, and the worker's says what the customer was told until the start. The API
+  ends it an hour past that time, or three hours after the tap when there is
+  none.
 
 ## Asked to quote (FE-507)
 
@@ -350,7 +376,7 @@ offered:
   once there can be an invoice), no Edit or Cancel task on a suspended task. Share, Repost, safety and
   Report task stay.
 - Main button (`availablePrimaryAction`): Preview in place of Compare quotes
-  (none can be accepted), and no Send quote, Edit quote, Send
+  (none can be accepted), and no Send quote, Edit quote, I'm on my way, Send
   invoice, Mark as paid, Reopen (on a suspended task) or Review; Get receipt stays once
   the viewer has reviewed. Message, Preview, Repost and Browse stay.
 - Request answers, the request "lapses" note, the invoice's buttons and review

@@ -21,6 +21,7 @@ describe('availablePrimaryAction', () => {
     'becomeWorker',
     'signInToQuote',
     'message',
+    'onMyWay',
     'sendInvoice',
     'markPaid',
     'review',
@@ -37,7 +38,8 @@ describe('availablePrimaryAction', () => {
     expect(availablePrimaryAction(null, free)).toBeNull()
   })
 
-  it('drops what a frozen booking refuses: the invoice actions and an unsent review', () => {
+  it("drops what a frozen booking refuses: I'm on my way, the invoice actions and an unsent review", () => {
+    expect(availablePrimaryAction('onMyWay', frozenBooking)).toBeNull()
     expect(availablePrimaryAction('sendInvoice', frozenBooking)).toBeNull()
     expect(availablePrimaryAction('markPaid', frozenBooking)).toBeNull()
     expect(availablePrimaryAction('review', frozenBooking)).toBeNull()
@@ -56,6 +58,7 @@ describe('availablePrimaryAction', () => {
     for (const action of [
       'sendQuote',
       'editQuote',
+      'onMyWay',
       'sendInvoice',
       'markPaid',
       'review',

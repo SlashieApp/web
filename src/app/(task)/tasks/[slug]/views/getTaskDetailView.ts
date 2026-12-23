@@ -31,6 +31,8 @@ export type TaskDetailViewOrder = {
    * is set, disputed while `dispute` is.
    */
   invoice?: { paidAt?: unknown; dispute?: unknown } | null
+  /** `Order.onTheWay` (FE-718): the worker said so, and it isn't over yet. */
+  onTheWay?: unknown
   pendingRequest?: { kind: string; requestedByUserId: string } | null
 }
 
@@ -38,6 +40,11 @@ export type TaskDetailViewOrder = {
 export type TaskDetailViewer = {
   userId: string
   hasWorkerProfile: boolean
+  /**
+   * `permissions.canMarkOnTheWay` (FE-718): the booked worker may say they
+   * have set off now. My tasks leaves it out: it asks for nothing there.
+   */
+  canMarkOnTheWay?: boolean
 } | null
 
 type Party = 'owner' | 'worker'
@@ -45,7 +52,7 @@ type Party = 'owner' | 'worker'
 function bookingView(
   party: Party,
   order: TaskDetailViewOrder,
-  viewerId: string,
+  viewer: NonNullable<TaskDetailViewer>,
   now: Date,
 ): TaskDetailViewName {
   const request = order.pendingRequest
@@ -59,7 +66,7 @@ function bookingView(
   // A request waits on one side. A cancellation can be asked for after the
   // booked start too: it is how a job that did not happen is closed.
   if (request) {
-    const byMe = request.requestedByUserId === viewerId
+    const byMe = request.requestedByUserId === viewer.userId
     if (request.kind === OrderRequestKind.Reschedule) {
       return byMe
         ? `${party}.booked.rescheduleByMe`
@@ -79,9 +86,16 @@ function bookingView(
   // Done, Failed and "conflict" are retired: an order still stored in
   // CONFLICT reads like any booking past its start, waiting for an invoice.
   const start = new Date(String(order.bookedStart)).getTime()
-  return Number.isFinite(start) && start <= now.getTime()
-    ? `${party}.booked.ready`
-    : `${party}.booked.beforeStart`
+  if (Number.isFinite(start) && start <= now.getTime()) {
+    return `${party}.booked.ready`
+  }
+  // On the day, "I'm on my way" is what the worker does next (FE-718). From
+  // the start of the job it is their invoice, whether they said it or not.
+  if (party === 'worker') {
+    if (order.onTheWay) return 'worker.booked.onTheWay'
+    if (viewer.canMarkOnTheWay) return 'worker.booked.setOff'
+  }
+  return `${party}.booked.beforeStart`
 }
 
 /**
@@ -131,9 +145,9 @@ export function getTaskDetailView(
   }
 
   if (viewer && order) {
-    if (isOwner) return bookingView('owner', order, viewer.userId, now)
+    if (isOwner) return bookingView('owner', order, viewer, now)
     if (order.workerUserId === viewer.userId) {
-      return bookingView('worker', order, viewer.userId, now)
+      return bookingView('worker', order, viewer, now)
     }
   }
 

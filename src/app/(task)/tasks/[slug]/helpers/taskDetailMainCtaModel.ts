@@ -41,15 +41,16 @@ export type TaskDetailMainCtaModel = {
   buttonLabel: string
   /**
    * Where it goes. None for Compare quotes, which goes to the quotes on this
-   * page, for Reopen task, which asks first in a dialog, and for the invoice
-   * actions (`dialog`).
+   * page, for Reopen task, which asks first in a dialog, and for the booked
+   * worker's own actions (`dialog`).
    */
   href?: string
   /**
-   * The invoice dialog the button opens (FE-641): the form to send or change
-   * the invoice, or the confirm before it is marked paid.
+   * The dialog the button opens: the form to send or change the invoice, the
+   * confirm before it is marked paid (FE-641), or "How far away are you?"
+   * (FE-718).
    */
-  dialog?: 'sendInvoice' | 'markPaid'
+  dialog?: 'sendInvoice' | 'markPaid' | 'onTheWay'
   /** Download the receipt in place (completed job, once reviewed). */
   receipt?: boolean
   content?: TaskDetailMainCtaContent
@@ -203,6 +204,21 @@ export function buildTaskDetailMainCta(input: {
             },
         `${taskPath}/quote`,
       )
+    // FE-718: the worker sets off. What the job pays and who it is for, as
+    // Send invoice has from the start.
+    case 'onMyWay':
+      if (!order) return null
+      return {
+        action,
+        presentation: 'quoted',
+        buttonLabel: copy.onTheWay.action,
+        dialog: 'onTheWay',
+        content: {
+          eyebrow: copy.invoice.ctaEyebrow,
+          value: formatOrderAgreedPrice(order),
+          meta: party?.name,
+        },
+      }
     // FE-641: the worker's invoice. The total is the agreed price until they
     // send one; a disputed invoice asks for a corrected one.
     case 'sendInvoice': {

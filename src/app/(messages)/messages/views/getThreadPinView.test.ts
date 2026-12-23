@@ -36,6 +36,8 @@ describe('getThreadPinView', () => {
 
   it('shows the booking to both sides once a quote is accepted', () => {
     expect(pin('owner.booked.beforeStart')).toBe('pin.booking')
+    expect(pin('worker.booked.setOff')).toBe('pin.booking')
+    expect(pin('worker.booked.onTheWay')).toBe('pin.booking')
     expect(pin('worker.booked.rescheduleByThem')).toBe('pin.booking')
     expect(pin('owner.booked.ready')).toBe('pin.booking')
     expect(pin('worker.booked.invoiceSent')).toBe('pin.booking')

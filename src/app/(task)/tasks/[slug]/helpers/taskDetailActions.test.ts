@@ -4,9 +4,13 @@ import { TASK_DETAIL_VIEWS } from '../views'
 import type { TaskDetailViewName } from '../views/types'
 import { availableActions } from './taskDetailActions'
 
-const none = { showOrderActions: false, canWithdrawQuote: false }
-const booking = { showOrderActions: true, canWithdrawQuote: false }
-const withdrawable = { showOrderActions: false, canWithdrawQuote: true }
+const none = {
+  showOrderActions: false,
+  canMarkOnTheWay: false,
+  canWithdrawQuote: false,
+}
+const booking = { ...none, showOrderActions: true }
+const withdrawable = { ...none, canWithdrawQuote: true }
 
 // BE-116: once someone else is booked, or the booking ended, the worker's
 // quote is still pending and can be withdrawn; the owner isn't told.
@@ -74,6 +78,22 @@ describe('availableActions', () => {
     ] as const) {
       expect(availableActions(view, booking), view).toContain('cancelBooking')
       expect(availableActions(view, none), view).not.toContain('cancelBooking')
+    }
+  })
+
+  // FE-718: before the start it is the main button; once said, it is gone.
+  it("lists I'm on my way first from the start of the job, only while it can be said", () => {
+    const canSayIt = { ...booking, canMarkOnTheWay: true }
+    expect(availableActions('worker.booked.ready', canSayIt)).toEqual([
+      'onMyWay',
+      'cancelBooking',
+    ])
+    expect(availableActions('worker.booked.ready', booking)).toEqual([
+      'cancelBooking',
+    ])
+    for (const view of Object.keys(TASK_DETAIL_VIEWS) as TaskDetailViewName[]) {
+      if (view === 'worker.booked.ready') continue
+      expect(availableActions(view, canSayIt), view).not.toContain('onMyWay')
     }
   })
 

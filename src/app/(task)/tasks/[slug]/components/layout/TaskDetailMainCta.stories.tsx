@@ -229,6 +229,114 @@ export const BookedMessage: Story = {
   },
 }
 
+/** Forty minutes before the booked start, on the day (FE-718). */
+const setOffOrder = storyTaskOrder({
+  bookedStart: new Date(Date.now() + 40 * 60_000).toISOString(),
+  bookedEnd: null,
+  canMarkOnTheWay: true,
+})
+
+/**
+ * On the day (FE-718): "I'm on my way" asks how far away the worker is. A
+ * choice sends at once: the dialog closes, a toast says the customer knows,
+ * and Message takes the button's place.
+ */
+export const WorkerOnMyWay: Story = {
+  ...desktop,
+  decorators: [
+    (Story) => (
+      <>
+        <Story />
+        <AppToastHost />
+      </>
+    ),
+    withTaskDetailStory({
+      viewer: 'worker',
+      task: bookedTask,
+      order: setOffOrder,
+      responses: {
+        MarkOrderOnTheWay: {
+          kind: 'data',
+          data: {
+            markOrderOnTheWay: {
+              __typename: 'Order',
+              id: setOffOrder.id,
+              status: setOffOrder.status,
+              canMarkOnTheWay: false,
+              onTheWay: {
+                __typename: 'OrderOnTheWay',
+                at: new Date().toISOString(),
+                minutes: 20,
+                dueAt: new Date(Date.now() + 20 * 60_000).toISOString(),
+              },
+            },
+          },
+        },
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const body = pin(canvasElement)
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', {
+        name: "I'm on my way",
+      }),
+    )
+    const dialog = within(
+      await body.findByRole('dialog', { name: 'How far away are you?' }),
+    )
+    await userEvent.click(
+      dialog.getByRole('button', { name: 'About 20 minutes' }),
+    )
+    await body.findByText("Alex Chen knows you're on the way")
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await within(canvasElement).findByRole('link', { name: 'Message' })
+  },
+}
+
+/** Refused by the API: its reason as a toast, and the dialog stays open. */
+export const WorkerOnMyWayRefused: Story = {
+  ...desktop,
+  decorators: [
+    (Story) => (
+      <>
+        <Story />
+        <AppToastHost />
+      </>
+    ),
+    withTaskDetailStory({
+      viewer: 'worker',
+      task: bookedTask,
+      order: setOffOrder,
+      responses: {
+        MarkOrderOnTheWay: {
+          kind: 'graphqlError',
+          code: 'ON_THE_WAY_TOO_LATE',
+        },
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const body = pin(canvasElement)
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', {
+        name: "I'm on my way",
+      }),
+    )
+    const dialog = within(
+      await body.findByRole('dialog', { name: 'How far away are you?' }),
+    )
+    await userEvent.click(
+      dialog.getByRole('button', { name: 'Longer, or not sure' }),
+    )
+    await body.findByText("It's too late to say this for this booking.")
+    await expect(body.getByRole('dialog')).toBeVisible()
+    await expect(
+      dialog.getByRole('button', { name: 'About 10 minutes' }),
+    ).toBeEnabled()
+  },
+}
+
 /**
  * Booked time has started (FE-641): the agreed price with Send invoice, which
  * opens the invoice filled in from the booking.
@@ -716,6 +824,22 @@ export const PhoneBookedMessage: Story = {
   }),
   play: async ({ canvasElement }) => {
     await pin(canvasElement).findByRole('link', { name: 'Message' })
+  },
+}
+
+/** Phones: the same card pinned at the bottom, with "I'm on my way". */
+export const PhoneOnMyWay: Story = {
+  ...phone,
+  ...cta({ viewer: 'worker', task: bookedTask, order: setOffOrder }),
+  play: async ({ canvasElement }) => {
+    const page = pin(canvasElement)
+    await waitFor(() =>
+      expect(
+        page
+          .queryAllByRole('button', { name: "I'm on my way" })
+          .filter((el) => el.checkVisibility()).length,
+      ).toBe(1),
+    )
   },
 }
 

@@ -129,14 +129,14 @@ function MainCtaControl({
   model,
   fill,
   onReopen,
-  onInvoice,
+  onDialog,
 }: {
   model: TaskDetailMainCtaModel
   fill: boolean
   /** Opens the Reopen task confirm, which the page holds once. */
   onReopen: () => void
-  /** Opens the invoice form or the paid confirm, which the page holds once. */
-  onInvoice: (dialog: NonNullable<TaskDetailMainCtaModel['dialog']>) => void
+  /** Opens one of the booked worker's dialogs, which the task holds once. */
+  onDialog: (dialog: NonNullable<TaskDetailMainCtaModel['dialog']>) => void
 }) {
   const onReceipt = useReceiptDownload()
   const { dialog } = model
@@ -193,7 +193,7 @@ function MainCtaControl({
         // The pin floats over the page and keeps its shadow; beside the title
         // on desktop the control is flat, as Home's inline controls are.
         onClick: dialog
-          ? () => onInvoice(dialog)
+          ? () => onDialog(dialog)
           : model.receipt
             ? onReceipt
             : undefined,
@@ -209,12 +209,14 @@ function MainCtaControl({
  * what the reader is looking at (FE-682).
  */
 export function TaskDetailMainCta() {
-  const { mainCta, openInvoiceDialog } = useTaskDetail()
+  const { mainCta, openInvoiceDialog, setOnTheWayOpen } = useTaskDetail()
   const isBrowser = useIsBrowser()
   const [reopenOpen, setReopenOpen] = useState(false)
-  // The invoice dialogs are the task's (`InvoiceDialogHost`), not this button's.
-  const onInvoice = (dialog: NonNullable<TaskDetailMainCtaModel['dialog']>) =>
-    openInvoiceDialog(dialog === 'sendInvoice' ? 'send' : 'paid')
+  // The dialogs are the task's (the provider mounts them), not this button's.
+  const onDialog = (dialog: NonNullable<TaskDetailMainCtaModel['dialog']>) => {
+    if (dialog === 'onTheWay') setOnTheWayOpen(true)
+    else openInvoiceDialog(dialog === 'sendInvoice' ? 'send' : 'paid')
+  }
   const pinRef = useRef<HTMLDivElement>(null)
   usePinHeightVar(pinRef)
   const aside = useTaskQuotesInFront(mainCta?.action === 'compareQuotes')
@@ -227,7 +229,7 @@ export function TaskDetailMainCta() {
       model={mainCta}
       fill={false}
       onReopen={onReopen}
-      onInvoice={onInvoice}
+      onDialog={onDialog}
     />
   )
   const pinControl = (
@@ -235,7 +237,7 @@ export function TaskDetailMainCta() {
       model={mainCta}
       fill
       onReopen={onReopen}
-      onInvoice={onInvoice}
+      onDialog={onDialog}
     />
   )
 

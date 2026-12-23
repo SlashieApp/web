@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { LuPencil } from 'react-icons/lu'
 
+import { clockTime } from '@/app/(messages)/messages/helpers/messagesFormat'
 import {
   type TaskMoment,
   postedMomentStorage,
@@ -49,6 +50,7 @@ import {
   reopenSubline,
   resolveSummaryCopy,
   summaryBudgetType,
+  summaryWords,
 } from '../../views/resolveSummaryCopy'
 import { RequestFact } from './facts/BookingActionFacts'
 import {
@@ -191,13 +193,18 @@ function EditGroupLink({ taskId, label }: { taskId: string; label: string }) {
 /**
  * The view's headline and sub-line, with counts and names filled in. When the
  * owner can reopen the task (BE-113) the sub-line points at Reopen task, not
- * Repost. Messages' pins read the same.
+ * Repost. While the worker is on the way (FE-718) they say so, with the time
+ * by the reader's own clock, as the booked time is. Messages' pins read the
+ * same.
  */
 export function useSummaryLines(config: TaskDetailViewConfig) {
   const { task, myOrder, permissions } = useTaskDetail()
   const t = useI11n(bag)
+  const locale = useDateLocale()
   if (!task) return { headline: null, subline: null }
 
+  const onTheWay = myOrder?.onTheWay
+  const words = summaryWords(config, Boolean(onTheWay))
   const amount = task.budget ? formatBudgetAmount(task.budget, '') : ''
   const params = {
     count: liveQuoteCount(task.quotes),
@@ -207,10 +214,11 @@ export function useSummaryLines(config: TaskDetailViewConfig) {
     name: myOrder
       ? orderCounterpart(task, myOrder, permissions.isOwner, t).name
       : '',
+    time: onTheWay?.dueAt ? clockTime(onTheWay.dueAt, locale) : '',
   }
-  const subline = reopenSubline(config.subline, permissions.canReopen)
+  const subline = reopenSubline(words.subline, permissions.canReopen)
   return {
-    headline: resolveSummaryCopy(config.headline, params, t.summary),
+    headline: resolveSummaryCopy(words.headline, params, t.summary),
     subline: resolveSummaryCopy(subline, params, t.summary),
   }
 }

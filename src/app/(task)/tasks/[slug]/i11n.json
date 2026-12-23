@@ -174,6 +174,10 @@
           "named": "{name} withdrew their request to cancel"
         },
         "CANCELLATION_LAPSED": "The request to cancel lapsed at the booked time",
+        "WORKER_ON_THE_WAY": {
+          "you": "You said you were on the way",
+          "named": "{name} said they were on the way"
+        },
         "RESCHEDULE_LAPSED": "The request to move the booking lapsed at the booked time",
         "ORDER_CANCELLED": "The booking was cancelled",
         "ORDER_MARKED_DONE": {
@@ -365,6 +369,7 @@
       "stages": {
         "booked": "Booked",
         "jobDay": "Job day",
+        "onTheWay": "On the way",
         "invoiceSent": "Invoice sent",
         "paid": "Paid"
       },
@@ -454,6 +459,15 @@
         "reasonTooLong": "Keep it to 500 characters."
       }
     },
+    "onTheWay": {
+      "action": "I'm on my way",
+      "title": "How far away are you?",
+      "intro": "{name} gets a message as soon as you choose.",
+      "minutes": "About {minutes} minutes",
+      "longer": "Longer, or not sure",
+      "notNow": "Not now",
+      "toast": "{name} knows you're on the way"
+    },
     "requests": {
       "reschedule": "Reschedule",
       "cancelBooking": "Cancel booking",
@@ -515,6 +529,9 @@
       "ORDER_CLOSE_RETIRED": "Jobs are now completed with an invoice. Refresh the page to see it.",
       "ORDER_NOT_STARTED": "This can be done once the booked time has started.",
       "ORDER_NOT_ACTIVE": "This booking has changed. Refresh and try again.",
+      "ON_THE_WAY_TOO_EARLY": "You can say this from 3 hours before the booked time.",
+      "ON_THE_WAY_TOO_LATE": "It's too late to say this for this booking.",
+      "ON_THE_WAY_ALREADY_SENT": "You've already said you're on the way.",
       "INVOICE_REQUIRED": "Send an invoice first.",
       "INVOICE_ALREADY_PAID": "This invoice is already marked as paid.",
       "INVOICE_ALREADY_DISPUTED": "This invoice is already disputed.",
@@ -535,6 +552,13 @@
       "ownerBookedSubline": "Coordinate the job in Messages. When it is done, your worker sends you an invoice and you pay them directly.",
       "workerBookedHeadline": "You are booked for this job",
       "workerBookedSubline": "Coordinate the job in Messages. When it is done, send your invoice here and get paid directly.",
+      "workerSetOffSubline": "Tell {name} when you set off. Send your invoice when the work is done.",
+      "onTheWayWorkerHeadline": "You're on the way",
+      "onTheWayWorkerSubline": "You told {name} you're due about {time}. Send your invoice when the work is done.",
+      "onTheWayWorkerNoTimeSubline": "You told {name} it may be more than 30 minutes. Send your invoice when the work is done.",
+      "onTheWayOwnerHeadline": "{name} is on the way",
+      "onTheWayOwnerSubline": "Due about {time}. When the work is done, {name} sends you an invoice and you pay them directly.",
+      "onTheWayOwnerNoTimeSubline": "It may be more than 30 minutes. When the work is done, {name} sends you an invoice and you pay them directly.",
       "readyHeadline": "Job time has started",
       "readyOwnerSubline": "When the work is done, {name} sends you an invoice here. You pay them directly.",
       "readyWorkerSubline": "When the work is done, send your invoice. Mark it paid once you have been paid.",
@@ -769,6 +793,10 @@
           "named": "{name} 撤回了取消要求"
         },
         "CANCELLATION_LAPSED": "取消要求在預約時間到時失效",
+        "WORKER_ON_THE_WAY": {
+          "you": "你表示正在途中",
+          "named": "{name} 表示正在途中"
+        },
         "RESCHEDULE_LAPSED": "更改時間的要求在預約時間到時失效",
         "ORDER_CANCELLED": "預約已取消",
         "ORDER_MARKED_DONE": {
@@ -960,6 +988,7 @@
       "stages": {
         "booked": "已預約",
         "jobDay": "工作當日",
+        "onTheWay": "正在途中",
         "invoiceSent": "發票已傳送",
         "paid": "已付款"
       },
@@ -1049,6 +1078,15 @@
         "reasonTooLong": "請保持在 500 字以內。"
       }
     },
+    "onTheWay": {
+      "action": "我正在途中",
+      "title": "你大約多久到達？",
+      "intro": "選擇後，{name} 會立即收到訊息。",
+      "minutes": "約 {minutes} 分鐘",
+      "longer": "更久，或不確定",
+      "notNow": "暫時不要",
+      "toast": "{name} 已知道你正在途中"
+    },
     "requests": {
       "reschedule": "更改時間",
       "cancelBooking": "取消預約",
@@ -1110,6 +1148,9 @@
       "ORDER_CLOSE_RETIRED": "現在以發票完成工作。請重新整理頁面查看。",
       "ORDER_NOT_STARTED": "預約時間開始後才可以這樣做。",
       "ORDER_NOT_ACTIVE": "這個預約已有變更。請重新整理後再試。",
+      "ON_THE_WAY_TOO_EARLY": "預約時間前 3 小時起才可以這樣做。",
+      "ON_THE_WAY_TOO_LATE": "這個預約已不能再這樣做。",
+      "ON_THE_WAY_ALREADY_SENT": "你已表示正在途中。",
       "INVOICE_REQUIRED": "請先傳送發票。",
       "INVOICE_ALREADY_PAID": "這張發票已標記為已付款。",
       "INVOICE_ALREADY_DISPUTED": "這張發票已有異議。",
@@ -1130,6 +1171,13 @@
       "ownerBookedSubline": "在訊息中安排工作。完成後，工作者會向你傳送發票，你直接付款給對方。",
       "workerBookedHeadline": "你已獲預訂此工作",
       "workerBookedSubline": "在訊息中安排工作。完成後，在這裡傳送發票，直接收款。",
+      "workerSetOffSubline": "出發時通知 {name}。工作完成後，傳送你的發票。",
+      "onTheWayWorkerHeadline": "你正在途中",
+      "onTheWayWorkerSubline": "你已通知 {name}，預計 {time} 左右到達。工作完成後，傳送你的發票。",
+      "onTheWayWorkerNoTimeSubline": "你已通知 {name}，可能需要超過 30 分鐘。工作完成後，傳送你的發票。",
+      "onTheWayOwnerHeadline": "{name} 正在途中",
+      "onTheWayOwnerSubline": "預計 {time} 左右到達。工作完成後，{name} 會向你傳送發票，你直接付款給對方。",
+      "onTheWayOwnerNoTimeSubline": "可能需要超過 30 分鐘。工作完成後，{name} 會向你傳送發票，你直接付款給對方。",
       "readyHeadline": "工作時間已開始",
       "readyOwnerSubline": "工作完成後，{name} 會在這裡向你傳送發票。你直接付款給對方。",
       "readyWorkerSubline": "工作完成後，傳送你的發票。收到款項後，標記為已付款。",

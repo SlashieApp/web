@@ -236,6 +236,11 @@ const EVENT_LINES: Partial<Record<Type, EventLine>> = {
     kind: 'booking',
     text: (_, __, c) => c.events.RESCHEDULE_LAPSED,
   },
+  // The booked worker set off (BE-180). No time in it: the chat line has that.
+  [Type.WorkerOnTheWay]: {
+    kind: 'booking',
+    text: (e, _, c) => byActor(c.events.WORKER_ON_THE_WAY, e, c),
+  },
   [Type.OrderCancelled]: {
     kind: 'booking',
     text: (_, __, c) => c.events.ORDER_CANCELLED,

@@ -1,0 +1,9 @@
+#import "./taskDetailOrderFields.gql"
+
+# The booked worker has set off (BE-180): the customer gets a push and a line
+# in the chat. No `minutes` means "longer, or not sure".
+mutation MarkOrderOnTheWay($orderId: ID!, $minutes: Int) {
+  markOrderOnTheWay(orderId: $orderId, minutes: $minutes) {
+    ...TaskDetailOrderFields
+  }
+}

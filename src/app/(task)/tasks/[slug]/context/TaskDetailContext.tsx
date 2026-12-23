@@ -88,6 +88,8 @@ export type OrderAction =
   | { type: 'markInvoicePaid' }
   /** The customer disputes it, with a reason. */
   | { type: 'disputeInvoice'; reason: string }
+  /** The worker has set off (BE-180); null for "longer, or not sure". */
+  | { type: 'markOnTheWay'; minutes: number | null }
   | { type: 'requestReschedule'; slots: TimeSlotDraft[] }
   | { type: 'confirmReschedule'; slotId: string }
   | { type: 'declineReschedule' }
@@ -128,6 +130,12 @@ export type TaskDetailActions = {
    * next one the person has already opened.
    */
   closeInvoiceDialog: (dialog: InvoiceActionKind) => void
+  /**
+   * "How far away are you?" is open (FE-718). Held here for the same reason:
+   * the main button, Help & actions and the Messages booking drawer open it.
+   */
+  onTheWayOpen: boolean
+  setOnTheWayOpen: (open: boolean) => void
   /**
    * Cancel the task (`permissions.canCancelTask`), once the owner confirmed in
    * `CancelTaskDialog`. Resolves true once cancelled.

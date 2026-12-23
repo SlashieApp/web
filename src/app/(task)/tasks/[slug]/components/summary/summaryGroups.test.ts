@@ -139,8 +139,9 @@ describe('taskSummaryLayout (FE-638)', () => {
     const booked = (Object.keys(TASK_DETAIL_VIEWS) as TaskDetailViewName[])
       .filter((view) => TASK_DETAIL_VIEWS[view].facts.includes('progress'))
       .sort()
-    // Both sides of every booked state, and of a completed one.
-    expect(booked).toHaveLength(18)
+    // Both sides of every booked state, and of a completed one; the worker has
+    // two more, to set off and on the way (FE-718).
+    expect(booked).toHaveLength(20)
     expect(
       booked.every((view) =>
         /^(owner|worker)\.(booked\.|completed$)/.test(view),

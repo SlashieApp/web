@@ -13,9 +13,9 @@ import { isCancelledTaskStatus } from './mapTaskStatus'
 
 /**
  * The view's primary action, or null when the API would refuse it. A
- * suspended task takes no quotes; a frozen booking takes no invoice, can't
- * be marked paid and can't be reviewed. Messages, the preview, Repost (a new
- * task), browsing and a receipt still work.
+ * suspended task takes no quotes; a frozen booking takes no "I'm on my way"
+ * and no invoice, can't be marked paid and can't be reviewed. Messages, the
+ * preview, Repost (a new task), browsing and a receipt still work.
  *
  * Reopen task is the API's call (`Task.canReopen`, BE-113), not the view's:
  * it shows only when the owner can reopen. A booking that ended early
@@ -45,6 +45,7 @@ export function availablePrimaryAction(
       return state.canReopen ? action : null
     case 'repost':
       return state.canReopen ? 'reopen' : action
+    case 'onMyWay':
     case 'sendInvoice':
     case 'markPaid':
       return state.isFrozen ? null : action

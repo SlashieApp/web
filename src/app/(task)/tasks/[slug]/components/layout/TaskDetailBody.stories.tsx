@@ -7,15 +7,17 @@ import {
   TaskBookingStatus,
   TaskStatus,
 } from '@codegen/schema'
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectTaskDetailOnLines } from '@/app/(task)/helpers/taskPageRules.testing'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 import {
   expectWindowWidth,
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
 import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
+import { AppToastHost } from '@/utils/appToast'
 
 import { TaskDetailProvider } from '../../context/TaskDetailProvider'
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
@@ -79,6 +81,23 @@ const bookedTask = storyTaskDetail({
 /** One viewer, one task, optionally a booking. */
 function page(config: Partial<TaskDetailStoryConfig>): Story {
   return { decorators: [withTaskDetailStory(config, { maxWidth: '100%' })] }
+}
+
+/** The same page in Traditional Chinese. */
+function pageInChinese(config: Partial<TaskDetailStoryConfig>): Story {
+  return {
+    parameters: {
+      nextjs: { navigation: { pathname: '/zh-hk/tasks/task-1' } },
+    },
+    decorators: [
+      withTaskDetailStory(config, { maxWidth: '100%' }),
+      (Story) => (
+        <LocaleProvider>
+          <Story />
+        </LocaleProvider>
+      ),
+    ],
+  }
 }
 
 const TITLE = openTask.title
@@ -580,6 +599,87 @@ export const PhoneOwnerOpenWithQuotes: Story = {
       .scrollIntoView({ block: 'end' })
     await waitFor(() => expect(compare).toBeVisible())
   },
+}
+
+/** Forty minutes before the booked start, on the day (FE-718). */
+const soon = {
+  bookedStart: new Date(Date.now() + 40 * 60_000).toISOString(),
+  bookedEnd: new Date(Date.now() + 160 * 60_000).toISOString(),
+}
+/** What the API holds once the worker chose "About 20 minutes". */
+const onTheWay = {
+  at: new Date().toISOString(),
+  minutes: 20,
+  dueAt: new Date(Date.now() + 20 * 60_000).toISOString(),
+}
+/** The page with the app's toasts, which the root layout mounts. */
+const withToasts: Decorator = (Story) => (
+  <>
+    <Story />
+    <AppToastHost />
+  </>
+)
+const setOffPage: Partial<TaskDetailStoryConfig> = {
+  viewer: 'worker',
+  task: bookedTask,
+  order: storyTaskOrder({ ...soon, canMarkOnTheWay: true }),
+  responses: {
+    MarkOrderOnTheWay: {
+      kind: 'data',
+      data: {
+        markOrderOnTheWay: {
+          __typename: 'Order',
+          id: storyTaskOrder().id,
+          status: OrderStatus.Active,
+          canMarkOnTheWay: false,
+          onTheWay: { __typename: 'OrderOnTheWay', ...onTheWay },
+        },
+      },
+    },
+  },
+}
+const onTheWayPage: Partial<TaskDetailStoryConfig> = {
+  viewer: 'owner',
+  task: bookedTask,
+  order: storyTaskOrder({ ...soon, onTheWay }),
+}
+
+/**
+ * Phone, booked worker on the day of the job (FE-718): "I'm on my way" pinned
+ * at the bottom. A choice sends it, and the page follows.
+ */
+export const PhoneWorkerSetOff: Story = {
+  ...phone,
+  decorators: [
+    withToasts,
+    withTaskDetailStory(setOffPage, { maxWidth: '100%' }),
+  ],
+  play: async ({ canvasElement }) =>
+    expectView(canvasElement, 'You are booked for this job'),
+}
+
+/** The same in Traditional Chinese. */
+export const PhoneWorkerSetOffZhHk: Story = {
+  ...phone,
+  ...pageInChinese(setOffPage),
+  play: async ({ canvasElement }) =>
+    expectView(canvasElement, '你已獲預訂此工作'),
+}
+
+/** Phone, the customer while the worker is on the way (FE-718). */
+export const PhoneOwnerOnTheWay: Story = {
+  ...phone,
+  ...page(onTheWayPage),
+  play: async ({ canvasElement }) =>
+    expectView(canvasElement, 'Jordan Lee is on the way'),
+}
+
+/** The same in Traditional Chinese. */
+export const PhoneOwnerOnTheWayZhHk: Story = {
+  ...phone,
+  ...pageInChinese(onTheWayPage),
+  play: async ({ canvasElement }) =>
+    expectView(canvasElement, 'Jordan Lee 正在途中'),
 }
 
 /** Phone, booked worker: slide to Done pinned at the bottom. */

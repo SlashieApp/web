@@ -13,6 +13,6 @@ export const workerBookedReady: TaskDetailViewConfig = {
     'description',
     'photos',
   ],
-  actions: ['cancelBooking'],
+  actions: ['onMyWay', 'cancelBooking'],
   primaryAction: 'sendInvoice',
 }

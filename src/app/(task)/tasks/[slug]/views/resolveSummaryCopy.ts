@@ -8,7 +8,11 @@ import {
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
 import { formatMessage } from '@/i18n/loadPageI11n'
 
-import type { TaskSummaryCopy, TaskSummaryCopyKey } from './types'
+import type {
+  TaskDetailViewConfig,
+  TaskSummaryCopy,
+  TaskSummaryCopyKey,
+} from './types'
 
 export type TaskSummaryBudgetType =
   | 'fixed'
@@ -30,6 +34,8 @@ export type TaskSummaryCopyParams = {
   unit: string
   /** The other person on the booking. */
   name: string
+  /** When the worker on the way is due, e.g. "13:40"; '' when they gave no time. */
+  time: string
 }
 
 const BUDGET_TYPE_BY_UNIT: Record<TaskBudgetUnit, TaskSummaryBudgetType> = {
@@ -80,6 +86,17 @@ export function reopenSubline(
     : ref
 }
 
+/**
+ * The headline and sub-line a view shows now: the pair it keeps for a worker
+ * on the way (FE-718) while `Order.onTheWay` is there, else its own.
+ */
+export function summaryWords(
+  config: Pick<TaskDetailViewConfig, 'headline' | 'subline' | 'onTheWay'>,
+  isOnTheWay: boolean,
+): Pick<TaskDetailViewConfig, 'headline' | 'subline'> {
+  return (isOnTheWay && config.onTheWay) || config
+}
+
 /** A view's headline or sub-line as text, with its values filled in. */
 export function resolveSummaryCopy(
   ref: TaskSummaryCopy | null,
@@ -92,6 +109,8 @@ export function resolveSummaryCopy(
   else if ('byCount' in ref) {
     const { zero, one, other } = ref.byCount
     key = params.count === 0 ? zero : params.count === 1 ? one : other
+  } else if ('byDue' in ref) {
+    key = params.time ? ref.byDue.time : ref.byDue.none
   } else key = ref.byBudget[params.budgetType]
   const { budgetType: _, ...values } = params
   return formatMessage(copy[key], values)

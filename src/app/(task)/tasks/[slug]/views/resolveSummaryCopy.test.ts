@@ -8,6 +8,7 @@ import {
   reopenSubline,
   resolveSummaryCopy,
   summaryBudgetType,
+  summaryWords,
 } from './resolveSummaryCopy'
 import type { TaskSummaryCopy, TaskSummaryCopyKey } from './types'
 
@@ -17,12 +18,15 @@ const params: TaskSummaryCopyParams = {
   amount: '£120',
   unit: '',
   name: 'Jordan',
+  time: '',
 }
 
 function keysOf(ref: TaskSummaryCopy | null): TaskSummaryCopyKey[] {
   if (!ref) return []
   if (typeof ref === 'string') return [ref]
-  return Object.values('byCount' in ref ? ref.byCount : ref.byBudget)
+  if ('byCount' in ref) return Object.values(ref.byCount)
+  if ('byDue' in ref) return Object.values(ref.byDue)
+  return Object.values(ref.byBudget)
 }
 
 describe('resolveSummaryCopy', () => {
@@ -96,6 +100,80 @@ describe('invoice sub-lines (FE-641)', () => {
         expect(bag.en.summary[key]).not.toContain('{date}')
         expect(bag.zh_hk.summary[key]).not.toContain('{date}')
       }
+    }
+  })
+})
+
+// FE-718: the words Ryan approved, and the pair without a time.
+describe('on the way', () => {
+  const lines = (
+    name: keyof typeof TASK_DETAIL_VIEWS,
+    over: { isOnTheWay?: boolean; time?: string } = {},
+    locale: 'en' | 'zh_hk' = 'en',
+  ) => {
+    const words = summaryWords(
+      TASK_DETAIL_VIEWS[name],
+      over.isOnTheWay ?? false,
+    )
+    const values = { ...params, time: over.time ?? '' }
+    return [words.headline, words.subline].map((ref) =>
+      resolveSummaryCopy(ref, values, bag[locale].summary),
+    )
+  }
+
+  it('asks the worker to say when they set off', () => {
+    expect(lines('worker.booked.setOff')).toEqual([
+      'You are booked for this job',
+      'Tell Jordan when you set off. Send your invoice when the work is done.',
+    ])
+    expect(lines('worker.booked.setOff', {}, 'zh_hk')).toEqual([
+      '你已獲預訂此工作',
+      '出發時通知 Jordan。工作完成後，傳送你的發票。',
+    ])
+  })
+
+  it('tells the worker what the customer was told', () => {
+    const due = { isOnTheWay: true, time: '13:40' }
+    expect(lines('worker.booked.onTheWay', due)).toEqual([
+      "You're on the way",
+      "You told Jordan you're due about 13:40. Send your invoice when the work is done.",
+    ])
+    expect(lines('worker.booked.onTheWay', { isOnTheWay: true })).toEqual([
+      "You're on the way",
+      'You told Jordan it may be more than 30 minutes. Send your invoice when the work is done.',
+    ])
+    expect(lines('worker.booked.onTheWay', due, 'zh_hk')).toEqual([
+      '你正在途中',
+      '你已通知 Jordan，預計 13:40 左右到達。工作完成後，傳送你的發票。',
+    ])
+  })
+
+  it('tells the customer the same before the booked start and after it', () => {
+    for (const name of [
+      'owner.booked.beforeStart',
+      'owner.booked.ready',
+    ] as const) {
+      const due = { isOnTheWay: true, time: '13:40' }
+      expect(lines(name, due), name).toEqual([
+        'Jordan is on the way',
+        'Due about 13:40. When the work is done, Jordan sends you an invoice and you pay them directly.',
+      ])
+      expect(lines(name, { isOnTheWay: true }), name).toEqual([
+        'Jordan is on the way',
+        'It may be more than 30 minutes. When the work is done, Jordan sends you an invoice and you pay them directly.',
+      ])
+      expect(lines(name, due, 'zh_hk'), name).toEqual([
+        'Jordan 正在途中',
+        '預計 13:40 左右到達。工作完成後，Jordan 會向你傳送發票，你直接付款給對方。',
+      ])
+    }
+  })
+
+  it('changes no other view: a request, an invoice and the worker from the start keep their words', () => {
+    for (const [name, view] of Object.entries(TASK_DETAIL_VIEWS)) {
+      expect(summaryWords(view, false), name).toBe(view)
+      if (/^owner\.booked\.(beforeStart|ready)$/.test(name)) continue
+      expect(summaryWords(view, true), name).toBe(view)
     }
   })
 })
@@ -197,6 +275,8 @@ describe('summary copy', () => {
       ...keysOf(view.headline),
       ...keysOf(view.subline),
       ...keysOf(reopenSubline(view.subline, true)),
+      ...keysOf(view.onTheWay?.headline ?? null),
+      ...keysOf(view.onTheWay?.subline ?? null),
     ])
     for (const key of new Set(used)) {
       expect(bag.en.summary[key], `en.summary.${key}`).toEqual(

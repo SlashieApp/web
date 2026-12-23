@@ -5,6 +5,15 @@ export const ownerBookedReady: TaskDetailViewConfig = {
   pill: 'AWARDED',
   headline: 'readyHeadline',
   subline: 'readyOwnerSubline',
+  onTheWay: {
+    headline: 'onTheWayOwnerHeadline',
+    subline: {
+      byDue: {
+        time: 'onTheWayOwnerSubline',
+        none: 'onTheWayOwnerNoTimeSubline',
+      },
+    },
+  },
   facts: ['progress', 'otherParty', 'agreedPrice', 'description', 'photos'],
   actions: ['cancelBooking', 'reportOtherParty'],
   primaryAction: 'message',

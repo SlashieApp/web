@@ -238,6 +238,11 @@ describe('taskActivityLines: you or named only', () => {
       ['你撤回了取消要求', 'Alex Chen 撤回了取消要求'],
     ],
     [
+      T.WorkerOnTheWay,
+      ['You said you were on the way', 'Alex Chen said they were on the way'],
+      ['你表示正在途中', 'Alex Chen 表示正在途中'],
+    ],
+    [
       T.OrderMarkedDone,
       ['You marked the job done', 'Alex Chen marked the job done'],
       ['你標記工作為完成', 'Alex Chen 標記工作為完成'],
@@ -538,6 +543,7 @@ describe('taskActivityLines: the log', () => {
       CANCELLATION_DECLINED: 'booking',
       CANCELLATION_WITHDRAWN: 'booking',
       CANCELLATION_LAPSED: 'booking',
+      WORKER_ON_THE_WAY: 'booking',
       ORDER_CANCELLED: 'booking',
       ORDER_MARKED_DONE: 'booking',
       ORDER_MARKED_FAILED: 'booking',

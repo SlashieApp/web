@@ -47,7 +47,10 @@ function LeadFigure({ children }: { children: ReactNode }) {
   )
 }
 
-/** When the job is, and how soon once it is close. */
+/**
+ * When the job is, and how soon once it is close. Not while the worker is on
+ * the way (FE-718): the line above says when they are due.
+ */
 function BookedTimeLead({ order }: { order: OrderItem }) {
   const t = useI11n(bag)
   const locale = useDateLocale()
@@ -66,7 +69,7 @@ function BookedTimeLead({ order }: { order: OrderItem }) {
           locale,
         )}
       </LeadFigure>
-      {known && chip.countdown ? (
+      {known && chip.countdown && !order.onTheWay ? (
         <Badge variant={chip.tone} shape="pill" dot>
           {chip.countdown}
         </Badge>
@@ -153,7 +156,11 @@ export function BookingProgressFact() {
       </Stack>
       <StageBar
         aria-label={t.booking.progress}
-        stages={BOOKING_STAGES.map((key) => t.booking.stages[key])}
+        stages={BOOKING_STAGES.map((key) =>
+          key === 'jobDay' && myOrder.onTheWay
+            ? t.booking.stages.onTheWay
+            : t.booking.stages[key],
+        )}
         current={BOOKING_STAGES.indexOf(stage)}
       />
     </Stack>

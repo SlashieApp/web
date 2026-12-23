@@ -15,6 +15,7 @@ function order(over: Partial<NonNullable<StageOrder>> = {}): StageOrder {
     status: OrderStatus.Active,
     bookedStart: START.toISOString(),
     invoice: null,
+    onTheWay: null,
     ...over,
   }
 }
@@ -43,6 +44,19 @@ describe('bookingStage (FE-682)', () => {
 
   it('stays Job day after the day has gone, until an invoice is sent', () => {
     expect(bookingStage(order(), at(28, 9))).toBe('jobDay')
+  })
+
+  // FE-718: the second stage, not a fifth: it only reads "On the way".
+  it('is the second stage once the worker is on the way, on the evening before too', () => {
+    const onTheWay = {
+      at: at(23, 22).toISOString(),
+      minutes: 20,
+      dueAt: at(23, 23).toISOString(),
+    }
+    expect(bookingStage(order({ onTheWay }), at(23, 22))).toBe('jobDay')
+    expect(bookingStage(order({ onTheWay }), at(24, 13))).toBe('jobDay')
+    const sent = order({ onTheWay, invoice: invoice() })
+    expect(bookingStage(sent, at(24, 18))).toBe('invoiceSent')
   })
 
   it('moves on when the invoice is sent, and again when it is paid', () => {

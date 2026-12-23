@@ -6,6 +6,7 @@ import { type ReactNode, useState } from 'react'
 import {
   LuCalendarClock,
   LuCalendarX,
+  LuCar,
   LuCircleAlert,
   LuCircleCheck,
   LuEllipsisVertical,
@@ -95,7 +96,7 @@ export function useTaskDialogs() {
 }
 
 const ACTION_DIALOG: Record<
-  Exclude<TaskDetailAction, 'reportOtherParty' | 'withdrawRequest'>,
+  Exclude<TaskDetailAction, 'onMyWay' | 'reportOtherParty' | 'withdrawRequest'>,
   TaskDialog
 > = {
   reschedule: 'reschedule',
@@ -107,6 +108,7 @@ const BOOKING_ICONS: Record<
   Exclude<TaskDetailAction, 'reportOtherParty'>,
   ReactNode
 > = {
+  onMyWay: <LuCar />,
   reschedule: <LuCalendarClock />,
   cancelBooking: <LuCalendarX />,
   withdrawRequest: <LuUndo2 />,
@@ -167,8 +169,8 @@ function MenuAction({
 }
 
 /**
- * The view's actions (Reschedule, Cancel booking, Withdraw quote, ...),
- * listed first. A frozen booking (BE-108) refuses every change, so only
+ * The view's actions (I'm on my way, Reschedule, Cancel booking, Withdraw
+ * quote, ...), listed first. A frozen booking (BE-108) refuses every change, so only
  * reporting the other person is left. Withdraw quote has no booking behind
  * it: it is for a worker whose quote is still pending once someone else is
  * booked or the booking ended (BE-116).
@@ -189,6 +191,7 @@ function BookingActions({
     orderClose,
     runOrderAction,
     orderActionPending,
+    setOnTheWayOpen,
   } = useTaskDetail()
   const t = useI11n(bag)
   if (!task) return null
@@ -202,6 +205,7 @@ function BookingActions({
       ? 'cancelRescheduleRequest'
       : 'withdrawCancellation'
   const labels = {
+    onMyWay: t.onTheWay.action,
     reschedule: t.requests.reschedule,
     // After the booked time it can only be asked for (the other side agrees):
     // it is how a job that did not happen is closed (FE-641).
@@ -243,7 +247,8 @@ function BookingActions({
               onDone()
               if (action === 'withdrawRequest') {
                 void runOrderAction({ type: withdraw })
-              } else onOpenDialog(ACTION_DIALOG[action])
+              } else if (action === 'onMyWay') setOnTheWayOpen(true)
+              else onOpenDialog(ACTION_DIALOG[action])
             }}
           />
         ),

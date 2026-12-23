@@ -23,6 +23,8 @@ export type TaskDetailViewName =
   | 'owner.cancelled'
   // Booked worker
   | 'worker.booked.beforeStart'
+  | 'worker.booked.setOff'
+  | 'worker.booked.onTheWay'
   | 'worker.booked.ready'
   | 'worker.booked.invoiceSent'
   | 'worker.booked.invoiceDisputed'
@@ -90,6 +92,12 @@ export type TaskSummaryFact =
 
 /** Booking actions the view adds to the Help & actions card. */
 export type TaskDetailAction =
+  /**
+   * The booked worker says they have set off (FE-718). Here from the start of
+   * the job, when Send invoice is the main button; before it, it is the main
+   * button itself.
+   */
+  | 'onMyWay'
   | 'reschedule'
   | 'cancelBooking'
   /** Withdraw the viewer's own pending reschedule or cancellation. */
@@ -118,6 +126,8 @@ export type TaskDetailPrimaryAction =
   | 'becomeWorker'
   | 'signInToQuote'
   | 'message'
+  /** The booked worker says they have set off, before the start (FE-718). */
+  | 'onMyWay'
   /** The booked worker sends their invoice, or a corrected one (FE-641). */
   | 'sendInvoice'
   /** The booked worker marks their invoice paid, which completes the booking. */
@@ -133,7 +143,8 @@ export type TaskSummaryCopyKey = keyof (typeof bag)['en']['summary']
 
 /**
  * A headline or sub-line: one copy key, or a plain choice resolved by
- * `resolveSummaryCopy` (live quote count, or the budget type).
+ * `resolveSummaryCopy` (live quote count, the budget type, or whether the
+ * worker on the way gave a time).
  */
 export type TaskSummaryCopy =
   | TaskSummaryCopyKey
@@ -156,6 +167,12 @@ export type TaskSummaryCopy =
         none: TaskSummaryCopyKey
       }
     }
+  | {
+      byDue: {
+        time: TaskSummaryCopyKey
+        none: TaskSummaryCopyKey
+      }
+    }
 
 /** What one viewer sees in one situation. */
 export type TaskDetailViewConfig = {
@@ -163,6 +180,13 @@ export type TaskDetailViewConfig = {
   pill: TaskStatusValue | null
   headline: TaskSummaryCopy | null
   subline: TaskSummaryCopy | null
+  /**
+   * The customer's headline and sub-line in their place while the worker is on
+   * the way (`Order.onTheWay`, FE-718), before the booked start or after it.
+   * Only the words: the facts, the actions and the main button stay this
+   * view's own. The worker's are views of their own.
+   */
+  onTheWay?: { headline: TaskSummaryCopy; subline: TaskSummaryCopy }
   facts: readonly TaskSummaryFact[]
   /**
    * What comes right under the title, before the summary (FE-682). Only the

@@ -95,6 +95,12 @@ export type TaskDetailPermissions = {
    * status and actions.
    */
   showOrderActions: boolean
+  /**
+   * The booked worker may say "I'm on my way" now (FE-718): the API's own
+   * answer (`Order.canMarkOnTheWay`). It does not look at suspensions, so a
+   * frozen booking is left out here.
+   */
+  canMarkOnTheWay: boolean
   canCancelTask: boolean
   canEditTask: boolean
   /**
@@ -190,6 +196,10 @@ export function getTaskDetailPermissions(
       !isFrozen,
   )
 
+  const canMarkOnTheWay = Boolean(
+    isOrderWorker && showOrderActions && myOrder?.canMarkOnTheWay,
+  )
+
   const canCancelTask = Boolean(isOwner && isOpen && !isSuspended)
 
   const canEditTask = Boolean(isOwner && isOpen && !isSuspended)
@@ -223,6 +233,7 @@ export function getTaskDetailPermissions(
     showOwnerQuoteList,
     canAcceptQuote,
     showOrderActions,
+    canMarkOnTheWay,
     canCancelTask,
     canEditTask,
     canRepostTask,

@@ -394,6 +394,8 @@ export function storyTaskOrder(overrides: Partial<OrderItem> = {}): OrderItem {
     canSendInvoice: false,
     canMarkInvoicePaid: false,
     canDisputeInvoice: false,
+    onTheWay: null,
+    canMarkOnTheWay: false,
     reviewsOpenedAt: null,
     oneSidedCancelUntil: null,
     createdAt: '2026-06-01T09:00:00.000Z',

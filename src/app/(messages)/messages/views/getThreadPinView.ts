@@ -27,6 +27,8 @@ const PIN_BY_TASK_VIEW: Record<TaskDetailViewName, ThreadPinViewName | null> = {
   'owner.bookingCancelled': 'pin.closed',
   'owner.cancelled': 'pin.closed',
   'worker.booked.beforeStart': 'pin.booking',
+  'worker.booked.setOff': 'pin.booking',
+  'worker.booked.onTheWay': 'pin.booking',
   'worker.booked.ready': 'pin.booking',
   'worker.booked.invoiceSent': 'pin.booking',
   'worker.booked.invoiceDisputed': 'pin.booking',

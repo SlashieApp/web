@@ -208,6 +208,54 @@ describe('getTaskDetailView', () => {
     it("booked worker sees 'You are booked' before the start time", () => {
       expectView('worker.booked.beforeStart', awarded, order(), WORKER, NOW)
     })
+    // FE-718: the API says when (`canMarkOnTheWay`), and holds the mark.
+    it("booked worker who may say they have set off is asked to, and then sees 'You're on the way'", () => {
+      const canSayIt = { ...WORKER, canMarkOnTheWay: true }
+      expectView('worker.booked.setOff', awarded, order(), canSayIt, NOW)
+      const said = order({ onTheWay: { minutes: 20 } })
+      expectView('worker.booked.onTheWay', awarded, said, WORKER, NOW)
+      // Over: the same as before they could say it.
+      expectView('worker.booked.beforeStart', awarded, order(), WORKER, NOW)
+    })
+    it('from the start of the job it is the invoice, whether they said it or not', () => {
+      const started = { bookedStart: AFTER }
+      const canSayIt = { ...WORKER, canMarkOnTheWay: true }
+      expectView('worker.booked.ready', awarded, order(started), canSayIt, NOW)
+      const said = order({ ...started, onTheWay: { minutes: null } })
+      expectView('worker.booked.ready', awarded, said, WORKER, NOW)
+    })
+    it('a request, an invoice and an ended booking win over being on the way', () => {
+      const onTheWay = { minutes: 20 }
+      const viewer = { ...WORKER, canMarkOnTheWay: true }
+      const moving = order({
+        onTheWay,
+        status: 'RESCHEDULING',
+        pendingRequest: { kind: 'RESCHEDULE', requestedByUserId: 'owner' },
+      })
+      expectView('worker.booked.rescheduleByThem', awarded, moving, viewer, NOW)
+      const invoiced = order({ onTheWay, invoice: sent })
+      expectView('worker.booked.invoiceSent', awarded, invoiced, viewer, NOW)
+      const ended = order({ onTheWay, status: 'CANCELLED' })
+      expectView('worker.bookingCancelled', awarded, ended, viewer, NOW)
+    })
+    it("the owner's view keeps its name while the worker is on the way: only its words change", () => {
+      const onTheWay = { minutes: 20 }
+      const viewer = { ...OWNER, canMarkOnTheWay: true }
+      expectView(
+        'owner.booked.beforeStart',
+        awarded,
+        order({ onTheWay }),
+        viewer,
+        NOW,
+      )
+      expectView(
+        'owner.booked.ready',
+        awarded,
+        order({ onTheWay, bookedStart: AFTER }),
+        viewer,
+        NOW,
+      )
+    })
     it('booked worker is asked to send their invoice once the start time passes', () => {
       expectView(
         'worker.booked.ready',

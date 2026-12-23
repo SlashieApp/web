@@ -197,6 +197,21 @@ describe('buildTaskDetailMainCta', () => {
     })
   })
 
+  // FE-718: the same card as Send invoice, which takes its place at the start.
+  it("on the day, the worker's button is I'm on my way, with what the job pays and who for", () => {
+    expect(cta('onMyWay', { order })).toEqual({
+      action: 'onMyWay',
+      presentation: 'quoted',
+      buttonLabel: "I'm on my way",
+      dialog: 'onTheWay',
+      content: { eyebrow: 'Agreed price', value: '£85', meta: 'Ava' },
+    })
+    expect(cta('onMyWay', { order, copy: bag.zh_hk })?.buttonLabel).toBe(
+      '我正在途中',
+    )
+    expect(cta('onMyWay')).toBeNull()
+  })
+
   // FE-641: the worker's invoice replaces the Done slide.
   const invoice = {
     amount: 110,

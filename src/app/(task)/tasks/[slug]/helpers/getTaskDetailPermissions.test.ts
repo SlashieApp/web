@@ -480,6 +480,37 @@ describe('getTaskDetailPermissions while suspended (BE-108)', () => {
     }
   })
 
+  // FE-718: the API's answer (`canMarkOnTheWay`) does not look at suspensions.
+  it("the booked worker may say I'm on my way when the API says so, never on a frozen booking", () => {
+    const say = (
+      over: Parameters<typeof baseOrder>[0],
+      me = workerMe(),
+      suspension: {
+        bySlashie: boolean
+        posterSuspended: boolean
+      } | null = null,
+    ) =>
+      getTaskDetailPermissions({
+        task: baseTask({ status: TaskStatus.Awarded, suspension }),
+        myOrder: baseOrder(over),
+        me,
+        myQuote: null,
+        isAuthenticated: true,
+      }).canMarkOnTheWay
+    expect(say({ canMarkOnTheWay: true })).toBe(true)
+    expect(say({ canMarkOnTheWay: false })).toBe(false)
+    expect(say({ canMarkOnTheWay: true }, workerMe(), BY_SLASHIE)).toBe(false)
+    const counterpartySuspension = {
+      role: OrderPartyRole.Customer,
+      name: 'Someone',
+      canReopen: false,
+    }
+    expect(say({ canMarkOnTheWay: true, counterpartySuspension })).toBe(false)
+    // Never the customer, whatever came back.
+    const owner = { id: OWNER_ID, worker: null } as never
+    expect(say({ canMarkOnTheWay: true }, owner)).toBe(false)
+  })
+
   it('nothing is frozen without a suspension', () => {
     const permissions = getTaskDetailPermissions({
       task: baseTask({ status: TaskStatus.Awarded, suspension: null }),

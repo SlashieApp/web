@@ -5,11 +5,14 @@ import { type OrderItem, orderInvoiceState } from '@/utils/orderHelpers'
 /**
  * How far a booking has got (FE-682, Ryan 22 Dec 2026), for the bar under the
  * booking's headline. The app has the same file (`helpers/bookingProgress.ts`).
- * "On the way" is not a stage yet: the API has nothing that says it.
  */
 export const BOOKING_STAGES = [
   'booked',
-  /** The booked day has come, or gone with no invoice yet. */
+  /**
+   * The booked day has come, or gone with no invoice yet. It reads "On the
+   * way" while the worker is (`Order.onTheWay`, FE-718): not a fifth stage, so
+   * a worker who never says it leaves nothing unfilled.
+   */
   'jobDay',
   'invoiceSent',
   'paid',
@@ -17,7 +20,10 @@ export const BOOKING_STAGES = [
 
 export type BookingStage = (typeof BOOKING_STAGES)[number]
 
-type StageOrder = Pick<OrderItem, 'status' | 'bookedStart' | 'invoice'>
+type StageOrder = Pick<
+  OrderItem,
+  'status' | 'bookedStart' | 'invoice' | 'onTheWay'
+>
 
 function sameDay(a: Date, b: Date): boolean {
   return (
@@ -42,6 +48,8 @@ export function bookingStage(
   if (invoice === 'paid') return 'paid'
   if (order.status === OrderStatus.Completed) return null
   if (invoice) return 'invoiceSent'
+  // They can set off on the evening before an early job.
+  if (order.onTheWay) return 'jobDay'
   const start = new Date(String(order.bookedStart))
   if (Number.isNaN(start.getTime())) return 'booked'
   return now >= start || sameDay(now, start) ? 'jobDay' : 'booked'

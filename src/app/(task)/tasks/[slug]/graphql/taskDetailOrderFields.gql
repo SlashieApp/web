@@ -65,6 +65,15 @@ fragment TaskDetailOrderFields on Order {
   canSendInvoice
   canMarkInvoicePaid
   canDisputeInvoice
+  # The worker is on the way (BE-180): when they said so, the minutes they
+  # gave and when they are due. Null once it is over: the API decides.
+  onTheWay {
+    at
+    minutes
+    dueAt
+  }
+  # The viewer is the booked worker and may say it now.
+  canMarkOnTheWay
   # When reviews opened: paid, or disputed, whichever came first.
   reviewsOpenedAt
   createdAt

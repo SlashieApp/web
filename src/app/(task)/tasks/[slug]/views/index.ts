@@ -34,9 +34,11 @@ import { workerBookedCancelByMe } from './worker.booked.cancelByMe'
 import { workerBookedCancelByThem } from './worker.booked.cancelByThem'
 import { workerBookedInvoiceDisputed } from './worker.booked.invoiceDisputed'
 import { workerBookedInvoiceSent } from './worker.booked.invoiceSent'
+import { workerBookedOnTheWay } from './worker.booked.onTheWay'
 import { workerBookedReady } from './worker.booked.ready'
 import { workerBookedRescheduleByMe } from './worker.booked.rescheduleByMe'
 import { workerBookedRescheduleByThem } from './worker.booked.rescheduleByThem'
+import { workerBookedSetOff } from './worker.booked.setOff'
 import { workerBookedByOther } from './worker.bookedByOther'
 import { workerBookingCancelled } from './worker.bookingCancelled'
 import { workerCompleted } from './worker.completed'
@@ -66,6 +68,8 @@ export const TASK_DETAIL_VIEWS: Record<
   'owner.bookingCancelled': ownerBookingCancelled,
   'owner.cancelled': ownerCancelled,
   'worker.booked.beforeStart': workerBookedBeforeStart,
+  'worker.booked.setOff': workerBookedSetOff,
+  'worker.booked.onTheWay': workerBookedOnTheWay,
   'worker.booked.ready': workerBookedReady,
   'worker.booked.invoiceSent': workerBookedInvoiceSent,
   'worker.booked.invoiceDisputed': workerBookedInvoiceDisputed,

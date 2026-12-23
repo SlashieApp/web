@@ -238,6 +238,29 @@ const BOOKED_TIME = /^\w{3} \d+ \w{3}, \d{2}:\d{2}–\d{2}:\d{2}$/
 /** The pencils: the poster's, on the groups Edit task changes, while it can be edited. */
 const EDIT_LINKS = /^Edit (location|task details|timing|budget)$/
 
+/** A booked start 40 minutes from now, as on the day of the job (FE-718). */
+const SOON = {
+  bookedStart: new Date(Date.now() + 40 * 60_000).toISOString(),
+  bookedEnd: new Date(Date.now() + 160 * 60_000).toISOString(),
+}
+
+/** The worker said so just now, with or without a time. */
+function onTheWay(minutes: number | null): Partial<OrderItem> {
+  return {
+    canMarkOnTheWay: false,
+    onTheWay: {
+      at: new Date().toISOString(),
+      minutes,
+      dueAt: minutes
+        ? new Date(Date.now() + minutes * 60_000).toISOString()
+        : null,
+    },
+  }
+}
+
+/** "Due about 13:40." as the page writes it. */
+const DUE = /due about \d{2}:\d{2}\./i
+
 function owner(
   o: OrderItem,
   task: TaskDetailStoryConfig['task'] = bookedTask,
@@ -497,6 +520,38 @@ export const OwnerBookedBeforeStart: Story = {
   },
 }
 /**
+ * The worker said they are on the way (FE-718): the heading and the line under
+ * it say so, with when they are due. The second stage reads "On the way", and
+ * nothing says "Starts in 40 min" next to it. Message stays the main button.
+ */
+export const OwnerBookedOnTheWay: Story = {
+  ...owner(order({ ...SOON, ...onTheWay(20) })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Jordan Lee is on the way' })
+    await canvas.findByText(DUE)
+    await expectProgress(canvasElement, BOOKED_TIME, 'On the way')
+    await expect(canvas.queryByText(/^Starts in/)).toBeNull()
+    await expect(greenButtons(canvasElement)).toEqual(['Message'])
+    await expect(
+      canvas.queryByRole('button', { name: "I'm on my way" }),
+    ).toBeNull()
+  },
+}
+/** The same once the booked time has started, from a worker who gave no time. */
+export const OwnerBookedReadyOnTheWay: Story = {
+  ...owner({ ...ownerOrders.ready, ...onTheWay(null) }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Jordan Lee is on the way' })
+    await canvas.findByText(
+      'It may be more than 30 minutes. When the work is done, Jordan Lee sends you an invoice and you pay them directly.',
+    )
+    await expectProgress(canvasElement, BOOKED_TIME, 'On the way')
+    await canvas.findByRole('button', { name: 'Ask to cancel booking' })
+  },
+}
+/**
  * Owner, booked time has started: nothing to do until the worker sends their
  * invoice. Message is the main button; Ask to cancel and Report are in Help
  * & actions (how a job that did not happen is closed).
@@ -725,6 +780,75 @@ export const OwnerCancelled: Story = {
 /** Booked worker before the start: coordinate, reschedule or cancel. */
 export const WorkerBookedBeforeStart = worker(workerOrders.beforeStart)
 /**
+ * On the day (FE-718): "I'm on my way" is the main button, and the address
+ * comes first. It asks how far away they are; "Not now" sends nothing.
+ */
+export const WorkerBookedSetOff: Story = {
+  ...worker(order({ ...SOON, canMarkOnTheWay: true })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'You are booked for this job' })
+    await canvas.findByText(
+      'Tell Alex Chen when you set off. Send your invoice when the work is done.',
+    )
+    await expectGroups(canvasElement, [
+      'Location',
+      'Your customer',
+      'Agreed price',
+      'Task',
+    ])
+    await expect(greenButtons(canvasElement)).toEqual(["I'm on my way"])
+    await userEvent.click(canvas.getByRole('button', { name: "I'm on my way" }))
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(
+      await body.findByRole('dialog', { name: 'How far away are you?' }),
+    )
+    await dialog.findByText('Alex Chen gets a message as soon as you choose.')
+    await expect(
+      dialog
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+        .filter(Boolean),
+    ).toEqual([
+      'About 10 minutes',
+      'About 20 minutes',
+      'About 30 minutes',
+      'Longer, or not sure',
+      'Not now',
+    ])
+    await userEvent.click(dialog.getByRole('button', { name: 'Not now' }))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await canvas.findByRole('button', { name: "I'm on my way" })
+  },
+}
+/** Said: what the customer was told, and Message is the main button again. */
+export const WorkerBookedOnTheWay: Story = {
+  ...worker(order({ ...SOON, ...onTheWay(20) })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: "You're on the way" })
+    await canvas.findByText(DUE)
+    await expectGroups(canvasElement, [
+      'Location',
+      'Your customer',
+      'Agreed price',
+      'Task',
+    ])
+    await expectProgress(canvasElement, BOOKED_TIME, 'On the way')
+    await expect(canvas.queryByText(/^Starts in/)).toBeNull()
+    await expect(greenButtons(canvasElement)).toEqual(['Message'])
+  },
+}
+/** Said without a time. */
+export const WorkerBookedOnTheWayNoTime: Story = {
+  ...worker(order({ ...SOON, ...onTheWay(null) })),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText(
+      'You told Alex Chen it may be more than 30 minutes. Send your invoice when the work is done.',
+    )
+  },
+}
+/**
  * Booked worker, time has started: Send invoice is the main button. It opens
  * the invoice, filled in from the booking: the agreed price as the total and
  * their saved payment methods.
@@ -753,6 +877,27 @@ export const WorkerBookedReady: Story = {
     await within(dialog).findByText(
       'A payment request from Jordan Lee. Slashie does not take or hold payment. Not a VAT invoice.',
     )
+  },
+}
+/**
+ * Running late (FE-718): from the booked time Send invoice is the green button,
+ * and "I'm on my way" is the first row of Help & actions while it can be said.
+ */
+export const WorkerBookedReadySetOff: Story = {
+  ...worker({ ...workerOrders.ready, canMarkOnTheWay: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Job time has started' })
+    const row = await canvas.findByRole('button', { name: "I'm on my way" })
+    await expect(greenButtons(canvasElement)).toEqual(['Send invoice'])
+    const cancel = canvas.getByRole('button', { name: 'Ask to cancel booking' })
+    await expect(
+      row.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await userEvent.click(row)
+    await within(canvasElement.ownerDocument.body).findByRole('dialog', {
+      name: 'How far away are you?',
+    })
   },
 }
 /**
@@ -1057,6 +1202,25 @@ export const WorkerFrozenReady: Story = {
     await canvas.findByRole('heading', { name: 'Job time has started' })
     await expect(
       canvas.queryByRole('button', { name: 'Send invoice' }),
+    ).toBeNull()
+  },
+}
+
+/** On the day with the customer suspended (FE-718): no "I'm on my way" anywhere. */
+export const WorkerFrozenSetOff: Story = {
+  ...worker(
+    order({
+      ...SOON,
+      canMarkOnTheWay: true,
+      counterpartySuspension: customerSuspended,
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'You are booked for this job' })
+    await canvas.findByRole('link', { name: /Message/ })
+    await expect(
+      canvas.queryByRole('button', { name: "I'm on my way" }),
     ).toBeNull()
   },
 }
