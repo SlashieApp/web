@@ -180,7 +180,7 @@ export type ModalProps = {
    */
   children?: ReactNode
   size?: ModalSize
-  /** Secondary footer action (left). Defaults to "Cancel". */
+  /** Secondary footer action (left). Defaults to "Cancel", in the page's language. */
   cancelLabel?: string
   onCancel?: () => void
   /** Primary footer action (right). */
@@ -206,7 +206,7 @@ export function Modal({
   describedBy,
   children,
   size = 'md',
-  cancelLabel = 'Cancel',
+  cancelLabel,
   onCancel,
   submitLabel,
   submitVariant = 'primary',
@@ -336,7 +336,7 @@ export function Modal({
                   variant="secondary"
                   onClick={handleCancel}
                 >
-                  {cancelLabel}
+                  {cancelLabel ?? t.cancel}
                 </ModalButton>
               )}
               {submitLabel ? (

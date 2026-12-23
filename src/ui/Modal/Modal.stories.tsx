@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { formSpace } from '@/theme/styles'
 
 import { Button } from '../Button'
@@ -324,6 +325,42 @@ export const Open: Story = {
     await expect(
       within(dialog).getByRole('button', { name: 'Cancel' }),
     ).toBeVisible()
+  },
+}
+
+/** On a Chinese page the default Cancel is in Chinese too (FE-713). */
+export const OpenChinese: Story = {
+  parameters: {
+    ...overlayDocs,
+    nextjs: { navigation: { pathname: '/zh-hk/tasks' } },
+  },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  args: { title: '新增聯絡電話', submitLabel: '發送驗證碼' },
+  render: (args) => (
+    <ModalDemo {...args} initialOpen triggerLabel="驗證電話號碼">
+      {verifyPhoneBody}
+    </ModalDemo>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const dialog = await page.findByRole(
+      'dialog',
+      { name: '新增聯絡電話' },
+      { timeout: 3000 },
+    )
+    await waitFor(() => expect(dialog).toBeVisible(), { timeout: 3000 })
+    await expect(
+      within(dialog).getByRole('button', { name: '取消' }),
+    ).toBeVisible()
+    await expect(
+      within(dialog).queryByRole('button', { name: 'Cancel' }),
+    ).toBeNull()
   },
 }
 
