@@ -220,6 +220,12 @@ export const BlockedByLiveBookings: Story = {
     await expect(
       within(dialog).getByRole('link', { name: 'Booking 2' }),
     ).toHaveAttribute('href', '/tasks/task-2#task-order')
+    // Each booking is a row a finger can hit.
+    for (const link of within(dialog).getAllByRole('link')) {
+      await expect(link.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+        44,
+      )
+    }
     // The bookings are read with the sentence that introduces them.
     await expect(dialog).toHaveAccessibleDescription(
       expect.stringContaining('Booking 2'),
@@ -253,7 +259,7 @@ const BLOCKERS = [
  * read with it: the dialog is described by the sentence, then the list, so all
  * of it is heard before focus lands in the password field and the lead-in does
  * not end on a colon with nothing after it. The list is the first block of the
- * body, 24 under it, the items 8 apart, with dot bullets.
+ * body, 24 under it, the items 8 apart (0 for the 44px links), with dot bullets.
  */
 async function expectDescribedList(
   dialog: HTMLElement,
@@ -261,6 +267,7 @@ async function expectDescribedList(
   description: HTMLElement | null,
   lead: string,
   items: number,
+  itemGap: number = formSpace.labelToControl,
 ) {
   await expect(description).not.toBeNull()
   const sentence = description as HTMLElement
@@ -286,7 +293,7 @@ async function expectDescribedList(
   await expect(gapBelow(sentence, list)).toBe(formSpace.headerToBody)
   await expect(list.children).toHaveLength(items)
   for (const gap of gapsBetweenChildren(list)) {
-    await expect(gap).toBe(formSpace.labelToControl)
+    await expect(gap).toBe(itemGap)
   }
   // Dot bullets still draw: the items are list items in a list with a disc.
   await expect(getComputedStyle(list).listStyleType).toBe('disc')
@@ -443,7 +450,7 @@ export const ReauthedSpacing: Story = {
   },
 }
 
-/** Live bookings: the lead-in is the description (8 under the title), the links 24 under it and 8 apart, the last 20 above Close. */
+/** Live bookings: the lead-in is the description (8 under the title), the links 24 under it in 44px rows with no gap, the last 20 above Close. */
 export const BlockedSpacing: Story = {
   args: { deletionBlockers: BLOCKERS },
   decorators: [api()],
@@ -458,6 +465,7 @@ export const BlockedSpacing: Story = {
       description,
       'You can delete your account once these bookings are done or cancelled:',
       3,
+      0,
     )
     await expect(gapBelow(list, barButton(dialog, 'Close'))).toBe(
       formSpace.bodyToAction,

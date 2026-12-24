@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 
 import { buildAchievementPanels } from '../../helpers/taskAchievements'
 import { MyTasksActivityDetails } from './MyTasksActivityDetails'
@@ -148,5 +148,43 @@ export const NoAgreedTotals: Story = {
       worker: null,
       customer: { ...customer, agreedTotalsOnCompletedJobs: null },
     }),
+  },
+}
+
+const longCategory = 'Removals and heavy lifting'
+
+/** A 320 phone: the legend goes under the pie and the names are whole. */
+export const LongCategoriesNarrow: Story = {
+  args: {
+    panels: buildAchievementPanels({
+      showWorker: true,
+      showCustomer: false,
+      quoteAllowance: allowance,
+      worker: {
+        ...worker,
+        categoryMix: [
+          { category: longCategory, count: 2 },
+          { category: 'Furniture assembly', count: 1 },
+        ],
+      },
+      customer: null,
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: '254px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const name = await within(canvasElement).findByText(longCategory)
+    const pie = [
+      ...canvasElement.querySelectorAll<HTMLElement>('div[aria-hidden]'),
+    ].find((node) => node.offsetWidth === 112) as HTMLElement
+    await expect(name.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      pie.getBoundingClientRect().bottom,
+    )
+    await expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight + 2)
   },
 }

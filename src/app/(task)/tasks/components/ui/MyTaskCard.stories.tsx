@@ -402,3 +402,25 @@ export const TraditionalChinese: Story = {
     ).toBeVisible()
   },
 }
+
+/** A 320 phone: with only the ⋮ menu, it stays beside the text. */
+export const MenuNarrow: Story = {
+  decorators: [
+    (Story) => (
+      <Box maxW="288px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const title = canvas.getByRole('link', { name: 'Mount a 55-inch TV' })
+    const options = canvas.getByRole('button', {
+      name: 'Options for Mount a 55-inch TV',
+    })
+    await expect(options.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      title.parentElement?.getBoundingClientRect().right ??
+        Number.POSITIVE_INFINITY,
+    )
+  },
+}

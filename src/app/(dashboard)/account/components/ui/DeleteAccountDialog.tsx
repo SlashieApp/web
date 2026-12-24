@@ -54,12 +54,21 @@ import { ReauthPrompt } from './ReauthPrompt'
  * the list is the first block of the body, 24 under it, the items 8 apart. Dot
  * bullets, indented 20.
  */
-function BulletList({ id, children }: { id: string; children: ReactNode }) {
+function BulletList({
+  id,
+  gap = 2,
+  children,
+}: {
+  id: string
+  /** 0 when each item is already a 44px row. */
+  gap?: number
+  children: ReactNode
+}) {
   return (
     <Stack
       as="ul"
       id={id}
-      gap={2}
+      gap={gap}
       ps={5}
       listStyleType="disc"
       fontSize="sm"
@@ -138,11 +147,14 @@ function DeleteBlockedDialog({
         </ModalButton>
       }
     >
-      <BulletList id={listId}>
+      <BulletList id={listId} gap={0}>
         {blockers.map((blocker, index) => (
           <Box as="li" key={blocker.orderId}>
             <Link
               href={taskOrderSectionHref(blocker.taskId)}
+              display="inline-flex"
+              alignItems="center"
+              minH="44px"
               fontWeight={500}
               color="text.link"
             >

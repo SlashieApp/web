@@ -53,8 +53,17 @@ function WorkerFacts({ me }: { me: MeSnapshot }) {
     worker.preferredLocation?.name?.trim() || worker.locationAddress?.trim()
 
   return (
-    <Stack gap={4}>
-      <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
+    // The facts go one or two to a row by the card's own width.
+    <Stack gap={4} containerType="inline-size">
+      <SimpleGrid
+        columns={1}
+        gap={4}
+        css={{
+          '@container (width >= 23rem)': {
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          },
+        }}
+      >
         <Fact label={t.headline} value={worker.tagline?.trim() || t.notAdded} />
         <Fact
           label={t.primaryService}
@@ -82,7 +91,17 @@ function WorkerFacts({ me }: { me: MeSnapshot }) {
           </Text>
           <Wrap gap={2}>
             {worker.skills.map((skill) => (
-              <Badge key={skill} variant="neutral" shape="pill">
+              // A long skill wraps inside the card instead of crossing it.
+              <Badge
+                key={skill}
+                variant="neutral"
+                shape="pill"
+                h="auto"
+                maxW="100%"
+                minW={0}
+                whiteSpace="normal"
+                overflowWrap="anywhere"
+              >
                 {skill}
               </Badge>
             ))}

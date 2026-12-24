@@ -114,7 +114,9 @@ export function SettingsSections() {
                 outline="none"
                 justifyContent="center"
                 h="36px"
-                px={{ base: 2.5, sm: 4 }}
+                // 8px on phones, where the items grow into any spare room: the
+                // three of them then fit a 320 one.
+                px={{ base: 2, sm: 4 }}
                 borderRadius="full"
                 fontSize="sm"
                 fontWeight={500}

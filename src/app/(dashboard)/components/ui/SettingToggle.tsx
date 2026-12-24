@@ -2,6 +2,8 @@
 
 import { Switch } from '@chakra-ui/react'
 
+import { touchTargetCss } from '@/theme/styles'
+
 import { SettingRow } from './SettingRow'
 
 export type SettingToggleProps = {
@@ -27,6 +29,9 @@ export function SettingToggle({
         checked={checked}
         disabled={disabled}
         onCheckedChange={(details) => onChange(details.checked)}
+        // The switch is 40x20: a finger gets 44x44. The root is a label, so
+        // a tap on the grown area toggles it.
+        css={{ position: 'relative', ...touchTargetCss }}
       >
         {/* The visible label sits outside Switch.Root: name the input. */}
         <Switch.HiddenInput aria-label={label} />

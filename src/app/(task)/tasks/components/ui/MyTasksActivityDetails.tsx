@@ -188,7 +188,8 @@ function CategoryPie({ panel }: { panel: AchievementPanel }) {
       <Text fontSize="sm" fontWeight={500} color="text.default">
         {t.achievements.categoryMix}
       </Text>
-      <HStack gap={4} align="center">
+      {/* The legend goes under the pie when there is no room beside it. */}
+      <HStack gap={4} align="center" flexWrap="wrap">
         <Box
           aria-hidden
           boxSize="112px"
@@ -196,7 +197,7 @@ function CategoryPie({ panel }: { panel: AchievementPanel }) {
           flexShrink={0}
           css={{ background: `conic-gradient(${stops.join(', ')})` }}
         />
-        <Stack gap={2} minW={0} flex={1}>
+        <Stack gap={2} minW={0} flex="1 1 14rem">
           {shares.map((share, index) => (
             <HStack key={share.category} gap={2} minW={0}>
               <Box
@@ -206,7 +207,14 @@ function CategoryPie({ panel }: { panel: AchievementPanel }) {
                 flexShrink={0}
                 css={{ background: PIE_COLORS[index % PIE_COLORS.length] }}
               />
-              <Text fontSize="sm" color="text.default" lineClamp={1} flex={1}>
+              <Text
+                fontSize="sm"
+                color="text.default"
+                lineClamp={2}
+                overflowWrap="anywhere"
+                flex={1}
+                minW={0}
+              >
                 {share.label}
               </Text>
               <Text

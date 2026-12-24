@@ -279,3 +279,29 @@ export const TogglesOpen: Story = {
     expect(canvas.queryByText('Your message')).toBeNull()
   },
 }
+
+/** A narrow card: the opened details are one column and the dates are whole. */
+export const BookedExpandedNarrow: Story = {
+  args: BookedExpanded.args,
+  decorators: [
+    (Story) => (
+      <Box maxW="288px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const message = await canvas.findByText('Your message')
+    const completed = canvas.getByText('Completed')
+    await expect(completed.getBoundingClientRect().top).toBeGreaterThan(
+      message.getBoundingClientRect().bottom,
+    )
+    for (const detail of canvas.getAllByText(/^20 Jun 2026/)) {
+      await expect(detail.scrollHeight).toBeLessThanOrEqual(
+        detail.clientHeight + 2,
+      )
+      await expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth)
+    }
+  },
+}

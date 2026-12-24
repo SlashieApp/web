@@ -1,3 +1,4 @@
+import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
@@ -124,4 +125,28 @@ export const LongName: Story = heroFor(
 export const Phone: Story = {
   ...heroFor(storyWorkerMe(), 'workerReady'),
   globals: { viewport: { value: 'mobile1' } },
+}
+
+/** A 320 phone: the photo sits above the name, so a long surname is not split. */
+export const LongNameNarrow: Story = {
+  ...LongName,
+  decorators: [
+    ...(LongName.decorators as []),
+    (Story) => (
+      <Box maxW="288px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const name = await canvas.findByRole('heading', {
+      name: 'Alexandria Montgomery-Featherstonehaugh',
+    })
+    const photo = canvas.getByRole('button', { name: 'Edit profile photo' })
+    await expect(name.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      photo.getBoundingClientRect().bottom,
+    )
+    await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+  },
 }
