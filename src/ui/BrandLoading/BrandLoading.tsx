@@ -27,7 +27,7 @@ export function BrandLoading({
 }: BrandLoadingProps) {
   return (
     <Box
-      minH="100dvh"
+      minH="screen"
       bg="bg.canvas"
       color="text.default"
       display="flex"

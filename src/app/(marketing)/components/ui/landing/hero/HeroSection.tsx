@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { LuCheck } from 'react-icons/lu'
 
 import { SECTION_PY } from '@/app/(marketing)/components/layout/MarketingFrame'
+import { fluid } from '@/theme/fluid'
 import { sdlMotion } from '@/theme/styles'
 import { HEADER_MIN_HEIGHT } from '@/ui/Header/shell/headerShell'
 import { PageContainer } from '@/ui/PageContainer'
@@ -48,16 +49,16 @@ function fadeIn(delayMs: number) {
 }
 
 /**
- * Padding under the hero's last line, above the scene: 24px on a phone and 32
- * from a tablet. The scene keeps a gutter of its own above its window (16px on
+ * Padding under the hero's last line, above the scene: 24px on a phone,
+ * growing to 32. The scene keeps a gutter of its own above its window (16px on
  * a phone, 44 on a desktop), so the product sits 40px under the copy on a
  * phone and 76 on a desktop: one group, the answer to the line above it.
  * Without a scene the hero closes with the old foot, `HERO_PB_BARE`.
  */
-export const HERO_PB = { base: 6, md: 8 } as const
+export const HERO_PB = fluid(24, 32)
 
-/** The hero's foot when there is no scene under the copy: 56, 64, 80, 96px. */
-export const HERO_PB_BARE = { base: 14, md: 16, lg: 20, xl: 24 } as const
+/** The hero's foot when there is no scene under the copy: 56 to 96px. */
+export const HERO_PB_BARE = fluid(56, 96)
 
 /**
  * The faint radial grey at the top of the page: `bg.subtle` at the top edge

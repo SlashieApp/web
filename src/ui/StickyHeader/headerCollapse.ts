@@ -10,23 +10,37 @@ export const BAR_H = 56
 /** The big title rests this far under the bar. */
 export const TITLE_GAP = 8
 
-/** The big title is 34px (`heading-xl`); the bar's one-line copy is 18px. */
+/**
+ * The big title is 34px at most (`heading-xl`; 28 on a phone, growing with the
+ * window); the bar's one-line copy is 18px.
+ */
 export const TITLE_PX = 34
 export const BAR_TITLE_PX = 18
 
 /**
  * The big title's size, a step of the SDL type scale: `xl` (`heading-xl`,
- * 34/41) for page headers, `lg` (`heading-lg`, 24/30) for the task page, one
- * step smaller at every width.
+ * 28/34 on a phone growing to 34/41) for page headers, `lg` (`heading-lg`,
+ * 24/30 at every width) for the task page. The collapse reads the size the
+ * title has on the page, so it holds at every width.
  */
 export type TitleSize = 'xl' | 'lg'
 
 export const TITLE_SIZES = {
-  xl: { px: TITLE_PX, line: 41, tracking: '-0.03em' },
+  xl: {
+    px: TITLE_PX,
+    line: 41,
+    tracking: '-0.03em',
+    phone: { px: 28, line: 34 },
+  },
   lg: { px: 24, line: 30, tracking: '-0.02em' },
 } as const satisfies Record<
   TitleSize,
-  { px: number; line: number; tracking: string }
+  {
+    px: number
+    line: number
+    tracking: string
+    phone?: { px: number; line: number }
+  }
 >
 
 /** The bar copy's top, from the row's top (a 24px line centred in the row). */
@@ -97,8 +111,8 @@ export function barTitleRight(hasOption: boolean): number {
 }
 
 /**
- * The moving title's scale: its size (34px, or 24px for the task page) down to
- * 18px, linear in p, from its top left.
+ * The moving title's scale: its size (28 to 34px, or 24px for the task page)
+ * down to 18px, linear in p, from its top left.
  */
 export function titleScale(p: number, titlePx: number = TITLE_PX): number {
   return 1 - clamp01(p) * (1 - BAR_TITLE_PX / titlePx)

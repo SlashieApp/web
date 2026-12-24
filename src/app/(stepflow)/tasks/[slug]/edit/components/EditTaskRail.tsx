@@ -97,7 +97,7 @@ export function EditTaskMobileBar({
     <HStack
       gap={3}
       justify="space-between"
-      px={{ base: 4, md: 6 }}
+      px="pageGutter"
       py={2}
       bg="bg.surface"
       borderBottomWidth="1px"

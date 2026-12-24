@@ -153,7 +153,10 @@ function PlanCard({
       <Stack gap={1.5}>
         <HStack gap={2} align="baseline" flexWrap="wrap">
           <Text
+            // The page title's look, but a figure keeps one size.
             textStyle="heading-xl"
+            fontSize="34px"
+            lineHeight="41px"
             {...sdlFigure}
             color="text.default"
             textWrap="balance"

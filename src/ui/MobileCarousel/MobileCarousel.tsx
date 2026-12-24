@@ -10,19 +10,6 @@ import { PAGE_GUTTER_X } from '@/theme/pageContainer'
 
 /** Chakra `md` breakpoint for carousel peek behavior. */
 const MD_MEDIA = TABLET_MQ
-/**
- * Horizontal inset on the carousel viewport: the page gutter on a phone, so a
- * card sits inside the page container over the map (R5), 24 from md.
- */
-const CAROUSEL_INSET = {
-  base: PAGE_GUTTER_X.base,
-  md: PAGE_GUTTER_X.md,
-} as const
-/** The same inset in rem (a spacing step is 0.25rem), for the edge fade. */
-const CAROUSEL_INSET_REM = {
-  base: `${PAGE_GUTTER_X.base / 4}rem`,
-  md: `${PAGE_GUTTER_X.md / 4}rem`,
-} as const
 /** Length of the soft edge on a peeking neighbour. */
 const EDGE_FADE_PX = 24
 /** Extra peek on md+ so adjacent slides show at the edges. */
@@ -348,14 +335,14 @@ export function MobileCarousel<T extends { id: string }>({
       ref={setViewportRef}
       pointerEvents={disabled ? 'none' : 'auto'}
       overflow="hidden"
-      px={CAROUSEL_INSET}
+      // The page gutter: a card sits inside the page container over the map (R5).
+      px={PAGE_GUTTER_X}
       mb={0}
       cursor={disabled ? 'default' : isGrabbing ? 'grabbing' : 'grab'}
       style={edgeFadeMask}
       css={{
         touchAction: 'pan-y',
-        '--carousel-inset': CAROUSEL_INSET_REM.base,
-        [`@media ${MD_MEDIA}`]: { '--carousel-inset': CAROUSEL_INSET_REM.md },
+        '--carousel-inset': `{spacing.${PAGE_GUTTER_X}}`,
       }}
       onPointerDown={onCarouselPointerDown}
       onPointerMove={onCarouselPointerMove}

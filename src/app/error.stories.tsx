@@ -4,6 +4,7 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -59,7 +60,7 @@ export const Retry: Story = {
   },
 }
 
-/** Phone width: the card is the container, 358 wide at 390. */
+/** Phone width: the card is the container, 357 wide at 390. */
 export const Mobile: Story = {
   ...viewportAt(390),
   play: async ({ canvasElement }) => {
@@ -71,7 +72,7 @@ export const Mobile: Story = {
       alert: true,
       page: true,
     })
-    expectPx(boxOf(card).width, 358)
+    expectPx(boxOf(card).width, containerWidth(canvasElement))
   },
 }
 

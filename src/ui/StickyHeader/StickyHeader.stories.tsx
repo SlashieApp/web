@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { LuEllipsisVertical } from 'react-icons/lu'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { fluidAt } from '@/theme/fluid'
+
 import { IconButton } from '../IconButton/IconButton'
 import {
   HEADER_ICON_BUTTON,
@@ -17,6 +19,7 @@ import {
   BUTTON_GLYPH_INSET,
   GLYPH_PX as HEADER_GLYPH_PX,
   TITLE_GAP,
+  TITLE_SIZES,
   collapseProgress,
   titlePosition,
   titleScale,
@@ -128,9 +131,19 @@ const near = (actual: number, expected: number, within = 1.5) =>
 
 const heading = (root: HTMLElement) => within(root).getByRole('heading')
 
+/** The big title's size and line in this window: 28/34 on a phone, growing to 34/41. */
+const titleHere = (root: HTMLElement) => {
+  const width = root.ownerDocument.defaultView?.innerWidth ?? 0
+  const { px, line, phone } = TITLE_SIZES.xl
+  return {
+    px: fluidAt(phone.px, px, width),
+    line: fluidAt(phone.line, line, width),
+  }
+}
+
 // ------------------------------------------------------------- stories
 
-/** Top of the page: Back alone in the bar, the 34px h1 under it, the description under that. */
+/** Top of the page: Back alone in the bar, the big h1 under it, the description under that. */
 export const Top: Story = {
   decorators: [withPane()],
   render: (args) => (
@@ -149,12 +162,14 @@ export const Top: Story = {
     const bar = part(canvasElement, 'bar')
     const h1 = heading(canvasElement)
     near(bar.getBoundingClientRect().height, BAR_H)
-    // The big title: 34/41, 500, -0.03em, 8px under the bar, on the content's left edge.
+    // The big title: `heading-xl` at this window's width, 500, -0.03em, 8px
+    // under the bar, on the content's left edge.
     const style = getComputedStyle(h1)
-    expect(style.fontSize).toBe('34px')
+    const title = titleHere(canvasElement)
+    near(Number.parseFloat(style.fontSize), title.px, 0.05)
     expect(style.fontWeight).toBe('500')
-    near(Number.parseFloat(style.letterSpacing), 34 * -0.03)
-    expect(style.lineHeight).toBe('41px')
+    near(Number.parseFloat(style.letterSpacing), title.px * -0.03, 0.05)
+    near(Number.parseFloat(style.lineHeight), title.line, 0.05)
     near(
       h1.getBoundingClientRect().top,
       bar.getBoundingClientRect().bottom + TITLE_GAP,
@@ -192,7 +207,7 @@ export const Top: Story = {
 
 /**
  * 24px down: halfway. The title has moved up with the page and drifted right,
- * and is at 26px (halfway between 34 and 18). The bar's copy has not started.
+ * and is halfway between its big size and 18px. The bar's copy has not started.
  */
 export const PartWay: Story = {
   ...Top,
@@ -213,9 +228,10 @@ export const PartWay: Story = {
     near(box.left, expected.x)
     near(box.top, expected.y)
     const h1Box = heading(canvasElement).getBoundingClientRect()
-    near(box.width, h1Box.width * titleScale(p))
+    const scale = titleScale(p, titleHere(canvasElement).px)
+    near(box.width, h1Box.width * scale)
     // The copy wraps as the heading does, so it is as tall as it, scaled.
-    near(box.height, h1Box.height * titleScale(p))
+    near(box.height, h1Box.height * scale)
     // The page's own h1 steps aside for the moving copy; it is still the one heading.
     expect(getComputedStyle(heading(canvasElement)).opacity).toBe('0')
     expect(getComputedStyle(moving).opacity).toBe('1')
@@ -413,7 +429,9 @@ export const LongWrappingTitle: Story = {
       name: args.title,
     })
     // Several lines at the top, in the column.
-    expect(h1.getBoundingClientRect().height).toBeGreaterThan(41 * 3)
+    expect(h1.getBoundingClientRect().height).toBeGreaterThan(
+      titleHere(canvasElement).line * 3,
+    )
     near(h1.getBoundingClientRect().width, 22 * 16, 1)
     // The moving copy wraps on the same lines as the heading.
     await scrollTo(canvasElement, 12)
@@ -779,7 +797,8 @@ export const OverMapPartWay: Story = {
     )
     near(
       moving.getBoundingClientRect().width,
-      h1.getBoundingClientRect().width * titleScale(0.5),
+      h1.getBoundingClientRect().width *
+        titleScale(0.5, titleHere(canvasElement).px),
       2,
     )
     // It drifts right towards content left + 52, after Back's chip.
@@ -884,9 +903,6 @@ export const OverMapPhone: Story = {
 
 // ---------------------------------------------------- long titles (FE-465)
 
-/** The big title's line: heading-xl is 34/41. */
-const TITLE_LINE = 41
-
 const CLAMP_TITLE =
   'Mount a floating bookshelf, three picture rails and a TV bracket across the living room and hallway before the weekend'
 
@@ -924,16 +940,17 @@ export const LongTitleClamped: Story = {
     const h1 = heading(canvasElement)
     const toggle = await titleToggle(canvasElement)
     // Three lines, cut off with an ellipsis; the heading's text is still whole.
-    near(h1.getBoundingClientRect().height, 3 * TITLE_LINE)
+    const { px, line } = titleHere(canvasElement)
+    near(h1.getBoundingClientRect().height, 3 * line)
     expect(clampOf(toggle)).toBe('3')
     expect(toggle.scrollHeight).toBeGreaterThan(toggle.clientHeight)
     await expect(h1).toHaveTextContent(CLAMP_TITLE)
     await expect(toggle).toHaveTextContent(CLAMP_TITLE)
     // Still the one h1, in the title's look.
     await expect(canvas.getAllByRole('heading')).toHaveLength(1)
-    expect(getComputedStyle(toggle).fontSize).toBe('34px')
+    near(Number.parseFloat(getComputedStyle(toggle).fontSize), px, 0.05)
     expect(getComputedStyle(toggle).fontWeight).toBe('500')
-    near(Number.parseFloat(getComputedStyle(toggle).lineHeight), TITLE_LINE)
+    near(Number.parseFloat(getComputedStyle(toggle).lineHeight), line, 0.05)
     // A toggle that is closed.
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(toggle).toHaveAccessibleName(CLAMP_TITLE)
@@ -961,9 +978,11 @@ export const LongTitleExpanded: Story = {
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toHaveAttribute('aria-expanded', 'true'))
     const open = h1.getBoundingClientRect().height
-    expect(open).toBeGreaterThan(shut + TITLE_LINE - 1)
+    const { line } = titleHere(canvasElement)
+    expect(open).toBeGreaterThan(shut + line - 1)
     expect(clampOf(toggle)).toBe('none')
-    expect(toggle.scrollHeight).toBeLessThanOrEqual(toggle.clientHeight + 1)
+    // No line is left out: the text's own box may be a pixel or two taller than its line.
+    expect(toggle.scrollHeight - toggle.clientHeight).toBeLessThan(line / 2)
     near(link.getBoundingClientRect().top, linkTop + (open - shut))
     await expect(h1).toHaveTextContent(CLAMP_TITLE)
     await expect(canvas.getAllByRole('heading')).toHaveLength(1)
@@ -1073,7 +1092,7 @@ export const ShortTitlePlain: Story = {
     expect(within(h1).queryByRole('button')).toBeNull()
     expect(h1.querySelector('[aria-expanded]')).toBeNull()
     expect(h1.getBoundingClientRect().height).toBeLessThanOrEqual(
-      3 * TITLE_LINE + 1,
+      3 * titleHere(canvasElement).line + 1,
     )
     await expect(canvas.getAllByRole('heading')).toHaveLength(1)
   },

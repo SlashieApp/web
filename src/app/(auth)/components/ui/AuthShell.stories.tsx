@@ -3,6 +3,7 @@ import { expect, within } from 'storybook/test'
 
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -84,7 +85,7 @@ export const Wide: Story = {
   },
 }
 
-/** Phone: the same column, edge to edge with page gutters (358 at 390), and the way back at the logo's left. */
+/** Phone: the same column, edge to edge with page gutters (357 at 390), and the way back at the logo's left. */
 export const Phone: Story = {
   ...viewportAt(390),
   play: async ({ canvasElement }) => {
@@ -92,7 +93,7 @@ export const Phone: Story = {
     expect(
       within(canvasElement).getByRole('button', { name: 'Back' }),
     ).toBeVisible()
-    expectAuthColumn(canvasElement, 358)
+    expectAuthColumn(canvasElement, containerWidth(canvasElement))
   },
 }
 

@@ -71,9 +71,15 @@ describe('TaskDetailTabLayout slots', () => {
       join(dir, '../../helpers/taskDetailLayout.ts'),
       'utf8',
     )
-    expect(layout).toContain('calc(100dvh - ${COMPACT_DETAIL_HERO_H.base})')
-    expect(layout).toContain('calc(100dvh - ${COMPACT_DETAIL_HERO_H.md})')
-    expect(layout).toContain('calc(100dvh - ${TASK_DETAIL_DESKTOP_MAP_SPACER})')
+    expect(layout).toContain(
+      'calc({sizes.screen} - ${COMPACT_DETAIL_HERO_H.base})',
+    )
+    expect(layout).toContain(
+      'calc({sizes.screen} - ${COMPACT_DETAIL_HERO_H.md})',
+    )
+    expect(layout).toContain(
+      'calc({sizes.screen} - ${TASK_DETAIL_DESKTOP_MAP_SPACER})',
+    )
     expect(src).not.toContain('tabIconButton')
     expect(src).toContain('rail')
   })

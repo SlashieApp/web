@@ -55,7 +55,7 @@ export function MobileTaskCarousel() {
   if (isInitialTasksLoad) {
     return (
       <Box
-        px={{ base: PAGE_GUTTER_X.base, md: PAGE_GUTTER_X.md }}
+        px={PAGE_GUTTER_X}
         overflow="hidden"
         aria-busy
         aria-label={t.loadingTasks}
@@ -82,7 +82,7 @@ export function MobileTaskCarousel() {
     const failed = Boolean(error) && !loading
     if (!failed && !canShowBrowseEmptyState) return null
     return (
-      <Box px={{ base: PAGE_GUTTER_X.base, md: PAGE_GUTTER_X.md }}>
+      <Box px={PAGE_GUTTER_X}>
         {failed ? (
           <LoadFailedNotice
             message={t.loadError}

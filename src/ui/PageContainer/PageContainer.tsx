@@ -12,11 +12,11 @@ import { PAGE_CONTAINER_MAX_W, PAGE_GUTTER_X } from '@/theme/pageContainer'
 
 /**
  * Which gutters the container brings (the page's own gutters are
- * `PAGE_GUTTER_X`: 16 below md, 24 from md, 32 from lg).
+ * `PAGE_GUTTER_X`: 16 on a phone, growing to 32 at 1280).
  *
  * - `all`: every width. The default, the site header's own gutters.
- * - `lg`: none below lg, 32 from lg. Messages and the create-task map: the
- *   inbox or the map runs edge to edge on phones and tablets.
+ * - `lg`: none below lg, the page's own from lg. Messages and the create-task
+ *   map: the inbox or the map runs edge to edge on phones and tablets.
  * - `none`: no gutters; the content brings its own.
  */
 export type PageContainerGutters = 'all' | 'lg' | 'none'
@@ -27,7 +27,7 @@ export const PAGE_CONTAINER_GUTTERS: Record<
   ContainerProps['px']
 > = {
   all: PAGE_GUTTER_X,
-  lg: { base: 0, lg: PAGE_GUTTER_X.lg },
+  lg: { base: 0, lg: PAGE_GUTTER_X },
   none: 0,
 }
 
@@ -44,8 +44,7 @@ export type PageContainerProps = Omit<ContainerProps, 'maxW' | 'px'> & {
  * so `as`, `ref` and style props work as on one.
  *
  * Below lg the app has no site header (the bottom navigation takes over), but
- * the gutters are the same (16, 24 from md), so a page starts where it would
- * under the header.
+ * the gutters are the same, so a page starts where it would under the header.
  *
  * Full-bleed elements (a map, a band, a cover, a page background) go edge to
  * edge: use {@link PageBleed}, which keeps their content in the container.

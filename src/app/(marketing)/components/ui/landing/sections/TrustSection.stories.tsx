@@ -7,6 +7,7 @@ import {
   SectionRule,
 } from '@/app/(marketing)/components/layout/MarketingFrame'
 import messages from '@/app/(marketing)/i11n.json'
+import { fluidAt } from '@/theme/fluid'
 
 import { TrustSection } from './TrustSection'
 
@@ -242,16 +243,20 @@ export const Tablet: Story = {
       ['1px', '1px'],
     ])
 
-    // 80px under the rule above and over the rule below, 32px between rows.
+    // The frame's rhythm (93px here) under the rule above and over the rule
+    // below, 32px between rows.
+    const edge = Math.round(fluidAt(56, 128, window.innerWidth))
     const pads = nodes.map((node) => {
       const style = getComputedStyle(node)
-      return [style.paddingTop, style.paddingBottom]
+      return [style.paddingTop, style.paddingBottom].map((pad) =>
+        Math.round(Number.parseFloat(pad)),
+      )
     })
     await expect(pads).toEqual([
-      ['80px', '32px'],
-      ['80px', '32px'],
-      ['32px', '80px'],
-      ['32px', '80px'],
+      [edge, 32],
+      [edge, 32],
+      [32, edge],
+      [32, edge],
     ])
 
     const root = canvasElement.ownerDocument.documentElement

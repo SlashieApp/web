@@ -6,6 +6,7 @@ import {
   SectionRule,
 } from '@/app/(marketing)/components/layout/MarketingFrame'
 import messages from '@/app/(marketing)/i11n.json'
+import { fluidAt } from '@/theme/fluid'
 
 import { FinalCtaBand } from './FinalCtaBand'
 
@@ -260,14 +261,16 @@ export const LongCopy: Story = {
 }
 
 /**
- * A tablet (834px): the same display-lg line, centred, with the two pills side
- * by side under it.
+ * A tablet (834px): the same display-lg line at 39px, on its way from 34 to 44,
+ * centred, with the two pills side by side under it.
  */
 export const Tablet: Story = {
   globals: { viewport: { value: 'tablet', isRotated: false } },
   play: async ({ canvasElement }) => {
     const { heading, primary, secondary } = parts(canvasElement, enLabels)
-    await expect(getComputedStyle(heading).fontSize).toBe('44px')
+    await expect(
+      Number.parseFloat(getComputedStyle(heading).fontSize),
+    ).toBeCloseTo(fluidAt(34, 44, window.innerWidth), 1)
     await expect(box(secondary).left).toBeGreaterThan(box(primary).right)
     await expect(box(secondary).top).toBe(box(primary).top)
     const middle = canvasElement.ownerDocument.documentElement.clientWidth / 2
@@ -280,9 +283,9 @@ export const Tablet: Story = {
 }
 
 /**
- * Phone width (320px, the narrowest): the heading steps down to heading-xl
- * (34/41, the same step as a section head), the text wraps inside the page's
- * gutters and the two pills wrap onto their own rows, each centred.
+ * Phone width (320px, the narrowest): the heading is at its smallest (34/41, as
+ * a section head's), the text wraps inside the page's gutters and the two pills
+ * wrap onto their own rows, each centred.
  */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
@@ -292,7 +295,7 @@ export const Mobile: Story = {
     await expect(title.fontSize).toBe('34px')
     await expect(title.lineHeight).toBe('41px')
     await expect(Number(title.fontWeight)).toBe(500)
-    await expect(Number.parseFloat(title.letterSpacing)).toBeCloseTo(-1.02, 1)
+    await expect(Number.parseFloat(title.letterSpacing)).toBeCloseTo(-1.19, 1)
 
     // Inside the gutters, in reading order, nothing wider than the screen.
     const width = canvasElement.ownerDocument.documentElement.clientWidth

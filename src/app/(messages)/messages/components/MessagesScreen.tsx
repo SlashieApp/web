@@ -4,7 +4,7 @@ import { Box, VisuallyHidden, useBreakpointValue } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 
 import { useI11n } from '@/i18n/useI11n'
-import { WEB_MIN_PX } from '@/theme/breakpoints'
+import { COMPACT_MQ } from '@/theme/breakpoints'
 import { sdlMotion } from '@/theme/styles'
 import { PageContainer } from '@ui'
 
@@ -13,7 +13,7 @@ import { ThreadList } from './ThreadList'
 import { ThreadView } from './ThreadView'
 
 /** Below Chakra `lg`: one pane at a time. */
-const COMPACT_MQ = `@media (max-width: ${WEB_MIN_PX - 0.02}px)`
+const ONE_PANE = `@media ${COMPACT_MQ}`
 const PUSH_MS = Number.parseInt(sdlMotion.duration.push, 10)
 const PUSH = `${sdlMotion.duration.push} ${sdlMotion.easing.push}`
 
@@ -28,7 +28,7 @@ const PUSH = `${sdlMotion.duration.push} ${sdlMotion.easing.push}`
  */
 const phonePaneCss = {
   inbox: (open: boolean) => ({
-    [COMPACT_MQ]: {
+    [ONE_PANE]: {
       visibility: open ? 'hidden' : 'visible',
       // Stay visible under the thread until it has covered the inbox.
       transition: `visibility 0s linear ${open ? sdlMotion.duration.push : '0s'}`,
@@ -36,7 +36,7 @@ const phonePaneCss = {
     },
   }),
   thread: (open: boolean) => ({
-    [COMPACT_MQ]: {
+    [ONE_PANE]: {
       position: 'absolute',
       inset: 0,
       zIndex: 1,

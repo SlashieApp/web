@@ -124,7 +124,7 @@ export function AuthWaveShell({
           w="full"
           flex={{ base: 1, lg: 'none' }}
           maxW={{ lg: STATUS_CARD_MAX_W }}
-          minH={{ base: '100dvh', lg: '40rem' }}
+          minH={{ base: 'screen', lg: '40rem' }}
           borderRadius={{ lg: '2xl' }}
           boxShadow={{ lg: 'e4' }}
         >
@@ -134,7 +134,7 @@ export function AuthWaveShell({
               <Heading
                 as="h1"
                 fontFamily="heading"
-                fontSize={{ base: '2xl', lg: '3xl' }}
+                fontSize="2xl-3xl"
                 fontWeight={500}
                 lineHeight="1.2"
                 letterSpacing={{ base: '-0.02em', lg: '-0.025em' }}

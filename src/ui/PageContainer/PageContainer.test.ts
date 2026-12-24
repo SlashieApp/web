@@ -9,8 +9,8 @@ describe('PAGE_CONTAINER_GUTTERS', () => {
     expect(PAGE_CONTAINER_GUTTERS.all).toEqual(PAGE_GUTTER_X)
   })
 
-  it('lg: none below lg, the lg gutter from lg (Messages, the create-task map)', () => {
-    expect(PAGE_CONTAINER_GUTTERS.lg).toEqual({ base: 0, lg: PAGE_GUTTER_X.lg })
+  it('lg: none below lg, the page gutter from lg (Messages, the create-task map)', () => {
+    expect(PAGE_CONTAINER_GUTTERS.lg).toEqual({ base: 0, lg: PAGE_GUTTER_X })
   })
 
   it('none: no gutters', () => {

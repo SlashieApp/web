@@ -39,7 +39,7 @@ export default async function TaskReviewPage({
   // with the viewer's token. A public shell, when present, still seeds paint.
   return (
     <TaskDetailProvider taskId={slug} {...(task ? { initialTask: task } : {})}>
-      <Box minH="100dvh" display="flex" flexDirection="column">
+      <Box minH="screen" display="flex" flexDirection="column">
         <TaskReviewScreen orderIdFromLink={query.orderId} />
       </Box>
     </TaskDetailProvider>

@@ -69,8 +69,8 @@ export function StoryIndex({
       zIndex={3}
       alignSelf="start"
       // Below lg a full-width row on the page, so nothing shows round it.
-      mx={{ base: -4, md: -6, lg: 0 }}
-      px={{ base: 4, md: 6, lg: 0 }}
+      mx={{ base: '-pageGutter', lg: 0 }}
+      px={{ base: 'pageGutter', lg: 0 }}
       bg={{ base: 'bg.surface', lg: 'transparent' }}
       borderBottomWidth={{ base: '1px', lg: 0 }}
       borderColor="border.default"

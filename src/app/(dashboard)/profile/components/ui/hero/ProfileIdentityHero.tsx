@@ -72,7 +72,7 @@ export function ProfileIdentityHero({
           <Stack gap={1} minW={0}>
             <Heading
               as="h2"
-              fontSize={{ base: 'xl', md: '2xl' }}
+              fontSize="xl-2xl"
               letterSpacing={{ base: '-0.015em', md: '-0.02em' }}
             >
               {name}

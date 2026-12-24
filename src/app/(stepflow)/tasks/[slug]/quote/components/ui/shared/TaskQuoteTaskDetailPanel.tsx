@@ -83,7 +83,7 @@ export function TaskQuoteTaskDetailPanel({
       bg="bg.surface"
       borderBottomWidth="1px"
       borderColor="border.default"
-      px={{ base: 4, md: 6 }}
+      px="pageGutter"
       py={4}
       flexShrink={0}
     >

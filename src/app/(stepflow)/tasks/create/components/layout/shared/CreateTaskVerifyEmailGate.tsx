@@ -49,7 +49,7 @@ export function CreateTaskVerifyEmailGate({
     <Box
       as="main"
       ref={shown}
-      minH="100dvh"
+      minH="screen"
       bg="bg.canvas"
       display="flex"
       flexDirection="column"

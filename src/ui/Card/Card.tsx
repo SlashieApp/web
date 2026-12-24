@@ -12,7 +12,7 @@ import {
 } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 
-import { WEB_MQ } from '@/theme/breakpoints'
+import { COMPACT_MQ, WEB_MQ } from '@/theme/breakpoints'
 import {
   mergeSdlPressCss,
   sdlCard,
@@ -56,7 +56,7 @@ function unframedCss(
   const webFlush = framed.lg === false
   if (mobileFlush && framed.lg !== false) {
     return {
-      '@media screen and (max-width: 1023px)': divided
+      [`@media screen and ${COMPACT_MQ}`]: divided
         ? { ...flush, ...SECTION_DIVIDER }
         : flush,
     }

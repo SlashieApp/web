@@ -28,11 +28,7 @@ const MOBILE_MAP_CHROME_OVERLAP = '-9.25rem'
  * The tabs' own gutters below lg (the page gutters), where the body runs
  * edge to edge; from lg the page container brings them.
  */
-const TABS_GUTTER_X = {
-  base: PAGE_GUTTER_X.base,
-  md: PAGE_GUTTER_X.md,
-  lg: 0,
-} as const
+const TABS_GUTTER_X = { base: PAGE_GUTTER_X, lg: 0 } as const
 
 /**
  * Responsive task detail: one tree for both form factors (avoids the SSR

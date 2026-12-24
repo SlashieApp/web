@@ -91,7 +91,7 @@ export function PublicProfileHero({
           ) : (
             <Heading
               as={nameAs}
-              fontSize={{ base: '2xl', md: '3xl' }}
+              fontSize="2xl-3xl"
               fontWeight={500}
               lineHeight="1.2"
               letterSpacing={{ base: '-0.02em', md: '-0.025em' }}

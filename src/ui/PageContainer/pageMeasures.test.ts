@@ -1,44 +1,35 @@
 import { describe, expect, it } from 'vitest'
 
-import { chakraBreakpoints } from '@/theme/breakpoints'
-import { PAGE_GUTTER_X } from '@/theme/pageContainer'
-
 import {
-  PAGE_GUTTER_PX,
   logoLineLeft,
   menuLineRight,
   pageGutterPx,
 } from './pageMeasures.testing'
 
-describe('page measures in px', () => {
-  it('keeps the px gutters in step with the spacing gutters (a step is 4px)', () => {
-    expect(PAGE_GUTTER_PX.base).toBe(PAGE_GUTTER_X.base * 4)
-    expect(PAGE_GUTTER_PX.md).toBe(PAGE_GUTTER_X.md * 4)
-    expect(PAGE_GUTTER_PX.lg).toBe(PAGE_GUTTER_X.lg * 4)
-  })
-})
-
 describe('pageGutterPx', () => {
-  it('is 16 below md, 24 from md, 32 from lg', () => {
-    expect(pageGutterPx(375)).toBe(16)
-    expect(pageGutterPx(767)).toBe(16)
-    expect(pageGutterPx(768)).toBe(24)
-    expect(pageGutterPx(1023)).toBe(24)
-    expect(pageGutterPx(1024)).toBe(32)
+  it('is 16 on a phone and 32 from the width where the column stops', () => {
+    expect(pageGutterPx(320)).toBe(16)
+    expect(pageGutterPx(360)).toBe(16)
+    expect(pageGutterPx(1280)).toBe(32)
     expect(pageGutterPx(1920)).toBe(32)
   })
 
-  it('switches at the theme breakpoints', () => {
-    expect(chakraBreakpoints.md).toBe('768px')
-    expect(chakraBreakpoints.lg).toBe('1024px')
+  it('grows with the window in between, with no step', () => {
+    expect(pageGutterPx(820)).toBe(24)
+    expect(pageGutterPx(768)).toBeCloseTo(23.1, 1)
+    expect(pageGutterPx(1024)).toBeCloseTo(27.55, 1)
+    for (let width = 361; width <= 1280; width += 1) {
+      const step = pageGutterPx(width) - pageGutterPx(width - 1)
+      expect(step).toBeGreaterThan(0)
+      expect(step).toBeLessThan(0.02)
+    }
   })
 })
 
 describe('logo and menu lines', () => {
   it('is the gutter while the viewport is narrower than the container', () => {
-    expect(logoLineLeft(390)).toBe(16)
+    expect(logoLineLeft(360)).toBe(16)
     expect(logoLineLeft(820)).toBe(24)
-    expect(logoLineLeft(1024)).toBe(32)
     expect(logoLineLeft(1280)).toBe(32)
   })
 
@@ -49,7 +40,7 @@ describe('logo and menu lines', () => {
   })
 
   it('mirrors the logo line on the right', () => {
-    expect(menuLineRight(390)).toBe(374)
+    expect(menuLineRight(360)).toBe(344)
     expect(menuLineRight(1366)).toBe(1291)
     expect(menuLineRight(1920)).toBe(1568)
   })

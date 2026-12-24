@@ -50,7 +50,7 @@ export function EmptyArea({
       <Stack align="center" gap={1.5}>
         <Heading
           as="h2"
-          fontSize={{ base: 'xl', md: '2xl' }}
+          fontSize="xl-2xl"
           color="text.default"
           textWrap="balance"
         >

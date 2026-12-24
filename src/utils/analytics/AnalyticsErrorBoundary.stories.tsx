@@ -4,6 +4,7 @@ import { expect, userEvent, within } from 'storybook/test'
 import { stubLocalStorage } from '@/app/storyLocalStorage.testing'
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -60,7 +61,7 @@ export const Default: Story = {
   },
 }
 
-/** Phone: the card is the container, 358 wide at 390. */
+/** Phone: the card is the container, 357 wide at 390. */
 export const Phone: Story = {
   ...viewportAt(390),
   play: async ({ canvasElement }) => {
@@ -69,7 +70,7 @@ export const Phone: Story = {
     expectCentredCardBox(canvasElement, cardOf(canvasElement), 'card', {
       alert: true,
     })
-    expectPx(boxOf(cardOf(canvasElement)).width, 358)
+    expectPx(boxOf(cardOf(canvasElement)).width, containerWidth(canvasElement))
   },
 }
 

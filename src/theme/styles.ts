@@ -1,5 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react'
 
+import { SHEET_MQ, TOUCH_MQ } from './breakpoints'
+
 /**
  * SDL elevation scale (light mode): a hairline first, then the least shadow
  * that does the job, in ink at low alpha. `e3` and `e4` carry their own 1px
@@ -106,6 +108,26 @@ export const sdlDialogMotion = {
   },
 } as const
 
+/**
+ * A form's dialog on a phone (`Modal` `sheetOnPhones`) comes from the foot of
+ * the screen and leaves by it. Laid over {@link sdlDialogMotion}, whose times it
+ * keeps. Reduced motion: the plain fade, as there.
+ */
+export const sdlDialogSheetMotion = {
+  [`@media ${SHEET_MQ} and (prefers-reduced-motion: no-preference)`]: {
+    '&[data-state=open]': { animationName: 'sdl-dialog-rise' },
+    '&[data-state=closed]': { animationName: 'sdl-dialog-sink' },
+  },
+  '@keyframes sdl-dialog-rise': {
+    from: { transform: 'translateY(100%)' },
+    to: { transform: 'translateY(0)' },
+  },
+  '@keyframes sdl-dialog-sink': {
+    from: { transform: 'translateY(0)' },
+    to: { transform: 'translateY(100%)' },
+  },
+} as const
+
 /** The scrim behind a dialog fades with it, on the tokens (not `ease`). */
 export const sdlScrimMotion = {
   '&[data-state=open]': {
@@ -130,14 +152,20 @@ type SdlTypeStep = {
   fontWeight: 400 | 500
   letterSpacing: string
   textTransform?: 'uppercase'
-  /** Size and line height below `md`, when a phone differs. */
+  /**
+   * Size and line height on a phone (360 and narrower), for a title that grows
+   * with the window: from there both rise in a straight line to `fontSize` and
+   * `lineHeight` at 1280 (`fluid`).
+   */
   phone?: { fontSize: string; lineHeight: string }
 }
 
 /**
  * SDL type scale: role → size / line height / weight / tracking (tone refresh,
- * Train 1). Every heading is 500 and none is heavier. Prices, counts and other
- * figures are 600 with tabular figures where they are set, not in a role.
+ * Train 1). The page and marketing titles (`phone`) grow with the window; every
+ * other size is fixed. Every heading is 500 and none is heavier. Prices, counts
+ * and other figures are 600 with tabular figures where they are set, not in a
+ * role.
  * Consumed by Chakra `textStyles` + docs. The eyebrow's colour is `text.subtle`,
  * set where it is used.
  */
@@ -160,12 +188,14 @@ export const sdlTypeScale = {
     lineHeight: '48px',
     fontWeight: 500,
     letterSpacing: '-0.035em',
+    phone: { fontSize: '34px', lineHeight: '41px' },
   },
   'heading-xl': {
     fontSize: '34px',
     lineHeight: '41px',
     fontWeight: 500,
     letterSpacing: '-0.03em',
+    phone: { fontSize: '28px', lineHeight: '34px' },
   },
   'heading-lg': {
     fontSize: '24px',
@@ -430,6 +460,29 @@ export const hitAreaOverlayCss: SystemStyleObject = {
     height: '100%',
     minHeight: `${minHitArea}px`,
     transform: 'translateY(-50%)',
+  },
+}
+
+/**
+ * The same for a finger only, and for a control that may be narrow as well as
+ * short: at least 44 by 44 round its middle, and nothing it draws changes. With
+ * a mouse the target stays the control itself. The control has to be positioned
+ * (`position: relative`; a `Button` is). Not for a control inside a strip that
+ * scrolls sideways: the layer would let the strip scroll up and down.
+ */
+export const touchTargetCss: SystemStyleObject = {
+  [`@media ${TOUCH_MQ}`]: {
+    _before: {
+      content: '""',
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      width: '100%',
+      height: '100%',
+      minWidth: `${minHitArea}px`,
+      minHeight: `${minHitArea}px`,
+      transform: 'translate(-50%, -50%)',
+    },
   },
 }
 

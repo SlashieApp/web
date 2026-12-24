@@ -1,5 +1,5 @@
-import { BREAKPOINT_PX } from '@/theme/breakpoints'
-import { PAGE_CONTAINER_PX } from '@/theme/pageContainer'
+import { fluidAt } from '@/theme/fluid'
+import { PAGE_CONTAINER_PX, PAGE_GUTTER_PX } from '@/theme/pageContainer'
 
 /**
  * The layout rules' measures in px, for tests and stories only (the app lays
@@ -7,14 +7,12 @@ import { PAGE_CONTAINER_PX } from '@/theme/pageContainer'
  * tests can use it.
  */
 
-/** The same gutters in px (a spacing step is 4px): 16 below md, 24 from md, 32 from lg. */
-export const PAGE_GUTTER_PX = { base: 16, md: 24, lg: 32 } as const
-
-/** The page gutter at a viewport width, in px (the container's `px`). */
+/**
+ * The page gutter at a viewport width, in px (the container's `px`): 16 up to
+ * 360, growing in a straight line to 32 at 1280. A test browser has no notch.
+ */
 export function pageGutterPx(viewportWidth: number): number {
-  if (viewportWidth >= BREAKPOINT_PX.lg) return PAGE_GUTTER_PX.lg
-  if (viewportWidth >= BREAKPOINT_PX.md) return PAGE_GUTTER_PX.md
-  return PAGE_GUTTER_PX.base
+  return fluidAt(PAGE_GUTTER_PX.min, PAGE_GUTTER_PX.max, viewportWidth)
 }
 
 /**

@@ -7,8 +7,8 @@ import { PageBleed } from '@/ui/PageContainer'
 
 import { Reveal } from '../Reveal'
 
-/** The padding at the row's edges: the frame's rhythm, but 40px on a phone, as the cells have (`BENTO_CELL_PY`). */
-const EDGE_PY = { ...SECTION_PY, base: 10 } as const
+/** The padding at the row's edges on a phone: 40px, as the cells have (`BENTO_CELL_PY`). */
+const PHONE_EDGE_PY = 10
 
 /** The padding between two points that sit above one another: 12px stacked, 32 in the 2 x 2 grid. */
 const INNER_PY = { base: 3, md: 8 } as const
@@ -16,12 +16,12 @@ const INNER_PY = { base: 3, md: 8 } as const
 /**
  * A point's vertical padding. Cells touch the section rules (so the dividers
  * run from rule to rule), which makes a cell's padding the section's own. The
- * section's edges take the frame's rhythm, `SECTION_PY` (80px on a tablet, 96
- * on a laptop, 128 on a wide screen), and 40px on a phone, where the page is
- * long and these are four short lines (FE-712; it was 56). The padding between
- * two points that sit above one another is tighter (12px stacked, 32px in the
- * 2 x 2 grid), so they do not become a block of white. From `lg`, where the
- * four sit in one row, every cell is `SECTION_PY`.
+ * section's edges take the frame's rhythm, `SECTION_PY` (growing to 128px on a
+ * wide screen), and 40px on a phone, where the page is long and these are four
+ * short lines (FE-712; it was 56). The padding between two points that sit
+ * above one another is tighter (12px stacked, 32px in the 2 x 2 grid), so they
+ * do not become a block of white. From `lg`, where the four sit in one row,
+ * every cell is `SECTION_PY`.
  *
  * `index` is the point's place and `count` how many there are.
  */
@@ -30,16 +30,14 @@ export function trustCellPadding(index: number, count: number) {
   const lastRow = Math.floor((count - 1) / 2)
   return {
     pt: {
-      base: index === 0 ? EDGE_PY.base : INNER_PY.base,
-      md: row === 0 ? EDGE_PY.md : INNER_PY.md,
-      lg: EDGE_PY.lg,
-      xl: EDGE_PY.xl,
+      base: index === 0 ? PHONE_EDGE_PY : INNER_PY.base,
+      md: row === 0 ? SECTION_PY : INNER_PY.md,
+      lg: SECTION_PY,
     },
     pb: {
-      base: index === count - 1 ? EDGE_PY.base : INNER_PY.base,
-      md: row === lastRow ? EDGE_PY.md : INNER_PY.md,
-      lg: EDGE_PY.lg,
-      xl: EDGE_PY.xl,
+      base: index === count - 1 ? PHONE_EDGE_PY : INNER_PY.base,
+      md: row === lastRow ? SECTION_PY : INNER_PY.md,
+      lg: SECTION_PY,
     },
   } as const
 }
