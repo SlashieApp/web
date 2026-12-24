@@ -1,3 +1,4 @@
+import { COMPACT_DETAIL_HERO_PX, compactDetailHeroPx } from '../overlay/config'
 import {
   type MarketplaceMapViewport,
   marketplaceMapViewport,
@@ -12,31 +13,40 @@ import {
   type OffsetPadding,
 } from './config'
 
+/**
+ * The pin stands in the middle of this band. In the whole 420 or 480 hero that
+ * is 38px or more above the title. Each px a short window takes from the hero
+ * takes two from the band, so the pin goes up with the title, still 38px above
+ * it, and never jumps when Safari hides its toolbar. A short band counts from
+ * the top of the page, which a status banner moves down.
+ */
 function compactPadding(
   recipe: OffsetCompactRecipe,
   width: number,
   height: number,
+  topInset: number,
 ): OffsetPadding {
-  const hero = Math.min(
-    recipe.heroMax,
-    Math.max(recipe.heroMin, Math.round(height * recipe.heroRatio)),
-  )
+  const hero = compactDetailHeroPx(height, recipe.heroMax)
+  const missing = COMPACT_DETAIL_HERO_PX.base - hero
+  const band =
+    missing > 0
+      ? { start: topInset, end: topInset + hero - missing }
+      : { start: 0, end: hero }
   return {
-    top: recipe.top,
+    top: band.start + recipe.top,
     left: Math.min(24, Math.max(16, Math.round(width * 0.04))),
     right: recipe.right,
-    bottom: Math.max(48, height - hero),
+    bottom: Math.max(48, height - band.end),
   }
 }
 
-/**
- * Phone: keep the pin inside the ~300px hero band above overlapping chrome.
- */
+/** Phone: keep the pin inside the hero band, above the title over its foot. */
 export function offsetPaddingForMobile(
   width: number,
   height: number,
+  topInset = 0,
 ): OffsetPadding {
-  return compactPadding(OFFSET_MOBILE, width, height)
+  return compactPadding(OFFSET_MOBILE, width, height, topInset)
 }
 
 /**
@@ -45,8 +55,9 @@ export function offsetPaddingForMobile(
 export function offsetPaddingForTablet(
   width: number,
   height: number,
+  topInset = 0,
 ): OffsetPadding {
-  return compactPadding(OFFSET_TABLET, width, height)
+  return compactPadding(OFFSET_TABLET, width, height, topInset)
 }
 
 /**
@@ -85,8 +96,10 @@ export function offsetPaddingForViewport(
     }).padding
   }
   if (viewport === 'web') return offsetPaddingForWeb(width, height, variant)
-  if (viewport === 'tablet') return offsetPaddingForTablet(width, height)
-  return offsetPaddingForMobile(width, height)
+  if (viewport === 'tablet') {
+    return offsetPaddingForTablet(width, height, topInset)
+  }
+  return offsetPaddingForMobile(width, height, topInset)
 }
 
 export function marketplaceMapViewPadding(

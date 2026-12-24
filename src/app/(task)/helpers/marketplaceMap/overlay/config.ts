@@ -68,16 +68,41 @@ export const MAP_FADE_LEFT = mapFadeGradient('left')
 export const MAP_FADE_WIDE_BOTTOM = mapFadeGradient('bottom')
 
 /**
- * Compact task-detail map hero (StatusHeader spacer). The shared Mapbox
- * canvas is full-bleed; this is the visible window above overlapping chrome.
- * Offset camera padding uses the same pixel heights. 420 on a phone and 480
- * on a tablet (Ryan, 15 Nov, FE-524): about 270 of clear map above the
- * title, enough to see the streets, the area and the pin.
+ * Compact task-detail map hero, in px. 420 on a phone and 480 on a tablet
+ * (Ryan, 15 Nov, FE-524): about 270 of clear map above the title, enough to
+ * see the streets, the area and the pin. A window too short for that (a phone
+ * held sideways) gives the hero 72% of its height and never under 280, so the
+ * title and its status show above the held button when the page opens (FE-685).
+ */
+export const COMPACT_DETAIL_HERO_PX = { min: 280, base: 420, md: 480 } as const
+const COMPACT_DETAIL_HERO_PERCENT = 72
+
+const compactDetailHeroCss = (fullPx: number) =>
+  `clamp(${COMPACT_DETAIL_HERO_PX.min}px, ${COMPACT_DETAIL_HERO_PERCENT}svh, ${fullPx}px)`
+
+/**
+ * The hero's CSS height (StatusHeader spacer). The shared Mapbox canvas is
+ * full-bleed; this is the visible window above overlapping chrome. `svh`, so
+ * the title stays where it is when Safari hides its toolbar.
  */
 export const COMPACT_DETAIL_HERO_H = {
-  base: '420px',
-  md: '480px',
+  base: compactDetailHeroCss(COMPACT_DETAIL_HERO_PX.base),
+  md: compactDetailHeroCss(COMPACT_DETAIL_HERO_PX.md),
 } as const
+
+/**
+ * The same hero for the camera: the map's height in, the hero's px out.
+ * `fullPx` is the phone's 420 or the tablet's 480.
+ *
+ * The two agree while Safari shows its toolbar. With it hidden the map is
+ * taller than `svh`, so this hero can be the larger one: by about 36px on the
+ * largest iPhone held sideways. The pin then stands that much lower, still
+ * above the title.
+ */
+export function compactDetailHeroPx(height: number, fullPx: number): number {
+  const share = Math.round((height * COMPACT_DETAIL_HERO_PERCENT) / 100)
+  return Math.min(fullPx, Math.max(COMPACT_DETAIL_HERO_PX.min, share))
+}
 
 /**
  * Compact task detail: the white wash under the title reaches this far above

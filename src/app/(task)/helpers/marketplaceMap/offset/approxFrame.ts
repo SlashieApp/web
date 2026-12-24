@@ -17,7 +17,7 @@ import { HEADER_MIN_HEIGHT } from '@/ui/Header/shell/headerShell'
 import { BAR_H } from '@/ui/StickyHeader/headerCollapse'
 
 import { TASK_ZONE_RADIUS_M } from '../../taskMap/zoneCircle'
-import { COMPACT_DETAIL_HERO_H } from '../overlay/config'
+import { COMPACT_DETAIL_HERO_PX, compactDetailHeroPx } from '../overlay/config'
 import type { MarketplaceMapViewport } from '../viewport'
 import { OFFSET_WEB, type OffsetPadding } from './config'
 
@@ -149,11 +149,11 @@ export function approxCircleFrame(input: ApproxFrameInput): ApproxFrame {
   }
 
   const topInset = input.topInset ?? 0
-  const hero = Number.parseInt(
+  const hero = compactDetailHeroPx(
+    height,
     viewport === 'tablet'
-      ? COMPACT_DETAIL_HERO_H.md
-      : COMPACT_DETAIL_HERO_H.base,
-    10,
+      ? COMPACT_DETAIL_HERO_PX.md
+      : COMPACT_DETAIL_HERO_PX.base,
   )
   const chromeTop = topInset + hero - COMPACT_CHROME_OVERLAP_PX
   const pillBottom = chromeTop - APPROX_PILL_ABOVE_CHROME_PX

@@ -1,11 +1,13 @@
 import { Box, Link as ChakraLink, Text } from '@chakra-ui/react'
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { LuEllipsisVertical } from 'react-icons/lu'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { desktop1280 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import { fluidAt } from '@/theme/fluid'
 
+import { Button } from '../Button/Button'
 import { IconButton } from '../IconButton/IconButton'
 import {
   HEADER_ICON_BUTTON,
@@ -1095,5 +1097,43 @@ export const ShortTitlePlain: Story = {
       3 * titleHere(canvasElement).line + 1,
     )
     await expect(canvas.getAllByRole('heading')).toHaveLength(1)
+  },
+}
+
+/**
+ * What follows the title can come after it: a task opened from search has its
+ * title at once and its status when the task loads. The title is measured
+ * again, so a phone turned upright still holds it to three lines.
+ */
+export const LongTitleStatusComesLater: Story = {
+  ...desktop1280,
+  args: CLAMP_ARGS,
+  render: function Render(args) {
+    const [turned, setTurned] = useState(false)
+    const [loaded, setLoaded] = useState(false)
+    return (
+      <Pane>
+        <StickyHeader {...args}>
+          <Box maxW={turned ? '20rem' : undefined}>
+            <StickyHeaderTitle after={loaded ? <Text>Open</Text> : undefined}>
+              {args.title}
+            </StickyHeaderTitle>
+          </Box>
+          <Button onClick={() => setLoaded(true)}>Load</Button>
+          <Button onClick={() => setTurned(true)}>Turn</Button>
+        </StickyHeader>
+      </Pane>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await settle()
+    const h1 = heading(canvasElement)
+    await expect(within(h1).queryByRole('button')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'Load' }))
+    await expect(await within(h1).findByText('Open')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'Turn' }))
+    const toggle = await titleToggle(canvasElement)
+    await expect(clampOf(toggle)).toBe('3')
   },
 }

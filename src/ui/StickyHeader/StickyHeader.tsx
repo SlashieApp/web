@@ -312,9 +312,11 @@ export function StickyHeaderTitle({
         {children}
       </chakra.button>
     ) : tail ? (
-      // It fits: plain inline text, so what follows sits on its last line.
+      // It fits: plain inline text, so what follows sits on its last line. Its
+      // own key: what follows can come after the title, and the two are
+      // measured differently.
       <chakra.span
-        key={children}
+        key={`${children} inline`}
         ref={measure}
         id={textId}
         data-sticky-header-title-text=""

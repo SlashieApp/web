@@ -141,6 +141,53 @@ describe('approxCircleFrame, tablet', () => {
   })
 })
 
+describe('approxCircleFrame, a short window (FE-685)', () => {
+  it('draws a smaller circle above the pill on 844 x 390, a phone on its side', () => {
+    const f = approxCircleFrame({
+      viewport: 'tablet',
+      width: 844,
+      height: 390,
+      pillHeight: ONE_LINE,
+    })
+    // The hero is 281, so the chrome starts at 133 and the title 8 under it.
+    expect(f.pill).toEqual({ top: 93, bottom: 125 })
+    expect(f.window).toEqual({ top: 4, bottom: 87 })
+    expect(f.diameterPx).toBe(83)
+    expect(f.centerX).toBe(422)
+    expect(f.padding).toEqual({ top: 4, bottom: 303, left: 0, right: 0 })
+  })
+
+  it('keeps the whole circle on the smallest upright phone, 320 x 568', () => {
+    const f = approxCircleFrame({
+      viewport: 'mobile',
+      width: 320,
+      height: 568,
+      pillHeight: TWO_LINES,
+    })
+    // The hero is 409, so the chrome starts at 261.
+    expect(f.pill).toEqual({ top: 207, bottom: 253 })
+    expect(f.diameterPx).toBe(100)
+  })
+
+  it('never lets the circle, the pill and the title touch, however short', () => {
+    for (const pillHeight of [ONE_LINE, TWO_LINES]) {
+      for (let height = 256; height <= 700; height++) {
+        const f = approxCircleFrame({
+          viewport: 'mobile',
+          width: 667,
+          height,
+          pillHeight,
+        })
+        const circleEnd = (f.window.top + f.window.bottom + f.diameterPx) / 2
+        expect(f.diameterPx, `${height} tall`).toBeGreaterThanOrEqual(68)
+        expect(circleEnd, `${height} tall`).toBeLessThan(f.pill.top)
+        // The pill's end is 8 above the chrome, and that never comes over 132.
+        expect(f.pill.bottom, `${height} tall`).toBeGreaterThanOrEqual(124)
+      }
+    }
+  })
+})
+
 describe('approxCircleFrame, wide', () => {
   it('puts the circle in the right half, under a pill below the bar, on 1366 x 900', () => {
     const f = approxCircleFrame({

@@ -257,6 +257,34 @@ export const C2CustomerSortControlPhone: Story = {
 }
 
 /**
+ * On a 390 phone the panel leaves its cards 34 less than the page. They still
+ * keep the price at the right of the name, as on a laptop.
+ */
+export const C2CustomerListPhone: Story = {
+  ...phone390,
+  decorators: [
+    withTaskDetailStory(
+      {
+        viewer: 'owner',
+        task: storyTaskDetail({ quotes: [competitorA, competitorB] }),
+      },
+      QUOTE_LIST,
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    expectPhoneWidth(canvasElement)
+    const canvas = within(canvasElement)
+    const name = await canvas.findByRole('link', { name: 'Maria L.' })
+    const price = canvas.getByText('£85')
+    const [nameBox, priceBox] = [name, price].map((element) =>
+      element.getBoundingClientRect(),
+    )
+    await expect(priceBox.left).toBeGreaterThan(nameBox.right)
+    await expect(priceBox.top).toBeLessThan(nameBox.bottom)
+  },
+}
+
+/**
  * C2 · owner, one quote closed (the booking ended early and the task is open
  * again): a neutral "Closed", no Accept for it, and the pending ones keep
  * theirs.

@@ -155,6 +155,8 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
               value: method,
               label: payment.method[method],
             }))}
+            // The dialog is 27rem inside: three across, one column on a phone.
+            columns={{ base: 1, wider: [{ from: '26rem', columns: 3 }] }}
             onChange={(paymentMethods) =>
               setDraft({
                 ...value,

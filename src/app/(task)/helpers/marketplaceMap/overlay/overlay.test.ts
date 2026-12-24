@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { PIN_Z_INDEX } from '../../taskMap/pin/styles'
 import {
   COMPACT_DETAIL_BOTTOM_H,
+  COMPACT_DETAIL_HERO_H,
+  COMPACT_DETAIL_HERO_PX,
   COMPACT_SEARCH_BOTTOM_H,
   COMPACT_SEARCH_TOP_H,
   DETAIL_MAP_BOTTOM_FADE_SIZE,
@@ -23,6 +25,7 @@ import {
   MAP_FADE_Z_INDEX,
   SEARCH_MAP_LEFT_FADE_POS,
   SEARCH_MAP_LEFT_FADE_SIZE,
+  compactDetailHeroPx,
 } from './config'
 import {
   mapFadeGradient,
@@ -119,6 +122,36 @@ describe('overlayForMobile / overlayForTablet / overlayForWeb', () => {
       overlayCtrlBottomOffsetForMobile(),
     )
     expect(overlayCtrlBottomOffsetForWeb()).toBeUndefined()
+  })
+})
+
+describe('the compact task-detail hero', () => {
+  const phone = (height: number) =>
+    compactDetailHeroPx(height, COMPACT_DETAIL_HERO_PX.base)
+  const tablet = (height: number) =>
+    compactDetailHeroPx(height, COMPACT_DETAIL_HERO_PX.md)
+
+  it('is 420 on a phone and 480 on a tablet, and less on a short window (FE-685)', () => {
+    expect(COMPACT_DETAIL_HERO_H).toEqual({
+      base: 'clamp(280px, 72svh, 420px)',
+      md: 'clamp(280px, 72svh, 480px)',
+    })
+  })
+
+  it('tells the camera the height that is drawn', () => {
+    expect(phone(844)).toBe(420)
+    expect(tablet(1180)).toBe(480)
+    // A phone held sideways, 844 and 667 wide.
+    expect(tablet(390)).toBe(281)
+    expect(phone(375)).toBe(280)
+    // The smallest upright phone, and a page zoomed in to 400%.
+    expect(phone(568)).toBe(409)
+    expect(phone(256)).toBe(280)
+  })
+
+  it('keeps the 420 and 480 from a window 583 and 667 tall', () => {
+    expect([phone(582), phone(583)]).toEqual([419, 420])
+    expect([tablet(665), tablet(667)]).toEqual([479, 480])
   })
 })
 
