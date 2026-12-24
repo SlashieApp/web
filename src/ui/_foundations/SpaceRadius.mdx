@@ -19,6 +19,9 @@ SDL spacing uses a **4px base unit**. Reach for these tokens for padding, gaps, 
 margins rather than ad-hoc pixel values. Use the Chakra numeric scale (`p={4}`, `gap={2}`)
 which maps to the same values shown here.
 
+Two spaces grow with the window instead: the page gutter (`px="pageGutter"`, 16 on
+a phone to 32 at 1280) and the space around a marketing section (56 to 128).
+
 export const SpaceScale = () => (
   <Stack gap={3} maxW="720px" w="full">
     {Object.entries(sdlSpace).map(([token, px]) => (

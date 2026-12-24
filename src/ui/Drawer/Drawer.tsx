@@ -44,7 +44,7 @@ import { DRAWER_BAR_ATTR } from './DrawerBar'
 import bag from './i11n.json'
 import { useDrawerSheet } from './useDrawerSheet'
 
-/** Matches `Container`: horizontal page gutters. */
+/** The panel's side padding. One size on a phone, whatever its width, as in the app. */
 const drawerGutterX = { base: 4, md: 6 } as const
 
 /** Where a scroll to a focused control stops: above a pinned `DrawerBar`. */

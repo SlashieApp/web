@@ -48,7 +48,7 @@ type Story = StoryObj<typeof meta>
 /**
  * The content box is the logo line on the left and the menu line on the
  * right (R1): the site header's own measure. At every width the box starts
- * where the formula puts the logo (gutter 16 / 24 / 32 plus the margin beyond
+ * where the formula puts the logo (the page gutter plus the margin beyond
  * 80rem) and is never wider than 80rem less the gutters.
  */
 async function expectOnTheLines(canvasElement: HTMLElement, width: number) {
