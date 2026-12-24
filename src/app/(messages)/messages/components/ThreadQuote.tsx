@@ -237,7 +237,7 @@ export function ThreadQuote({ quote }: { quote: FlashQuote }) {
       transitionDuration={sdlMotion.duration.moderate}
       css={{
         touchAction: 'manipulation',
-        '&:hover': { borderColor: 'border.hover' },
+        _hover: { borderColor: 'border.hover' },
         '&:focus-visible': sdlFocusRing,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}

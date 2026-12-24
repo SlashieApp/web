@@ -147,7 +147,7 @@ const PIN_BAND_BUTTON = {
   cursor: 'pointer',
   css: {
     touchAction: 'manipulation',
-    '&:hover': { bg: 'bg.subtle' },
+    _hover: { bg: 'bg.subtle' },
     '&:focus-visible': { ...sdlFocusRing, outlineOffset: '-2px' },
   },
 } as const

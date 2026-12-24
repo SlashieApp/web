@@ -201,8 +201,8 @@ export function PostSnippet({
                 transitionDuration={sdlMotion.duration.moderate}
                 css={{
                   touchAction: 'manipulation',
-                  '&:not(:has(input:checked)):hover': {
-                    borderColor: 'border.hover',
+                  '&:not(:has(input:checked))': {
+                    _hover: { borderColor: 'border.hover' },
                   },
                   '&:has(input:checked)': {
                     bg: 'status.success.soft',
@@ -273,7 +273,7 @@ function QuoteCard({
       transitionProperty="border-color, box-shadow"
       transitionDuration={sdlMotion.duration.moderate}
       css={{
-        '&:hover': { borderColor: 'border.hover' },
+        _hover: { borderColor: 'border.hover' },
         '&:has(button:focus-visible)': sdlFocusRing,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}

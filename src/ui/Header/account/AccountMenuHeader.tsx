@@ -5,6 +5,7 @@ import { HStack, Stack, Text } from '@chakra-ui/react'
 import bag from '../i11n.json'
 
 import { MeAvatar } from '@/app/(auth)/components/ui/MeAvatar'
+import { touchTargetCss } from '@/theme/styles'
 
 import { Link } from '../../Link'
 
@@ -85,6 +86,8 @@ export function AccountMenuHeader({
             fontWeight={500}
             color="text.link"
             onClick={onViewProfile}
+            position="relative"
+            css={touchTargetCss}
           >
             {t.viewProfile}
           </Link>

@@ -11,6 +11,7 @@ import {
   mergeSdlPressCss,
   sdlFocusRing,
   sdlTransitionWithPress,
+  touchTargetCss,
 } from '@/theme/styles'
 
 /**
@@ -63,7 +64,10 @@ const variantAlias: Record<UiButtonVariant, SdlVariant> = {
   premium: 'premium',
 }
 
-/** Heights meet the 44px touch target at md/lg/form; sm (36) is for dense/desktop rows. */
+/**
+ * Heights meet the 44px touch target at md/lg/form; sm (36) is for dense/desktop
+ * rows, and answers a finger 44px round its middle (`touchTargetCss`).
+ */
 const buttonSizes: Record<'sm' | 'md' | 'lg' | 'form', SystemStyleObject> = {
   sm: { minH: '36px', px: 3, fontSize: 'sm', gap: 1.5 },
   md: { minH: '44px', px: 4, fontSize: 'md', gap: 2 },
@@ -156,6 +160,9 @@ function variantStyles(variant: SdlVariant): SystemStyleObject {
   }
 }
 
+const toLayers = (css: UiButtonProps['css']) =>
+  (Array.isArray(css) ? css : [css]) as SystemStyleObject[]
+
 export function Button(props: UiButtonProps) {
   const {
     variant = 'primary',
@@ -166,6 +173,8 @@ export function Button(props: UiButtonProps) {
     css,
     ...restProps
   } = props
+
+  const small = sizeAlias[size] === 'sm'
 
   return (
     <ChakraButton
@@ -185,7 +194,7 @@ export function Button(props: UiButtonProps) {
       {...sdlTransitionWithPress(
         'color, background-color, border-color, box-shadow, filter',
       )}
-      css={mergeSdlPressCss(css)}
+      css={mergeSdlPressCss(small ? [touchTargetCss, ...toLayers(css)] : css)}
     />
   )
 }
