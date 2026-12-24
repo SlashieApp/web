@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { safeArea } from '@/theme/safeArea'
+
+import { overlayCss } from '../../helpers/marketplaceMap/overlay/overlay'
+
 const dir = dirname(fileURLToPath(import.meta.url))
 
 describe('search mobile map chrome', () => {
@@ -48,6 +52,21 @@ describe('search mobile map chrome', () => {
     expect(src).toContain(
       "'& .mapboxgl-ctrl-attrib .mapboxgl-ctrl-attrib-button'",
     )
+  })
+
+  it('keeps the map corners clear of a notch at the sides (FE-737)', () => {
+    expect(overlayCss('search')).toMatchObject({
+      '& .mapboxgl-control-container': {
+        '& .mapboxgl-ctrl-top-left, & .mapboxgl-ctrl-bottom-left': {
+          left: safeArea.left,
+        },
+        '& .mapboxgl-ctrl-top-right': { right: safeArea.right },
+        // The logo and attribution keep their 4 where there is no notch.
+        '& .mapboxgl-ctrl-bottom-right': {
+          right: `max(4px, ${safeArea.right})`,
+        },
+      },
+    })
   })
 
   it('fills the shell main padding box so the map stays full-bleed under the nav', () => {

@@ -57,12 +57,15 @@ export function MobileTaskCarousel() {
       <Box
         px={PAGE_GUTTER_X}
         overflow="hidden"
+        flexShrink={0}
         aria-busy
         aria-label={t.loadingTasks}
       >
         <Box
           w={{ base: 'full', md: 'calc(100% - 52px)' }}
-          maxW="600px"
+          // As wide as the card that takes its place: the strip's cards stop
+          // at 600 less the two gutters.
+          maxW={`calc(600px - 2 * {spacing.${PAGE_GUTTER_X}})`}
           mx="auto"
         >
           <motion.div
@@ -82,7 +85,17 @@ export function MobileTaskCarousel() {
     const failed = Boolean(error) && !loading
     if (!failed && !canShowBrowseEmptyState) return null
     return (
-      <Box px={PAGE_GUTTER_X}>
+      // On a window too short for the card (a phone on its side) it scrolls,
+      // instead of going under the search bar. The 8 over it keeps its shadow
+      // whole, and is taken back so the card does not move.
+      <Box
+        px={PAGE_GUTTER_X}
+        flex="0 1 auto"
+        minH={0}
+        overflowY="auto"
+        pt={2}
+        mt={-2}
+      >
         {failed ? (
           <LoadFailedNotice
             message={t.loadError}

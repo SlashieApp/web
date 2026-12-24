@@ -22,7 +22,9 @@ export function TaskTag() {
   if (activeFilterTags.length === 0) return null
 
   return (
-    <HStack gap={2} flexWrap="wrap">
+    // Wrapped rows are 12 apart: on touch a chip answers 7 past its own edges,
+    // so rows as near as the chips (8) would take each other's taps.
+    <HStack gap={2} rowGap={3} flexWrap="wrap">
       {activeFilterTags.map((tag) => (
         <Button
           key={tag.kind}

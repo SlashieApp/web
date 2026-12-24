@@ -3,7 +3,7 @@
 import { Box, Stack } from '@chakra-ui/react'
 import { Button } from '@ui'
 import { motion } from 'motion/react'
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useRef } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { LIST_ENTER, listEnterDelay } from '@/app/(task)/helpers/listEnter'
@@ -14,12 +14,49 @@ import { useOpenTaskDetailFromBrowse } from '@/app/(task)/helpers/useOpenTaskDet
 import { captureSearchCardImpression } from '@/app/(task)/search/components/analytics/searchCardImpression'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { SHORT_MQ } from '@/theme/breakpoints'
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
 import { LoadFailedNotice } from '../../ui/LoadFailedNotice'
 import { TaskCard } from '../../ui/TaskCard'
 import { TaskEmptyState } from '../../ui/TaskEmptyState'
 
 import bag from '../../i11n.json'
+
+/** The results fade out over the 24 at the top of their window and the 72 at its foot. */
+const LIST_FADE =
+  'linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) 24px, rgba(0, 0, 0, 1) calc(100% - 72px), rgba(0, 0, 0, 0) 100%)'
+
+const listWindowCss = { maskImage: LIST_FADE, WebkitMaskImage: LIST_FADE }
+
+const hiddenScrollbarCss = {
+  msOverflowStyle: 'none',
+  '&::-webkit-scrollbar': { display: 'none' },
+} as const
+
+/**
+ * The phone's sheet in a short window (a phone on its side): the search and the
+ * filters leave the results less than one card, so the list stops scrolling on
+ * its own. It is as tall as its results and the sheet scrolls it all as one.
+ * Only CSS changes: turning the phone keeps the field, its text and the focus.
+ */
+const SHORT_SHEET = `@media ${SHORT_MQ}`
+const withSheet = {
+  window: {
+    ...listWindowCss,
+    [SHORT_SHEET]: {
+      flex: '0 0 auto',
+      h: 'auto',
+      maxH: 'none',
+      overflow: 'visible',
+      maskImage: 'none',
+      WebkitMaskImage: 'none',
+    },
+  },
+  scroller: {
+    ...hiddenScrollbarCss,
+    [SHORT_SHEET]: { h: 'auto', maxH: 'none', overflowY: 'visible' },
+  },
+}
 
 /**
  * Search results, nearest first (FE-201). Desktop: the first tap highlights
@@ -30,10 +67,13 @@ import bag from '../../i11n.json'
 export function TaskList({
   header,
   onOpenTask,
+  scrollsWithSheet = false,
 }: {
   header?: React.ReactNode
   /** Mobile sheet: runs before a card opens its task (e.g. close the sheet). */
   onOpenTask?: () => void
+  /** Mobile sheet: in a short window the sheet scrolls the list with its filters. */
+  scrollsWithSheet?: boolean
 }) {
   const t = useI11n(bag)
   const { openTaskDetail, taskDetailHref, captureDetailsLink } =
@@ -187,15 +227,6 @@ export function TaskList({
     </>
   )
 
-  const scrollWindowStyles = useMemo(() => {
-    const topFadeDepthPx = 24
-    const bottomFadeDepthPx = 72
-    return {
-      maskImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) ${topFadeDepthPx}px, rgba(0, 0, 0, 1) calc(100% - ${bottomFadeDepthPx}px), rgba(0, 0, 0, 0) 100%)`,
-      WebkitMaskImage: `linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 1) ${topFadeDepthPx}px, rgba(0, 0, 0, 1) calc(100% - ${bottomFadeDepthPx}px), rgba(0, 0, 0, 0) 100%)`,
-    } as const
-  }, [])
-
   return (
     <Box
       flex={1}
@@ -205,7 +236,7 @@ export function TaskList({
       w="full"
       position="relative"
       overflow="hidden"
-      style={scrollWindowStyles}
+      css={scrollsWithSheet ? withSheet.window : listWindowCss}
       pointerEvents="auto"
     >
       {/* New results loading: the old ones stay, a slim bar shows progress. */}
@@ -249,10 +280,7 @@ export function TaskList({
         maxH="full"
         overflowY="auto"
         scrollbarWidth="none"
-        css={{
-          msOverflowStyle: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-        }}
+        css={scrollsWithSheet ? withSheet.scroller : hiddenScrollbarCss}
       >
         <Stack gap={3} py={5} pb={10}>
           {header ? (

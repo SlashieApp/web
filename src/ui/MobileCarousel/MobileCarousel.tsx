@@ -335,6 +335,9 @@ export function MobileCarousel<T extends { id: string }>({
       ref={setViewportRef}
       pointerEvents={disabled ? 'none' : 'auto'}
       overflow="hidden"
+      // A box that clips can be squeezed by a short column, which would cut
+      // the cards: it keeps their height.
+      flexShrink={0}
       // The page gutter: a card sits inside the page container over the map (R5).
       px={PAGE_GUTTER_X}
       mb={0}

@@ -33,6 +33,7 @@ export function SearchThisAreaButton({
       px={5}
       maxW="lg"
       mx="auto"
+      flexShrink={0}
       onClick={onClick}
     >
       {t.searchThisArea}

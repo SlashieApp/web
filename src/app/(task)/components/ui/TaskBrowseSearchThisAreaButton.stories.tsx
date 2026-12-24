@@ -5,14 +5,14 @@ import { expect, within } from 'storybook/test'
 import { withTaskBrowseStory } from '../../helpers/taskBrowseStoryDecorator'
 import { TaskBrowseSearchThisAreaButton } from './TaskBrowseSearchThisAreaButton'
 
-/** The overlay pins to the bottom of its parent, like the map pane. */
+/** The overlay pins to the bottom of its parent, the map, which is as wide as the window. */
 const meta = {
   title: 'Tasks/TaskBrowseSearchThisAreaButton',
   component: TaskBrowseSearchThisAreaButton,
   parameters: { layout: 'padded' },
   decorators: [
     (Story) => (
-      <Box position="relative" w="full" maxW="520px" h="200px" bg="bg.subtle">
+      <Box position="relative" w="full" h="200px" bg="bg.subtle">
         <Story />
       </Box>
     ),
@@ -31,7 +31,7 @@ export const Inline: Story = {
   },
 }
 
-/** Desktop web: the button floats over the bottom centre of the map. */
+/** Desktop web: the button floats at the bottom of the map, centred beside the list. */
 export const Overlay: Story = {
   args: { overlay: true },
   decorators: [withTaskBrowseStory({ searchThisArea: true })],
