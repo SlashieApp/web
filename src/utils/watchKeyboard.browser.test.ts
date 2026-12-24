@@ -15,25 +15,42 @@ import { watchKeyboard } from './watchKeyboard'
 const root = document.documentElement
 const visual = window.visualViewport as VisualViewport
 const FULL = window.innerHeight
+const WIDE = window.innerWidth
 
+let finger: boolean
 let stop: () => void
 let field: HTMLInputElement
 
+const set = (target: object, name: string, value: number) =>
+  Object.defineProperty(target, name, { value, configurable: true })
+
 /** An iPhone's keyboard: `height` of the window is left, slid up by `top`. */
 function show(height: number, top = 0) {
-  Object.defineProperty(visual, 'height', { value: height, configurable: true })
-  Object.defineProperty(visual, 'offsetTop', { value: top, configurable: true })
+  set(visual, 'height', height)
+  set(visual, 'offsetTop', top)
   visual.dispatchEvent(new Event('resize'))
 }
 
-/** An Android phone's keyboard: the window is `height` tall. */
-function shrink(height: number) {
-  Object.defineProperty(window, 'innerHeight', {
-    value: height,
-    configurable: true,
-  })
-  show(height)
+/** Safari slides the page up by `top` to show the field. */
+function slide(top: number) {
+  set(visual, 'offsetTop', top)
+  visual.dispatchEvent(new Event('scroll'))
+}
+
+/** An Android phone: its window is `height` tall, and as wide as the way it is held. */
+function shrink(height: number, width = WIDE) {
+  set(window, 'innerHeight', height)
+  set(window, 'innerWidth', width)
+  set(visual, 'height', height)
   window.dispatchEvent(new Event('resize'))
+}
+
+/** Puts the field in a frame one screen tall (Messages, a sheet). */
+function putInFrame() {
+  const frame = document.createElement('div')
+  frame.setAttribute(KEYBOARD_FRAME_ATTR, '')
+  document.body.append(frame)
+  frame.append(field)
 }
 
 /** What the page's styles read, once the watcher has looked. */
@@ -50,8 +67,11 @@ const CLOSED = { open: null, covers: '' }
 
 beforeEach(() => {
   // A finger: the browser the tests run in has a mouse.
+  finger = true
   vi.spyOn(window, 'matchMedia').mockReturnValue({
-    matches: true,
+    get matches() {
+      return finger
+    },
   } as MediaQueryList)
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   field = document.createElement('input')
@@ -66,10 +86,9 @@ afterEach(() => {
   // Back to the browser's own.
   for (const name of ['height', 'offsetTop'])
     Reflect.deleteProperty(visual, name)
-  Object.defineProperty(window, 'innerHeight', {
-    value: FULL,
-    configurable: true,
-  })
+  set(window, 'innerHeight', FULL)
+  set(window, 'innerWidth', WIDE)
+  document.body.style.removeProperty('height')
   vi.restoreAllMocks()
 })
 
@@ -80,6 +99,8 @@ describe('watchKeyboard', () => {
     expect(await reported()).toEqual(CLOSED)
     show(FULL - 336)
     expect(await reported()).toEqual({ open: '', covers: '336px' })
+    slide(100)
+    expect(await reported()).toEqual({ open: '', covers: '236px' })
     field.blur()
     show(FULL)
     expect(await reported()).toEqual(CLOSED)
@@ -104,11 +125,61 @@ describe('watchKeyboard', () => {
     expect(await reported()).toEqual(CLOSED)
   })
 
+  it('Android: is closed once the field is left, before the window grows', async () => {
+    field.focus()
+    await reported()
+    shrink(FULL - 336)
+    await reported()
+    field.blur()
+    expect(await reported()).toEqual(CLOSED)
+  })
+
+  it('with a mouse, a shorter window is only a shorter window', async () => {
+    finger = false
+    field.focus()
+    await reported()
+    shrink(FULL - 336)
+    expect(await reported()).toEqual(CLOSED)
+  })
+
+  it('turned with a field in focus and no keyboard, it is closed', async () => {
+    shrink(844, 390)
+    field.focus()
+    await reported()
+    shrink(390, 844)
+    expect(await reported()).toEqual(CLOSED)
+  })
+
+  it('turned with the keyboard open, it is open until the window grows', async () => {
+    shrink(844, 390)
+    field.focus()
+    await reported()
+    shrink(508, 390)
+    expect(await reported()).toEqual({ open: '', covers: '' })
+    shrink(180, 844)
+    expect(await reported()).toEqual({ open: 'tight', covers: '' })
+    shrink(390, 844)
+    expect(await reported()).toEqual(CLOSED)
+  })
+
+  it('in a frame that got shorter, brings the field back into view', async () => {
+    putInFrame()
+    const bring = vi.spyOn(field, 'scrollIntoView')
+    field.focus()
+    await reported()
+    expect(bring).not.toHaveBeenCalled()
+    show(FULL - 336)
+    await reported()
+    await vi.waitFor(() =>
+      expect(bring).toHaveBeenCalledWith({
+        block: 'nearest',
+        inline: 'nearest',
+      }),
+    )
+  })
+
   it('slides a frame one screen tall back when Safari has moved it', async () => {
-    const frame = document.createElement('div')
-    frame.setAttribute(KEYBOARD_FRAME_ATTR, '')
-    document.body.append(frame)
-    frame.append(field)
+    putInFrame()
     field.focus()
     show(FULL - 336, 100)
     await reported()
@@ -123,6 +194,15 @@ describe('watchKeyboard', () => {
     field.focus()
     show(FULL - 336, 100)
     expect(await reported()).toEqual({ open: '', covers: '236px' })
+    expect(window.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('leaves a page that can scroll where it is, a frame in it or not', async () => {
+    document.body.style.height = `${FULL * 3}px`
+    putInFrame()
+    field.focus()
+    show(FULL - 336, 100)
+    await reported()
     expect(window.scrollTo).not.toHaveBeenCalled()
   })
 

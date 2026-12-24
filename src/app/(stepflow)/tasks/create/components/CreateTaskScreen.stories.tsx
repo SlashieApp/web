@@ -574,9 +574,11 @@ export const Timing: Story = {
       'dialog',
       { name: /Choose a date and time/ },
     )
-    await expect(
-      within(dialog).getByRole('button', { name: '09', pressed: true }),
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: '09', pressed: true }),
+      ).toBeVisible(),
+    )
     await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(dialog).not.toBeVisible())
     // Urgent is shown without Pro, locked.
@@ -1012,9 +1014,13 @@ export const ReviewNeedsConfirmation: Story = {
       'dialog',
       { name: /Allowed tasks only/ },
     )
-    await expect(
-      within(dialog).getByText('Tick the box to confirm this task is allowed.'),
-    ).toBeVisible()
+    await waitFor(() =>
+      expect(
+        within(dialog).getByText(
+          'Tick the box to confirm this task is allowed.',
+        ),
+      ).toBeVisible(),
+    )
   },
 }
 

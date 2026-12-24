@@ -76,8 +76,8 @@ export const sdlMotion = {
  * quickly and stays mounted until the exit ends. Reduced motion: a plain
  * fade, nothing moves. Use with Chakra's `motionPreset="none"`.
  *
- * The keyframes are in the theme (`chakraSystem`), like all of ours: Chakra
- * empties one that is written here. Where they start and end is a variable, for
+ * The keyframes are in the theme (`chakraSystem`), because Chakra empties one
+ * that is written here. Where they start and end is a variable, for
  * {@link sdlDialogFromFoot}.
  *
  * The entrance ends in the panel's own resting look, so it has no fill: once

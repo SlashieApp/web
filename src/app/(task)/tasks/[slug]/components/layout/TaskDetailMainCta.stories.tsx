@@ -331,7 +331,7 @@ export const WorkerOnMyWayRefused: Story = {
       dialog.getByRole('button', { name: 'Longer, or not sure' }),
     )
     await body.findByText("It's too late to say this for this booking.")
-    await expect(body.getByRole('dialog')).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
     await expect(
       dialog.getByRole('button', { name: 'About 10 minutes' }),
     ).toBeEnabled()
@@ -555,7 +555,7 @@ export const OwnerReopenRefused: Story = {
     )
     await userEvent.click(dialog.getByRole('button', { name: 'Reopen task' }))
     await body.findByText("This task can't be reopened.")
-    await expect(body.getByRole('dialog')).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
   },
 }
 

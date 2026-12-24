@@ -739,7 +739,8 @@ export const PhoneLongNameBooking: Story = {
     const body = sheet.querySelector('[data-booking-sheet]') as HTMLElement
     const name = within(body).getByText(LONG_NAME)
     const price = within(body).getByText('£85')
-    await expect(name.getBoundingClientRect().height).toBe(40)
+    // Rounded: the sheet may still be rising.
+    await expect(Math.round(name.getBoundingClientRect().height)).toBe(40)
     await expect(boxOf(price).left).toBeGreaterThan(boxOf(name).right)
     expectPx(boxOf(price).right, boxOf(body).right, 'the price is at the right')
     await expect(body.scrollWidth).toBe(body.clientWidth)
@@ -1234,7 +1235,13 @@ export const KeepsTheReadersPlace: Story = {
     /** The timeline has changed size and the reader is back where they were. */
     const settles = async (shorter: boolean, up: number) => {
       await waitFor(() => expect(timeline.clientHeight < tall).toBe(shorter))
-      await waitFor(() => expect(fromEnd()).toBe(up))
+      // Within 1: the heights are fractions.
+      await waitFor(() =>
+        expect(Math.abs(fromEnd() - up)).toBeLessThanOrEqual(1),
+      )
+      // The page hears of a scroll on the next frame: nobody scrolls and opens
+      // the keyboard in one.
+      await new Promise((done) => requestAnimationFrame(done))
     }
 
     for (const up of [0, 300]) {

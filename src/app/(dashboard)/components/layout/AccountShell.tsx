@@ -10,9 +10,10 @@ type AccountShellProps = {
 }
 
 /**
- * The settings home's chrome: shared app Header + scrolling main + bottom nav.
- * Its title and sections come with DashboardPageLayout, not a second header,
- * and so does the page container: the shell has none of its own.
+ * The settings home's chrome: shared app Header + scrolling main, with no bottom
+ * nav (`shouldHideMobileNav`). Its title and sections come with
+ * DashboardPageLayout, not a second header, and so does the page container: the
+ * shell has none of its own.
  */
 export function AccountShell({
   children,

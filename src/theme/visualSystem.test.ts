@@ -759,10 +759,24 @@ describe('neutral hover and press tints (FE-469 D3)', () => {
   })
 })
 
-describe('a dialog on the foot of a phone', () => {
-  it('has the entrance every dialog has, from another place', () => {
+describe('a dialog arrives and leaves', () => {
+  const keyframes = system._config.theme?.keyframes ?? {}
+
+  it('by keyframes the theme has', () => {
+    const styles = JSON.stringify(sdlDialogMotion)
+    const names = [...styles.matchAll(/"animation":"([\w-]+) /g)].map(
+      (match) => match[1],
+    )
+    expect(names).toHaveLength(4)
+    for (const name of names) {
+      expect(Object.keys(keyframes[name] ?? {}), name).not.toHaveLength(0)
+    }
+    // Chakra empties keyframes that are written in a component's styles.
+    expect(styles).not.toContain('@keyframes')
+  })
+
+  it('on the foot of a phone as anywhere, from another place', () => {
     // A name of its own would play again when the window crosses the width.
-    const keyframes = system._config.theme?.keyframes ?? {}
     const frames = JSON.stringify([
       keyframes['sdl-dialog-in'],
       keyframes['sdl-dialog-out'],
@@ -771,8 +785,6 @@ describe('a dialog on the foot of a phone', () => {
       expect(name).toMatch(/^--dialog-/)
       expect(frames).toContain(`var(${name}, `)
     }
-    // Chakra empties keyframes that are written in a component's styles.
-    expect(JSON.stringify(sdlDialogMotion)).not.toContain('@keyframes')
   })
 })
 

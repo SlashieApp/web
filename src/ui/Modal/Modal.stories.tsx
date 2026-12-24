@@ -654,9 +654,16 @@ const sheetStory = {
   ),
 } satisfies Story
 
+/** Where an open dialog came from, and by which keyframes. */
+const entranceOf = (dialog: HTMLElement) => {
+  const style = getComputedStyle(dialog)
+  return [style.animationName, style.getPropertyValue('--dialog-from')]
+}
+
 /**
  * A dialog with fields, on a phone (`sheetOnPhones`): the screen's width, on
- * its foot, with a drawer's 16 at the sides. Only the top corners are round.
+ * its foot, with a drawer's 16 at the sides. Only the top corners are round, and
+ * it rises from under the screen.
  */
 export const OpenSheetOnPhone: Story = {
   ...sheetStory,
@@ -677,6 +684,10 @@ export const OpenSheetOnPhone: Story = {
       name: 'Send code',
     })
     await expect(panel.right - send.getBoundingClientRect().right).toBe(16)
+    await expect(entranceOf(dialog)).toEqual([
+      'sdl-dialog-in',
+      'translateY(100%) scale(1)',
+    ])
   },
 }
 
@@ -724,6 +735,9 @@ export const OpenSheetCentredFrom480: Story = {
     await expect(getComputedStyle(dialog).borderBottomLeftRadius).not.toBe(
       '0px',
     )
+    // The same keyframes, so an open dialog does not arrive again when the
+    // window crosses 480.
+    await expect(entranceOf(dialog)).toEqual(['sdl-dialog-in', ''])
   },
 }
 

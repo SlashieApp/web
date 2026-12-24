@@ -211,9 +211,10 @@ export const BlockedByLiveBookings: Story = {
   },
   decorators: [api()],
   play: async ({ canvasElement }) => {
-    const dialog = await page(canvasElement).findByRole('dialog', {
-      name: 'Finish your live bookings first',
-    })
+    const { dialog } = await openDialog(
+      canvasElement,
+      'Finish your live bookings first',
+    )
     await expect(
       within(dialog).getByRole('link', { name: 'Booking 1' }),
     ).toHaveAttribute('href', '/tasks/task-1#task-order')
