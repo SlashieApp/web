@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { useI11n } from '@/i18n/useI11n'
 import { STATUS_CARD_MAX_W } from '@/theme/pageContainer'
+import { touchTargetCss } from '@/theme/styles'
 import { MARKETING_HOME } from '@/utils/appRoutes'
 import { Link, Logo, PageContainer } from '@ui'
 
@@ -37,7 +38,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <Link
             href={MARKETING_HOME}
             aria-label={t.home}
+            position="relative"
             _hover={{ opacity: 0.92 }}
+            css={touchTargetCss}
           >
             <Logo h="36px" />
           </Link>

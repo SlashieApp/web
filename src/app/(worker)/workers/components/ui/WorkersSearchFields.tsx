@@ -7,7 +7,12 @@ import { LuCheck, LuLocateFixed, LuSearch } from 'react-icons/lu'
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { MAX_SEARCH_RADIUS_MILES } from '@/app/(task)/helpers/taskMap'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlEyebrow, sdlFigure, sdlFocusRing } from '@/theme/styles'
+import {
+  sdlEyebrow,
+  sdlFigure,
+  sdlFocusRing,
+  touchTargetCss,
+} from '@/theme/styles'
 import { Button, Input, Slider } from '@ui'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
@@ -67,6 +72,7 @@ export function WorkersAreaInput() {
           color="text.muted"
           _hover={{ bg: 'bg.subtle', color: 'text.default' }}
           _focusVisible={sdlFocusRing}
+          css={touchTargetCss}
           onClick={() => {
             void requestUseMyLocation()
           }}

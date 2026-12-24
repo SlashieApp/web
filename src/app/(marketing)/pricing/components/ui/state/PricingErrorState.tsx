@@ -1,5 +1,6 @@
 import { HStack, Heading, Stack, Text } from '@chakra-ui/react'
 
+import { touchTargetCss } from '@/theme/styles'
 import { Button, Card, Link } from '@ui'
 
 /**
@@ -34,7 +35,13 @@ export function PricingErrorState({
               {copy.retry}
             </Link>
           </Button>
-          <Link href="/search" fontWeight={500} color="text.link">
+          <Link
+            href="/search"
+            position="relative"
+            fontWeight={500}
+            color="text.link"
+            css={touchTargetCss}
+          >
             {copy.browse}
           </Link>
         </HStack>

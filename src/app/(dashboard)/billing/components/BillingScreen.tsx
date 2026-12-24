@@ -13,6 +13,7 @@ import { isWorkerSetupComplete } from '@/app/(stepflow)/worker/setup/helpers/wor
 import { workerSetupHref } from '@/app/(stepflow)/worker/setup/helpers/workerSetupHref'
 import { useLocale, useLocalizedHref } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
+import { touchTargetCss } from '@/theme/styles'
 import { Link, PageLayoutBody } from '@ui'
 
 import { useBillingActions } from '../helpers/useBillingActions'
@@ -154,7 +155,14 @@ export function BillingScreen() {
         <Text fontSize="sm" color="text.muted">
           {t.paymentNote}
         </Text>
-        <Link href="/pricing" fontSize="sm" fontWeight={500} color="text.link">
+        <Link
+          href="/pricing"
+          position="relative"
+          fontSize="sm"
+          fontWeight={500}
+          color="text.link"
+          css={touchTargetCss}
+        >
           {t.comparePlans}
         </Link>
       </Stack>

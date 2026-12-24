@@ -40,7 +40,8 @@ import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { TASK_DETAIL_VIEWS } from '@/app/(task)/tasks/[slug]/views'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure, sdlFocusRing } from '@/theme/styles'
+import { TOUCH_MQ } from '@/theme/breakpoints'
+import { minHitArea, sdlFigure, sdlFocusRing } from '@/theme/styles'
 import { formatOrderAgreedPrice } from '@/utils/orderHelpers'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 import { Avatar, Button, Drawer } from '@ui'
@@ -149,6 +150,8 @@ const PIN_BAND_BUTTON = {
     touchAction: 'manipulation',
     _hover: { bg: 'bg.subtle' },
     '&:focus-visible': { ...sdlFocusRing, outlineOffset: '-2px' },
+    // The band is 38 tall in a short thread.
+    [`@media ${TOUCH_MQ}`]: { minHeight: `${minHitArea}px` },
   },
 } as const
 

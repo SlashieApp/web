@@ -163,8 +163,10 @@ function MarketingNavigation({
       <HStack flex={1} minW={0} align="center" gap={{ base: 3, md: 4 }}>
         <Link
           href={MARKETING_HOME}
+          position="relative"
           _hover={{ textDecoration: 'none' }}
           flexShrink={0}
+          css={touchTargetCss}
         >
           {/* Fixed-size slot: reserving the box prevents CLS while the logo
               image loads. */}

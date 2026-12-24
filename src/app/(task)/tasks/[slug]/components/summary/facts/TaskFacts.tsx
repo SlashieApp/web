@@ -42,7 +42,8 @@ import { publicProfilePath } from '@/app/helpers/publicProfilePath'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure, sdlFocusRing } from '@/theme/styles'
+import { TOUCH_MQ } from '@/theme/breakpoints'
+import { sdlFigure, sdlFocusRing, touchTargetCss } from '@/theme/styles'
 import { mapsDirectionsUrl } from '@/utils/mapsDirectionsUrl'
 import { orderBookedDatetime } from '@/utils/orderHelpers'
 import { formatPrice } from '@/utils/price'
@@ -203,8 +204,10 @@ function CategoryChip({
     <Link
       href={href}
       display="inline-flex"
+      position="relative"
       borderRadius="full"
       _hover={{ textDecoration: 'none', opacity: 0.85 }}
+      css={touchTargetCss}
     >
       {chip}
     </Link>
@@ -435,7 +438,9 @@ export function LocationFact() {
               href={mapsHref}
               target="_blank"
               rel="noopener noreferrer"
+              position="relative"
               fontSize="sm"
+              css={touchTargetCss}
             >
               {t.booking.openMaps}
             </Link>
@@ -460,7 +465,8 @@ export function CategoriesFact() {
   return (
     <DetailRow icon={<LuTag />} compact>
       {categories ? (
-        <Wrap gap={1.5}>
+        // A finger's 44 round a 26 chip needs the rows 18 apart.
+        <Wrap gap={1.5} css={{ [`@media ${TOUCH_MQ}`]: { rowGap: '18px' } }}>
           {categories.map((category) => (
             <CategoryChip
               key={category.label.toLowerCase()}
@@ -489,6 +495,7 @@ export function PostedByFact() {
       href={publicProfilePath(posterId, { excludeTaskId: task.id })}
       aria-label={formatMessage(t.details.viewProfile, { name })}
       display="inline-flex"
+      position="relative"
       alignItems="center"
       alignSelf="flex-start"
       gap={3}
@@ -497,6 +504,7 @@ export function PostedByFact() {
       fontSize="sm"
       fontWeight={500}
       data-fact="postedBy"
+      css={touchTargetCss}
     >
       <Avatar
         size="xs"

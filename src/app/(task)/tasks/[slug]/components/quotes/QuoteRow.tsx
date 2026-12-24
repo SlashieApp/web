@@ -6,7 +6,7 @@ import { LuMessageCircle } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure, sdlMotion } from '@/theme/styles'
+import { sdlFigure, sdlMotion, touchTargetCss } from '@/theme/styles'
 import { Avatar, Badge, Button, IconButton, Link, VerifiedTick } from '@ui'
 
 import bag from '../../i11n.json'
@@ -158,9 +158,11 @@ export function QuoteRow({
             <Link
               href={profileHref}
               aria-label={formatMessage(card.viewProfileFor, { name })}
+              position="relative"
               flexShrink={0}
               borderRadius="full"
               _hover={{ textDecoration: 'none' }}
+              css={touchTargetCss}
             >
               {avatar}
             </Link>
