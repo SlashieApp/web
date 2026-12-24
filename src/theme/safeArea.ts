@@ -25,6 +25,16 @@ export const clearOfNotch = (space: string) =>
   `max(${space}, ${safeArea.left}, ${safeArea.right})`
 
 /**
+ * The space at one edge of the screen, in spacing steps on a phone (`base`) and
+ * from a tablet up (`md`), or the phone's own part of that edge when it is
+ * wider: `pl={clearOfEdge(safeArea.left, 4, 6)}`.
+ */
+export const clearOfEdge = (inset: string, base: number, md = base) => ({
+  base: `max({spacing.${base}}, ${inset})`,
+  md: `max({spacing.${md}}, ${inset})`,
+})
+
+/**
  * Set on `<html>` by `watchKeyboard`: how much of the window's foot the
  * on-screen keyboard covers. Safari on an iPhone lays the keyboard over the
  * page, so a bar pinned to the foot has to rise by it. Chrome on Android makes

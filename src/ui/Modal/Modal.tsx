@@ -32,8 +32,8 @@ import {
 import {
   APP_OVERLAY_Z_INDEX,
   overlayDescriptionStyle,
+  sdlDialogFromFoot,
   sdlDialogMotion,
-  sdlDialogSheetMotion,
   sdlMotion,
   sdlScrimMotion,
 } from '@/theme/styles'
@@ -107,8 +107,8 @@ const sheetPositionerCss = {
  * bar.
  */
 const sheetPanelCss = (last: 'body' | 'footer') => ({
-  ...sdlDialogSheetMotion,
   [`@media ${SHEET_MQ}`]: {
+    ...sdlDialogFromFoot,
     maxWidth: 'none',
     marginBottom: 0,
     borderBottomRadius: 0,

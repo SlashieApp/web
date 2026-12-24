@@ -30,7 +30,13 @@ import { LuX } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
 import { SHORT_PANEL_MQ } from '@/theme/breakpoints'
-import { aboveHomeBar, keyboardFrame, safeArea } from '@/theme/safeArea'
+import {
+  WHILE_TYPING_TIGHT,
+  aboveHomeBar,
+  clearOfEdge,
+  keyboardFrame,
+  safeArea,
+} from '@/theme/safeArea'
 import {
   APP_OVERLAY_Z_INDEX,
   overlayDescriptionStyle,
@@ -52,10 +58,8 @@ const FOCUS_ABOVE_BAR = aboveHomeBar(`${pinnedBarClearance}px`)
 
 /** The gutters. The edge of the screen the panel hangs from may have a notch. */
 function drawerGutters(placement: DrawerPlacement) {
-  const clearOf = (inset: string) => ({
-    base: `max({spacing.4}, ${inset})`,
-    md: `max({spacing.6}, ${inset})`,
-  })
+  const clearOf = (inset: string) =>
+    clearOfEdge(inset, drawerGutterX.base, drawerGutterX.md)
   return {
     pl: placement === 'start' ? clearOf(safeArea.left) : drawerGutterX,
     pr: placement === 'end' ? clearOf(safeArea.right) : drawerGutterX,
@@ -167,22 +171,26 @@ export type DrawerProps = {
   container?: RefObject<HTMLElement | null>
 }
 
+const scrollsAsOne = {
+  display: 'flex',
+  flexDirection: 'column',
+  flex: '1 1 auto',
+  minHeight: 0,
+  overflowY: 'auto',
+  overscrollBehavior: 'contain',
+  '& > .chakra-drawer__body': { flex: '1 0 auto', overflow: 'visible' },
+} as const
+
 /**
  * The title, the body and the buttons. The title and the buttons stay put while
- * the body scrolls between them; in a window too short for that (a phone on its
- * side) they scroll together, as one.
+ * the body scrolls between them. With no room for that (a phone on its side,
+ * and the keyboard of an iPhone there, which leaves the window its height) they
+ * scroll together, as one.
  */
 const panelCss = {
   display: 'contents',
-  [`@media ${SHORT_PANEL_MQ}`]: {
-    display: 'flex',
-    flexDirection: 'column',
-    flex: '1 1 auto',
-    minHeight: 0,
-    overflowY: 'auto',
-    overscrollBehavior: 'contain',
-    '& > .chakra-drawer__body': { flex: '1 0 auto', overflow: 'visible' },
-  },
+  [`@media ${SHORT_PANEL_MQ}`]: scrollsAsOne,
+  [WHILE_TYPING_TIGHT]: scrollsAsOne,
 } as const
 
 const sheetMotionCss = {

@@ -12,6 +12,8 @@ import { fluid } from './fluid'
 import {
   sdlCard,
   sdlCardSurface,
+  sdlDialogFromFoot,
+  sdlDialogMotion,
   sdlElevation,
   sdlFonts,
   sdlTextAa,
@@ -754,6 +756,23 @@ describe('neutral hover and press tints (FE-469 D3)', () => {
     expect(nav).toContain("active ? 'text.default' : 'text.subtle'")
     expect(nav).not.toMatch(/status\.success\.(fg|soft)/)
     expect(nav).not.toContain("'text.muted'")
+  })
+})
+
+describe('a dialog on the foot of a phone', () => {
+  it('has the entrance every dialog has, from another place', () => {
+    // A name of its own would play again when the window crosses the width.
+    const keyframes = system._config.theme?.keyframes ?? {}
+    const frames = JSON.stringify([
+      keyframes['sdl-dialog-in'],
+      keyframes['sdl-dialog-out'],
+    ])
+    for (const name of Object.keys(sdlDialogFromFoot)) {
+      expect(name).toMatch(/^--dialog-/)
+      expect(frames).toContain(`var(${name}, `)
+    }
+    // Chakra empties keyframes that are written in a component's styles.
+    expect(JSON.stringify(sdlDialogMotion)).not.toContain('@keyframes')
   })
 })
 

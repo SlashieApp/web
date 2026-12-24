@@ -169,7 +169,8 @@ function useSummaryFactState(): TaskSummaryFactState {
 /**
  * The pencil at a group's heading: the poster's way into Edit task, while the
  * task can be edited (open and not suspended). 44 to tap; it overhangs the
- * 24px heading row, and its icon ends on the card's edge.
+ * 24px heading row, and its icon ends on the card's edge. It lies over what
+ * comes after it, whose own touch areas (the category chips) reach up as far.
  */
 function EditGroupLink({ taskId, label }: { taskId: string; label: string }) {
   return (
@@ -181,6 +182,7 @@ function EditGroupLink({ taskId, label }: { taskId: string; label: string }) {
       color="text.muted"
       my="-10px"
       mr="-14px"
+      zIndex={1}
       data-edit-group
     >
       <Link href={`/tasks/${taskId}/edit`}>

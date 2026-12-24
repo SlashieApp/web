@@ -116,6 +116,7 @@ export function TaskQuoteStepContent({
           label={t.steps['quote.price'].title}
           labelHidden
           helperText={priceHelper}
+          helperTextProps={{ textWrap: 'balance' }}
           errorText={
             showErrors && pounds === null ? t.price.invalid : undefined
           }

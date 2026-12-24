@@ -3,6 +3,7 @@
 import { Box } from '@chakra-ui/react'
 import { useCallback, useRef, useState } from 'react'
 
+import { SHORT_SEARCH_MQ } from '@/theme/breakpoints'
 import { sdlMotion } from '@/theme/styles'
 import { PageBleed } from '@ui'
 
@@ -55,8 +56,7 @@ export function WorkersStickySearch() {
         position="sticky"
         top={0}
         zIndex={20}
-        // Two rows of search would cover too much of a very short window.
-        css={{ '@media (height < 22em)': { position: 'relative' } }}
+        css={{ [`@media ${SHORT_SEARCH_MQ}`]: { position: 'relative' } }}
         data-stuck={stuck ? 'true' : 'false'}
         bg={stuck ? 'bg.canvas' : 'transparent'}
         boxShadow={stuck ? 'e2' : 'none'}

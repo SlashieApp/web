@@ -288,7 +288,8 @@ export function FindWorkerScreen({
                         size="lg"
                       />
                       <Stack gap={0.5} flex={1} minW={0}>
-                        <HStack gap={1.5} minW={0}>
+                        {/* The tag stays by the first line of a long name. */}
+                        <HStack gap={1.5} minW={0} align="flex-start">
                           <Text
                             fontWeight={500}
                             lineClamp={2}

@@ -45,6 +45,18 @@ export const SHORT_MQ = '(height < 30em)'
 export const SHORT_PANEL_MQ =
   '(height < 24em) and (width >= 30em), (height < 17em)'
 
+/** Too short to keep Find a worker's two rows of search on top of the results. */
+export const SHORT_SEARCH_MQ = '(height < 22em)'
+
+/** Too short to keep a profile's contact bar, its note and its button, at the foot. */
+export const SHORT_CONTACT_MQ = '(height < 20em)'
+
+/**
+ * As small as a phone's screen, upright or on its side. No phone is 36em
+ * (576px) wide upright; the smallest tablets are 600.
+ */
+export const PHONE_SCREEN_MQ = `(width < 36em) or (${SHORT_MQ} and ${COMPACT_MQ})`
+
 /** Under this a form's dialog rises from the foot of the screen: an upright phone. */
 export const SHEET_MQ = '(width < 30em)'
 

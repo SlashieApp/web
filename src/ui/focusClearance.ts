@@ -3,7 +3,7 @@
 import { type RefObject, useEffect } from 'react'
 
 import { formSpace } from '@/theme/styles'
-import { isTextField } from '@/utils/watchKeyboard'
+import { isTextField, isZoomedIn } from '@/utils/watchKeyboard'
 
 /**
  * The box a person sees for a focused control. A native input drawn as 1px by
@@ -65,10 +65,6 @@ export function keepFocusClearOfBar(bar: HTMLElement, target: Element) {
   box.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-/** The visible part of the page is smaller only because it is zoomed in. */
-const isZoomedIn = () =>
-  Math.abs((window.visualViewport?.scale ?? 1) - 1) > 0.01
-
 /**
  * While the pinned bar is mounted, a control that takes focus and reaches under
  * it is scrolled clear (see {@link keepFocusClearOfBar}). It looks a frame after
@@ -97,16 +93,17 @@ export function useKeepFocusClearOfBar(
         keepFocusClearOfBar(bar, target)
       })
     }
+    const visual = window.visualViewport
     const onResize = () => {
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           const field = document.activeElement
-          if (!barRef.current || !isTextField(field) || isZoomedIn()) return
+          if (!barRef.current || !isTextField(field)) return
+          if (isZoomedIn(visual?.scale)) return
           keepFocusClearOfBar(barRef.current, field)
         }),
       )
     }
-    const visual = window.visualViewport
     document.addEventListener('focusin', onFocusIn)
     window.addEventListener('resize', onResize)
     visual?.addEventListener('resize', onResize)

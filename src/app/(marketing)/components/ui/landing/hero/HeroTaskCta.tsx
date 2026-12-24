@@ -28,13 +28,17 @@ type HeroTaskCtaProps = {
 /** Height of the hero's pill (tone refresh, train 2, hero). */
 const HERO_TASK_HEIGHT = '52px'
 
-// The form's own width, not the window's, decides what fits in the pill.
-/** Under this the pencil would cut the placeholder's end, so it goes. */
-const NO_PENCIL = '@container (width < 23rem)'
-/** Under this even that is not enough: the button takes its own row. */
+// The form's own width, not the window's, decides what fits in the pill, so that
+// the placeholder is never cut.
+/** Under this the pencil, the text and the button sit closer (a 390 phone). */
+const CLOSER = '@container (width < 23rem)'
+/** Under this the pencil goes (375). */
+const NO_PENCIL = '@container (width < 22rem)'
+/** Under this the button takes its own row (360). */
 const STACKED = '@container (width < 21.25rem)'
 
 // Said from the wrapper, so that it wins over the `Input`'s own style props.
+const PENCIL = '& > [data-hero-task-pencil]'
 const FIELD = '& > [data-hero-task-field]'
 const TEXT = `${FIELD} > input`
 /** Spread into `rootProps`, whose type takes no `data-` key written out. */
@@ -119,10 +123,14 @@ export function HeroTaskCta({
           ...pillCss,
           [FIELD]: bareCss,
           [TEXT]: { pl: 1, pr: 1 },
-          [NO_PENCIL]: {
-            // A few px more for the placeholder at 375.
-            [TEXT]: { pl: 4, pr: 0 },
+          [CLOSER]: {
+            [PENCIL]: { pl: 3.5, pr: 0 },
+            [TEXT]: { pl: 1, pr: 0 },
             '& > button': { px: 3 },
+          },
+          [NO_PENCIL]: {
+            [PENCIL]: { display: 'none' },
+            [TEXT]: { pl: 4, pr: 0 },
           },
           [STACKED]: {
             ...bareCss,
@@ -141,9 +149,9 @@ export function HeroTaskCta({
           color="text.subtle"
           aria-hidden
           flexShrink={0}
+          display="flex"
           pl={{ base: 4, md: 5 }}
           pr={1}
-          css={{ display: 'flex', [NO_PENCIL]: { display: 'none' } }}
         >
           <LuPencilLine size={18} />
         </Box>

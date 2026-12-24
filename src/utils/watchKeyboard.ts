@@ -32,6 +32,9 @@ export type KeyboardState = {
   covers: number
 }
 
+/** Zoomed in with two fingers: the browser shows less of the page for that alone. */
+export const isZoomedIn = (scale = 1) => Math.abs(scale - 1) > 0.01
+
 /** Whether the on-screen keyboard is open, and what it covers. Pure. */
 export function keyboardState({
   windowHeight,
@@ -39,9 +42,8 @@ export function keyboardState({
   visible,
   typingByTouch,
 }: ScreenReading): KeyboardState {
-  // Zoomed in with two fingers, the browser shows less of the page anyway.
-  const zoomed = visible != null && Math.abs(visible.scale - 1) > 0.01
-  const over = visible && !zoomed ? windowHeight - visible.height : 0
+  const over =
+    visible && !isZoomedIn(visible.scale) ? windowHeight - visible.height : 0
   if (visible && over > KEYBOARD_MIN_PX) {
     // iPhone: the keyboard lies over the window. Safari may also have slid the
     // page up to show the field, and then it covers that much less of it.

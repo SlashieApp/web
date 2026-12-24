@@ -314,6 +314,26 @@ const sharedTheme = {
         to: { opacity: '1', transform: 'translateY(0)' },
       },
       /**
+       * A dialog arriving and leaving (`sdlDialogMotion`, which has the times
+       * and the reduced motion). The variables are for a dialog that comes from
+       * the foot of the screen (`sdlDialogFromFoot`).
+       */
+      'sdl-dialog-in': {
+        from: {
+          opacity: 'var(--dialog-from-opacity, 0)',
+          transform: 'var(--dialog-from, translateY(8px) scale(0.98))',
+        },
+        '20%': { opacity: '1' },
+        to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+      },
+      'sdl-dialog-out': {
+        from: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        to: {
+          opacity: 'var(--dialog-to-opacity, 0)',
+          transform: 'var(--dialog-to, translateY(4px) scale(0.99))',
+        },
+      },
+      /**
        * A success moment's block settling in (Task posted; Ryan 22 Nov): it
        * rises 8px and grows from 98%, fading in. Run it 300ms on
        * `sdlMotion.easing.emphasis`, whose gentle overshoot is the settle,

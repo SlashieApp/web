@@ -455,8 +455,9 @@ export const LongTaskName: Story = {
 
 /**
  * Long names on the smallest phone: each line ends with an ellipsis, so the
- * tick and the menu stay in view. A tap reaches the task's link down to the
- * header's edge, and the header is no taller for it.
+ * tick and the menu stay in view. A tap reaches the name's link up to the
+ * header's top edge and the task's down to its foot, and the header is no taller
+ * for it.
  */
 export const LongNamesSmallPhone: Story = {
   ...viewportAt(320),
@@ -483,14 +484,17 @@ export const LongNamesSmallPhone: Story = {
 
     const bar = canvas.getByRole('link', { name: 'Back to messages' })
       .parentElement as HTMLElement
+    const at = (x: number, y: number) =>
+      canvasElement.ownerDocument.elementFromPoint(x, y)
     const { left, bottom } = taskLine.getBoundingClientRect()
     const edge = bar.getBoundingClientRect().bottom
     await expect(edge - bottom).toBeGreaterThan(10)
-    const reached = canvasElement.ownerDocument.elementFromPoint(
-      left + 20,
-      bottom + 9,
-    )
-    await expect(task.contains(reached)).toBe(true)
+    await expect(task.contains(at(left + 20, bottom + 9))).toBe(true)
+    await expect(
+      name
+        .closest('a')
+        ?.contains(at(left + 20, name.getBoundingClientRect().top - 9)),
+    ).toBe(true)
     await expect(bar.getBoundingClientRect().height).toBe(69)
   },
 }

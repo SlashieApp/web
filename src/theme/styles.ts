@@ -1,6 +1,6 @@
 import type { SystemStyleObject } from '@chakra-ui/react'
 
-import { SHEET_MQ, TOUCH_MQ } from './breakpoints'
+import { TOUCH_MQ } from './breakpoints'
 
 /**
  * SDL elevation scale (light mode): a hairline first, then the least shadow
@@ -76,6 +76,10 @@ export const sdlMotion = {
  * quickly and stays mounted until the exit ends. Reduced motion: a plain
  * fade, nothing moves. Use with Chakra's `motionPreset="none"`.
  *
+ * The keyframes are in the theme (`chakraSystem`), like all of ours: Chakra
+ * empties one that is written here. Where they start and end is a variable, for
+ * {@link sdlDialogFromFoot}.
+ *
  * The entrance ends in the panel's own resting look, so it has no fill: once
  * it ends, `getAnimations()` is empty, which is how stories know the dialog
  * has settled. Only the exit holds its last frame, until the panel unmounts.
@@ -89,15 +93,6 @@ export const sdlDialogMotion = {
     animation: `sdl-dialog-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
     pointerEvents: 'none',
   },
-  '@keyframes sdl-dialog-in': {
-    from: { opacity: 0, transform: 'translateY(8px) scale(0.98)' },
-    '20%': { opacity: 1 },
-    to: { opacity: 1, transform: 'translateY(0) scale(1)' },
-  },
-  '@keyframes sdl-dialog-out': {
-    from: { opacity: 1, transform: 'translateY(0) scale(1)' },
-    to: { opacity: 0, transform: 'translateY(4px) scale(0.99)' },
-  },
   '@media (prefers-reduced-motion: reduce)': {
     '&[data-state=open]': {
       animation: `fade-in ${sdlMotion.duration.base} linear`,
@@ -109,23 +104,16 @@ export const sdlDialogMotion = {
 } as const
 
 /**
- * A form's dialog on a phone (`Modal` `sheetOnPhones`) comes from the foot of
- * the screen and leaves by it. Laid over {@link sdlDialogMotion}, whose times it
- * keeps. Reduced motion: the plain fade, as there.
+ * Makes {@link sdlDialogMotion} bring a dialog up from the foot of the screen
+ * and take it back there: a form's dialog on a phone (`Modal` `sheetOnPhones`).
+ * It never names an animation of its own: in a media query a new name would
+ * play the entrance again on an open dialog each time the window crosses it.
  */
-export const sdlDialogSheetMotion = {
-  [`@media ${SHEET_MQ} and (prefers-reduced-motion: no-preference)`]: {
-    '&[data-state=open]': { animationName: 'sdl-dialog-rise' },
-    '&[data-state=closed]': { animationName: 'sdl-dialog-sink' },
-  },
-  '@keyframes sdl-dialog-rise': {
-    from: { transform: 'translateY(100%)' },
-    to: { transform: 'translateY(0)' },
-  },
-  '@keyframes sdl-dialog-sink': {
-    from: { transform: 'translateY(0)' },
-    to: { transform: 'translateY(100%)' },
-  },
+export const sdlDialogFromFoot = {
+  '--dialog-from': 'translateY(100%) scale(1)',
+  '--dialog-from-opacity': '1',
+  '--dialog-to': 'translateY(100%) scale(1)',
+  '--dialog-to-opacity': '1',
 } as const
 
 /** The scrim behind a dialog fades with it, on the tokens (not `ease`). */

@@ -33,7 +33,7 @@ import {
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { aboveHomeBar, safeArea } from '@/theme/safeArea'
+import { aboveHomeBar, clearOfEdge, safeArea } from '@/theme/safeArea'
 import {
   APP_OVERLAY_Z_INDEX,
   sdlDialogMotion,
@@ -70,14 +70,8 @@ import {
  */
 
 /** The controls' distance from each edge of the screen, clear of its notch. */
-const cornerFrom = (inset: string) => ({
-  base: `max({spacing.3}, ${inset})`,
-  md: `max({spacing.4}, ${inset})`,
-})
-const arrowFrom = (inset: string) => ({
-  base: `max({spacing.2}, ${inset})`,
-  md: `max({spacing.4}, ${inset})`,
-})
+const cornerFrom = (inset: string) => clearOfEdge(inset, 3, 4)
+const arrowFrom = (inset: string) => clearOfEdge(inset, 2, 4)
 
 export type ImagePreviewItem = { src: string; alt: string }
 

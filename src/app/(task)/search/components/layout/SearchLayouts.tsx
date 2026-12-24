@@ -225,8 +225,9 @@ export function MobileSearchLayout() {
         </PageContainer>
       </Box>
 
-      {/* From the end of the chips to the foot. The stack sits at the foot; a
-          card taller than that room scrolls in it. */}
+      {/* From the end of the chips to the foot, where the stack sits. In a
+          window too short for it, the box that says there is nothing to show
+          scrolls, and a task's card keeps its foot above the bottom bar. */}
       <Box
         position="absolute"
         top={`var(${SEARCH_TOP_CHROME_VAR}, ${SEARCH_TOUCH_CTRL_TOP})`}
@@ -246,6 +247,7 @@ export function MobileSearchLayout() {
           minH={0}
           display="flex"
           flexDirection="column"
+          justifyContent="flex-end"
           gap={2}
           pointerEvents="auto"
           ref={trackBottomChrome}

@@ -4,6 +4,7 @@ import {
   BREAKPOINT_PX,
   COMPACT_MQ,
   PHONE_MQ,
+  PHONE_SCREEN_MQ,
   SHEET_MQ,
   SHORT_MQ,
   SHORT_PANEL_MQ,
@@ -16,7 +17,7 @@ import {
 
 /** Whether a window of this size matches a query of `width` and `height` ranges. */
 function matches(query: string, width: number, height: number) {
-  return query.split(',').some((option) =>
+  return query.split(/, | or /).some((option) =>
     option.split(' and ').every((part) => {
       const [, side, sign, em] =
         /\((width|height) (<|>=) ([\d.]+)em\)/.exec(part) ?? []
@@ -66,6 +67,21 @@ describe('theme breakpoints', () => {
       expect(matches(SHORT_PANEL_MQ, width, height)).toBe(short)
     },
   )
+
+  it.each([
+    ['a small phone', 320, 568, true],
+    ['a phone', 390, 844, true],
+    ['the widest phone', 440, 956, true],
+    ['a phone held sideways', 844, 390, true],
+    ['the widest phone held sideways', 956, 440, true],
+    ['a small Android tablet', 600, 960, false],
+    ['an iPad mini', 744, 1133, false],
+    ['an iPad', 820, 1180, false],
+    ['an iPad mini held sideways', 1133, 744, false],
+    ['a low window on a laptop', 1280, 400, false],
+  ])('%s: as small as a phone: %s by %s, %s', (_, width, height, small) => {
+    expect(matches(PHONE_SCREEN_MQ, width, height)).toBe(small)
+  })
 
   it('calls a phone held sideways a short window', () => {
     expect(matches(SHORT_MQ, 844, 390)).toBe(true)

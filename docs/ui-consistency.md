@@ -162,9 +162,11 @@ zoom. The decisions and their reasons are in the wiki (Foundations, Layout and S
 
 - `_hover` already asks for a mouse. In raw CSS, write `HOVER_MQ`. What a hover shows must also show
   on touch and on focus.
-- A finger gets 44 by 44 on any touch screen (`TOUCH_MQ`), and the look does not change. `Button`
-  does it for its small sizes. Anything else drawn smaller takes `touchTargetCss` (a positioned
-  control), `hitAreaOverlayCss` (a filled one) or `hitAreaGrowth` (a line of text).
+- A finger gets 44 by 44 on any touch screen (`TOUCH_MQ`). Grow the target, not the look: `Button`
+  does it for its small sizes, and anything else drawn smaller takes `touchTargetCss` (a positioned
+  control), `hitAreaOverlayCss` (a filled one) or `hitAreaGrowth` (a line of text). Where that would
+  cover the control beside it (the date picker's days and times, a list of links), draw it 44 tall on
+  touch, or give the rows more room.
 - Never tell a phone from the browser's name, or from the window's width in JS.
 
 **Checking it:** 320, 360, 390, 430, 768, 820, 1024, 1180, 1280, 1440, 1920, 844 x 390, and 200% and
@@ -258,5 +260,7 @@ Per route: replace inline UI with primitives → confirm correct shell → remov
 - ✅ One card recipe sitewide (`lg` + hairline + `e1`/`e2`/`e3`). ❌ Ad-hoc `2xl` cards or raw shadows.
 - ✅ Tokens via `@ui` primitives / Chakra tokens. ❌ Inline `style`/hardcoded hex in pages.
 - ✅ Motion 150–200ms, respect `prefers-reduced-motion`. ❌ `#1447E6` as a primary CTA.
+- ✅ Keyframes in the theme (`chakraSystem.ts`, `keyframes`). ❌ `@keyframes` in a component's `css`: Chakra
+  empties it, without an error, and nothing moves.
 - ✅ 44px to tap on any touch screen, even when the control looks smaller; visible focus rings.
 - ✅ A card asks its container how wide it is. ❌ `md:` or `@media` inside a card, a row or a form.

@@ -46,14 +46,17 @@ type HeaderProps = {
   onToggleBlock: () => void
 }
 
-/** The task name's line in the header (12px text), in px. */
+/** The two lines of the header, the person's name and the task's, in px. */
+const NAME_LINE_PX = 30
 const TASK_LINE_PX = 18
 
 /**
- * The space above and below the header's one row, in steps of 4px: the task
- * link's tap area reaches down through the lower one.
+ * The space above and below the header's one row, in steps of 4px. The name's
+ * tap area reaches up through the upper one and the task's down through the
+ * lower one: they share the row, so neither can take from the other.
  */
 const HEADER_PY = { rest: 2.5, short: 1 } as const
+const nameLinkReach = (py: number) => hitAreaGrowth(NAME_LINE_PX, py * 4, 0)
 const taskLinkReach = (py: number) => hitAreaGrowth(TASK_LINE_PX, 0, py * 4)
 
 function MenuItem({
@@ -263,7 +266,14 @@ function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
   const party = thread.otherParty
   const title = threadTitle(thread, t)
   const heading = (
-    <Heading as="h2" fontSize="md" letterSpacing="0" truncate>
+    <Heading
+      as="h2"
+      fontSize="md"
+      letterSpacing="0"
+      {...hitAreaLabel}
+      display="block"
+      truncate
+    >
       {title}
     </Heading>
   )
@@ -277,8 +287,10 @@ function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
             display="block"
             minW={0}
             color="text.default"
-            borderRadius="md"
             _hover={{ textDecoration: 'none', opacity: 0.8 }}
+            {...nameLinkReach(HEADER_PY.rest)}
+            {...hitAreaLinkFocusRing}
+            css={{ [SHORT_THREAD]: nameLinkReach(HEADER_PY.short) }}
           >
             {heading}
           </Link>

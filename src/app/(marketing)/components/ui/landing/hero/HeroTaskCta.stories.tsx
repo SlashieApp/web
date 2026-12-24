@@ -135,29 +135,47 @@ export const Mobile: Story = {
   },
 }
 
-/** A 390 phone: one 52px pill with the button inside, and no pencil. */
+/** One 52px pill with the button inside, the placeholder whole, the pencil or not. */
+async function expectOnePill(canvasElement: HTMLElement, pencilShows: boolean) {
+  await document.fonts.ready
+  const pill = getPill(canvasElement)
+  await expect(pill.getBoundingClientRect().height).toBe(52)
+  const submit = within(canvasElement).getByRole('button', { name: postTask })
+  await expect(submit.getBoundingClientRect().right).toBeLessThanOrEqual(
+    pill.getBoundingClientRect().right,
+  )
+  const pencil = pill.querySelector('[data-hero-task-pencil]') as Element
+  await expect(getComputedStyle(pencil).display).toBe(
+    pencilShows ? 'flex' : 'none',
+  )
+  await expectWholePlaceholder(canvasElement)
+}
+
+/** A 390 phone: the pencil, the placeholder and the button share the pill. */
 export const Phone: Story = {
   ...viewportAt(390),
   decorators: [
     (Story) => (
-      // The window less its two 16px gutters.
-      <Box maxW="358px">
+      // The window less its two gutters.
+      <Box maxW="357px">
         <Story />
       </Box>
     ),
   ],
-  play: async ({ canvasElement }) => {
-    await document.fonts.ready
-    const pill = getPill(canvasElement)
-    await expect(pill.getBoundingClientRect().height).toBe(52)
-    const submit = within(canvasElement).getByRole('button', { name: postTask })
-    await expect(submit.getBoundingClientRect().right).toBeLessThanOrEqual(
-      pill.getBoundingClientRect().right,
-    )
-    const pencil = pill.querySelector('[data-hero-task-pencil]') as Element
-    await expect(getComputedStyle(pencil).display).toBe('none')
-    await expectWholePlaceholder(canvasElement)
-  },
+  play: ({ canvasElement }) => expectOnePill(canvasElement, true),
+}
+
+/** A 375 phone: the pencil gives its room to the placeholder. */
+export const SmallPhone: Story = {
+  ...viewportAt(375),
+  decorators: [
+    (Story) => (
+      <Box maxW="342px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: ({ canvasElement }) => expectOnePill(canvasElement, false),
 }
 
 /** Traditional Chinese copy (zh_hk bag) in the same bar. */

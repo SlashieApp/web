@@ -336,7 +336,7 @@ When touching UI:
 - Dark ink on green CTAs — never white on green.
 - One primary CTA per focused region.
 - Visible `:focus-visible`; keyboard order matches visual order.
-- Touch targets 44×44 on any touch screen, without changing the look.
+- Touch targets 44×44 on any touch screen. Grow the target, not the look, unless it would cover the control beside it.
 - Works from 320 to 1920 wide, on a phone held sideways and at 400% zoom, with long real words. Nothing pinned sits under the notch, the home bar or the keyboard.
 - SVG icons only (no emoji-as-icon).
 - Async > ~300ms → skeleton/progress; disable submit while loading.

@@ -6,6 +6,7 @@ import { LuCheck } from 'react-icons/lu'
 import { COOKIE_BANNER_HEIGHT_VAR } from '@/app/cookieBannerLayout'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { SHORT_CONTACT_MQ } from '@/theme/breakpoints'
 import { safeArea } from '@/theme/safeArea'
 import { Button, Card, Link, SafetyNotice } from '@ui'
 
@@ -81,7 +82,7 @@ export function ProfileContactCard(props: ProfileContactProps) {
  * Below lg: the same action in a bar that sticks to the foot of the page. It
  * is the last thing in the page's own flow, so it has its own room there and
  * never hides the end of the page. It stays clear of the home bar and of the
- * cookie banner. In a window under 20em tall it does not stick.
+ * cookie banner. In a window too short for that it does not stick.
  */
 export function ProfileContactBar(props: ProfileContactProps) {
   const copy = useContactCopy(props)
@@ -92,7 +93,7 @@ export function ProfileContactBar(props: ProfileContactProps) {
       bottom={`max(16px, ${safeArea.bottom}, calc(var(${COOKIE_BANNER_HEIGHT_VAR}, 0px) + 8px))`}
       zIndex={10}
       containerType="inline-size"
-      css={{ '@media (height < 20em)': { position: 'static' } }}
+      css={{ [`@media ${SHORT_CONTACT_MQ}`]: { position: 'static' } }}
       data-profile-contact-bar=""
     >
       <Stack
