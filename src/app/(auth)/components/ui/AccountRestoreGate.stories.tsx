@@ -42,7 +42,7 @@ async function expectStatusSpacing(canvas: Canvas) {
   })
   const note = canvas.getByText(/Restoring brings your profile back/)
   const restore = canvas.getByRole('button', { name: 'Restore my account' })
-  const signOut = canvas.getByRole('button', { name: 'Sign out' })
+  const signOut = canvas.getByRole('button', { name: 'Log out' })
   // The card's text block: the title (in its own wrapper) and the note under it.
   const text = title.parentElement?.parentElement as HTMLElement
   const header = text.parentElement as HTMLElement

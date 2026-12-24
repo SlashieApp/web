@@ -64,7 +64,7 @@ export const WithNotice: Story = {
   args: {
     notice: (
       <AuthAlert tone="info">
-        Sign in to restore your account. You'll be asked to confirm.
+        Log in to restore your account. You'll be asked to confirm.
       </AuthAlert>
     ),
     children: <Button w="full">Log in</Button>,

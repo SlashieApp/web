@@ -208,12 +208,12 @@ export const CustomerBecomeWorker: Story = {
   },
 }
 
-/** Signed out: Sign in to quote. */
+/** Signed out: Log in to quote. */
 export const GuestSignIn: Story = {
   ...desktop,
   ...cta({ viewer: 'visitor' }),
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('link', { name: 'Sign in to quote' })
+    await within(canvasElement).findByRole('link', { name: 'Log in to quote' })
   },
 }
 

@@ -24,14 +24,14 @@
       "bodyNoDate": "It will be permanently deleted 30 days after you asked. Until then your profile, tasks and quotes are hidden.",
       "keepNote": "Restoring brings your profile back. Tasks and quotes that were cancelled stay cancelled.",
       "restore": "Restore my account",
-      "signOut": "Sign out",
+      "signOut": "Log out",
       "restored": "Welcome back. Your account is restored.",
       "restoreFailed": "We couldn't restore your account. Please try again."
     },
     "google": {
       "failedTitle": "Could not sign in with Google",
       "failedDescription": "Something went wrong. Try again.",
-      "popupFailedTitle": "Google sign-in failed",
+      "popupFailedTitle": "Google login failed",
       "popupFailedDescription": "Allow pop-ups for this site, then try again.",
       "blockedTitle": "Confirm you are 18 or over",
       "blockedDescription": "Tick the confirmation boxes, then continue with Google."

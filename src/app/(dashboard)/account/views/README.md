@@ -2,7 +2,7 @@
 
 `/account` is the **Account** section of the settings home (its top and the
 links to Profile and Plan & billing come from the `(dashboard)` layout). It is
-where you stay reachable and safe: **Contact**, **Sign-in and security**,
+where you stay reachable and safe: **Contact**, **Login and security**,
 **Notifications and language**, then **Delete account**, in one 720px column.
 How other people see you lives on `/profile`; your plan lives on `/billing`.
 
@@ -22,13 +22,13 @@ have their own bags (`components/ui/contact/i11n.json`,
 | `social` | Google or Apple only | yes | "Set a password": new and confirm (`setPassword`, needs a sign-in from the last 10 minutes); the email row says to add a password before changing the email | yes |
 | `suspended` | `me.disabled`, or a request failed with ACCOUNT_DISABLED | no: no buttons, switches off | no button | no (the API refuses it) |
 
-## Sign-in and security
+## Login and security
 
 One row per way in, then This device (Log out):
 
 | Row | Shows | Action |
 |---|---|---|
-| Password | "Sign in with {email} and your password." or "Not set yet." | Change password / Set a password (dialog) |
+| Password | "Log in with {email} and your password." or "Not set yet." | Change password / Set a password (dialog) |
 | Google / Apple, linked | "Linked as {provider address}" (`googleLoginEmail` / `appleLoginEmail`; an Apple Hide My Email relay shows the same way). Not the account email | Unlink (confirm dialog, `unlinkLoginMethod`) |
 | Google / Apple, not linked | "Not linked" | Link (dialog with the provider's own button in token mode, `linkLoginMethod`; no sign-in, the session and the account email stay) |
 
@@ -66,7 +66,7 @@ are shared with worker setup's phone step.
 | Row view | When | Badge | Action |
 |---|---|---|---|
 | `emailVerified` | Verified email on an account with a password | Verified | Change (password + link to the new address) |
-| `emailLocked` | Verified email on a Google / Apple-only account | Verified | none; "To change this email, add a password under Sign-in and security first." |
+| `emailLocked` | Verified email on a Google / Apple-only account | Verified | none; "To change this email, add a password under Login and security first." |
 | `emailUnverified` | Email not confirmed | Not verified | Verify (sends the link) |
 | `emailPending` | A new email waits for its link | none | Resend link, Cancel change |
 | `phoneMissing` | No number saved | none | Add phone |

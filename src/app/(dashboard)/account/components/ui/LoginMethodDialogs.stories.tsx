@@ -138,7 +138,7 @@ async function expectLinkSpacing(canvasElement: HTMLElement) {
   const button = bodyColumn(body).firstElementChild as HTMLElement
 
   await expect(dialog).toHaveAccessibleDescription(
-    /Choose the Google account you want to sign in with/,
+    /Choose the Google account you want to log in with/,
   )
   await expect(gapBelow(title, description as HTMLElement)).toBe(
     formSpace.titleToSubtitle,

@@ -18,7 +18,7 @@ one config file here; `index.ts` maps names to configs and
 | `loading` | First load, nothing cached | Skeleton in the page's shape | none |
 | `loadError` | Query failed, nothing cached | Could not load this profile | Try again |
 | `unavailable` | No profile: private, suspended, banned, deleting, deleted or an unknown id (noindex) | Profile unavailable | Back to search |
-| `worker.guest` | Signed out, worker profile | Hero, stats, worker sections, Trust; Save asks to sign in | Sign in to contact {name} |
+| `worker.guest` | Signed out, worker profile | Hero, stats, worker sections, Trust; Save asks to sign in | Log in to contact {name} |
 | `worker.visitor` | Signed in, no quote or job with them (`ACCEPT_QUOTE_FIRST`), and the API says this viewer can't ask them to quote (`canAskToQuote` false: opted out, a block) | Same, plus Leave a review when eligible | Post a task |
 | `worker.askable` | The same, and `worker.viewer.canAskToQuote` is true (FE-507) | Same as `worker.visitor` | Ask {name} to quote: the chooser when `askableTasks` has rows, else Post a task carrying the worker (`/tasks/create?askWorker=<id>`) |
 | `worker.quoted` | They quoted on your open task (`OPEN_QUOTE`) | Same | View {name}'s quote (`#task-quotes`) |

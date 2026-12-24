@@ -70,7 +70,7 @@
     "contact": {
       "heading": "Get in touch",
       "actions": {
-        "signIn": "Sign in to contact {name}",
+        "signIn": "Log in to contact {name}",
         "postTask": "Post a task",
         "askToQuote": "Ask {name} to quote",
         "viewQuote": "View {name}'s quote",

@@ -56,7 +56,7 @@
       "INVALID_EMAIL": "Enter a valid email address.",
       "EMAIL_UNCHANGED": "That's already your email.",
       "EMAIL_OR_PHONE_IN_USE": "This is already registered to another account.",
-      "EMAIL_CHANGE_NOT_ALLOWED": "Add a password under Sign-in and security first, then you can change your email.",
+      "EMAIL_CHANGE_NOT_ALLOWED": "Add a password under Login and security first, then you can change your email.",
       "RESEND_VERIFICATION_RATE_LIMITED": "Please wait 2 minutes before resending.",
       "INVALID_PHONE_NUMBER": "Enter a valid UK mobile number (07… or +44…).",
       "PHONE_VERIFICATION_RATE_LIMITED": "Too many attempts. Try again in about an hour.",
@@ -66,7 +66,7 @@
       "INVALID_VERIFICATION_CODE": "Enter the 6-digit code from your SMS.",
       "INVALID_OR_EXPIRED_VERIFICATION": "That code is wrong or has expired. Request a new one.",
       "PHONE_VERIFICATION_NOT_REQUESTED": "Request a code first.",
-      "REAUTH_REQUIRED": "For your security, sign out and sign in again, then change your number within 10 minutes."
+      "REAUTH_REQUIRED": "For your security, log out and log in again, then change your number within 10 minutes."
     }
   },
   "zh_hk": {

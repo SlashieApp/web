@@ -139,7 +139,7 @@ export const ChangeWithoutPassword: Story = {
       page(canvasElement).getByRole('button', { name: 'Send code' }),
     )
     await expect(
-      await page(canvasElement).findByText(/sign out and sign in again/),
+      await page(canvasElement).findByText(/log out and log in again/),
     ).toBeInTheDocument()
   },
 }

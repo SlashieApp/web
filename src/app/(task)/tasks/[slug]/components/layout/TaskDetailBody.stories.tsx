@@ -219,7 +219,7 @@ export const OnTheLines1920: Story = onTheLines(1920)
 
 // ------------------------------------------------------------- viewers
 
-/** Signed out, task open: earn line and "Sign in to quote". */
+/** Signed out, task open: earn line and 'Log in to quote'. */
 export const VisitorOpen: Story = {
   ...desktop,
   ...page({ viewer: 'visitor', task: openTask }),

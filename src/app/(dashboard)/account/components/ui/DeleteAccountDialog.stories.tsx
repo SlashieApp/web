@@ -88,7 +88,7 @@ export const GoogleOnly: Story = {
   decorators: [api(), withAuthWidgets()],
   play: async ({ canvasElement }) => {
     await expect(
-      await page(canvasElement).findByText(/sign in again first/),
+      await page(canvasElement).findByText(/log in again first/),
     ).toBeInTheDocument()
     await expect(
       page(canvasElement).getByRole('button', { name: 'Delete my account' }),
@@ -188,7 +188,7 @@ export const ReauthExpired: Story = {
       await page(canvasElement).findByRole('alert'),
     ).toHaveTextContent('more than 10 minutes ago')
     await expect(
-      page(canvasElement).getByText(/sign in again first/),
+      page(canvasElement).getByText(/log in again first/),
     ).toBeInTheDocument()
   },
 }
@@ -408,7 +408,7 @@ export const ReauthSpacing: Story = {
       'Here is what happens:',
       4,
     )
-    const block = await expectReauthPrompt(dialog, /sign in again first/)
+    const block = await expectReauthPrompt(dialog, /log in again first/)
     if (!block) return
     await expect(gapBelow(list, block.text)).toBe(formSpace.fieldGap)
     await expect(
@@ -430,7 +430,7 @@ export const ReauthSpacingPhone: Story = {
       canvasElement,
       'Delete your account?',
     )
-    await expectReauthPrompt(dialog, /sign in again first/)
+    await expectReauthPrompt(dialog, /log in again first/)
     expectNoHorizontalOverflow(body)
   },
 }

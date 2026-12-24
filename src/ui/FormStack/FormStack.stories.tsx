@@ -32,7 +32,7 @@ type Story = StoryObj<typeof meta>
 export const Fields: Story = {
   render: (args) => (
     <FormStack {...args} maxW="420px">
-      <FormField label="Email" helperText="Used to sign in.">
+      <FormField label="Email" helperText="Used to log in.">
         <Input placeholder="you@example.com" type="email" />
       </FormField>
       <FormField label="Password" errorText="Use at least 8 characters.">

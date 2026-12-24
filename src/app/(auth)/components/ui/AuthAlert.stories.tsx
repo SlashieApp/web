@@ -39,7 +39,7 @@ export const Info: Story = {
   args: {
     tone: 'info',
     children:
-      'Your account will be deleted on 12 November 2030. Sign in before then to restore it.',
+      'Your account will be deleted on 12 November 2030. Log in before then to restore it.',
   },
 }
 

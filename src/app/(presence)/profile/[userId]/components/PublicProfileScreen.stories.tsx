@@ -130,7 +130,7 @@ export const WorkerGuest: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('link', { name: 'Sign in to contact Alex' }),
+      await canvas.findByRole('link', { name: 'Log in to contact Alex' }),
     ).toHaveAttribute(
       'href',
       `/login?next=${encodeURIComponent('/profile/user-1')}`,
@@ -567,7 +567,7 @@ export const Phone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const links = await canvas.findAllByRole('link', {
-      name: 'Sign in to contact Alex',
+      name: 'Log in to contact Alex',
     })
     await expect(links).toHaveLength(1)
     await expect(canvas.getByRole('button', { name: 'Back' })).toBeVisible()

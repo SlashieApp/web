@@ -40,7 +40,7 @@ const meta = {
   },
   args: {
     label: 'Email',
-    helperText: 'Used to sign in and receive quote updates.',
+    helperText: 'Used to log in and receive quote updates.',
     children: null,
   },
 } satisfies Meta<typeof FormField>

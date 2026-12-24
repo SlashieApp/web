@@ -10,7 +10,7 @@
     "home": "Go to the home page",
     "cookieBanner": {
       "ariaLabel": "Cookie consent",
-      "body": "Essential cookies keep you signed in. Analytics is optional. We do not record your screen. {link}.",
+      "body": "Essential cookies keep you logged in. Analytics is optional. We do not record your screen. {link}.",
       "policy": "Cookie Policy",
       "essentialOnly": "Essential only",
       "acceptAll": "Accept all",

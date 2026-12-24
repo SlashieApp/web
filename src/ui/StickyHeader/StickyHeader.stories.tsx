@@ -33,7 +33,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     title: 'Account',
-    description: 'Email, phone and sign-in. How others see you is in Profile.',
+    description: 'Email, phone and login. How others see you is in Profile.',
     backAriaLabel: 'Go back',
     onBack: () => {},
   },

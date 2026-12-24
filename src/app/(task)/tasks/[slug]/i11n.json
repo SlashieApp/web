@@ -30,7 +30,7 @@
     "mobile": {
       "shareTask": "Share task",
       "sendQuote": "Send a quote",
-      "signInToQuote": "Sign in to quote",
+      "signInToQuote": "Log in to quote",
       "tabOverview": "Overview"
     },
     "cta": {
@@ -60,7 +60,7 @@
       "flexibleWhen": "Flexible",
       "message": "Message",
       "yourCustomer": "Your customer",
-      "signInToQuote": "Sign in to quote",
+      "signInToQuote": "Log in to quote",
       "browseTasks": "Browse other tasks",
       "clientBudget": "Client budget"
     },
@@ -308,7 +308,7 @@
         "C2": "Workers can send quotes while your task is open.",
         "C3": "Workers can send quotes while your task is open.",
         "C4": "Workers can send quotes while your task is open.",
-        "W1": "Sign in to send a quote.",
+        "W1": "Log in to send a quote.",
         "W2": "Become a worker to compete on this task.",
         "W3": "Be the first to quote. Customers compare price and availability.",
         "W4": "See what others are bidding, then send yours.",
@@ -601,7 +601,7 @@
       "earnItemHeadline": "You can earn {amount} an item",
       "earnCustomHeadline": "You can earn {amount} {unit}",
       "customerSubline": "Become a worker to quote on this task.",
-      "guestSubline": "Sign in as a worker to send a quote.",
+      "guestSubline": "Log in as a worker to send a quote.",
       "awardedHeadline": "Worker booked",
       "awardedSubline": "This task has been awarded to a worker.",
       "taskCompletedHeadline": "Task completed",

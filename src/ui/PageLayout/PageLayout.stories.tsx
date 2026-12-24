@@ -38,7 +38,7 @@ function Block({ id, title }: { id: string; title: string }) {
 const body = (
   <>
     <Block id="block" title="Contact" />
-    <Block id="block-2" title="Sign-in and security" />
+    <Block id="block-2" title="Login and security" />
   </>
 )
 
@@ -51,7 +51,7 @@ const meta = {
   parameters: { layout: 'fullscreen' },
   args: {
     title: 'Account',
-    description: 'Email, phone and sign-in.',
+    description: 'Email, phone and login.',
     onBack: fn(),
     backAriaLabel: 'Go back',
     children: body,
@@ -234,7 +234,7 @@ export const Header: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    await expect(canvas.getByText('Email, phone and sign-in.')).toBeVisible()
+    await expect(canvas.getByText('Email, phone and login.')).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Go back' })).toBeVisible()
   },
 }

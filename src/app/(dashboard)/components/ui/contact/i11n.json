@@ -14,7 +14,7 @@
       "verifyPhone": "Verify",
       "changePhone": "Change"
     },
-    "locked": "To change this email, add a password under Sign-in and security first.",
+    "locked": "To change this email, add a password under Login and security first.",
     "pendingEmail": "Waiting for you to open the link we sent to {email}. Your current email stays on your account until then.",
     "pendingPhone": "Waiting for the code we texted to {phone}. Your current number stays on your account until then.",
     "resendLink": "Resend link",

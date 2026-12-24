@@ -14,7 +14,7 @@ import { AccountSignInCard } from './ui/AccountSignInCard'
 import { DeleteAccountSection } from './ui/DeleteAccountSection'
 
 /**
- * Settings, Account (views/README.md): Contact, Sign-in and security,
+ * Settings, Account (views/README.md): Contact, Login and security,
  * Notifications and language, then Delete account, in one column. The view
  * decides what can change; the dashboard gate owns loading and errors.
  */

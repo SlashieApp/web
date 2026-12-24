@@ -64,9 +64,9 @@ every form view.
 
 | Notice | Link | Copy |
 |---|---|---|
-| Deletion scheduled | `?deletion=YYYY-MM-DD` (after requesting deletion) | Your account will be deleted on {date}. Sign in before then to restore it. |
-| Deletion scheduled, no date | `?deletion=1` | Your account will be deleted in 30 days. Sign in before then to restore it. |
-| Restore | `?restore=1` (deletion emails) | Sign in to restore your account. You'll be asked to confirm. |
+| Deletion scheduled | `?deletion=YYYY-MM-DD` (after requesting deletion) | Your account will be deleted on {date}. Log in before then to restore it. |
+| Deletion scheduled, no date | `?deletion=1` | Your account will be deleted in 30 days. Log in before then to restore it. |
+| Restore | `?restore=1` (deletion emails) | Log in to restore your account. You'll be asked to confirm. |
 
 ## After sign-in
 

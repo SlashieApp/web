@@ -27,7 +27,7 @@ import bag from '../i11n.json'
 
 /**
  * FE-198: what a signed-in account waiting for deletion sees instead of the
- * app. Only Restore (BE `restoreAccount`) or Sign out; nothing else works for
+ * app. Only Restore (BE `restoreAccount`) or Log out; nothing else works for
  * that account until it is restored.
  */
 export function AccountRestoreScreen({

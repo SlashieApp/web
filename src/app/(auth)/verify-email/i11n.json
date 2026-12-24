@@ -9,7 +9,7 @@
     "successTitle": "Email confirmed",
     "successDescription": "This confirms your email address only. Redirecting you now...",
     "changedTitle": "Email changed",
-    "changedDescription": "Your account email is now {email}. Sign in with it from now on.",
+    "changedDescription": "Your account email is now {email}. Log in with it from now on.",
     "invalidTitle": "Invalid link",
     "invalidDescription": "This verification link is missing or malformed. Open the link from your email, or request a new one.",
     "errorTitle": "Link expired or invalid",

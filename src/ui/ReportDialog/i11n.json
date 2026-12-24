@@ -39,7 +39,7 @@
     "rateLimitedGeneric": "You’ve sent too many reports. Please wait a bit and try again.",
     "selfNotAllowed": "You can’t report your own listing.",
     "targetNotFound": "We couldn’t find that listing. It may have been removed.",
-    "loginRequired": "Sign in to send a report.",
+    "loginRequired": "Log in to send a report.",
     "reportMessage": "Report message",
     "reportMessageAria": "Report this message",
     "titleMessage": "Report this message",

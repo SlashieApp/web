@@ -48,7 +48,7 @@ export const Password: Story = {
     )
     for (const section of [
       'Contact',
-      'Sign-in and security',
+      'Login and security',
       'Notifications and language',
       'Delete account',
     ]) {
@@ -61,9 +61,7 @@ export const Password: Story = {
     ).toBeVisible()
     await expect(canvas.getByText('Email and password')).toBeVisible()
     await expect(
-      canvas.getByText(
-        'Sign in with sam.carter@example.com and your password.',
-      ),
+      canvas.getByText('Log in with sam.carter@example.com and your password.'),
     ).toBeVisible()
     await expect(canvas.getAllByText('Not linked')).toHaveLength(2)
   },
@@ -205,7 +203,7 @@ export const Social: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText(/add a password under Sign-in and security/),
+      await canvas.findByText(/add a password under Login and security/),
     ).toBeVisible()
     await expect(
       canvas.queryByRole('button', { name: 'Change password' }),
