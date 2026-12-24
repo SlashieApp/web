@@ -135,11 +135,11 @@
   "zh_hk": {
     "metadata": {
       "title": "收費方案 | Slashie",
-      "description": "客戶免費使用 Slashie。工作者每月有免費報價，或訂閱 Slashie Pro 無限報價。任務付款由客戶和工作者直接安排。"
+      "description": "顧客免費使用 Slashie。工作者每月有免費報價，或訂閱 Slashie Pro 無限報價。任務付款由顧客和工作者直接安排。"
     },
     "header": {
       "heading": "簡單方案，清楚報價。",
-      "body": "客戶免費發佈任務。工作者先免費開始，需要無限報價時再升級。"
+      "body": "顧客免費發佈任務。工作者先免費開始，需要無限報價時再升級。"
     },
     "intervals": {
       "month": "月",
@@ -176,7 +176,7 @@
           "每月可為最多 {count} 個新任務報價",
           "在地圖上瀏覽任務",
           "展示你的檔案和評價",
-          "就任務與客戶傳送訊息"
+          "就任務與顧客傳送訊息"
         ]
       },
       "unlimited": {
@@ -187,7 +187,7 @@
           "可隨時在「方案與帳單」取消"
         ]
       },
-      "purchasesNote": "你會以信用卡經 Stripe 付款。",
+      "purchasesNote": "你會以信用卡或扣賬卡經 Stripe 付款。",
       "paidStatus": {
         "trialing": "免費試用至 {date}。",
         "endsOn": "{date} 結束",
@@ -201,8 +201,8 @@
         "notFinished": "未完成",
         "notFinishedNote": "你的結帳未完成。如你已付款，可能需要幾分鐘才會在這裡顯示。"
       },
-      "cardNeeded": "開始試用需提供信用卡",
-      "customerSoon": "客戶版 Slashie Pro 即將推出。"
+      "cardNeeded": "開始試用需提供付款卡資料",
+      "customerSoon": "顧客版 Slashie Pro 即將推出。"
     },
     "counting": {
       "free": {
@@ -218,7 +218,7 @@
         "body": "想為多少任務報價都可以。這是報價用的訂閱，絕不會從你接到的工作中抽成。"
       },
       "snippet": {
-        "sent": "已發送報價",
+        "sent": "已傳送報價",
         "updated": "已更新報價",
         "freePlan": "免費方案",
         "used": "本月已用 {used} / {count}",
@@ -227,15 +227,15 @@
       }
     },
     "unavailable": {
-      "heading": "暫時無法載入收費",
-      "body": "目前未能載入方案詳情。客戶發佈任務一律免費，工作者亦可免費開始。",
+      "heading": "暫時未能載入收費",
+      "body": "目前未能載入方案詳情。顧客發佈任務一律免費，工作者亦可免費開始。",
       "retry": "再試一次",
       "browse": "瀏覽任務"
     },
     "faq": {
       "heading": "常見問題",
       "customers": {
-        "question": "客戶需要付費嗎？",
+        "question": "顧客需要付費嗎？",
         "answer": "不需要。發佈任務、比較報價和選擇工作者都是免費的。"
       },
       "freeQuotes": {
@@ -244,11 +244,11 @@
       },
       "unlimited": {
         "question": "Slashie Pro 包括甚麼？",
-        "answer": "無限報價。這是發送報價的訂閱，並非從你接到的工作中收取的費用。"
+        "answer": "無限報價。這是傳送報價的訂閱，並非從你接到的工作中收取的費用。"
       },
       "payments": {
         "question": "工作者如何收款？",
-        "answer": "客戶在 Slashie 以外直接付款給工作者。Slashie 不會持有或經手任何工作款項，亦不抽佣金。"
+        "answer": "顧客在 Slashie 以外直接付款給工作者。Slashie 不會持有或經手任何工作款項，亦不抽佣金。"
       },
       "trial": {
         "question": "免費試用結束後會怎樣？",

@@ -79,7 +79,7 @@
       "checkInbox": "查看收件匣",
       "sent": "驗證電郵已傳送，請查看你的收件匣。",
       "tooSoon": "請等候 2 分鐘再重新傳送。",
-      "failed": "無法傳送驗證電郵，請稍後再試。"
+      "failed": "未能傳送驗證電郵，請稍後再試。"
     },
     "change": {
       "title": "更改電郵",
@@ -92,7 +92,7 @@
       "needPassword": "請輸入你目前的密碼。",
       "sentTitle": "請查看你的新收件匣",
       "sentBody": "我們已傳送連結到 {email}。打開連結後，你的電郵便會更改。",
-      "failed": "無法開始更改電郵，請再試一次。"
+      "failed": "未能開始更改電郵，請再試一次。"
     },
     "phone": {
       "titleAdd": "加入聯絡電話",
@@ -114,7 +114,7 @@
       "invalidPhone": "請輸入有效的英國手提電話號碼（+44）。",
       "samePhone": "這已經是你已驗證的號碼。",
       "needCode": "請輸入短訊中的 6 位數驗證碼。",
-      "sendFailed": "無法傳送驗證碼，請稍後再試。",
+      "sendFailed": "未能傳送驗證碼，請稍後再試。",
       "verifyFailed": "驗證碼無效，請再試一次。",
       "changedTitle": "電話號碼已更改",
       "changedBody": "你的新號碼已驗證，現已加入帳戶。",
@@ -130,8 +130,8 @@
       "RESEND_VERIFICATION_RATE_LIMITED": "請等候 2 分鐘再重新傳送。",
       "INVALID_PHONE_NUMBER": "請輸入有效的英國手提電話號碼（07… 或 +44…）。",
       "PHONE_VERIFICATION_RATE_LIMITED": "嘗試次數過多，請約一小時後再試。",
-      "TWILIO_VERIFY_NOT_CONFIGURED": "電話驗證暫時無法使用，請稍後再試。",
-      "PHONE_VERIFICATION_FAILED": "無法傳送或核對你的驗證碼，請稍後再試。",
+      "TWILIO_VERIFY_NOT_CONFIGURED": "暫時未能使用電話驗證，請稍後再試。",
+      "PHONE_VERIFICATION_FAILED": "未能傳送或核對你的驗證碼，請稍後再試。",
       "PHONE_CHANGE_REQUIRES_VERIFICATION": "要更改已驗證的號碼，請以我們傳送的短訊驗證碼確認新號碼。",
       "INVALID_VERIFICATION_CODE": "請輸入短訊中的 6 位數驗證碼。",
       "INVALID_OR_EXPIRED_VERIFICATION": "驗證碼錯誤或已過期，請重新索取。",

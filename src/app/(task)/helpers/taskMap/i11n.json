@@ -17,7 +17,7 @@
     "taskMapLabel": "這項任務的位置地圖",
     "mapTitle": "地圖",
     "pinOpensTask": "{pin}。查看任務詳情。",
-    "cluster": "這裏有 {count} 個任務",
+    "cluster": "這裡有 {count} 個任務",
     "resetNorth": "將地圖轉回正北",
     "zoomIn": "放大",
     "zoomOut": "縮小",

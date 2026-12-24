@@ -92,9 +92,9 @@
     "apple": {
       "continue": "使用 Apple 繼續",
       "failedTitle": "未能使用 Apple 登入",
-      "failedDescription": "出現問題，請再試。",
+      "failedDescription": "出現問題，請再試一次。",
       "popupBlocked": "請允許此網站的彈出視窗，然後再使用 Apple 繼續。",
-      "unavailable": "暫時未能使用 Apple 登入，請再試或改用電郵。",
+      "unavailable": "暫時未能使用 Apple 登入，請再試一次或改用電郵。",
       "blockedTitle": "請確認你年滿 18 歲",
       "blockedDescription": "先勾選確認選項，再使用 Apple 繼續。"
     },
@@ -110,9 +110,9 @@
     },
     "google": {
       "failedTitle": "未能使用 Google 登入",
-      "failedDescription": "出現問題，請再試。",
+      "failedDescription": "出現問題，請再試一次。",
       "popupFailedTitle": "Google 登入失敗",
-      "popupFailedDescription": "請允許此網站的彈出視窗，然後再試。",
+      "popupFailedDescription": "請允許此網站的彈出視窗，然後再試一次。",
       "blockedTitle": "請確認你年滿 18 歲",
       "blockedDescription": "先勾選確認選項，再使用 Google 繼續。"
     },
@@ -138,9 +138,9 @@
     "tryAgainIn": "{seconds} 秒後再試",
     "messages": {
       "securityCheckRequired": "請先完成安全檢查。",
-      "securityCheckFailed": "安全檢查失敗或已逾時，請重新完成後再試。",
+      "securityCheckFailed": "安全檢查失敗或已逾時，請重新完成後再試一次。",
       "rateLimited": "嘗試次數過多，請稍後再試。",
-      "networkError": "無法連接 Slashie，請檢查網絡連線後再試。"
+      "networkError": "未能連接 Slashie，請檢查網絡連線後再試一次。"
     },
     "resend": {
       "sent": "已傳送驗證電郵，請查看你的收件匣。",
@@ -149,7 +149,7 @@
     },
     "verifyBanner": {
       "ariaLabel": "驗證你的電郵",
-      "text": "請驗證你的電郵，以便發佈任務和發送報價。",
+      "text": "請驗證你的電郵，以便發佈任務和傳送報價。",
       "checkInbox": "查看收件匣",
       "resend": "重新傳送電郵"
     },

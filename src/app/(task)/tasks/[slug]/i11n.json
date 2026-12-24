@@ -631,8 +631,8 @@
       "browse": "搜尋任務"
     },
     "error": {
-      "heading": "無法載入此任務",
-      "description": "請檢查網絡連線後再試。",
+      "heading": "未能載入此任務",
+      "description": "請檢查網絡連線後再試一次。",
       "retry": "再試一次",
       "browse": "搜尋任務"
     },
@@ -667,7 +667,7 @@
       "askingPrice": "你的報價",
       "yourQuote": "你的報價",
       "quoteSentValue": "已傳送",
-      "awaitingReview": "等待任務發佈者審核",
+      "awaitingReview": "等待顧客審核",
       "underBudget": "低於預算 {amount}",
       "overBudget": "高於預算 {amount}",
       "matchesBudget": "與預算相同",
@@ -678,10 +678,10 @@
       "completed": "已完成",
       "flexibleWhen": "時間彈性",
       "message": "傳送訊息",
-      "yourCustomer": "你的客戶",
+      "yourCustomer": "你的顧客",
       "signInToQuote": "登入以報價",
       "browseTasks": "瀏覽其他任務",
-      "clientBudget": "客戶預算"
+      "clientBudget": "顧客預算"
     },
     "reviews": {
       "heading": "評價",
@@ -741,13 +741,13 @@
         },
         "TASK_SUSPENDED": {
           "SLASHIE": "Slashie 暫停了此任務",
-          "POSTER_SUSPENDED": "因發佈者帳戶被暫停，此任務已暫停"
+          "POSTER_SUSPENDED": "因顧客帳戶被暫停，此任務已暫停"
         },
         "TASK_UNSUSPENDED": "此任務已恢復",
         "QUOTE_SENT": {
-          "you": "你送出了報價",
-          "named": "{name} 送出了報價",
-          "anon": "一位工作者送出了報價"
+          "you": "你傳送了報價",
+          "named": "{name} 傳送了報價",
+          "anon": "一位工作者傳送了報價"
         },
         "QUOTE_UPDATED": {
           "you": "你更新了報價",
@@ -865,7 +865,7 @@
       "pricing": "價格",
       "payment": "付款",
       "photoAlt": "{title} 照片 {n}",
-      "ownerFallback": "任務發佈者",
+      "ownerFallback": "顧客",
       "viewProfile": "查看 {name} 的公開檔案",
       "viewsColdStart": "新任務：正在觸達工作者",
       "locationApproxPill": "大概位置。預約後會顯示確切地址。",
@@ -916,7 +916,7 @@
     },
     "trust": {
       "linkLabel": "付款方式說明",
-      "workerBody": "Slashie 從不處理工作款項。議定價格後由顧客直接付款給你。報價與預訂在此完成，金錢往來不經平台。"
+      "workerBody": "Slashie 從不處理工作款項。議定價格後由顧客直接付款給你。報價與預約在此完成，金錢往來不經平台。"
     },
     "quotes": {
       "heading": "報價",
@@ -930,7 +930,7 @@
         "W1": "登入以傳送報價。",
         "W2": "成為工作者即可競投此任務。",
         "W3": "成為第一個報價。顧客會比較價格與檔期。",
-        "W4": "先看看其他人的出價，再送出你的。",
+        "W4": "先看看其他人的出價，再傳送你的。",
         "W5": "顧客正在審核報價。",
         "W6": "你的報價已被接受。",
         "W8": "此任務已不再接受新報價。"
@@ -1013,12 +1013,12 @@
       "notAcceptingQuotes": "此任務已不再接受新報價。",
       "verifyEmailBeforeQuote": "傳送報價前請先驗證電郵。請檢查收件匣或從橫幅重新傳送。",
       "quoteFailed": "未能傳送你的報價。你輸入的內容仍在，請再試一次。",
-      "quoteSentTitle": "報價已送出",
+      "quoteSentTitle": "報價已傳送",
       "quoteSentSuccess": "報價已成功提交。",
-      "acceptFailed": "無法接受此報價。",
+      "acceptFailed": "未能接受此報價。",
       "quoteAcceptedTitle": "報價已接受",
-      "cancelFailed": "無法取消此任務。",
-      "withdrawQuoteFailed": "無法撤回你的報價。",
+      "cancelFailed": "未能取消此任務。",
+      "withdrawQuoteFailed": "未能撤回你的報價。",
       "quoteWithdrawnTitle": "已撤回報價",
       "quoteWithdrawnSuccess": "顧客將不會再看到你的報價。",
       "slotsInvalid": "請檢查你建議的時間：每個時間都需要日期和未來的開始時間。"
@@ -1027,7 +1027,7 @@
       "cancel": "取消",
       "completedToast": "工作已完成",
       "cancelledToast": "預約已取消",
-      "actionFailed": "操作未成功。請重新整理後再試。"
+      "actionFailed": "操作未成功。請重新整理後再試一次。"
     },
     "invoice": {
       "heading": "發票",
@@ -1055,13 +1055,13 @@
       "totalHint": "議定價格：{amount}",
       "methodsLabel": "你希望的收款方式",
       "methodsHint": "這裡不會儲存銀行資料。請在訊息或備註中提供。",
-      "noteLabel": "備註（可選）",
+      "noteLabel": "備註（選填）",
       "notePlaceholder": "例如：額外零件，或你的付款參考編號",
       "submit": "傳送發票",
       "submitChange": "傳送新發票",
       "keep": "暫時不要",
       "paidTitle": "將這張發票標記為已付款？",
-      "paidBody": "請在 {name} 向你支付 {amount} 後才這樣做。工作會隨即完成，而且無法還原。",
+      "paidBody": "請在 {name} 向你支付 {amount} 後才這樣做。工作會隨即完成，而且無法復原。",
       "disputeTitle": "對這張發票提出異議？",
       "disputeBody": "告訴 {name} 有甚麼問題。對方可以傳送更正的發票。Slashie 不會介入，你可以隨時舉報 {name}。",
       "disputeReasonLabel": "有甚麼問題？",
@@ -1092,7 +1092,7 @@
       "cancelBooking": "取消預約",
       "rescheduleTitle": "建議新時間",
       "rescheduleBody": "提出一至兩個時間。{name} 可選擇其中一個，或提出其他時間。在此之前預約維持不變。",
-      "rescheduleSubmit": "發送請求",
+      "rescheduleSubmit": "傳送請求",
       "cancelTitle": "要求取消這個預約？",
       "cancelBody": "{name} 接受後，預約才會取消。",
       "cancelSubmit": "要求取消",
@@ -1103,7 +1103,7 @@
       "withdraw": "撤回請求",
       "acceptCancel": "接受取消",
       "declineCancel": "保留預約",
-      "requestSentToast": "已發送請求",
+      "requestSentToast": "已傳送請求",
       "updatedToast": "預約已更新",
       "cancelNowTitle": "取消這個預約？",
       "cancelNowBody": "這會為你和 {name} 結束預約，而且無法復原。{name} 會即時收到通知。",
@@ -1136,18 +1136,18 @@
     },
     "serverErrors": {
       "TASK_SUSPENDED": "此任務已暫停，無法更改。",
-      "WORKER_VERIFICATION_REQUIRED": "你要先完成工作者核實，才可以發送報價。",
+      "WORKER_VERIFICATION_REQUIRED": "你要先完成工作者核實，才可以傳送報價。",
       "WORKER_NOT_VERIFIED": "這位工作者尚未完成核實，暫時未能預約。",
       "COUNTERPARTY_SUSPENDED": "對方帳戶已暫停，目前無法進行此操作。",
       "TASK_ALREADY_OPEN": "此任務已經開放。",
       "TASK_NOT_REOPENABLE": "此任務無法重新開放。",
       "WORKER_NOT_SUSPENDED": "工作者帳戶仍然有效，無法重新開放此預約。",
-      "TASK_CHANGED": "此任務剛剛有變更，請重新整理再試。",
+      "TASK_CHANGED": "此任務剛剛有變更，請重新整理後再試一次。",
       "QUOTE_NOT_AVAILABLE": "你目前未能為此任務報價。",
       "ACCOUNT_DISABLED": "你的帳戶已被暫停。如你認為有誤，請聯絡客服。",
       "ORDER_CLOSE_RETIRED": "現在以發票完成工作。請重新整理頁面查看。",
       "ORDER_NOT_STARTED": "預約時間開始後才可以這樣做。",
-      "ORDER_NOT_ACTIVE": "這個預約已有變更。請重新整理後再試。",
+      "ORDER_NOT_ACTIVE": "這個預約已有變更。請重新整理後再試一次。",
       "ON_THE_WAY_TOO_EARLY": "預約時間前 3 小時起才可以這樣做。",
       "ON_THE_WAY_TOO_LATE": "這個預約已不能再這樣做。",
       "ON_THE_WAY_ALREADY_SENT": "你已表示正在途中。",
@@ -1169,7 +1169,7 @@
       "ownerTaskHeadline": "你的任務",
       "ownerBookedHeadline": "已預約工作者",
       "ownerBookedSubline": "在訊息中安排工作。完成後，工作者會向你傳送發票，你直接付款給對方。",
-      "workerBookedHeadline": "你已獲預訂此工作",
+      "workerBookedHeadline": "你已獲預約做這份工作",
       "workerBookedSubline": "在訊息中安排工作。完成後，在這裡傳送發票，直接收款。",
       "workerSetOffSubline": "出發時通知 {name}。工作完成後，傳送你的發票。",
       "onTheWayWorkerHeadline": "你正在途中",
@@ -1208,8 +1208,8 @@
       "cancelledVisitorSubline": "此任務已不再活躍。",
       "openQuotesHeadline": "開放報價中",
       "openQuotesCountHeadline": "開放報價中：目前 {count} 個",
-      "openQuotesSubline": "送出你的價格與檔期以爭取此工作。",
-      "quoteSentHeadline": "報價已送出",
+      "openQuotesSubline": "傳送你的價格與檔期以爭取此工作。",
+      "quoteSentHeadline": "報價已傳送",
       "quoteUpdatedHeadline": "報價已更新",
       "quoteSentSubline": "顧客已收到你的報價。有回覆時我們會通知你。",
       "earnHeadline": "你可賺取 {amount}",
@@ -1220,14 +1220,14 @@
       "earnItemHeadline": "你可賺取每件 {amount}",
       "earnCustomHeadline": "你可賺取 {amount}（{unit}）",
       "customerSubline": "成為工作者即可為此任務報價。",
-      "guestSubline": "請以工作者身分登入以傳送報價。",
-      "awardedHeadline": "已預訂工作者",
+      "guestSubline": "請以工作者身份登入以傳送報價。",
+      "awardedHeadline": "已預約工作者",
       "awardedSubline": "此任務已選定工作者。",
       "taskCompletedHeadline": "任務已完成",
       "taskCompletedSubline": "此任務已不再接受報價。",
-      "bookedByOtherHeadline": "已由其他人預訂",
+      "bookedByOtherHeadline": "已由其他人預約",
       "browseSubline": "瀏覽附近其他任務。",
-      "otherBookingEndedSubline": "任務發佈者可能會重新開放此任務，你的報價仍然有效。",
+      "otherBookingEndedSubline": "顧客可能會重新開放此任務，你的報價仍然有效。",
       "quoteClosedHeadline": "報價已結束",
       "quoteClosedSubline": "你的預約已結束。你可以傳送新的報價。"
     },

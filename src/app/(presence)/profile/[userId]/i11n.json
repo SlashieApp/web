@@ -143,7 +143,7 @@
     "back": "返回",
     "userType": {
       "worker": "工作者",
-      "customer": "客戶"
+      "customer": "顧客"
     },
     "hero": {
       "verified": "已驗證",
@@ -152,7 +152,7 @@
       "saved": "已收藏",
       "saveAria": "收藏呢位工作者",
       "savedAria": "取消收藏",
-      "saveFailed": "無法更新收藏，請再試一次。",
+      "saveFailed": "未能更新收藏，請再試一次。",
       "leaveReview": "撰寫評價",
       "pro": "Pro",
       "proLabel": "Slashie Pro"
@@ -186,8 +186,8 @@
       "reviewsCount": "{count} 則評價",
       "reviewsCountOne": "1 則評價",
       "reviewsThreshold": "滿 3 則評價後先會顯示平均分。",
-      "reviewsEmpty": "尚未有評價。完成工作後，評價會顯示喺呢度。",
-      "fromCustomer": "來自客戶",
+      "reviewsEmpty": "尚未有評價。完成工作後，評價會在這裡顯示。",
+      "fromCustomer": "來自顧客",
       "fromWorker": "來自工作者",
       "anonymousAuthor": "一位 Slashie 用戶",
       "aboutJob": "工作：{job}",
@@ -213,7 +213,7 @@
         "locked": "接受 {name} 的報價後，先會解鎖聯絡資料。",
         "ask": "{name} 會收到通知，並自行決定是否報價。",
         "quoted": "{name} 已為你的任務報價。",
-        "booked": "你同 {name} 有一份工作。請喺工作頁面傳訊息。"
+        "booked": "你和 {name} 有一份工作。請在工作頁面傳送訊息。"
       }
     },
     "trust": {
@@ -230,14 +230,14 @@
       "edit": "編輯檔案",
       "hidden": {
         "title": "你的檔案已隱藏",
-        "body": "只有你睇到呢一頁。開啟檔案可見度，讓其他人搵到你。"
+        "body": "只有你看到這一頁。開啟檔案可見度，讓其他人找到你。"
       },
       "visibility": "檔案設定"
     },
     "status": {
       "error": {
-        "title": "無法載入此檔案",
-        "body": "發生錯誤。請檢查連線後再試。"
+        "title": "未能載入此檔案",
+        "body": "發生錯誤。請檢查網絡連線後再試一次。"
       },
       "unavailable": {
         "title": "無法查看此檔案",
@@ -251,14 +251,14 @@
     },
     "activity": {
       "heading": "你的活動",
-      "intro": "只有你睇到呢一部分。訪客睇唔到協定總額、日曆或連續紀錄。",
+      "intro": "只有你看到這部分。訪客看不到協定總額、日曆或連續紀錄。",
       "empty": "尚未有已完成的活動。",
       "rangeMonth": "本月",
       "rangeLastMonth": "上個月",
       "rangeYear": "今年",
       "historySearchLabel": "搜尋已完成的工作",
       "historySearchPlaceholder": "標題、類別或地區",
-      "historyEmpty": "呢個範圍沒有已完成的工作。",
+      "historyEmpty": "這段期間沒有已完成的工作。",
       "historyRoleWorker": "我做的",
       "historyRoleCustomer": "我發佈的",
       "calendarLabel": "已完成工作日曆",

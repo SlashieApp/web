@@ -42,7 +42,7 @@
     "submit": "建立帳戶",
     "loginPrompt": "已有帳戶？",
     "loginLink": "登入",
-    "marketingOptIn": "向我發送 Slashie 的最新消息和貼士（可選）。你可隨時在帳戶設定中關閉。",
+    "marketingOptIn": "向我傳送 Slashie 最新消息和貼士（選填）。你可隨時在帳戶設定中關閉。",
     "namePlaceholder": "例如：陳大文",
     "validation": {
       "fullNameRequired": "請輸入你的全名。",

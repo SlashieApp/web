@@ -565,9 +565,9 @@
     "back": "返回",
     "continue": "繼續",
     "finish": "開始報價",
-    "optional": "可選填",
+    "optional": "選填",
     "loadErrorTitle": "未能載入你的設定",
-    "loadErrorBody": "請檢查網絡連線後再試。你已儲存的內容仍然保留。",
+    "loadErrorBody": "請檢查網絡連線後再試一次。你已儲存的內容仍然保留。",
     "retry": "再試一次",
     "leave": "離開設定",
     "completeTitle": "你已成為工作者",
@@ -608,7 +608,7 @@
       "identity": {
         "label": "身份核實",
         "title": "核實你的身份",
-        "description": "我們會確認你是你本人。通過後，客戶會在你的個人檔案看到「已核實」標記。"
+        "description": "我們會確認你是你本人。通過後，顧客會在你的個人檔案看到「已核實」標記。"
       },
       "rightToWork": {
         "label": "工作權",
@@ -779,7 +779,7 @@
       "utrInvalid": "UTR 是十個數字。"
     },
     "serverErrors": {
-      "INVALID_SETUP_SUB_STEP": "這一步出現問題。請重新整理頁面再試。",
+      "INVALID_SETUP_SUB_STEP": "這一步出現問題。請重新整理頁面後再試一次。",
       "INVALID_NAME": "請輸入你的名字和姓氏。",
       "INVALID_DATE_OF_BIRTH": "請輸入有效的出生日期。",
       "UNDERAGE": "你必須年滿 18 歲才可在 Slashie 工作。",
@@ -802,19 +802,19 @@
       "INVALID_COORDINATES": "未能在地圖上找到這個地方。請試用城鎮名稱或完整郵遞區號。",
       "INVALID_RADIUS": "請選擇最多 50 英里的服務距離。",
       "TOO_MANY_PORTFOLIO_URLS": "最多可加入 12 張相片。",
-      "INVALID_PORTFOLIO_URL": "你的作品集中有一項未能儲存。請移除後再試。",
+      "INVALID_PORTFOLIO_URL": "你的作品集中有一項未能儲存。請移除後再試一次。",
       "TOO_MANY_PORTFOLIO_UPLOADS": "你在短時間內上載了很多相片。請一小時後再試。",
       "PHONE_NOT_VERIFIED": "繼續之前請驗證你的電話號碼。",
       "WORKER_SETUP_INCOMPLETE": "請先完成之前的步驟。",
       "WORKER_PROFILE_INCOMPLETE": "你的個人檔案尚未完成。",
-      "RIGHT_TO_WORK_SHARE_CODE_INVALID": "分享碼有九個字元，以 W 開頭。請檢查後再試。",
+      "RIGHT_TO_WORK_SHARE_CODE_INVALID": "分享碼有九個字元，以 W 開頭。請檢查後再試一次。",
       "RIGHT_TO_WORK_ALREADY_VERIFIED": "你的工作權已核實，不用再提交。",
       "RIGHT_TO_WORK_PASSPORT_UNAVAILABLE": "護照核實尚未開放，開放時我們會通知你。",
       "DATE_OF_BIRTH_REQUIRED": "請先在「關於你」填寫出生日期。",
       "VERIFICATION_UNAVAILABLE": "暫時未能儲存，請稍後再試。",
       "TAX_DETAILS_UNAVAILABLE": "暫時未能儲存，請稍後再試。",
-      "TAX_DETAILS_NI_NUMBER_INVALID": "這個國民保險號碼無效。請檢查後再試。",
-      "TAX_DETAILS_UTR_INVALID": "UTR 是十個數字。請檢查後再試。"
+      "TAX_DETAILS_NI_NUMBER_INVALID": "這個國民保險號碼無效。請檢查後再試一次。",
+      "TAX_DETAILS_UTR_INVALID": "UTR 是十個數字。請檢查後再試一次。"
     },
     "missing": {
       "VERIFIED_CONTACT_METHOD": "請驗證你的電話號碼。",
@@ -982,8 +982,8 @@
     "checks": {
       "done": "完成",
       "savedTitle": "已儲存",
-      "optionalNote": "你可以稍後再做。核實要求啟用後，你要完成這一步才可以發送報價。",
-      "requiredNote": "你要完成這一步才可以發送報價。",
+      "optionalNote": "你可以稍後再做。核實要求啟用後，你要完成這一步才可以傳送報價。",
+      "requiredNote": "你要完成這一步才可以傳送報價。",
       "identity": {
         "states": {
           "comingSoon": {

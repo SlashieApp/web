@@ -45,7 +45,7 @@ export function formatDate(iso: unknown, dateLocale = 'en-GB') {
         ? iso
         : null
 
-  if (!d || Number.isNaN(d.getTime())) return '—'
+  if (!d || Number.isNaN(d.getTime())) return '–'
 
   return new Intl.DateTimeFormat(dateLocale, {
     dateStyle: 'medium',

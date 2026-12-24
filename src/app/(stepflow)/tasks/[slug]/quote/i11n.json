@@ -173,12 +173,12 @@
       "quote.message": {
         "label": "訊息",
         "title": "給顧客的訊息",
-        "description": "說明你會點樣完成工作，以及報價包括甚麼。"
+        "description": "說明你會如何完成工作，以及報價包括甚麼。"
       },
       "quote.availability": {
         "label": "時間",
         "title": "你甚麼時候可以開工？",
-        "description": "提供一至兩個確實時間。顧客接受你的報價時會揀選其中一個。"
+        "description": "提供一至兩個確實時間。顧客接受你的報價時會選擇其中一個。"
       },
       "quote.photos": {
         "label": "相片",
@@ -226,7 +226,7 @@
     },
     "visibilityCallout": {
       "title": "誰會看到你的報價",
-      "body": "送出後，任何人都可以看到你的價錢、時間和留言。只有顧客會看到你的名字和個人檔案。"
+      "body": "傳送後，任何人都可以看到你的價錢、時間和留言。只有顧客會看到你的名字和個人檔案。"
     },
     "gate": {
       "backToTask": "返回任務",

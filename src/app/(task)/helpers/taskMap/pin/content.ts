@@ -6,7 +6,7 @@ export function pinPriceText(task: TaskMapTask): string {
   const p = task.priceLabel?.trim()
   if (p) return p
   const line = (task.detailLine ?? '').trim()
-  if (!line) return '—'
+  if (!line) return '–'
   const head = line.split('·')[0]?.trim()
   return head || line
 }

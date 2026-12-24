@@ -11,7 +11,7 @@
     "method": {
       "CASH": "現金",
       "BANK_TRANSFER": "銀行轉帳",
-      "CARD": "刷卡付款"
+      "CARD": "以卡付款"
     },
     "separator": "、"
   }

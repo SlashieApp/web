@@ -105,7 +105,7 @@ export const TraditionalChinese: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText('請驗證你的電郵，以便發佈任務和發送報價。'),
+      await canvas.findByText('請驗證你的電郵，以便發佈任務和傳送報價。'),
     ).toBeVisible()
     await expect(canvas.getByRole('link', { name: '查看收件匣' })).toBeVisible()
     await expect(

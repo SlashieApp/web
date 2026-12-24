@@ -15,10 +15,10 @@
   },
   "zh_hk": {
     "metadata": {
-      "title": "查看收件箱 | Slashie",
+      "title": "查看收件匣 | Slashie",
       "description": "開啟 Slashie 驗證電郵，或重新索取驗證連結。"
     },
-    "title": "查看你的收件箱",
+    "title": "查看你的收件匣",
     "descriptionPrefix": "我們已傳送驗證連結至",
     "descriptionFallbackEmail": "你的電郵地址",
     "descriptionSuffix": "開啟連結即可驗證帳戶；等候期間你仍可繼續瀏覽。",

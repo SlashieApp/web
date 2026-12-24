@@ -305,7 +305,7 @@ export const ZhHk: Story = {
     ).toBeVisible()
     await expect(
       canvas.getByText(
-        '送出後，任何人都可以看到你的價錢、時間和留言。只有顧客會看到你的名字和個人檔案。',
+        '傳送後，任何人都可以看到你的價錢、時間和留言。只有顧客會看到你的名字和個人檔案。',
       ),
     ).toBeVisible()
     await expect(

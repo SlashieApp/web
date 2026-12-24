@@ -919,7 +919,7 @@ export const ZhHkWorkerBookedByOther: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText('已由其他人預訂。你無法在此傳送訊息。'),
+      await canvas.findByText('已由其他人預約。你無法在此傳送訊息。'),
     ).toBeVisible()
     await expect(canvas.queryByRole('textbox')).toBeNull()
   },

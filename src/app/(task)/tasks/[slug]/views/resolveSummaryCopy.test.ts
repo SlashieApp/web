@@ -127,7 +127,7 @@ describe('on the way', () => {
       'Tell Jordan when you set off. Send your invoice when the work is done.',
     ])
     expect(lines('worker.booked.setOff', {}, 'zh_hk')).toEqual([
-      '你已獲預訂此工作',
+      '你已獲預約做這份工作',
       '出發時通知 Jordan。工作完成後，傳送你的發票。',
     ])
   })
@@ -222,7 +222,7 @@ describe('reopenSubline (BE-113)', () => {
       'The owner may reopen this task. Your quote still counts.',
     )
     expect(line('worker.otherBookingEnded', false, 'zh_hk')).toBe(
-      '任務發佈者可能會重新開放此任務，你的報價仍然有效。',
+      '顧客可能會重新開放此任務，你的報價仍然有效。',
     )
   })
 })

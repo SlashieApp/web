@@ -78,7 +78,7 @@ describe('the payment methods a poster accepts (FE-599)', () => {
     expect(paymentMethodsLine(all, bag.en)).toBe(
       'Cash, Bank transfer, Pay by card',
     )
-    expect(paymentMethodsLine(all, bag.zh_hk)).toBe('現金、銀行轉帳、刷卡付款')
+    expect(paymentMethodsLine(all, bag.zh_hk)).toBe('現金、銀行轉帳、以卡付款')
     expect(paymentMethodsLine({ paymentMethod: Cash }, bag.en)).toBe('Cash')
     expect(paymentMethodsLine({}, bag.en)).toBeNull()
   })

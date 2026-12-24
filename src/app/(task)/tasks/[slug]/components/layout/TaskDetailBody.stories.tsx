@@ -664,7 +664,7 @@ export const PhoneWorkerSetOffZhHk: Story = {
   ...phone,
   ...pageInChinese(setOffPage),
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, '你已獲預訂此工作'),
+    expectView(canvasElement, '你已獲預約做這份工作'),
 }
 
 /** Phone, the customer while the worker is on the way (FE-718). */

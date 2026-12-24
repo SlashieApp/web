@@ -290,12 +290,12 @@ export const RecheckNeededZhPhone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { name: '你的核查' }),
+      await canvas.findByRole('heading', { name: '你的核實' }),
     ).toBeVisible()
     await expect(canvas.getByText('需要重新核實')).toBeVisible()
     await expect(canvas.getByText('即將推出')).toBeVisible()
     await expect(canvas.getByText('已存檔')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: '完成核查' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: '完成核實' })).toBeVisible()
     await expect(
       canvasElement.ownerDocument.documentElement.scrollWidth,
     ).toBeLessThanOrEqual(390)

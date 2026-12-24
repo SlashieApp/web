@@ -147,7 +147,7 @@
         "activating": "啟用中"
       },
       "bodies": {
-        "customer": "客戶版 Slashie Pro 即將推出。工作者現在就可以使用，無限次報價。",
+        "customer": "顧客版 Slashie Pro 即將推出。工作者現在就可以使用，無限次報價。",
         "workerSetup": "完成工作者個人檔案設定後，方案便會開始。",
         "free": "每月可為 {count} 個新任務報價，或升級為無限報價。",
         "priceUnavailable": "暫時未能載入價格。",
@@ -188,7 +188,7 @@
         "trialThenPrice": "{trial}，之後 {priceLine}",
         "thenPrice": "之後 {priceLine}",
         "price": "{priceLine}",
-        "cardNeeded": "開始試用需提供信用卡"
+        "cardNeeded": "開始試用需提供付款卡資料"
       },
       "trial": {
         "days": "免費 {count} 日",
@@ -241,7 +241,7 @@
         "amountForever": "每月減 {amount}"
       },
       "problems": {
-        "NOT_FOUND": "找不到這個優惠碼，請檢查後再試。",
+        "NOT_FOUND": "找不到這個優惠碼，請檢查後再試一次。",
         "EXPIRED": "這個優惠碼已過期。",
         "USED_UP": "這個優惠碼已被用完。",
         "NOT_FOR_THIS_PLAN": "這個優惠碼不適用於 Slashie Pro。",

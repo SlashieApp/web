@@ -73,7 +73,7 @@
     "quotesWarning": "已有 {count} 位工作者報價。他們不會收到你的變更通知，如有重要變更，請傳訊息告訴他們。",
     "quotesWarningOne": "已有 1 位工作者報價。對方不會收到你的變更通知，如有重要變更，請傳訊息告訴對方。",
     "quotesWarningHeading": "已有工作者報價",
-    "contactKeep": "不揀選便會保留你目前的選擇。",
+    "contactKeep": "不更改便會保留你目前的選擇。",
     "sections": {
       "photos": "相片",
       "contact": "聯絡方式"
@@ -89,7 +89,7 @@
     },
     "status": {
       "loadErrorTitle": "未能載入此任務",
-      "loadErrorBody": "請檢查網絡連線再試。",
+      "loadErrorBody": "請檢查網絡連線後再試一次。",
       "notFoundTitle": "此任務無法查看",
       "notFoundBody": "任務可能已被移除，或連結有誤。",
       "notOwnerTitle": "只有發佈者可以編輯此任務",

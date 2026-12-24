@@ -142,7 +142,7 @@
     "loadError": "未能載入你的訊息。",
     "notFoundTitle": "無法查看此對話",
     "notFoundBody": "對話可能已被移除，或你已無權查看。",
-    "retry": "再試",
+    "retry": "再試一次",
     "emptyTitle": "未有訊息",
     "emptyBody": "你任務的報價、預約及訊息會在這裡顯示。",
     "pickThread": "選擇一個對話來查看。",
@@ -182,7 +182,7 @@
       "ACCOUNT_DISABLED": "你的帳戶已被暫停。如你認為有誤，請聯絡客服。"
     },
     "lockedNotice": "報價被接受後，你就可以在這裡傳送訊息。",
-    "bookedByOtherNotice": "已由其他人預訂。你無法在此傳送訊息。",
+    "bookedByOtherNotice": "已由其他人預約。你無法在此傳送訊息。",
     "completedNotice": "任務已完成。你無法在此傳送訊息。",
     "otherBookingEndedNotice": "預約已取消。你暫時無法在此傳送訊息。",
     "systemNotice": "這是 Slashie 的公告，你無法在此回覆。",
@@ -210,7 +210,7 @@
       "accept": "接受",
       "acceptedToast": "報價已接受",
       "acceptedToastHint": "預約詳情在任務頁面。",
-      "acceptFailed": "無法接受此報價。",
+      "acceptFailed": "未能接受此報價。",
       "status": {
         "pending": "等待回覆",
         "accepted": "已接受",

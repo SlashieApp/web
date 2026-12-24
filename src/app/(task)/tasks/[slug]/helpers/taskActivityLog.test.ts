@@ -87,7 +87,7 @@ describe('taskActivityLines: you, named or anon', () => {
     [
       T.QuoteSent,
       ['You sent a quote', 'Alex Chen sent a quote', 'A worker sent a quote'],
-      ['你送出了報價', 'Alex Chen 送出了報價', '一位工作者送出了報價'],
+      ['你傳送了報價', 'Alex Chen 傳送了報價', '一位工作者傳送了報價'],
     ],
     [
       T.QuoteUpdated,
@@ -133,7 +133,7 @@ describe('taskActivityLines: you, named or anon', () => {
       say({ type: T.QuoteSent, actor: { id: 'user-9', profile: null } }, OWNER),
     ).toBe('Someone sent a quote')
     expect(say({ type: T.QuoteSent, actor: nameless }, OWNER, 'zh_hk')).toBe(
-      '有人 送出了報價',
+      '有人 傳送了報價',
     )
   })
 })
@@ -165,7 +165,7 @@ describe('taskActivityLines: suspensions (BE-108)', () => {
           viewer,
           'zh_hk',
         ),
-      ).toBe('因發佈者帳戶被暫停，此任務已暫停')
+      ).toBe('因顧客帳戶被暫停，此任務已暫停')
     }
   })
 

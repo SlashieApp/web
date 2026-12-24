@@ -27,10 +27,10 @@
     "doneBody": "你已取消訂閱 Slashie 最新消息。你仍會收到有關帳戶及預約的電郵。",
     "doneLink": "改變主意？可在帳戶設定重新開啟",
     "invalidTitle": "此連結無效",
-    "invalidBody": "此取消訂閱連結無效。你可以在帳戶設定關閉推廣電郵。",
+    "invalidBody": "此取消訂閱連結無效。你可以在帳戶設定關閉 Slashie 最新消息電郵。",
     "accountLink": "前往帳戶設定",
     "errorTitle": "未能取消訂閱",
-    "errorBody": "請檢查網絡連線後再試。",
+    "errorBody": "請檢查網絡連線後再試一次。",
     "retry": "再試一次"
   }
 }
