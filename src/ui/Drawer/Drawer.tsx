@@ -29,6 +29,8 @@ import { createPortal } from 'react-dom'
 import { LuX } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
+import { SHORT_PANEL_MQ } from '@/theme/breakpoints'
+import { aboveHomeBar, keyboardFrame, safeArea } from '@/theme/safeArea'
 import {
   APP_OVERLAY_Z_INDEX,
   overlayDescriptionStyle,
@@ -44,6 +46,21 @@ import { useDrawerSheet } from './useDrawerSheet'
 
 /** Matches `Container`: horizontal page gutters. */
 const drawerGutterX = { base: 4, md: 6 } as const
+
+/** Where a scroll to a focused control stops: above a pinned `DrawerBar`. */
+const FOCUS_ABOVE_BAR = aboveHomeBar(`${pinnedBarClearance}px`)
+
+/** The gutters. The edge of the screen the panel hangs from may have a notch. */
+function drawerGutters(placement: DrawerPlacement) {
+  const clearOf = (inset: string) => ({
+    base: `max({spacing.4}, ${inset})`,
+    md: `max({spacing.6}, ${inset})`,
+  })
+  return {
+    pl: placement === 'start' ? clearOf(safeArea.left) : drawerGutterX,
+    pr: placement === 'end' ? clearOf(safeArea.right) : drawerGutterX,
+  }
+}
 
 const DrawerNestingContext = createContext(false)
 const DrawerCloseContext = createContext<(() => void) | null>(null)
@@ -150,6 +167,24 @@ export type DrawerProps = {
   container?: RefObject<HTMLElement | null>
 }
 
+/**
+ * The title, the body and the buttons. The title and the buttons stay put while
+ * the body scrolls between them; in a window too short for that (a phone on its
+ * side) they scroll together, as one.
+ */
+const panelCss = {
+  display: 'contents',
+  [`@media ${SHORT_PANEL_MQ}`]: {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: '1 1 auto',
+    minHeight: 0,
+    overflowY: 'auto',
+    overscrollBehavior: 'contain',
+    '& > .chakra-drawer__body': { flex: '1 0 auto', overflow: 'visible' },
+  },
+} as const
+
 const sheetMotionCss = {
   animation: 'none !important',
   '@media (prefers-reduced-motion: reduce)': {
@@ -200,6 +235,7 @@ export function Drawer({
 }: DrawerProps) {
   const t = useI11n(bag)
   const radius = drawerPanelRadius(placement)
+  const gutters = drawerGutters(placement)
   const isBrowser = useIsBrowser()
   const { present, setPanel, setBackdrop, touchAction } = useDrawerSheet({
     open,
@@ -225,9 +261,9 @@ export function Drawer({
       <DrawerPositioner
         position={container ? 'absolute' : 'fixed'}
         inset="0"
-        // The recipe sizes it to the screen (100vw by 100dvh): in a
-        // container it is the container's size instead.
-        {...(container ? { w: 'full', h: 'full' } : {})}
+        // The recipe sizes it to the screen (100vw by 100dvh): it ends at the
+        // keyboard, and in a container it is the container's size instead.
+        {...(container ? { w: 'full', h: 'full' } : keyboardFrame)}
         zIndex={APP_OVERLAY_Z_INDEX}
         {...(placement === 'bottom'
           ? { justifyContent: 'center', alignItems: 'flex-end' }
@@ -240,7 +276,7 @@ export function Drawer({
           boxShadow="e4"
           display="flex"
           flexDirection="column"
-          maxH={container ? '100%' : '100dvh'}
+          maxH="full"
           w="full"
           maxW={DRAWER_PANEL_MAX_W}
           {...(placement === 'bottom' || placement === 'top'
@@ -260,132 +296,145 @@ export function Drawer({
             },
           }}
         >
-          <DrawerHeader px={drawerGutterX} pt={4} pb={0} flexShrink={0}>
-            {/* The header is a flex row: without `w="full"` this column shrinks
+          <Box css={panelCss}>
+            <DrawerHeader
+              {...gutters}
+              pt={
+                placement === 'bottom' ? 4 : `max({spacing.4}, ${safeArea.top})`
+              }
+              pb={0}
+              flexShrink={0}
+            >
+              {/* The header is a flex row: without `w="full"` this column shrinks
                 to its text, and the handle centres over the title. */}
-            <Stack gap={0} align="stretch" w="full">
-              {placement === 'bottom' ? <SheetHandle /> : null}
-              {/* The title and the description are `formSpace.titleToSubtitle`
+              <Stack gap={0} align="stretch" w="full">
+                {placement === 'bottom' ? <SheetHandle /> : null}
+                {/* The title and the description are `formSpace.titleToSubtitle`
                   apart, edge to edge. The 44px close button is taller than the
                   title, so its margins (-8) take it out of the row's height,
                   and the row's top padding (8) puts the title back where a
                   44px row had it: the description is 8 under the title text,
                   not 8 under a row with slack. */}
-              <Stack gap="form.titleToSubtitle" align="stretch" w="full">
-                <HStack align="center" justify="space-between" gap={3} pt={2}>
-                  <DrawerTitle
-                    fontFamily="body"
-                    fontSize="20px"
-                    fontWeight={500}
-                    letterSpacing="-0.015em"
-                    color="text.default"
-                    lineHeight="28px"
-                    flex={1}
-                    minW={0}
-                  >
-                    {title}
-                  </DrawerTitle>
-                  {/* Unstyled: Chakra floats the close button in the panel's
+                <Stack gap="form.titleToSubtitle" align="stretch" w="full">
+                  <HStack align="center" justify="space-between" gap={3} pt={2}>
+                    <DrawerTitle
+                      fontFamily="body"
+                      fontSize="20px"
+                      fontWeight={500}
+                      letterSpacing="-0.015em"
+                      color="text.default"
+                      lineHeight="28px"
+                      flex={1}
+                      minW={0}
+                    >
+                      {title}
+                    </DrawerTitle>
+                    {/* Unstyled: Chakra floats the close button in the panel's
                       corner, which puts it above the title. Here it is in the
                       row, so the two centre on each other. */}
-                  <DrawerCloseTrigger asChild unstyled>
-                    <UiIconButton
-                      aria-label={t.close}
-                      // A bordered circle (FE-673) whose outer edge is the
-                      // content's right edge, as the body's controls are.
-                      variant="outline"
-                      flexShrink={0}
-                      minW="44px"
-                      minH="44px"
-                      my={-2}
-                    >
-                      <LuX size={20} strokeWidth={2} aria-hidden />
-                    </UiIconButton>
-                  </DrawerCloseTrigger>
-                </HStack>
-                {description ? (
-                  <DrawerDescription {...overlayDescriptionStyle}>
-                    {description}
-                  </DrawerDescription>
-                ) : null}
+                    <DrawerCloseTrigger asChild unstyled>
+                      <UiIconButton
+                        aria-label={t.close}
+                        // A bordered circle (FE-673) whose outer edge is the
+                        // content's right edge, as the body's controls are.
+                        variant="outline"
+                        flexShrink={0}
+                        minW="44px"
+                        minH="44px"
+                        my={-2}
+                      >
+                        <LuX size={20} strokeWidth={2} aria-hidden />
+                      </UiIconButton>
+                    </DrawerCloseTrigger>
+                  </HStack>
+                  {description ? (
+                    <DrawerDescription {...overlayDescriptionStyle}>
+                      {description}
+                    </DrawerDescription>
+                  ) : null}
+                </Stack>
               </Stack>
-            </Stack>
-          </DrawerHeader>
-          <DrawerBody
-            px={drawerGutterX}
-            pt="form.headerToBody"
-            pb={primaryActionLabel || endsInBar ? 0 : 6}
-            flex={1}
-            minH={0}
-            overflowY="auto"
-            display="flex"
-            flexDirection="column"
-            overscrollBehavior="contain"
-            // A pinned DrawerBar covers the foot of the scroll: a control that
-            // takes keyboard focus stops above it, not behind it (WCAG 2.4.11).
-            // Not while focus is in the bar: its buttons sit in that padding,
-            // and focusing one (a press on Save) would scroll the body to its
-            // end.
-            css={{
-              [`&:has([${DRAWER_BAR_ATTR}]):not(:has([${DRAWER_BAR_ATTR}]:focus-within))`]:
-                { scrollPaddingBottom: `${pinnedBarClearance}px` },
-            }}
-          >
-            {/* As wide as the header, so the body lines up with the title
-                even when a call site widens the panel. */}
-            <Box
-              w="full"
+            </DrawerHeader>
+            <DrawerBody
+              {...gutters}
+              pt="form.headerToBody"
+              pb={
+                primaryActionLabel || endsInBar
+                  ? 0
+                  : aboveHomeBar('{spacing.6}')
+              }
               flex={1}
+              minH={0}
+              overflowY="auto"
               display="flex"
               flexDirection="column"
-              minH={0}
+              overscrollBehavior="contain"
+              // A pinned DrawerBar covers the foot of the scroll: a control that
+              // takes keyboard focus stops above it, not behind it (WCAG 2.4.11).
+              // Not while focus is in the bar: its buttons sit in that padding,
+              // and focusing one (a press on Save) would scroll the body to its
+              // end.
+              css={{
+                [`&:has([${DRAWER_BAR_ATTR}]):not(:has([${DRAWER_BAR_ATTR}]:focus-within))`]:
+                  { scrollPaddingBottom: FOCUS_ABOVE_BAR },
+              }}
             >
-              {children}
-              {primaryActionLabel ? (
-                // The box above shrinks to the body (`minH={0}`), so a child
-                // taller than the body overflows it, and the body's own bottom
-                // padding would end before the last row. This spacer is part
-                // of that flow: the last row is `formSpace.bodyToAction` above
-                // the button, scrolled to the end or not.
-                <Box aria-hidden flexShrink={0} pb="form.bodyToAction" />
-              ) : null}
-            </Box>
-          </DrawerBody>
-          {primaryActionLabel ? (
-            <DrawerFooter
-              px={drawerGutterX}
-              pt={0}
-              pb="calc(16px + env(safe-area-inset-bottom, 0px))"
-              flexShrink={0}
-            >
-              <HStack gap="form.inlineGap" w="full">
-                {secondaryActionLabel ? (
+              {/* As wide as the header, so the body lines up with the title
+                even when a call site widens the panel. */}
+              <Box
+                w="full"
+                flex={1}
+                display="flex"
+                flexDirection="column"
+                minH={0}
+              >
+                {children}
+                {primaryActionLabel ? (
+                  // The box above shrinks to the body (`minH={0}`), so a child
+                  // taller than the body overflows it, and the body's own bottom
+                  // padding would end before the last row. This spacer is part
+                  // of that flow: the last row is `formSpace.bodyToAction` above
+                  // the button, scrolled to the end or not.
+                  <Box aria-hidden flexShrink={0} pb="form.bodyToAction" />
+                ) : null}
+              </Box>
+            </DrawerBody>
+            {primaryActionLabel ? (
+              <DrawerFooter
+                {...gutters}
+                pt={0}
+                pb={aboveHomeBar('{spacing.4}')}
+                flexShrink={0}
+              >
+                <HStack gap="form.inlineGap" w="full">
+                  {secondaryActionLabel ? (
+                    <Button
+                      variant="secondary"
+                      size="form"
+                      onClick={() => {
+                        onSecondaryAction?.()
+                        onOpenChange(false)
+                      }}
+                    >
+                      {secondaryActionLabel}
+                    </Button>
+                  ) : null}
                   <Button
-                    variant="secondary"
+                    variant="primary"
+                    flex={1}
+                    minW={0}
                     size="form"
                     onClick={() => {
-                      onSecondaryAction?.()
+                      onPrimaryAction?.()
                       onOpenChange(false)
                     }}
                   >
-                    {secondaryActionLabel}
+                    {primaryActionLabel}
                   </Button>
-                ) : null}
-                <Button
-                  variant="primary"
-                  flex={1}
-                  minW={0}
-                  size="form"
-                  onClick={() => {
-                    onPrimaryAction?.()
-                    onOpenChange(false)
-                  }}
-                >
-                  {primaryActionLabel}
-                </Button>
-              </HStack>
-            </DrawerFooter>
-          ) : null}
+                </HStack>
+              </DrawerFooter>
+            ) : null}
+          </Box>
         </DrawerContent>
       </DrawerPositioner>
     </>

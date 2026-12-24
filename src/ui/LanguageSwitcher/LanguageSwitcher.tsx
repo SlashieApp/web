@@ -21,6 +21,7 @@ import { LuCheck } from 'react-icons/lu'
 
 import { type AppLocale, LOCALES, LOCALE_LABELS } from '@/i18n/locales'
 import { useI11n } from '@/i18n/useI11n'
+import { safeArea } from '@/theme/safeArea'
 import {
   APP_OVERLAY_Z_INDEX,
   overlayDescriptionStyle,
@@ -76,8 +77,8 @@ export function LanguageSwitcher({
           color="text.default"
           w="100vw"
           maxW="100vw"
-          h="100dvh"
-          maxH="100dvh"
+          h="screen"
+          maxH="screen"
           m={0}
           borderRadius={0}
           borderWidth={0}
@@ -97,7 +98,12 @@ export function LanguageSwitcher({
               the row's top padding (8) puts the title back where a 44px row
               had it: the description is 8 under the title text, not 8 under a
               row with slack. */}
-          <DialogHeader px={{ base: 4, md: 8 }} pt={5} pb={0} flexShrink={0}>
+          <DialogHeader
+            px={{ base: 4, md: 8 }}
+            pt={`calc({spacing.5} + ${safeArea.top})`}
+            pb={0}
+            flexShrink={0}
+          >
             <Stack gap="form.titleToSubtitle" maxW="560px" mx="auto" w="full">
               <HStack align="center" justify="space-between" gap={3} pt={2}>
                 <DialogTitle
@@ -128,7 +134,7 @@ export function LanguageSwitcher({
           <DialogBody
             px={{ base: 4, md: 8 }}
             pt="form.headerToBody"
-            pb={8}
+            pb={`calc({spacing.8} + ${safeArea.bottom})`}
             overflowY="auto"
           >
             <Stack maxW="560px" mx="auto" w="full">

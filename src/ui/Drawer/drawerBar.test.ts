@@ -15,7 +15,10 @@ describe('the pinned DrawerBar and keyboard focus (WCAG 2.4.11)', () => {
     expect(bar).toContain("export const DRAWER_BAR_ATTR = 'data-drawer-bar'")
     expect(bar).toContain('[DRAWER_BAR_ATTR]')
     expect(drawer).toContain('&:has([${DRAWER_BAR_ATTR}])')
-    expect(drawer).toContain('scrollPaddingBottom: `${pinnedBarClearance}px`')
+    expect(drawer).toContain(
+      'const FOCUS_ABOVE_BAR = aboveHomeBar(`${pinnedBarClearance}px`)',
+    )
+    expect(drawer).toContain('scrollPaddingBottom: FOCUS_ABOVE_BAR')
     // Not while focus is in the bar: its buttons sit in the padding, and
     // focusing one would scroll the body to its end.
     expect(drawer).toContain(':not(:has([${DRAWER_BAR_ATTR}]:focus-within))')
@@ -23,7 +26,7 @@ describe('the pinned DrawerBar and keyboard focus (WCAG 2.4.11)', () => {
 
   it('the padding is the bar (48 and 16) and the 20 above it', () => {
     expect(pinnedBarClearance).toBe(84)
-    // The bar's own bottom padding is the 16 (`pb={4}`).
-    expect(bar).toContain('pb={4}')
+    // The bar's own bottom padding is the 16, above a phone's home bar.
+    expect(bar).toContain("pb={aboveHomeBar('{spacing.4}')}")
   })
 })

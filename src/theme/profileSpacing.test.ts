@@ -66,8 +66,9 @@ describe('profile editors: one rhythm from the form pieces', () => {
     expect(SURFACES.ProfileEditDrawer).toContain(
       "endsInBar={section === 'personal' || section === 'worker'}",
     )
-    expect(read('src/ui/Drawer/Drawer.tsx')).toContain(
-      'pb={primaryActionLabel || endsInBar ? 0 : 6}',
+    // 24 under the body, above a phone's home bar.
+    expect(read('src/ui/Drawer/Drawer.tsx').replace(/\s+/g, ' ')).toContain(
+      "pb={ primaryActionLabel || endsInBar ? 0 : aboveHomeBar('{spacing.6}') }",
     )
   })
 
@@ -76,7 +77,7 @@ describe('profile editors: one rhythm from the form pieces', () => {
     expect(bar).toContain('gap="form.inlineGap"')
     expect(bar).toContain('position="sticky"')
     expect(bar).toContain('bottom={0}')
-    expect(bar).toContain('pb={4}')
+    expect(bar).toContain("pb={aboveHomeBar('{spacing.4}')}")
     expect(bar).not.toMatch(/\bp[ty]=/)
     expect(bar).not.toContain('borderTop')
   })

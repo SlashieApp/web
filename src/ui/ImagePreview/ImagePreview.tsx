@@ -33,6 +33,7 @@ import {
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { aboveHomeBar, safeArea } from '@/theme/safeArea'
 import {
   APP_OVERLAY_Z_INDEX,
   sdlDialogMotion,
@@ -67,6 +68,16 @@ import {
  * - Controls are dark chips on `bg.invertedRaised`, so they read on any
  *   photo in both themes.
  */
+
+/** The controls' distance from each edge of the screen, clear of its notch. */
+const cornerFrom = (inset: string) => ({
+  base: `max({spacing.3}, ${inset})`,
+  md: `max({spacing.4}, ${inset})`,
+})
+const arrowFrom = (inset: string) => ({
+  base: `max({spacing.2}, ${inset})`,
+  md: `max({spacing.4}, ${inset})`,
+})
 
 export type ImagePreviewItem = { src: string; alt: string }
 
@@ -330,7 +341,8 @@ function PreviewBody({
         justify="center"
         overflow="hidden"
         px={{ base: 2, md: 20 }}
-        py={{ base: 16, md: 20 }}
+        // A share of a short screen: a phone on its side keeps room for the photo.
+        py={{ base: 'min(4rem, 14dvh)', md: 'clamp(3.5rem, 12dvh, 5rem)' }}
         touchAction="none"
         userSelect="none"
         cursor={view.scale > MIN_ZOOM ? 'grab' : undefined}
@@ -372,8 +384,8 @@ function PreviewBody({
       {several ? (
         <Flex
           position="absolute"
-          top={{ base: 3, md: 4 }}
-          insetStart={{ base: 3, md: 4 }}
+          top={cornerFrom(safeArea.top)}
+          insetStart={cornerFrom(safeArea.left)}
           h="44px"
           px={4}
           align="center"
@@ -396,8 +408,8 @@ function PreviewBody({
         <IconButton
           aria-label={t.close}
           position="absolute"
-          top={{ base: 3, md: 4 }}
-          insetEnd={{ base: 3, md: 4 }}
+          top={cornerFrom(safeArea.top)}
+          insetEnd={cornerFrom(safeArea.right)}
           {...controlProps}
         >
           <LuX size={20} strokeWidth={2} aria-hidden />
@@ -409,7 +421,7 @@ function PreviewBody({
           <Flex
             position="absolute"
             insetY={0}
-            insetStart={{ base: 2, md: 4 }}
+            insetStart={arrowFrom(safeArea.left)}
             align="center"
             pointerEvents="none"
           >
@@ -424,7 +436,7 @@ function PreviewBody({
           <Flex
             position="absolute"
             insetY={0}
-            insetEnd={{ base: 2, md: 4 }}
+            insetEnd={arrowFrom(safeArea.right)}
             align="center"
             pointerEvents="none"
           >
@@ -442,7 +454,10 @@ function PreviewBody({
       {/* aria-disabled, not disabled, so a focused button keeps focus at a limit. */}
       <HStack
         position="absolute"
-        bottom={{ base: 4, md: 6 }}
+        bottom={{
+          base: aboveHomeBar('{spacing.4}'),
+          md: aboveHomeBar('{spacing.6}'),
+        }}
         insetX={0}
         justify="center"
         gap={3}
@@ -499,7 +514,7 @@ export function ImagePreview({
           bg="transparent"
           boxShadow="none"
           w="100dvw"
-          h="100dvh"
+          h="screen"
           css={sdlDialogMotion}
         >
           {shown != null && items[shown] ? (

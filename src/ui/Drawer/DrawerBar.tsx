@@ -3,6 +3,9 @@
 import { HStack, type StackProps } from '@chakra-ui/react'
 import { useRef } from 'react'
 
+import { SHORT_PANEL_MQ } from '@/theme/breakpoints'
+import { aboveHomeBar } from '@/theme/safeArea'
+
 import { useKeepFocusClearOfBar } from '../focusClearance'
 
 /** The attribute a drawer's body looks for to keep focus clear of the pinned bar. */
@@ -15,7 +18,9 @@ export type DrawerBarProps = StackProps
  * Save): the last child of the form's `FormStack`, so the last field is
  * `formSpace.bodyToAction` (20) above the buttons, and pinned to the bottom of
  * the drawer while the body scrolls. It has no line and no padding above, and
- * 16 below the buttons, like the drawer's own footer. The buttons keep their
+ * 16 below the buttons (above a phone's home bar), like the drawer's own footer.
+ * In a window too short to pin it (`SHORT_PANEL_MQ`) it is the end of the form.
+ * The buttons keep their
  * places, right-aligned and `inlineGap` (12) apart; the caller makes them
  * `size="form"` (48).
  *
@@ -45,7 +50,8 @@ export function DrawerBar(props: DrawerBarProps) {
       bottom={0}
       zIndex={1}
       bg="bg.surface"
-      pb={4}
+      pb={aboveHomeBar('{spacing.4}')}
+      css={{ [`@media ${SHORT_PANEL_MQ}`]: { position: 'static' } }}
       {...props}
     />
   )

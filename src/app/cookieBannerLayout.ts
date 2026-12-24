@@ -1,3 +1,5 @@
+import { keyboardInset } from '@/theme/safeArea'
+
 /**
  * The cookie banner's height, published on `<html>` while the banner is open
  * and removed when it closes. Anything fixed to the bottom of the screen reads
@@ -20,6 +22,7 @@ export const COOKIE_BANNER_OPEN_ATTR = 'data-cookie-banner-open'
  * Obscured): the open banner's height plus 16px of air, so a control that takes
  * keyboard focus, or a card that scrolls into view, stops above the banner
  * instead of under it. The -16px fallback makes it 0 when the banner is closed
- * (the variable is unset), so nothing else on the site moves.
+ * (the variable is unset), so nothing else on the site moves. An iPhone's
+ * keyboard lies over the page's foot, so its height is added while it is open.
  */
-export const COOKIE_BANNER_SCROLL_PADDING = `calc(var(${COOKIE_BANNER_HEIGHT_VAR}, -16px) + 16px)`
+export const COOKIE_BANNER_SCROLL_PADDING = `calc(var(${COOKIE_BANNER_HEIGHT_VAR}, -16px) + 16px + ${keyboardInset})`

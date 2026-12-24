@@ -14,6 +14,7 @@ import { AppToastHost } from '@/utils/appToast'
 import { clearRetiredStorage } from '@/utils/retiredStorage'
 
 import { CookieConsentBanner } from './CookieConsentBanner'
+import { KeyboardWatcher } from './KeyboardWatcher'
 import { PostHogProvider } from './PostHogProvider'
 import { ThemeProvider } from './ThemeProvider'
 
@@ -36,6 +37,7 @@ export function Providers({ children }: { children: ReactNode }) {
                     <AppToastHost />
                     <AccountRestoreGate>{children}</AccountRestoreGate>
                     <CookieConsentBanner />
+                    <KeyboardWatcher />
                   </MotionConfig>
                 </AnalyticsErrorBoundary>
               </FeedbackProvider>

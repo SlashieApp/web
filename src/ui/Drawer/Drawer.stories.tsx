@@ -4,10 +4,12 @@ import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { KEYBOARD_VAR } from '@/theme/safeArea'
 import { formSpace } from '@/theme/styles'
 
 import { Button } from '../Button'
 import { gapBelow, gapBeside } from '../FormField/formGap.testing'
+import { viewportAt } from '../PageContainer/pageLines.testing'
 import { controlsUnderBar } from '../focusClearance.testing'
 import { Drawer, type DrawerPlacement, type DrawerSize } from './Drawer'
 import { DrawerBar } from './DrawerBar'
@@ -467,6 +469,57 @@ export const OpenScrollingBody: Story = {
     )
     const footer = dialog.querySelector('.chakra-drawer__footer') as HTMLElement
     await expect(getComputedStyle(footer).borderTopWidth).toBe('0px')
+  },
+}
+
+/**
+ * A phone held sideways, the browser's bars showing (844 by 340): there is no
+ * room to keep the title and the button pinned, so they scroll with the body.
+ */
+export const OpenShortWindowScrollsAsOne: Story = {
+  tags: ['!autodocs'],
+  ...viewportAt(844, 340),
+  args: controlled,
+  render: OpenScrollingBody.render,
+  play: async ({ canvasElement }) => {
+    const dialog = await findOpenDialog(canvasElement, 'Filters')
+    const scroller = dialog.firstElementChild as HTMLElement
+    const body = dialog.querySelector('.chakra-drawer__body') as HTMLElement
+    const apply = within(dialog).getByRole('button', { name: 'Apply' })
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    await expect(body.scrollHeight).toBe(body.clientHeight)
+    await expect(apply.getBoundingClientRect().top).toBeGreaterThan(
+      dialog.getBoundingClientRect().bottom,
+    )
+    scroller.scrollTop = scroller.scrollHeight
+    await waitFor(() =>
+      expect(apply.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        dialog.getBoundingClientRect().bottom,
+      ),
+    )
+  },
+}
+
+/** An iPhone's keyboard covers the foot of the page: the drawer ends at the keyboard, its button in view. */
+export const OpenAboveKeyboard: Story = {
+  tags: ['!autodocs'],
+  ...viewportAt(390, 844),
+  args: controlled,
+  render: OpenScrollingBody.render,
+  beforeEach: () => {
+    const { style } = document.documentElement
+    style.setProperty(KEYBOARD_VAR, '336px')
+    return () => style.removeProperty(KEYBOARD_VAR)
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await findOpenDialog(canvasElement, 'Filters')
+    await expect(Math.round(dialog.getBoundingClientRect().bottom)).toBe(
+      844 - 336,
+    )
+    const apply = within(dialog).getByRole('button', { name: 'Apply' })
+    await expect(Math.round(apply.getBoundingClientRect().bottom)).toBe(
+      844 - 336 - 16,
+    )
   },
 }
 

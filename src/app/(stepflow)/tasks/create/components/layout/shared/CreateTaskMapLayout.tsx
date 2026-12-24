@@ -6,8 +6,10 @@ import { type FocusEvent, type ReactNode, type Ref, useState } from 'react'
 import { marketplaceMapMotion } from '@/app/(task)/helpers/marketplaceMap/motion'
 import { TASK_DETAIL_DESKTOP_MAP_SPACER } from '@/app/(task)/tasks/[slug]/helpers/taskDetailLayout'
 import { COOKIE_BANNER_HEIGHT_VAR } from '@/app/cookieBannerLayout'
-import { WEB_MIN_PX } from '@/theme/breakpoints'
+import { COMPACT_MQ } from '@/theme/breakpoints'
+import { SCREEN_ABOVE_KEYBOARD } from '@/theme/safeArea'
 import { sdlMotion } from '@/theme/styles'
+import { isTextField } from '@/utils/watchKeyboard'
 import {
   PageContainer,
   STEP_FLOW_PX,
@@ -16,6 +18,7 @@ import {
   StepFlowBody,
   StepFlowColumn,
   StepFlowHeading,
+  focusBoxOf,
 } from '@ui'
 
 import type { CreateTaskMapMode } from '../../../views'
@@ -37,12 +40,8 @@ const fieldsClearStickyBarCss = {
  */
 function keepFocusedFieldInView(event: FocusEvent<HTMLDivElement>) {
   const field = event.target
-  if (
-    !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-  ) {
-    return
-  }
-  const reveal = () => field.scrollIntoView({ block: 'center' })
+  if (!isTextField(field)) return
+  const reveal = () => focusBoxOf(field).scrollIntoView({ block: 'center' })
   const viewport = window.visualViewport
   window.addEventListener('resize', reveal)
   viewport?.addEventListener('resize', reveal)
@@ -95,10 +94,10 @@ const stageEnterCss = {
 } as SystemStyleObject
 
 /** Phones and tablets: the map above the form, below `lg`. */
-const COMPACT_MQ = `@media screen and (max-width: ${WEB_MIN_PX - 0.02}px)`
+const COMPACT = `@media screen and ${COMPACT_MQ}`
 
 /** The same screens, when the device allows motion. */
-const COMPACT_MOTION_MQ = `${COMPACT_MQ} and (prefers-reduced-motion: no-preference)`
+const COMPACT_MOTION = `${COMPACT} and (prefers-reduced-motion: no-preference)`
 
 /**
  * A step arriving from the side you are heading to (Ryan 22 Nov): Continue
@@ -121,7 +120,7 @@ const stepInCss = (direction: StepDirection) =>
 
 /** Leaving the map on phones: the form slides up from the bottom over it (FE-355). */
 const formRisesCss = {
-  [COMPACT_MOTION_MQ]: {
+  [COMPACT_MOTION]: {
     animationName: 'slide-from-bottom-full',
     animationDuration: sdlMotion.duration.slow,
     animationTimingFunction: sdlMotion.easing.standard,
@@ -130,7 +129,7 @@ const formRisesCss = {
 
 /** That slide is the change's one motion there: the stage does not fade in too. */
 const stageHoldsStillCss = {
-  [COMPACT_MOTION_MQ]: { transitionProperty: 'none' },
+  [COMPACT_MOTION]: { transitionProperty: 'none' },
 } as SystemStyleObject
 
 /**
@@ -139,8 +138,8 @@ const stageHoldsStillCss = {
  * step), so it never shows through while the form fades in.
  */
 const mapCoveredCss = {
-  [COMPACT_MQ]: { visibility: 'hidden' },
-  [COMPACT_MOTION_MQ]: {
+  [COMPACT]: { visibility: 'hidden' },
+  [COMPACT_MOTION]: {
     transitionProperty: 'visibility',
     transitionDuration: '0s',
     transitionDelay: sdlMotion.duration.slow,
@@ -248,10 +247,10 @@ export function CreateTaskMapLayout({
     <Stack
       gap={0}
       // The desktop card scrolls inside the window, so there the location
-      // step is exactly one window tall.
+      // step is exactly one window tall (above the keyboard on a tablet).
       flex={mapFull ? { base: 1, lg: 'none' } : 1}
-      minH="100dvh"
-      h={mapFull ? { lg: '100dvh' } : undefined}
+      minH={mapFull ? { base: 'screen', lg: 0 } : 'screen'}
+      h={mapFull ? { lg: SCREEN_ABOVE_KEYBOARD } : undefined}
       bg="bg.canvas"
     >
       {banner}
