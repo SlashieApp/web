@@ -76,6 +76,23 @@ export const ErrorState: Story = {
   },
 }
 
+/** Error in a list row's small square: the icon alone, the label is read out. */
+export const ErrorStateSmall: Story = {
+  args: {
+    alt: '',
+    src: BROKEN_SRC,
+    size: 'sm',
+    minW: '56px',
+    w: '56px',
+  },
+  play: async ({ canvasElement }) => {
+    const label = await within(canvasElement).findByText('Image unavailable')
+    await expect(label.offsetWidth).toBe(1)
+    const icon = label.previousElementSibling as SVGElement
+    await expect(icon.getBoundingClientRect().width).toBeGreaterThan(16)
+  },
+}
+
 /** Interactive: a button with a focus ring, 44px target and hover motion. */
 export const Interactive: Story = {
   args: { alt: 'Open garden tidy-up task', onClick: () => {} },

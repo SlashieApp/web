@@ -130,7 +130,13 @@ export function Thumbnail({
   const inner = (
     <>
       {/* Empty / error placeholder sits underneath the image. */}
-      <Center position="absolute" inset={0} flexDirection="column" gap={1}>
+      <Center
+        position="absolute"
+        inset={0}
+        flexDirection="column"
+        gap={1}
+        containerType="inline-size"
+      >
         {errored ? <ErrorState /> : !src ? <ImageGlyph /> : null}
       </Center>
 
@@ -191,7 +197,13 @@ export function Thumbnail({
   )
 }
 
-/** Error fallback: icon + label so the failure is not signalled by color alone. */
+/** Room for "unavailable" (67) and the label's sides (8). A list row has 56. */
+const NO_ROOM_FOR_LABEL = '@container (width < 4.75rem)'
+
+/**
+ * Error fallback: icon + label so the failure is not signalled by color alone.
+ * A small thumbnail shows the icon and keeps the label for screen readers.
+ */
 function ErrorState() {
   const t = useI11n(bag)
   return (
@@ -219,6 +231,7 @@ function ErrorState() {
         color="status.danger.fg"
         px={1}
         textAlign="center"
+        css={{ [NO_ROOM_FOR_LABEL]: { srOnly: true } }}
       >
         {t.unavailable}
       </Box>
