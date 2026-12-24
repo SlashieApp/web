@@ -3,6 +3,7 @@
 import { chakra } from '@chakra-ui/react'
 
 import { useI11n } from '@/i18n/useI11n'
+import { TOUCH_MQ } from '@/theme/breakpoints'
 import { sdlFocusRing, sdlMotion } from '@/theme/styles'
 
 import { Button } from '../Button/Button'
@@ -57,6 +58,9 @@ export function FeedbackTrigger({
         type="button"
         onClick={onClick}
         {...footerLinkProps}
+        // The same 44px row as the footer's links beside it.
+        minH={{ base: '44px', lg: 'auto' }}
+        css={{ [`@media ${TOUCH_MQ}`]: { minHeight: '44px' } }}
         fontWeight={500}
         fontSize="sm"
         color="text.default"

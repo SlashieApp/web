@@ -202,6 +202,8 @@ export const Tablet: Story = {
       const heading = within(section).getByRole('heading', { level: 2 })
       const scene = section.querySelector('figure') as HTMLElement
       await expect(box(scene).top).toBeGreaterThan(box(heading).bottom)
+      // No wider than the text's 36rem column.
+      await expect(box(scene).width).toBeLessThanOrEqual(576)
     }
     const root = canvasElement.ownerDocument.documentElement
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)

@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 import messages from '@/app/(marketing)/i11n.json'
 import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
-import { WEB_MIN_PX } from '@/theme/breakpoints'
 import modalBag from '@/ui/Modal/i11n.json'
 import safetyBag from '@/ui/SafetyNotice/i11n.json'
 
@@ -25,11 +24,17 @@ const css = read('heroStage.css')
 const look = read('stageLook.css')
 
 describe("the hero scene's stylesheet", () => {
-  it("switches designs at the site's desktop split", () => {
-    const queries = css.match(/@media[^{]+/g) ?? []
+  it("switches designs by the scene's own width, not the window's", () => {
+    const queries = css.match(/@(media|container)[^{]+/g) ?? []
     expect(queries.map((query) => query.trim())).toEqual([
-      `@media (max-width: ${WEB_MIN_PX - 1}px)`,
+      '@container sh-hosts (width >= 58rem)',
     ])
+  })
+
+  it("bleeds the phone design over the page's own gutter", () => {
+    expect(css).toContain(
+      'margin-inline: calc(-1 * var(--chakra-spacing-page-gutter))',
+    )
   })
 
   it('has no nested rules, which older Safari drops whole', () => {

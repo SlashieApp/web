@@ -1,7 +1,9 @@
+import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
 import messages from '@/app/(marketing)/i11n.json'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { expectExampleTag } from '../exampleTag.testing'
 import { HeroStage } from './HeroStage'
@@ -10,7 +12,7 @@ import { buildHeroStageCopy } from './heroStageCopy'
 const copy = buildHeroStageCopy(messages.en.landing.heroStage, 'en')
 const zhCopy = buildHeroStageCopy(messages.zh_hk.landing.heroStage, 'zh-hk')
 
-/** The design the page's width shows: the other one takes no room. */
+/** The design the scene's width shows: the other one takes no room. */
 function shownHost(canvasElement: HTMLElement, design: 'wide' | 'compact') {
   const other = design === 'wide' ? 'compact' : 'wide'
   const shown = canvasElement.querySelector<HTMLElement>(`.sh-host--${design}`)
@@ -51,6 +53,15 @@ const meta = {
   title: 'Marketing/Landing/HeroStage',
   component: HeroStage,
   parameters: { layout: 'fullscreen' },
+  // Held between the page's gutters, as the hero holds it: the phone design
+  // takes the gutter back.
+  decorators: [
+    (Story) => (
+      <Box px="pageGutter">
+        <Story />
+      </Box>
+    ),
+  ],
   args: { copy },
 } satisfies Meta<typeof HeroStage>
 
@@ -122,6 +133,29 @@ export const Phone: Story = {
     )
     await expectOneWayForward(shown, 'quote')
     await expectTaggedScene(canvasElement, 'compact', copy.exampleTag)
+  },
+}
+
+/** A tablet held upright: still the phone, its host as wide as the window. */
+export const TabletColumn: Story = {
+  ...viewportAt(768),
+  play: async ({ canvasElement }) => {
+    const { shown, hidden } = shownHost(canvasElement, 'compact')
+    await expect(getComputedStyle(hidden).display).toBe('none')
+    const box = shown.getBoundingClientRect()
+    await expect(Math.round(box.left)).toBe(0)
+    await expect(Math.round(box.width)).toBe(
+      canvasElement.ownerDocument.documentElement.clientWidth,
+    )
+  },
+}
+
+/** A 1024 window: the scene has the width for the wide design. */
+export const SmallDesktop: Story = {
+  ...viewportAt(1024),
+  play: async ({ canvasElement }) => {
+    const { hidden } = shownHost(canvasElement, 'wide')
+    await expect(getComputedStyle(hidden).display).toBe('none')
   },
 }
 

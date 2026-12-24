@@ -222,7 +222,7 @@ function PlanCard({
 }
 
 /**
- * Free and Slashie Pro side by side (stacked on phones), rendered from
+ * Free and Slashie Pro side by side (stacked in a narrow column), rendered from
  * the view's config: which card is "Your plan", what the paid card says (the
  * trial, the price, or where the worker's plan stands, in Billing's words) and
  * each card's button. Prices and trial come from the API. The payment note
@@ -265,14 +265,19 @@ export function PricingPlanCards({
   })
 
   return (
-    <Stack gap={4} w="full">
+    // The plans ask how wide their own column is, not the window.
+    <Stack gap={4} w="full" containerType="inline-size">
       <Grid
-        templateColumns={{
-          base: 'minmax(0, 1fr)',
-          md: 'repeat(2, minmax(0, 1fr))',
-        }}
-        gap={{ base: 4, md: 5 }}
+        templateColumns="minmax(0, 1fr)"
+        gap={4}
         w="full"
+        css={{
+          // Room for two cards whose buttons and prices stay on one line.
+          '@container (width >= 38.75rem)': {
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 5,
+          },
+        }}
       >
         <PlanCard
           data-pricing-plan="free"

@@ -1,8 +1,10 @@
+import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import messages from '@/app/(marketing)/i11n.json'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { HeroTaskCta } from './HeroTaskCta'
 
@@ -17,9 +19,25 @@ const GREEN_400 = 'rgb(0, 220, 130)'
 
 /** The pill: the bordered shell around the field and the Post a task button. */
 function getPill(canvasElement: HTMLElement) {
-  const pill = within(canvasElement).getByRole('textbox').parentElement
+  const pill = canvasElement.querySelector<HTMLElement>('[data-hero-task-pill]')
   if (!pill) throw new Error('The task field has no pill around it')
   return pill
+}
+
+/** The placeholder shows whole: its text is no wider than the field's room. */
+async function expectWholePlaceholder(canvasElement: HTMLElement) {
+  const input = within(canvasElement).getByRole<HTMLInputElement>('textbox')
+  const style = getComputedStyle(input)
+  const context = document.createElement('canvas').getContext('2d')
+  if (!context) throw new Error('No canvas to measure with')
+  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const room =
+    input.clientWidth -
+    Number.parseFloat(style.paddingLeft) -
+    Number.parseFloat(style.paddingRight)
+  await expect(
+    context.measureText(input.placeholder).width,
+  ).toBeLessThanOrEqual(room)
 }
 
 const meta = {
@@ -91,20 +109,54 @@ export const Typed: Story = {
 }
 
 /**
- * Phone width: still 52px tall, tighter side padding and no arrow on the
- * button, whose label stays on one line inside the pill.
+ * Phone width (320): the field is the pill by itself, without the pencil, and
+ * Post a task runs full width on its own row under it, so the placeholder is
+ * not cut.
  */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile1', isRotated: false } },
   play: async ({ canvasElement }) => {
+    await document.fonts.ready
+    const canvas = within(canvasElement)
+    const field = canvas.getByRole('textbox').parentElement as HTMLElement
+    await expect(field.getBoundingClientRect().height).toBe(52)
+    await expect(getComputedStyle(field).borderTopColor).toBe(BORDER_STRONG)
+    await expect(getComputedStyle(getPill(canvasElement)).borderTopWidth).toBe(
+      '0px',
+    )
+    const submit = canvas.getByRole('button', { name: postTask })
+    const box = submit.getBoundingClientRect()
+    await expect(box.top).toBeGreaterThanOrEqual(
+      field.getBoundingClientRect().bottom,
+    )
+    await expect(box.width).toBe(field.getBoundingClientRect().width)
+    await expect(submit).toHaveAttribute('data-page-green-action', '')
+    await expectWholePlaceholder(canvasElement)
+  },
+}
+
+/** A 390 phone: one 52px pill with the button inside, and no pencil. */
+export const Phone: Story = {
+  ...viewportAt(390),
+  decorators: [
+    (Story) => (
+      // The window less its two 16px gutters.
+      <Box maxW="358px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready
     const pill = getPill(canvasElement)
     await expect(pill.getBoundingClientRect().height).toBe(52)
     const submit = within(canvasElement).getByRole('button', { name: postTask })
-    const box = submit.getBoundingClientRect()
-    await expect(box.height).toBeLessThan(52)
-    await expect(box.right).toBeLessThanOrEqual(
+    await expect(submit.getBoundingClientRect().right).toBeLessThanOrEqual(
       pill.getBoundingClientRect().right,
     )
+    const pencil = pill.querySelector('[data-hero-task-pencil]') as Element
+    await expect(getComputedStyle(pencil).display).toBe('none')
+    await expectWholePlaceholder(canvasElement)
   },
 }
 

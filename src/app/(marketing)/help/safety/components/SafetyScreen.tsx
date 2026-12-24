@@ -167,7 +167,12 @@ export function SafetyScreen({
                           {body}
                         </Stack>
                       </Reveal>
-                      <Box minW={0}>{scene}</Box>
+                      {/* Stacked, the scene is no wider than the text over
+                          it: a mock dialog stretched to a tablet's width reads
+                          as broken. */}
+                      <Box minW={0} maxW={{ base: '36rem', lg: 'none' }}>
+                        {scene}
+                      </Box>
                     </>
                   ) : (
                     // No scene: the heading on the left, the text in the

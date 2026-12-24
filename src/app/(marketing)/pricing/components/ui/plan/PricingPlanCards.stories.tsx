@@ -1,3 +1,4 @@
+import { Box, Stack } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
@@ -507,6 +508,43 @@ export const Mobile: Story = {
     await expect(first?.width).toBe(second?.width)
     const root = canvasElement.ownerDocument.documentElement
     await expect(root.scrollWidth).toBeLessThanOrEqual(root.clientWidth)
+  },
+}
+
+/**
+ * The cards go by their column's width: one above the other under 620px
+ * (38.75rem), side by side from there.
+ */
+export const ByColumnWidth: Story = {
+  render: (args) => (
+    <Stack gap={8}>
+      {['619px', '620px'].map((width) => (
+        <Box key={width} w={width} data-width={width}>
+          <PricingPlanCards {...args} />
+        </Box>
+      ))}
+    </Stack>
+  ),
+  globals: { viewport: { value: 'desktop', isRotated: false } },
+  play: async ({ canvasElement }) => {
+    for (const [width, stacked] of [
+      ['619px', true],
+      ['620px', false],
+    ] as const) {
+      const box = canvasElement.querySelector<HTMLElement>(
+        `[data-width="${width}"]`,
+      )
+      if (!box) throw new Error('The column is missing')
+      const { free, unlimited } = cards(box)
+      const first = free.getBoundingClientRect()
+      const second = unlimited.getBoundingClientRect()
+      if (stacked) {
+        await expect(second.top).toBeGreaterThanOrEqual(first.bottom)
+      } else {
+        await expect(second.top).toBe(first.top)
+      }
+      await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth)
+    }
   },
 }
 

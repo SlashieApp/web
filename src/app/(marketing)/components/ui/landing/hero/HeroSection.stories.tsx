@@ -72,7 +72,8 @@ export const Default: Story = {
     await expect(bodyStyle.textWrap).toBe('balance')
 
     const field = canvas.getByRole('textbox', { name: hero.taskAriaLabel })
-    await expect(field.parentElement?.getBoundingClientRect().height).toBe(52)
+    const bar = field.closest('[data-hero-task-pill]')
+    await expect(bar?.getBoundingClientRect().height).toBe(52)
     // Each part fades in after the one above it: wait for the entrance.
     await waitFor(() =>
       expect(canvas.getByRole('button', { name: ctas.postTask })).toBeVisible(),
@@ -133,8 +134,8 @@ export const Desktop: Story = {
 
 /**
  * Phone width, edge to edge as on the page: the 44/46 heading wraps balanced,
- * the pill stays 52px with Post a task whole inside it, the checks wrap under
- * it, the Browse tasks link is a 44px target, and the scene is the app on a
+ * the field is a 52px pill with Post a task full width under it, the checks
+ * wrap under that, the Browse tasks link is a 44px target, and the scene is the app on a
  * phone, 24px under the copy.
  */
 export const Mobile: Story = {
@@ -148,12 +149,16 @@ export const Mobile: Story = {
     await expect(h1Style.fontSize).toBe('44px')
     await expect(h1Style.lineHeight).toBe('46px')
     const field = canvas.getByRole('textbox', { name: hero.taskAriaLabel })
+    // 320 wide: the field is the pill, Post a task on its own row under it.
     const pill = field.parentElement
     if (!pill) throw new Error('The task field has no pill around it')
     await expect(pill.getBoundingClientRect().height).toBe(52)
     const submit = canvas.getByRole('button', { name: ctas.postTask })
-    await expect(submit.getBoundingClientRect().right).toBeLessThanOrEqual(
-      pill.getBoundingClientRect().right,
+    await expect(submit.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      pill.getBoundingClientRect().bottom,
+    )
+    await expect(submit.getBoundingClientRect().width).toBe(
+      pill.getBoundingClientRect().width,
     )
     // 56px above the h1 and 24px between the last line and the scene.
     const stack = canvas.getByRole('heading', { level: 1 }).parentElement

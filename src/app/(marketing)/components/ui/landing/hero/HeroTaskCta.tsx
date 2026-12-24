@@ -10,6 +10,7 @@ import {
   createTaskPathWithTitle,
 } from '@/app/(stepflow)/tasks/create/helpers/createTaskStartTitle'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
+import { formControlShellInteraction } from '@/theme/styles'
 import { Button, Input } from '@ui'
 
 import { type LandingSession, landingCtaPath } from '../sections/landingCtaPath'
@@ -26,6 +27,37 @@ type HeroTaskCtaProps = {
 
 /** Height of the hero's pill (tone refresh, train 2, hero). */
 const HERO_TASK_HEIGHT = '52px'
+
+// The form's own width, not the window's, decides what fits in the pill.
+/** Under this the pencil would cut the placeholder's end, so it goes. */
+const NO_PENCIL = '@container (width < 23rem)'
+/** Under this even that is not enough: the button takes its own row. */
+const STACKED = '@container (width < 21.25rem)'
+
+// Said from the wrapper, so that it wins over the `Input`'s own style props.
+const FIELD = '& > [data-hero-task-field]'
+const TEXT = `${FIELD} > input`
+/** Spread into `rootProps`, whose type takes no `data-` key written out. */
+const FIELD_MARK = { 'data-hero-task-field': '' }
+
+/** The search pill's look (`Input pill`), drawn here round field and button. */
+const pillCss = {
+  borderRadius: 'full',
+  borderWidth: '1px',
+  borderStyle: 'solid',
+  borderColor: 'border.strong',
+  bg: 'bg.surface',
+  boxShadow: 'e1',
+  ...formControlShellInteraction,
+} as const
+
+/** Takes the look off the box it is put on. */
+const bareCss = {
+  borderWidth: 0,
+  bg: 'transparent',
+  boxShadow: 'none',
+  _focusWithin: { boxShadow: 'none' },
+} as const
 
 /**
  * Post a task with what was typed as its title (`createTaskPathWithTitle`).
@@ -45,10 +77,12 @@ export function heroTaskHref(
  * 52px pill (the `Input` primitive's search shape: a 1px `border.strong`
  * hairline that steps to `border.hover` and, on focus, to the green 600
  * `border.focus` ring) with the green Post a task pill inside it, on the
- * right. The placeholder is `text.subtle`. Submitting goes to sign-up and on
- * to Post a task (straight to it with a session), which starts with the typed
- * text as the task's title; empty goes to the same place with no title. The
- * green pill is the one green fill in the hero, and carries the
+ * right. The placeholder is `text.subtle`, and it is never cut: a narrow form
+ * drops the pencil, and a narrower one puts the button on its own row under the
+ * field, which then is the pill by itself. Submitting goes to sign-up and on to
+ * Post a task (straight to it with a session), which starts with the typed text
+ * as the task's title; empty goes to the same place with no title. The green
+ * pill is the one green fill in the hero, and carries the
  * `data-page-green-action` hook the header watches.
  */
 export function HeroTaskCta({
@@ -67,61 +101,90 @@ export function HeroTaskCta({
   }
 
   return (
-    <HeroTaskForm onSubmit={onSubmit} w="full" maxW="34rem">
-      <Input
-        pill
-        name="title"
-        value={typed}
-        onChange={(e) => setTyped(e.target.value)}
-        placeholder={placeholder}
-        aria-label={ariaLabel}
-        autoComplete="off"
-        enterKeyHint="go"
-        maxLength={START_TITLE_MAX_LENGTH}
-        startElement={
-          // Below 375px (a 360px Android, a 320px phone) the pencil gives its
-          // room to the placeholder, which would otherwise lose its end.
-          <Box
-            color="text.subtle"
-            aria-hidden
-            css={{
-              display: 'flex',
-              '@media (max-width: 374px)': { display: 'none' },
-            }}
-          >
-            <LuPencilLine size={18} />
-          </Box>
-        }
-        endElement={
-          <Button
-            type="submit"
-            size="md"
-            variant="primary"
-            // The page's green action: the header's Get started gives way
-            // while this pill is on screen (`pageGreenWatch`).
-            data-page-green-action=""
-            px={{ base: 3.5, md: 5 }}
-            aria-label={submitLabel}
-          >
-            {submitLabel}
-            <Box
-              as="span"
-              display={{ base: 'none', sm: 'inline-flex' }}
-              aria-hidden
-            >
-              <LuArrowRight size={18} />
-            </Box>
-          </Button>
-        }
-        rootProps={{
-          minH: HERO_TASK_HEIGHT,
-          // The green pill sits a hair inside the hairline; a phone gives the
-          // placeholder the few pixels it needs to show whole.
-          pl: { base: 3, md: 4 },
-          pr: '3px',
-          boxShadow: 'e1',
+    <HeroTaskForm
+      onSubmit={onSubmit}
+      w="full"
+      maxW="34rem"
+      containerType="inline-size"
+    >
+      <Box
+        data-hero-task-pill=""
+        display="flex"
+        alignItems="center"
+        gap={1}
+        minH={HERO_TASK_HEIGHT}
+        // The green pill sits a hair inside the hairline.
+        pr="3px"
+        css={{
+          ...pillCss,
+          [FIELD]: bareCss,
+          [TEXT]: { pl: 1, pr: 1 },
+          [NO_PENCIL]: {
+            // A few px more for the placeholder at 375.
+            [TEXT]: { pl: 4, pr: 0 },
+            '& > button': { px: 3 },
+          },
+          [STACKED]: {
+            ...bareCss,
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            gap: 2,
+            pr: 0,
+            // The field is the pill by itself now.
+            [FIELD]: { ...pillCss, flex: 'none', minH: HERO_TASK_HEIGHT },
+            [TEXT]: { pl: 4, pr: 4 },
+          },
         }}
-      />
+      >
+        <Box
+          data-hero-task-pencil=""
+          color="text.subtle"
+          aria-hidden
+          flexShrink={0}
+          pl={{ base: 4, md: 5 }}
+          pr={1}
+          css={{ display: 'flex', [NO_PENCIL]: { display: 'none' } }}
+        >
+          <LuPencilLine size={18} />
+        </Box>
+        <Input
+          pill
+          name="title"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          placeholder={placeholder}
+          aria-label={ariaLabel}
+          autoComplete="off"
+          enterKeyHint="go"
+          maxLength={START_TITLE_MAX_LENGTH}
+          rootProps={{
+            ...FIELD_MARK,
+            flex: 1,
+            minW: 0,
+            // The pill's height less its two hairlines.
+            minH: `calc(${HERO_TASK_HEIGHT} - 2px)`,
+          }}
+        />
+        <Button
+          type="submit"
+          size="md"
+          variant="primary"
+          // The page's green action: the header's Get started gives way
+          // while this pill is on screen (`pageGreenWatch`).
+          data-page-green-action=""
+          px={{ base: 3.5, md: 5 }}
+          aria-label={submitLabel}
+        >
+          {submitLabel}
+          <Box
+            as="span"
+            display={{ base: 'none', sm: 'inline-flex' }}
+            aria-hidden
+          >
+            <LuArrowRight size={18} />
+          </Box>
+        </Button>
+      </Box>
     </HeroTaskForm>
   )
 }

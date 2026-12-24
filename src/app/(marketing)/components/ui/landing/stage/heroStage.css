@@ -3,27 +3,34 @@
    (compact). The look is `stageLook.css`. Flat rules, no nesting; colours
    are the theme's tokens. */
 
-/* The host shows one design: the wide one from the site's desktop split
-   (`lg`, 1024px: `WEB_MIN_PX`), the phone below it. Narrower than that the
-   wide design would be scaled under four fifths, its small text under 10px.
-   The Example tag is placed in the host, over the stage. */
+/* The host shows one design, by the scene's own width: the phone, and the
+   wide one from 58rem (928px: what a 1024 window leaves between its gutters,
+   with a scrollbar). Much narrower than that the wide design would be scaled
+   under three quarters, its small text under 10px. The Example tag is placed
+   in the host, over the stage. */
+.sh-hosts {
+  container: sh-hosts / inline-size;
+}
 .sh-host {
   position: relative;
 }
-.sh-host--compact {
+.sh-host--wide {
   display: none;
 }
-@media (max-width: 1023px) {
+/* The phone design is a phone screen wide (390), so its host takes back the
+   page's gutter on each side: on a phone the stage's edges are the screen's,
+   and the phone's soft shadow runs to them instead of being cut a gutter
+   short, where it would read as a grey plate */
+.sh-host--compact {
+  display: block;
+  margin-inline: calc(-1 * var(--chakra-spacing-page-gutter));
+}
+@container sh-hosts (width >= 58rem) {
   .sh-host--wide {
-    display: none;
-  }
-  /* The phone design is a phone screen wide (390), so its host takes back the
-     page's 16px gutter on each side: on a phone the stage's edges are the
-     screen's, and the phone's soft shadow runs to them instead of being cut
-     a gutter short, where it would read as a grey plate */
-  .sh-host--compact {
     display: block;
-    margin-inline: -16px;
+  }
+  .sh-host--compact {
+    display: none;
   }
 }
 

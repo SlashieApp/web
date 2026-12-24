@@ -3,6 +3,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, waitFor, within } from 'storybook/test'
 
 import messages from '@/app/(marketing)/i11n.json'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { StoryIndex } from './StoryIndex'
 import { setStoryStage } from './storyState'
@@ -30,7 +31,7 @@ function tokenColor(host: HTMLElement, token: string): string {
  * has its own column, as in the story.
  */
 const withSection: Decorator = (Story) => (
-  <Box maxW="page" mx="auto" px={{ base: 4, md: 6, lg: 8 }} py={10}>
+  <Box maxW="page" mx="auto" px="pageGutter" py={10}>
     <Grid
       display={{ base: 'block', lg: 'grid' }}
       templateColumns={{ lg: '9rem minmax(0, 1fr)' }}
@@ -152,6 +153,20 @@ export const DesktopWorkerStep: Story = {
     await expect(canvasElement.querySelectorAll('[aria-current]')).toHaveLength(
       1,
     )
+  },
+}
+
+/**
+ * A phone on its side: too short to keep the row pinned under the header, so
+ * it scrolls away with the page.
+ */
+export const ShortWindow: Story = {
+  ...viewportAt(844, 390),
+  play: async ({ canvasElement, args }) => {
+    const nav = within(canvasElement).getByRole('navigation', {
+      name: args.label,
+    })
+    await expect(getComputedStyle(nav).position).toBe('static')
   },
 }
 

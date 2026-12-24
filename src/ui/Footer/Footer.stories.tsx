@@ -189,6 +189,29 @@ export const MobileAccordionOpen: Story = {
   },
 }
 
+/**
+ * Tablet, expanded: the accordions run up to `lg`, so their rows stay 44px
+ * tall to tap, the Feedback button among them.
+ */
+export const TabletAccordionRows: Story = {
+  ...viewportAt(820),
+  args: { variant: 'default' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    for (const name of ['Product', 'Support']) {
+      await userEvent.click(canvas.getByRole('button', { name }))
+    }
+    const rows = [
+      await canvas.findByRole('link', { name: 'Search tasks' }),
+      await canvas.findByRole('button', { name: 'Send feedback' }),
+    ]
+    for (const row of rows) {
+      await waitFor(() => expect(row).toBeVisible(), { timeout: 3000 })
+      await expect(row.getBoundingClientRect().height).toBe(44)
+    }
+  },
+}
+
 /** Phone, minimal: copyright, legal links and the language button stack in one column. */
 export const MinimalMobile: Story = {
   args: { variant: 'minimal' },
