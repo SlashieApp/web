@@ -17,9 +17,15 @@ import {
   STORY_WORKER_ID,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
 
+import {
+  boxOf,
+  expectPx,
+  viewportAt,
+} from '@/ui/PageContainer/pageLines.testing'
+
 import { QuoteSheetBody, ThreadQuote } from './ThreadQuote'
 import { ThreadSheetContext } from './ThreadSheetContext'
-import { jordanQuote } from './messagesStoryFixtures'
+import { LONG_NAME, jordanQuote, longNameWorker } from './messagesStoryFixtures'
 
 /** The task owner, who can accept. */
 const asOwner = withSession({ me: storyMe({ id: STORY_OWNER_ID }) })
@@ -259,6 +265,42 @@ export const LongMessage: Story = {
     }),
   },
   decorators: [asOwner],
+}
+
+/**
+ * A long name on the smallest phone takes a second line, then ends with an
+ * ellipsis. The price stays at the right, and the message stops before the
+ * chevron.
+ */
+export const LongNameSmallPhone: Story = {
+  ...OpensTheSheet,
+  ...viewportAt(320),
+  parameters: { ...viewportAt(320).parameters, open: fn() },
+  args: {
+    quote: jordanQuote({
+      worker: longNameWorker,
+      message:
+        'I can do this on Saturday morning and I will bring my own drill, spirit level, stud finder and dust sheets.',
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole('button', {
+      name: /^Quote from/,
+    })
+    const name = within(card).getByText(LONG_NAME)
+    const price = within(card).getByText('£85')
+    await expect(name.getBoundingClientRect().height).toBe(40)
+    await expect(boxOf(price).left).toBeGreaterThan(boxOf(name).right)
+    expectPx(boxOf(card).right - boxOf(price).right, 13, 'padding and border')
+    await expect(card.scrollWidth).toBe(card.clientWidth)
+
+    const message = within(card).getByText(/^I can do this/)
+    const textEnd =
+      boxOf(message).right -
+      Number.parseFloat(getComputedStyle(message).paddingRight)
+    const chevron = card.querySelector(':scope > span[aria-hidden]') as Element
+    await expect(textEnd).toBeLessThanOrEqual(boxOf(chevron).left)
+  },
 }
 
 type SheetStory = StoryObj<typeof QuoteSheetBody>

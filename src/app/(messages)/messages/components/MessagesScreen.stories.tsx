@@ -14,8 +14,10 @@ import { MessagesScreen } from './MessagesScreen'
 
 import { messagesStory } from './messagesStoryDecorator'
 import {
+  LONG_NAME,
   STORY_THREAD_ID,
   bookedConversation,
+  longNamesThread,
   sampleThreads,
   taskThread,
 } from './messagesStoryFixtures'
@@ -217,6 +219,70 @@ export const PhoneThread: Story = {
         name: 'Message Jordan Lee',
       }),
     ).toBeVisible()
+  },
+}
+
+const inboxPaneOf = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('[data-messages-pane="inbox"]') as HTMLElement
+
+/**
+ * The smallest phone with long names: the inbox stays as wide as the screen,
+ * and every line ends with an ellipsis instead of pushing the time out.
+ */
+export const LongNamesSmallPhone: Story = {
+  ...viewportAt(320),
+  decorators: messagesStory({
+    viewer: 'owner',
+    inbox: {
+      threads: ['long-a', 'long-b'].map((id) => longNamesThread({ id })),
+      unreadCount: 0,
+    },
+    height: '560px',
+  }),
+  play: async ({ canvasElement }) => {
+    expectWindowWidth(canvasElement, 320)
+    const [name] = await within(canvasElement).findAllByText(LONG_NAME)
+    const pane = inboxPaneOf(canvasElement)
+    await expect(boxOf(pane).width).toBe(320)
+    await expect(pane.scrollWidth).toBe(320)
+    // One line, cut at its end.
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+    const time = name.nextElementSibling as HTMLElement
+    expectPx(boxOf(time).right, 320 - 16, 'the time ends on the gutter')
+    await expect(boxOf(name).right).toBeLessThan(boxOf(time).left)
+  },
+}
+
+/**
+ * A phone held sideways: the whole inbox scrolls, so the title and the search
+ * leave with the rows instead of taking a third of the screen. The search
+ * field is the same one throughout, and keeps the focus while you type.
+ */
+export const SidewaysPhoneInbox: Story = {
+  ...viewportAt(844, 390),
+  decorators: messagesStory({
+    viewer: 'owner',
+    inbox: longInbox,
+    height: '100vh',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const field = await canvas.findByRole('searchbox', {
+      name: 'Search messages',
+    })
+    const pane = inboxPaneOf(canvasElement)
+    await userEvent.type(field, 'garden')
+    await expect(field).toHaveFocus()
+    await expect(field).toHaveValue('garden')
+    await userEvent.clear(field)
+
+    const rows = await canvas.findAllByRole('link', { name: /Garden tidy-up/ })
+    const last = rows.at(-1) as HTMLElement
+    pane.scrollTop = pane.scrollHeight
+    const { top, bottom } = pane.getBoundingClientRect()
+    await expect(last.getBoundingClientRect().top).toBeLessThan(bottom)
+    await expect(field.isConnected).toBe(true)
+    await expect(field.getBoundingClientRect().bottom).toBeLessThan(top)
   },
 }
 

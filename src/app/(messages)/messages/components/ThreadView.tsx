@@ -50,6 +50,12 @@ import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
 import { Button, Link, Textarea } from '@ui'
 
 import {
+  SHORT_THREAD,
+  lastRowPb,
+  rowPx,
+  threadColumn,
+} from '../helpers/messagesFrame'
+import {
   readAttemptKey,
   threadQueryState,
   timelineRows,
@@ -81,6 +87,27 @@ type Copy = (typeof bag)['en']
 const MESSAGE_MAX = 2000
 
 /**
+ * The tallest the message box gets before it scrolls: about seven lines, or
+ * three in a short thread, where the rest is for the messages.
+ */
+const BOX_MAX_H = { rest: '160px', short: '88px' } as const
+
+/**
+ * Where a browser has no `field-sizing`, the message box folds to one line on
+ * every key to measure its text. The timeline would grow for that instant and
+ * the reader lose their place, so the box's frame keeps its last height.
+ */
+function holdBoxHeight(frame: HTMLDivElement | null) {
+  const box = frame?.querySelector('textarea')
+  if (!frame || !box) return
+  const observer = new MutationObserver(() =>
+    frame.style.setProperty('--box-h', box.style.height),
+  )
+  observer.observe(box, { attributeFilter: ['style'] })
+  return () => observer.disconnect()
+}
+
+/**
  * The message box. Send puts the message in the conversation at once and
  * empties the box (motion group B, Ryan 22 Nov): it never waits for the
  * server, so the next message can be written straight away.
@@ -109,7 +136,10 @@ function Composer({
       as="form"
       align="flex-end"
       gap={2}
-      p={3}
+      px={rowPx(3)}
+      pt={3}
+      pb={lastRowPb(3)}
+      css={{ [SHORT_THREAD]: { pt: 1.5, pb: lastRowPb(1.5) } }}
       borderTopWidth="1px"
       borderColor="border.default"
       onSubmit={(e) => {
@@ -117,26 +147,43 @@ function Composer({
         submit()
       }}
     >
-      <Textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
-          if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
-            return
-          e.preventDefault()
-          submit()
+      <Box
+        ref={holdBoxHeight}
+        flex={1}
+        minW={0}
+        minH="var(--box-h, 0px)"
+        css={{
+          [SHORT_THREAD]: {
+            minH: `min(var(--box-h, 0px), ${BOX_MAX_H.short})`,
+          },
         }}
-        rows={1}
-        maxLength={MESSAGE_MAX}
-        resize="none"
-        minH="44px"
-        maxH="160px"
-        autoresize
-        {...messageBoxField}
-        {...{ [THREAD_COMPOSER_ATTR]: '' }}
-        placeholder={t.composerPlaceholder}
-        aria-label={formatMessage(t.composerLabel, { name })}
-      />
+      >
+        <Textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
+              return
+            e.preventDefault()
+            submit()
+          }}
+          rows={1}
+          maxLength={MESSAGE_MAX}
+          resize="none"
+          minH="44px"
+          maxH={BOX_MAX_H.rest}
+          css={{
+            // The field's own rule, which this prop would take away.
+            fieldSizing: 'content',
+            [SHORT_THREAD]: { maxH: BOX_MAX_H.short },
+          }}
+          autoresize
+          {...messageBoxField}
+          {...{ [THREAD_COMPOSER_ATTR]: '' }}
+          placeholder={t.composerPlaceholder}
+          aria-label={formatMessage(t.composerLabel, { name })}
+        />
+      </Box>
       <Button type="submit" disabled={!text}>
         {t.send}
       </Button>
@@ -174,8 +221,10 @@ function ThreadComposerArea({
   }
   return (
     <Box
-      px={4}
-      py={3}
+      px={rowPx(4)}
+      pt={3}
+      pb={lastRowPb(3)}
+      css={{ [SHORT_THREAD]: { pt: 1.5, pb: lastRowPb(1.5) } }}
       borderTopWidth="1px"
       borderColor="border.default"
       bg="bg.subtle"
@@ -217,6 +266,20 @@ const SKELETON_BUBBLES = [
 
 /** Within this many pixels of the end counts as reading the newest item. */
 const AT_END_PX = 24
+
+/** Where the reader is in the timeline, and how big it was when that was read. */
+function placeIn(timeline: HTMLElement) {
+  const { scrollTop, scrollHeight, clientHeight, clientWidth } = timeline
+  const foot = scrollTop + clientHeight
+  return {
+    /** Reading the newest item. */
+    atEnd: scrollHeight - foot <= AT_END_PX,
+    /** How far down the conversation the timeline's bottom edge is. */
+    foot,
+    height: clientHeight,
+    width: clientWidth,
+  }
+}
 
 /**
  * A thread arriving in the pane (FE-621). The list and the pane's frame stay
@@ -271,7 +334,7 @@ function ThreadSkeleton({ label }: { label: string }) {
     <Stack flex={1} minH={0} gap={0} aria-busy="true">
       <VisuallyHidden>{label}</VisuallyHidden>
       <HStack
-        px={{ base: 4, lg: 5 }}
+        px={rowPx(4, 5)}
         py={4}
         borderBottomWidth="1px"
         borderColor="border.default"
@@ -279,7 +342,7 @@ function ThreadSkeleton({ label }: { label: string }) {
       >
         <Skeleton h="20px" w="50%" borderRadius="md" />
       </HStack>
-      <Stack gap={3} px={{ base: 3, lg: 6 }} py={4} aria-hidden>
+      <Stack gap={3} px={rowPx(3, 6)} py={4} aria-hidden>
         {SKELETON_BUBBLES.map((bubble, index) => (
           <Skeleton
             // biome-ignore lint/suspicious/noArrayIndexKey: fixed placeholder list
@@ -302,7 +365,7 @@ function Centered({ children }: { children: ReactNode }) {
       align="center"
       justify="center"
       gap={3}
-      px={6}
+      px={rowPx(6)}
       textAlign="center"
     >
       {children}
@@ -324,7 +387,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
   const { refetchThreads } = useMessages()
   const scrollRef = useRef<HTMLDivElement>(null)
   const columnRef = useRef<HTMLDivElement>(null)
-  const atEndRef = useRef(true)
+  const placeRef = useRef<ReturnType<typeof placeIn> | null>(null)
   const [exhausted, setExhausted] = useState(false)
   const [loadingEarlier, setLoadingEarlier] = useState(false)
 
@@ -473,13 +536,22 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
     if (el) el.scrollTop = el.scrollHeight
   }, [tailId])
 
-  // The pins load with the task and change size; while the reader is at the
-  // newest item, keep it in view instead of letting them push it out.
+  // The timeline gets shorter and taller while it is read: the pins load, the
+  // keyboard opens and closes, the message box grows. Who is at the newest item
+  // keeps it in view, and who has scrolled up keeps the line at the bottom edge.
   const timelineRef = useCallback((node: HTMLDivElement | null) => {
     scrollRef.current = node
     if (!node) return
+    // A conversation opens at its newest item.
+    placeRef.current = { ...placeIn(node), atEnd: true }
     const observer = new ResizeObserver(() => {
-      if (atEndRef.current) node.scrollTop = node.scrollHeight
+      const place = placeRef.current
+      if (place?.atEnd) node.scrollTop = node.scrollHeight
+      // In a new width every message wraps again, so the same distance down is
+      // another line: the browser's own scroll anchoring does better there.
+      else if (place?.width === node.clientWidth)
+        node.scrollTop = place.foot - node.clientHeight
+      placeRef.current = placeIn(node)
     })
     observer.observe(node)
     return () => observer.disconnect()
@@ -599,63 +671,77 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
         ref={timelineRef}
         css={TIMELINE_TOP_FADE}
         onScroll={(e) => {
-          const el = e.currentTarget
-          atEndRef.current =
-            el.scrollHeight - el.scrollTop - el.clientHeight <= AT_END_PX
+          const now = placeIn(e.currentTarget)
+          const last = placeRef.current
+          // A new size moves the list too, and that is not the reader: the
+          // observer above has still to put them back.
+          if (last?.height !== now.height || last.width !== now.width) return
+          placeRef.current = now
         }}
         flex={1}
         minH={0}
         overflowY="auto"
-        px={{ base: 3, lg: 6 }}
-        py={4}
+        // The end of the list does not pull the page along.
+        overscrollBehavior="contain"
+        px={rowPx(3, 6)}
       >
-        <Stack gap={3} css={threadArriveCss.body}>
-          {items.length >= THREAD_PAGE_SIZE && !exhausted ? (
-            <Button
-              alignSelf="center"
-              size="sm"
-              variant="ghost"
-              loading={loadingEarlier}
-              onClick={() => void loadEarlier()}
-            >
-              {t.loadEarlier}
-            </Button>
-          ) : null}
-          {/* A log region reads new messages out as they arrive. */}
-          <Stack gap={2} role="log" aria-label={thread.title}>
-            {rows.map((row) =>
-              row.kind === 'day' ? (
-                <Text
-                  key={row.key}
-                  alignSelf="center"
-                  pt={2}
-                  fontSize="xs"
-                  fontWeight={500}
-                  color="text.muted"
-                >
-                  {row.label}
-                </Text>
-              ) : (
-                <ThreadTimelineItem
-                  key={row.item.id}
-                  item={row.item}
-                  locale={locale}
-                  showTime={row.showTime}
-                  latestRequest={row.item.id === latestRequestId}
-                  latestInvoice={row.item.id === latestInvoiceId}
-                  unsent={unsentFor(unsentById.get(row.item.id), t, retry)}
-                />
-              ),
-            )}
+        {/* On the timeline itself this space could not give way, and in a very
+            short thread it would push the message box off the screen. */}
+        <Box py={4}>
+          <Stack gap={3} css={threadArriveCss.body}>
+            {items.length >= THREAD_PAGE_SIZE && !exhausted ? (
+              <Button
+                alignSelf="center"
+                size="sm"
+                variant="ghost"
+                loading={loadingEarlier}
+                onClick={() => void loadEarlier()}
+              >
+                {t.loadEarlier}
+              </Button>
+            ) : null}
+            {/* A log region reads new messages out as they arrive. */}
+            <Stack gap={2} role="log" aria-label={thread.title}>
+              {rows.map((row) =>
+                row.kind === 'day' ? (
+                  <Text
+                    key={row.key}
+                    alignSelf="center"
+                    pt={2}
+                    fontSize="xs"
+                    fontWeight={500}
+                    color="text.muted"
+                  >
+                    {row.label}
+                  </Text>
+                ) : (
+                  <ThreadTimelineItem
+                    key={row.item.id}
+                    item={row.item}
+                    locale={locale}
+                    showTime={row.showTime}
+                    latestRequest={row.item.id === latestRequestId}
+                    latestInvoice={row.item.id === latestInvoiceId}
+                    unsent={unsentFor(unsentById.get(row.item.id), t, retry)}
+                  />
+                ),
+              )}
+            </Stack>
           </Stack>
-        </Stack>
+        </Box>
       </Box>
 
       <ThreadComposerArea view={view} name={name} t={t} onSend={send} />
     </>
   )
 
-  if (!pins || !thread.task) return conversation
+  if (!pins || !thread.task) {
+    return (
+      <Stack flex={1} minH={0} gap={0} {...threadColumn}>
+        {conversation}
+      </Stack>
+    )
+  }
   // The sheet rises from the foot of this column, over the composer (FE-543).
   return (
     <TaskDetailProvider
@@ -672,6 +758,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
         gap={0}
         position="relative"
         overflow="hidden"
+        {...threadColumn}
       >
         <ThreadSheetProvider
           container={columnRef}

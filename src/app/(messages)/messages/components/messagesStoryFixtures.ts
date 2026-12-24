@@ -383,6 +383,35 @@ export function taskThread(
   }
 }
 
+/** Words as long as real ones get, for the narrow phone stories. */
+export const LONG_NAME = 'Alexandria Montgomery-Featherstonehaugh'
+export const LONG_TASK_TITLE =
+  'Mount a very large floor-to-ceiling bookshelf on a plasterboard living room wall before the weekend'
+
+/** Jordan under the long name, as a quote carries the worker. */
+export const longNameWorker = {
+  id: STORY_WORKER_ID,
+  profile: { name: LONG_NAME, avatarUrl: null },
+  worker: { id: 'worker-profile-1', isVerified: true, title: null },
+}
+
+/** The owner's booked thread with the long name and the long task title. */
+export function longNamesThread(
+  overrides: Partial<ThreadFieldsFragment> = {},
+): ThreadFieldsFragment {
+  return taskThread('owner', {
+    title: LONG_TASK_TITLE,
+    task: {
+      id: STORY_TASK_ID,
+      title: LONG_TASK_TITLE,
+      status: TaskStatus.Awarded,
+      poster: { id: STORY_OWNER_ID },
+    },
+    otherParty: { ...jordan, name: LONG_NAME, isVerified: true },
+    ...overrides,
+  })
+}
+
 /** The poster's thread for a task cancelled before anyone was booked. */
 export function cancelledTaskThread(): ThreadFieldsFragment {
   return taskThread('owner', {

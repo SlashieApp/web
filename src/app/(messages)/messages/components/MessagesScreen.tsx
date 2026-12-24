@@ -4,7 +4,7 @@ import { Box, VisuallyHidden, useBreakpointValue } from '@chakra-ui/react'
 import { useEffect, useState } from 'react'
 
 import { useI11n } from '@/i18n/useI11n'
-import { COMPACT_MQ } from '@/theme/breakpoints'
+import { COMPACT_MQ, SHORT_MQ } from '@/theme/breakpoints'
 import { sdlMotion } from '@/theme/styles'
 import { PageContainer } from '@ui'
 
@@ -50,6 +50,15 @@ const phonePaneCss = {
 } as const
 
 /**
+ * In a short window (a phone held sideways, a page zoomed in) the whole inbox
+ * scrolls: pinned, its title and search would leave a sliver for the rows.
+ * `ThreadList` lets the rows run on there.
+ */
+const inboxScrollCss = {
+  [`@media ${SHORT_MQ}`]: { overflowY: 'auto' },
+} as const
+
+/**
  * Messages (FE-202). Desktop: inbox and the open thread side by side, in the
  * page container inside its gutters, so the panel's edges line up with the
  * header's logo and menu (FE-457). Mobile: the inbox, then the thread full
@@ -80,7 +89,11 @@ export function MessagesScreen({ threadId }: { threadId: string | null }) {
       <Box
         h="full"
         display="grid"
-        gridTemplateColumns={{ base: '1fr', lg: '360px minmax(0, 1fr)' }}
+        // `minmax(0, …)`: a name on one line must not widen the pane.
+        gridTemplateColumns={{
+          base: 'minmax(0, 1fr)',
+          lg: '360px minmax(0, 1fr)',
+        }}
         bg="bg.surface"
         borderXWidth={{ base: 0, lg: '1px' }}
         borderColor="border.default"
@@ -96,7 +109,7 @@ export function MessagesScreen({ threadId }: { threadId: string | null }) {
           minH={0}
           borderRightWidth={{ base: 0, lg: '1px' }}
           borderColor="border.default"
-          css={phonePaneCss.inbox(open)}
+          css={{ ...phonePaneCss.inbox(open), ...inboxScrollCss }}
         >
           <ThreadList selectedId={threadId} />
         </Box>

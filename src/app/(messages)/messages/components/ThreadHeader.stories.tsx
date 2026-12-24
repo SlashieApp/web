@@ -19,11 +19,16 @@ import {
   openPopover,
 } from '@/ui/Dropdown/menuSpacing.testing'
 
+import { boxOf, viewportAt } from '@/ui/PageContainer/pageLines.testing'
+
 import { ThreadHeader } from './ThreadHeader'
 import { messagesStory } from './messagesStoryDecorator'
 import {
+  LONG_NAME,
+  LONG_TASK_TITLE,
   STORY_THREAD_TITLE,
   cancelledTaskThread,
+  longNamesThread,
   needs,
   otherPartyFor,
   systemThread,
@@ -446,6 +451,48 @@ export const LongTaskName: Story = {
     }),
   },
   decorators: messagesStory({ viewer: 'owner', task: openTask }),
+}
+
+/**
+ * Long names on the smallest phone: each line ends with an ellipsis, so the
+ * tick and the menu stay in view. A tap reaches the task's link down to the
+ * header's edge, and the header is no taller for it.
+ */
+export const LongNamesSmallPhone: Story = {
+  ...viewportAt(320),
+  args: { thread: longNamesThread() },
+  decorators: messagesStory({ viewer: 'owner', task: bookedTask }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const menu = await canvas.findByRole('button', {
+      name: 'Conversation options',
+    })
+    const name = canvas.getByRole('heading', { name: LONG_NAME })
+    const task = canvas.getByRole('link', {
+      name: `Open task: ${LONG_TASK_TITLE}`,
+    })
+    const taskLine = within(task).getByText(LONG_TASK_TITLE)
+    for (const line of [name, taskLine]) {
+      await expect(line.scrollWidth).toBeGreaterThan(line.clientWidth)
+      await expect(boxOf(line).right).toBeLessThan(boxOf(menu).left)
+    }
+    const tick = canvas.getByRole('img', { name: 'Verified' })
+    await expect(boxOf(tick).left).toBeGreaterThanOrEqual(boxOf(name).right)
+    await expect(boxOf(tick).right).toBeLessThan(boxOf(menu).left)
+    await expect(boxOf(menu).right).toBeLessThanOrEqual(320)
+
+    const bar = canvas.getByRole('link', { name: 'Back to messages' })
+      .parentElement as HTMLElement
+    const { left, bottom } = taskLine.getBoundingClientRect()
+    const edge = bar.getBoundingClientRect().bottom
+    await expect(edge - bottom).toBeGreaterThan(10)
+    const reached = canvasElement.ownerDocument.elementFromPoint(
+      left + 20,
+      bottom + 9,
+    )
+    await expect(task.contains(reached)).toBe(true)
+    await expect(bar.getBoundingClientRect().height).toBe(69)
+  },
 }
 
 /** zh-HK: the poster's quote count in Traditional Chinese. */

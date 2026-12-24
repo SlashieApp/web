@@ -132,7 +132,10 @@ function QuoteBadges({ quote }: { quote: FlashQuote }) {
   )
 }
 
-/** Avatar, name and pills, with the price on the right: the quote's head. */
+/**
+ * Avatar, name and pills, with the price on the right: the quote's head. A long
+ * name takes a second line; the price stays where it is.
+ */
 function QuoteHead({
   quote,
   name,
@@ -155,7 +158,8 @@ function QuoteHead({
           lineHeight="20px"
           fontWeight={500}
           letterSpacing="-0.01em"
-          truncate
+          lineClamp={2}
+          overflowWrap="anywhere"
         >
           {name}
         </Text>
@@ -195,7 +199,14 @@ export function ThreadQuote({ quote }: { quote: FlashQuote }) {
     <>
       <QuoteHead quote={quote} name={name} size="card" />
       {note ? (
-        <Text mt={2.5} fontSize="sm" color="text.muted" lineClamp={1}>
+        <Text
+          mt={2.5}
+          // Room on the right for the chevron.
+          pr={sheet ? 6 : 0}
+          fontSize="sm"
+          color="text.muted"
+          truncate
+        >
           {note}
         </Text>
       ) : null}
