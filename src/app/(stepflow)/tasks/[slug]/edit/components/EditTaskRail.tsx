@@ -7,10 +7,31 @@ import { TaskStatusPill } from '@/app/(task)/tasks/[slug]/components/ui/TaskStat
 import { LEGAL_CONTACT_EMAIL } from '@/content/legal/company'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { TOUCH_MQ } from '@/theme/breakpoints'
 import { SAFETY_HREF } from '@/utils/appRoutes'
 import { Link } from '@ui'
 
 import bag from '../i11n.json'
+
+/**
+ * A finger gets 44 on these 21px links, and nothing moves. The links of a pair
+ * are 8 apart, so each takes 4 of that and reaches the rest of the way (19)
+ * into the free space outside the pair: the two never cover each other.
+ */
+const railLinkReach = (above: number, below: number) => ({
+  position: 'relative' as const,
+  [`@media ${TOUCH_MQ}`]: {
+    _before: {
+      content: '""',
+      position: 'absolute' as const,
+      insetInline: 0,
+      top: `-${above}px`,
+      bottom: `-${below}px`,
+    },
+  },
+})
+const FIRST_OF_PAIR = railLinkReach(19, 4)
+const LAST_OF_PAIR = railLinkReach(4, 19)
 
 function useQuoteCount(liveQuotes: number): string | null {
   const r = useI11n(bag).rail
@@ -41,7 +62,7 @@ export function EditTaskRail({
         {quotes ? <Text color="text.muted">{quotes}</Text> : null}
       </HStack>
       <Stack gap={2}>
-        <Link href={`/tasks/${taskId}`} fontWeight={500}>
+        <Link href={`/tasks/${taskId}`} fontWeight={500} css={FIRST_OF_PAIR}>
           {r.viewTask}
         </Link>
         <Link
@@ -50,6 +71,7 @@ export function EditTaskRail({
           display="inline-flex"
           alignItems="center"
           gap={1.5}
+          css={LAST_OF_PAIR}
         >
           <LuEye aria-hidden />
           {r.preview}
@@ -64,6 +86,7 @@ export function EditTaskRail({
           display="inline-flex"
           alignItems="center"
           gap={1.5}
+          css={FIRST_OF_PAIR}
         >
           <LuShieldCheck aria-hidden />
           {r.safety}
@@ -73,6 +96,7 @@ export function EditTaskRail({
           display="inline-flex"
           alignItems="center"
           gap={1.5}
+          css={LAST_OF_PAIR}
         >
           <LuCircleHelp aria-hidden />
           {r.contactSupport}
@@ -104,7 +128,8 @@ export function EditTaskMobileBar({
       borderColor="border.default"
       fontSize="sm"
     >
-      <HStack gap={2}>
+      {/* The count stays on one line: the link wraps first. */}
+      <HStack gap={2} flexShrink={0}>
         <TaskStatusPill status="OPEN" size="sm" />
         {quotes ? <Text color="text.muted">{quotes}</Text> : null}
       </HStack>

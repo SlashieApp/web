@@ -3,6 +3,7 @@
 import { chakra } from '@chakra-ui/react'
 import { type ReactNode, useRef } from 'react'
 
+import { TOUCH_MQ } from '@/theme/breakpoints'
 import { sdlFocusRing, sdlMotion } from '@/theme/styles'
 
 const ChipLabel = chakra('label')
@@ -91,6 +92,15 @@ export function ChoiceChip({
         m={0}
         opacity={0}
         cursor={disabled ? 'not-allowed' : 'pointer'}
+        // A finger gets 44: the input sits inside the 1px border (30), so it
+        // grows by 7 each way. Its height is said outright, because an input
+        // does not stretch between top and bottom.
+        css={{
+          [`@media ${TOUCH_MQ}`]: {
+            top: '-7px',
+            height: 'calc(100% + 14px)',
+          },
+        }}
       />
       {children}
     </ChipLabel>

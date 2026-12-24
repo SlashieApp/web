@@ -180,7 +180,7 @@ export function TaxDetailsCheckSection() {
         onChange={(value) =>
           patchForm({ taxKind: value as typeof form.taxKind, taxValue: '' })
         }
-        columns={{ base: 1, sm: 2 }}
+        columns={2}
       />
       <FormField
         label={utr ? t.utr : t.niNumber}

@@ -270,12 +270,8 @@ export function ProfileWorkerForm({
           errorText={errors.skills?.message}
         />
 
-        {/* Years and radius: stacked on a phone (a field gap apart), side by
-            side from md (an inline gap apart). */}
-        <FormRow
-          gridAutoFlow={{ base: 'row', md: 'column' }}
-          gap={{ base: 'form.fieldGap', md: 'form.inlineGap' }}
-        >
+        {/* Years and radius: side by side where there is room. */}
+        <FormRow stacksWhenNarrow>
           <FormField
             label={t.years}
             errorText={errors.yearsExperience?.message}

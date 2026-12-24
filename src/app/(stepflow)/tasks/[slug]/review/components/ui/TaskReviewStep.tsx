@@ -55,7 +55,8 @@ export function TaskReviewStep({
   return (
     // One child: the notes slide open, and their gap with them.
     <Box>
-      <Box ref={starsRef}>
+      {/* No wider than a phone, so the five stars stay together. */}
+      <Box ref={starsRef} maxW="24rem">
         <FormField
           label={t.stars.label}
           labelHidden

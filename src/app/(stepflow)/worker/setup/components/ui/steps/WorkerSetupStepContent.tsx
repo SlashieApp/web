@@ -77,12 +77,8 @@ function useSetupField() {
 function NameSection() {
   const { t, form, patchForm, error } = useSetupField()
   return (
-    // First and last name: stacked on a phone (a field gap apart), side by side
-    // from md (an inline gap apart).
-    <FormRow
-      gridAutoFlow={{ base: 'row', md: 'column' }}
-      gap={{ base: 'form.fieldGap', md: 'form.inlineGap' }}
-    >
+    // First and last name: side by side where there is room, else stacked.
+    <FormRow stacksWhenNarrow>
       <FormField label={t.fields.firstName} errorText={error('firstName')}>
         <Input
           value={form.firstName}
@@ -420,7 +416,18 @@ function TravelSection() {
         label: formatMessage(t.fields.miles, { miles: value }),
       }))}
       onChange={(value) => patchForm({ travelRadiusMiles: value })}
-      columns={{ base: 3, sm: miles.length }}
+      // A tile needs about 7rem for "50 miles" on one line. A saved odd
+      // distance makes a sixth, which needs more room again.
+      columns={{
+        base: 2,
+        wider: [
+          { from: '22rem', columns: 3 },
+          { from: '36.5rem', columns: 5 },
+          ...(miles.length > 5
+            ? [{ from: '44rem' as const, columns: miles.length }]
+            : []),
+        ],
+      }}
     />
   )
 }

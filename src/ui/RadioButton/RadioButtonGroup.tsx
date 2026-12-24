@@ -8,6 +8,7 @@ import { formHelperTextStyle } from '@/theme/styles'
 import { FormErrorText } from '../FormField/FormErrorText'
 import { formControlLabelProps } from '../FormField/FormField'
 import { RadioButton } from './RadioButton'
+import { type ChoiceColumns, choiceColumnsCss } from './choiceColumns'
 
 export type RadioButtonGroupOption<T extends string> = {
   value: T
@@ -30,8 +31,8 @@ export type RadioButtonGroupProps<T extends string> = {
   onChange: (value: T) => void
   helperText?: ReactNode
   errorText?: ReactNode
-  /** Options per row from `sm` up (phones stack them), or per breakpoint. */
-  columns?: number | { base: number; sm: number }
+  /** Options per row, by the group's own width (see {@link ChoiceColumns}). */
+  columns?: ChoiceColumns
 }
 
 /**
@@ -66,7 +67,8 @@ export function RadioButtonGroup<T extends string>({
   const hasMeta = Boolean(helperText) || hints.length > 0 || Boolean(errorText)
 
   return (
-    <Stack gap={0} w="full">
+    // The rows ask this box how wide it is, not the window.
+    <Stack gap={0} w="full" containerType="inline-size">
       {labelHidden ? (
         <Text id={labelId} srOnly>
           {label}
@@ -83,9 +85,7 @@ export function RadioButtonGroup<T extends string>({
           [helperId, errorId].filter(Boolean).join(' ') || undefined
         }
         aria-invalid={errorText ? true : undefined}
-        columns={
-          typeof columns === 'number' ? { base: 1, sm: columns } : columns
-        }
+        css={choiceColumnsCss(columns)}
         gap="form.alternativesGap"
       >
         {options.map((option) => (

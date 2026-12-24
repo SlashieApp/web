@@ -109,9 +109,9 @@ export function TaskQuoteStepContent({
 
   return (
     <FormStack gap="section">
-      {/* Wide enough for the figure and its two buttons, and no wider: on a
-          laptop they stay together, under the heading. */}
-      <Box w="full" maxW={{ lg: '420px' }}>
+      {/* Wide enough for the figure and its two buttons, and no wider: they
+          stay together, under the heading. */}
+      <Box w="full" maxW="420px">
         <FormField
           label={t.steps['quote.price'].title}
           labelHidden

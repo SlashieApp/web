@@ -82,13 +82,10 @@ describe('profile editors: one rhythm from the form pieces', () => {
     expect(bar).not.toContain('borderTop')
   })
 
-  it('Worker: years and radius are a FormRow, a field gap apart on a phone and an inline gap from md', () => {
+  it('Worker: years and radius are a FormRow that stacks when narrow', () => {
+    // Its gaps either way are held by the FormRow stories.
     const worker = SURFACES.ProfileWorkerForm
-    expect(worker).toContain('<FormRow')
-    expect(worker).toContain("gridAutoFlow={{ base: 'row', md: 'column' }}")
-    expect(worker).toContain(
-      "gap={{ base: 'form.fieldGap', md: 'form.inlineGap' }}",
-    )
+    expect(worker).toContain('<FormRow stacksWhenNarrow>')
     expect(worker).not.toContain('flexWrap')
     expect(worker).not.toContain("minW={{ base: 'full', md: '200px' }}")
   })
