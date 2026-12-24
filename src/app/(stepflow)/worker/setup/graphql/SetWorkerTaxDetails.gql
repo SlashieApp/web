@@ -19,6 +19,7 @@ mutation SetWorkerTaxDetails($input: SetWorkerTaxDetailsInput!) {
         recheckDue
         renewalPending
         renewalShareCode
+        passportAvailable
       }
       taxDetails {
         complete

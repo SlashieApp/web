@@ -15,6 +15,7 @@ import {
 } from '@ui'
 
 import { useWorkerSetup } from '../../../context/WorkerSetupProvider'
+import { chosenRightToWorkMethod } from '../../../helpers/workerSetupChecks'
 import { workerSetupErrorText } from '../../../helpers/workerSetupValidation'
 import bag from '../../../i11n.json'
 import {
@@ -23,8 +24,10 @@ import {
   TAX_DETAILS_VIEWS,
   type WorkerSetupCheckView,
   getIdentityCheckView,
+  getRightToWorkCopy,
   getRightToWorkView,
   getTaxDetailsView,
+  passportOffered,
 } from '../../../views'
 
 /** Where a check stands: a pill, a line of plain words, and whether it is needed yet. */
@@ -85,9 +88,9 @@ export function IdentityCheckSection() {
 }
 
 /**
- * Right to work: where its check stands, and two ways to show it, a share code
- * or a manual check of a British or Irish passport (BE-174). No photo or copy
- * of the passport is ever asked for.
+ * Right to work: where its check stands, and the ways to show it: a share code
+ * or, while the API offers it, a manual check of a British or Irish passport
+ * (BE-174). No photo or copy of the passport is ever asked for.
  */
 export function RightToWorkCheckSection() {
   const all = useI11n(bag)
@@ -98,10 +101,11 @@ export function RightToWorkCheckSection() {
   const name = getRightToWorkView(check)
   const view = RIGHT_TO_WORK_VIEWS[name]
   const code = check?.renewalShareCode ?? check?.shareCode
-  const passport = form.rightToWorkMethod === 'MANUAL_PASSPORT'
+  const offered = passportOffered(check)
+  const passport = chosenRightToWorkMethod(form, check) === 'MANUAL_PASSPORT'
   return (
     <FormStack>
-      <CheckStatus view={view} copy={t.states[name]} />
+      <CheckStatus view={view} copy={getRightToWorkCopy(t, name, offered)} />
       {view.expiry && check?.expiresAt ? (
         <Note>
           {formatMessage(t.expires, {
@@ -116,7 +120,7 @@ export function RightToWorkCheckSection() {
           })}
         </Note>
       ) : null}
-      {view.form ? (
+      {view.form && offered ? (
         <RadioButtonGroup
           label={t.method}
           value={form.rightToWorkMethod}
@@ -146,6 +150,7 @@ export function RightToWorkCheckSection() {
         </FormField>
       ) : null}
       {view.passportNote && passport ? <Note>{t.passportNote}</Note> : null}
+      {view.form && !offered ? <Note>{t.passportNotOpen}</Note> : null}
     </FormStack>
   )
 }

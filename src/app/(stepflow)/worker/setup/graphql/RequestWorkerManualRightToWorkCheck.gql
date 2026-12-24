@@ -19,6 +19,7 @@ mutation RequestWorkerManualRightToWorkCheck {
         recheckDue
         renewalPending
         renewalShareCode
+        passportAvailable
       }
       taxDetails {
         complete

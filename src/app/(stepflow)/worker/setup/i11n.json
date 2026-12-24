@@ -260,6 +260,7 @@
       "WORKER_PROFILE_INCOMPLETE": "Your profile isn't complete yet.",
       "RIGHT_TO_WORK_SHARE_CODE_INVALID": "A share code is nine characters and starts with W. Check it and try again.",
       "RIGHT_TO_WORK_ALREADY_VERIFIED": "Your right to work is already verified. There is nothing to send.",
+      "RIGHT_TO_WORK_PASSPORT_UNAVAILABLE": "Passport checks are not open yet. We will tell you when they are.",
       "DATE_OF_BIRTH_REQUIRED": "Add your date of birth in About you first.",
       "VERIFICATION_UNAVAILABLE": "We can't save this yet. Try again later.",
       "TAX_DETAILS_UNAVAILABLE": "We can't save this yet. Try again later.",
@@ -478,6 +479,13 @@
         "passportNote": "When you continue, a Slashie admin will reach out to complete the quick manual check. We do not keep a photo or a copy of your passport.",
         "passportRequestedTitle": "Passport check requested",
         "passportRequestedBody": "A Slashie admin will reach out to complete the quick manual check.",
+        "passportNotOpen": "British or Irish passport? Passport checks are not open yet. We will tell you when they are.",
+        "shareCodeOnly": {
+          "notStarted": "Send us a share code from the Home Office and we will check it.",
+          "recheckDue": "Your right to work ends soon. Send a new share code to keep quoting after that date.",
+          "passportFailed": "We could not confirm your right to work with your passport. If you have a share code, send it to us.",
+          "expired": "Your right to work on record has ended. Send a new share code."
+        },
         "states": {
           "notStarted": {
             "badge": "Not started",
@@ -801,6 +809,7 @@
       "WORKER_PROFILE_INCOMPLETE": "你的個人檔案尚未完成。",
       "RIGHT_TO_WORK_SHARE_CODE_INVALID": "分享碼有九個字元，以 W 開頭。請檢查後再試。",
       "RIGHT_TO_WORK_ALREADY_VERIFIED": "你的工作權已核實，不用再提交。",
+      "RIGHT_TO_WORK_PASSPORT_UNAVAILABLE": "護照核實尚未開放，開放時我們會通知你。",
       "DATE_OF_BIRTH_REQUIRED": "請先在「關於你」填寫出生日期。",
       "VERIFICATION_UNAVAILABLE": "暫時未能儲存，請稍後再試。",
       "TAX_DETAILS_UNAVAILABLE": "暫時未能儲存，請稍後再試。",
@@ -1012,6 +1021,13 @@
         "passportNote": "按「繼續」後，Slashie 管理員會聯絡你，完成簡單的人手核實。我們不會保存你護照的相片或副本。",
         "passportRequestedTitle": "已申請護照核實",
         "passportRequestedBody": "Slashie 管理員會聯絡你，完成簡單的人手核實。",
+        "passportNotOpen": "持有英國或愛爾蘭護照？護照核實尚未開放，開放時我們會通知你。",
+        "shareCodeOnly": {
+          "notStarted": "向我們提交英國內政部的分享碼，我們會為你查核。",
+          "recheckDue": "你的工作權即將到期。請提交新的分享碼，到期後才可以繼續報價。",
+          "passportFailed": "我們未能用你的護照確認你的工作權。如果你有分享碼，請向我們提交。",
+          "expired": "你紀錄中的工作權已到期。請提交新的分享碼。"
+        },
         "states": {
           "notStarted": {
             "badge": "未開始",

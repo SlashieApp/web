@@ -9,6 +9,7 @@ import {
   getIdentityCheckView,
   getRightToWorkView,
   getTaxDetailsView,
+  passportOffered,
 } from '@/app/(stepflow)/worker/setup/views/checks'
 
 /** What the Profile card needs from `me.worker.verification` (FE-647). */
@@ -21,6 +22,7 @@ export type ProfileChecksVerification = {
     expiresAt?: unknown
     recheckDue: boolean
     renewalPending: boolean
+    passportAvailable: boolean
   }
   taxDetails: { complete: boolean }
 }
@@ -44,6 +46,8 @@ export type ProfileChecks = {
   rightToWork: Row<'rightToWork', RightToWorkViewName> & {
     /** The badge is not enough: the state's own sentence shows under the row. */
     explain: boolean
+    /** The passport check can be picked: that sentence may name it. */
+    passportOffered: boolean
     /** When a time-limited right ends, when the state shows it. */
     expiresAt: string | null
   }
@@ -111,6 +115,9 @@ export function getProfileChecks(input: {
       state: rightToWork,
       tone: RIGHT_TO_WORK_VIEWS[rightToWork].tone,
       explain: SHOW_AGAIN.has(rightToWork) || PASSPORT_WAITING.has(rightToWork),
+      passportOffered: passportOffered(
+        verification.rightToWork as Parameters<typeof passportOffered>[0],
+      ),
       expiresAt:
         RIGHT_TO_WORK_VIEWS[rightToWork].expiry && expiresAt
           ? String(expiresAt)

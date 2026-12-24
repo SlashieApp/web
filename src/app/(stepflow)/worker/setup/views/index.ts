@@ -26,8 +26,10 @@ export {
   RIGHT_TO_WORK_VIEWS,
   TAX_DETAILS_VIEWS,
   getIdentityCheckView,
+  getRightToWorkCopy,
   getRightToWorkView,
   getTaxDetailsView,
+  passportOffered,
 } from './checks'
 export type { WorkerSetupCheckView, WorkerSetupVerification } from './checks'
 export type {

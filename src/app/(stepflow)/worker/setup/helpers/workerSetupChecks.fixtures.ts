@@ -1,6 +1,9 @@
 import type { WorkerSetupVerification } from '../views'
 
-/** `worker.verification` for stories and tests: nothing started, then the patch. */
+/**
+ * `worker.verification` for stories and tests: nothing started, and the
+ * passport check not offered (`passportAvailable`), then the patch.
+ */
 export function storyVerification(
   patch: {
     gateEnabled?: boolean
@@ -28,6 +31,7 @@ export function storyVerification(
       recheckDue: false,
       renewalPending: false,
       renewalShareCode: null,
+      passportAvailable: false,
       ...patch.rightToWork,
     },
     taxDetails: {

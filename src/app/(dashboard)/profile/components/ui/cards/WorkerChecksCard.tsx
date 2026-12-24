@@ -9,6 +9,7 @@ import { LuShieldCheck } from 'react-icons/lu'
 import type { MeSnapshot } from '@/app/(auth)/store/user'
 import { DashboardSectionCard } from '@/app/(dashboard)/components/layout/DashboardSectionCard'
 import setupBag from '@/app/(stepflow)/worker/setup/i11n.json'
+import { getRightToWorkCopy } from '@/app/(stepflow)/worker/setup/views/checks'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
@@ -73,7 +74,10 @@ export function WorkerChecksCard({
   const rightToWork = setup.checks.rightToWork
   const rightNotes: string[] = []
   if (checks.rightToWork.explain) {
-    rightNotes.push(rightToWork.states[checks.rightToWork.state].body)
+    const { state, passportOffered } = checks.rightToWork
+    rightNotes.push(
+      getRightToWorkCopy(rightToWork, state, passportOffered).body,
+    )
   }
   if (checks.rightToWork.expiresAt) {
     rightNotes.push(

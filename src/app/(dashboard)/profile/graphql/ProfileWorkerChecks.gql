@@ -17,6 +17,7 @@ query ProfileWorkerChecks {
           expiresAt
           recheckDue
           renewalPending
+          passportAvailable
         }
         taxDetails {
           complete

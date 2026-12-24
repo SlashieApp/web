@@ -19,6 +19,7 @@ mutation SubmitWorkerRightToWorkShareCode($shareCode: String!) {
         recheckDue
         renewalPending
         renewalShareCode
+        passportAvailable
       }
       taxDetails {
         complete

@@ -4,10 +4,13 @@ import bag from '../i11n.json'
 import {
   RIGHT_TO_WORK_VIEWS,
   getIdentityCheckView,
+  getRightToWorkCopy,
   getRightToWorkView,
   getTaxDetailsView,
+  passportOffered,
   workerSetupScreens,
 } from '../views'
+import type { RightToWorkViewName } from '../views/checks'
 import {
   NO_CHECK_SETTINGS,
   doneCheckSteps,
@@ -261,7 +264,8 @@ describe('what each check shows (FE-643)', () => {
 describe('a British or Irish passport, checked by hand (BE-174)', () => {
   const WAITING = { pendingMethod: 'MANUAL_PASSPORT' }
   const right = (patch: Record<string, unknown>) =>
-    storyVerification({ rightToWork: patch }).rightToWork
+    storyVerification({ rightToWork: { passportAvailable: true, ...patch } })
+      .rightToWork
   const form = (patch: object = {}) => ({
     rightToWorkMethod: 'MANUAL_PASSPORT' as const,
     shareCode: '',
@@ -318,9 +322,16 @@ describe('a British or Irish passport, checked by hand (BE-174)', () => {
   })
 
   it('needs nothing typed, even when the check is needed', () => {
-    expect(validateCheckScreen('rightToWork', form(), [])).toEqual({})
+    expect(validateCheckScreen('rightToWork', form(), [], right({}))).toEqual(
+      {},
+    )
     expect(
-      validateCheckScreen('rightToWork', form({ shareCode: 'W12' }), []),
+      validateCheckScreen(
+        'rightToWork',
+        form({ shareCode: 'W12' }),
+        [],
+        right({}),
+      ),
     ).toEqual({})
   })
 
@@ -377,5 +388,87 @@ describe('a British or Irish passport, checked by hand (BE-174)', () => {
     expect(start({ status: 'FAILED', method: 'MANUAL_PASSPORT' })).toBe(
       'SHARE_CODE',
     )
+  })
+})
+
+describe('the passport check, shown only while the API offers it', () => {
+  const right = (patch: Record<string, unknown> = {}) =>
+    storyVerification({ rightToWork: patch }).rightToWork
+  const waiting = right({
+    status: 'PENDING',
+    pendingMethod: 'MANUAL_PASSPORT',
+  })
+  const passport = (shareCode = '') => ({
+    rightToWorkMethod: 'MANUAL_PASSPORT' as const,
+    shareCode,
+    taxKind: 'NI_NUMBER' as const,
+    taxValue: '',
+  })
+
+  it('is offered when the API says so, or while the worker’s own is waiting', () => {
+    expect(passportOffered(null)).toBe(false)
+    expect(passportOffered(right())).toBe(false)
+    expect(passportOffered(right({ passportAvailable: true }))).toBe(true)
+    expect(passportOffered(waiting)).toBe(true)
+    // Not for a share code that waits, or a passport check that is over.
+    for (const patch of [
+      { status: 'PENDING', pendingMethod: 'SHARE_CODE' },
+      { status: 'FAILED', method: 'MANUAL_PASSPORT' },
+      { status: 'EXPIRED', method: 'MANUAL_PASSPORT' },
+    ]) {
+      expect(passportOffered(right(patch))).toBe(false)
+    }
+  })
+
+  it('a passport chosen before it closed counts as a share code', () => {
+    expect(rightToWorkToSend(passport(), right())).toBeNull()
+    expect(rightToWorkToSend(passport('W12345678'), right())).toEqual({
+      method: 'SHARE_CODE',
+      shareCode: 'W12345678',
+    })
+    // Needed now: ask for the code, never let them past with nothing sent.
+    expect(validateCheckScreen('rightToWork', passport(), [], right())).toEqual(
+      { shareCode: 'shareCodeRequired' },
+    )
+    expect(
+      validateCheckScreen('rightToWork', passport('nope'), [], right()),
+    ).toEqual({ shareCode: 'shareCodeInvalid' })
+  })
+
+  it('a worker whose check is waiting can leave it, or change to a share code', () => {
+    expect(validateCheckScreen('rightToWork', passport(), [], waiting)).toEqual(
+      {},
+    )
+    expect(rightToWorkToSend(passport(), waiting)).toBeNull()
+    expect(
+      rightToWorkToSend(
+        { rightToWorkMethod: 'SHARE_CODE', shareCode: 'W12345678' },
+        waiting,
+      ),
+    ).toEqual({ method: 'SHARE_CODE', shareCode: 'W12345678' })
+  })
+
+  it.each([
+    ['English', bag.en, /ask for/i],
+    ['Traditional Chinese', bag.zh_hk, /申請/],
+  ])('no words ask for one while it is not offered: %s', (_, copy, asks) => {
+    const words = copy.checks.rightToWork
+    // One that is waiting keeps its words: it was asked for already.
+    const names = (
+      Object.keys(RIGHT_TO_WORK_VIEWS) as RightToWorkViewName[]
+    ).filter((name) => !words.states[name].body.match(/We have your|已收到你/))
+    expect(names).toHaveLength(Object.keys(RIGHT_TO_WORK_VIEWS).length - 2)
+    expect(
+      names.filter((name) => asks.test(words.states[name].body)).sort(),
+    ).toEqual(Object.keys(words.shareCodeOnly).sort())
+    for (const name of names) {
+      const state = words.states[name]
+      expect(getRightToWorkCopy(words, name, true)).toEqual(state)
+      const alone = getRightToWorkCopy(words, name, false)
+      expect(alone.badge).toBe(state.badge)
+      expect(alone.body).not.toMatch(asks)
+    }
+    expect(words.passportNotOpen).toBeTruthy()
+    expect(copy.serverErrors.RIGHT_TO_WORK_PASSPORT_UNAVAILABLE).toBeTruthy()
   })
 })

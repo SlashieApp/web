@@ -93,8 +93,10 @@ export const IdentityFailed: Story = {
 
 const PASSPORT = 'British or Irish passport: request a manual check'
 const PASSPORT_NOTE = /When you continue, a Slashie admin will reach out/
+const PASSPORT_NOT_OPEN =
+  'British or Irish passport? Passport checks are not open yet. We will tell you when they are.'
 
-/** Right to work, nothing sent: two ways to show it, the share code first. */
+/** Right to work, nothing sent, the passport check not offered: a share code alone. */
 export const RightToWorkNotStarted: Story = {
   decorators: [
     withWorkerSetup({
@@ -102,6 +104,36 @@ export const RightToWorkNotStarted: Story = {
       flow,
       checkSettings: STORING,
       verification: storyVerification(),
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Not started')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'Send us a share code from the Home Office and we will check it.',
+      ),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('radiogroup')).toBeNull()
+    await expect(
+      canvas.getByRole('textbox', { name: 'Share code' }),
+    ).toBeVisible()
+    await expect(canvas.getByText(PASSPORT_NOT_OPEN)).toBeVisible()
+  },
+}
+
+const passportOpen = storyVerification({
+  rightToWork: { passportAvailable: true },
+})
+
+/** The same while the API offers the passport check: two ways, the share code first. */
+export const RightToWorkPassportOffered: Story = {
+  decorators: [
+    withWorkerSetup({
+      screen: 'rightToWork',
+      flow,
+      checkSettings: STORING,
+      verification: passportOpen,
     }),
   ],
   play: async ({ canvasElement }) => {
@@ -116,12 +148,13 @@ export const RightToWorkNotStarted: Story = {
       canvas.getByRole('textbox', { name: 'Share code' }),
     ).toBeVisible()
     await expect(canvas.queryByText(PASSPORT_NOTE)).toBeNull()
+    await expect(canvas.queryByText(PASSPORT_NOT_OPEN)).toBeNull()
   },
 }
 
 /** The passport chosen: nothing to type, and what happens after Continue. */
 export const RightToWorkPassport: Story = {
-  ...RightToWorkNotStarted,
+  ...RightToWorkPassportOffered,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('radio', { name: PASSPORT }))
@@ -142,7 +175,10 @@ const passportForm = workerSetupStoryForm({
   rightToWorkMethod: 'MANUAL_PASSPORT',
 })
 
-/** A passport check was asked for: an admin gets in touch. Nothing to send. */
+/**
+ * A passport check was asked for: an admin gets in touch. Nothing to send. The
+ * choice stays, even when new ones are not offered: a share code can take its place.
+ */
 export const RightToWorkPassportBeingChecked: Story = {
   decorators: [
     withWorkerSetup({
@@ -166,12 +202,41 @@ export const RightToWorkPassportBeingChecked: Story = {
     await expect(canvas.getByRole('radio', { name: PASSPORT })).toBeChecked()
     // It is asked for already, so nothing says Continue asks again.
     await expect(canvas.queryByText(PASSPORT_NOTE)).toBeNull()
+    await expect(canvas.queryByText(PASSPORT_NOT_OPEN)).toBeNull()
     await expect(canvas.queryByRole('textbox')).toBeNull()
   },
 }
 
 /** The passport check did not pass: either way can be tried again. */
 export const RightToWorkPassportFailed: Story = {
+  decorators: [
+    withWorkerSetup({
+      screen: 'rightToWork',
+      flow,
+      checkSettings: STORING,
+      verification: storyVerification({
+        rightToWork: {
+          status: 'FAILED',
+          method: 'MANUAL_PASSPORT',
+          passportAvailable: true,
+        },
+      }),
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Not passed')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'We could not confirm your right to work with your passport. Send a share code or ask for another check.',
+      ),
+    ).toBeVisible()
+    await expect(canvas.getByRole('radio', { name: PASSPORT })).toBeVisible()
+  },
+}
+
+/** The same while the passport check is not offered: only a share code can be sent. */
+export const RightToWorkPassportFailedNotOffered: Story = {
   decorators: [
     withWorkerSetup({
       screen: 'rightToWork',
@@ -187,10 +252,11 @@ export const RightToWorkPassportFailed: Story = {
     await expect(await canvas.findByText('Not passed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'We could not confirm your right to work with your passport. Send a share code or ask for another check.',
+        'We could not confirm your right to work with your passport. If you have a share code, send it to us.',
       ),
     ).toBeVisible()
-    await expect(canvas.getByRole('radio', { name: PASSPORT })).toBeVisible()
+    await expect(canvas.queryByRole('radiogroup')).toBeNull()
+    await expect(canvas.getByText(PASSPORT_NOT_OPEN)).toBeVisible()
   },
 }
 
@@ -254,6 +320,11 @@ export const RightToWorkRecheckDue: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Recheck needed')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'Your right to work ends soon. Send a new share code to keep quoting after that date.',
+      ),
+    ).toBeVisible()
     await expect(
       canvas.getByText('Your right to work is recorded until 4 March 2027.'),
     ).toBeVisible()
@@ -349,6 +420,11 @@ export const RightToWorkExpired: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Expired')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'Your right to work on record has ended. Send a new share code.',
+      ),
+    ).toBeVisible()
     await expect(canvas.getByLabelText('New share code')).toBeVisible()
   },
 }
@@ -470,6 +546,17 @@ export const PhoneRightToWork: Story = {
   },
 }
 
+/** Phone, nothing sent and the passport check not offered: nothing runs off the side. */
+export const PhoneRightToWorkNotStarted: Story = {
+  ...RightToWorkNotStarted,
+  globals: PHONE,
+  play: async (context) => {
+    await RightToWorkNotStarted.play?.(context)
+    const page = context.canvasElement.ownerDocument.documentElement
+    await expect(page.scrollWidth).toBeLessThanOrEqual(page.clientWidth)
+  },
+}
+
 /** Phone, the passport chosen: the long option wraps and nothing runs off the side. */
 export const PhoneRightToWorkPassport: Story = {
   ...RightToWorkPassport,
@@ -524,8 +611,22 @@ export const ZhHkPhoneIdentity: Story = {
   },
 }
 
-export const ZhHkPhoneRightToWorkPassport: Story = {
+export const ZhHkPhoneRightToWorkNotStarted: Story = {
   decorators: [...(RightToWorkNotStarted.decorators as []), withZhHk],
+  parameters: ZH_HK_SETUP,
+  globals: PHONE,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByText('向我們提交英國內政部的分享碼，我們會為你查核。'),
+    ).toBeVisible()
+    await expect(canvas.getByText(/護照核實尚未開放/)).toBeVisible()
+    await expect(canvas.queryByRole('radiogroup')).toBeNull()
+  },
+}
+
+export const ZhHkPhoneRightToWorkPassport: Story = {
+  decorators: [...(RightToWorkPassportOffered.decorators as []), withZhHk],
   parameters: ZH_HK_SETUP,
   globals: PHONE,
   play: async ({ canvasElement }) => {

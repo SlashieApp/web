@@ -55,6 +55,7 @@ query MeWorkerSetup {
           recheckDue
           renewalPending
           renewalShareCode
+          passportAvailable
         }
         taxDetails {
           complete

@@ -69,8 +69,8 @@ export type RightToWorkViewName =
 
 /**
  * What the right to work screen shows in one state. Where it has a `form`, the
- * worker picks one of two ways: a share code to type, or a manual check of a
- * British or Irish passport to ask for (BE-174).
+ * worker types a share code or, while `passportOffered`, picks one of two ways:
+ * that, or a manual check of a British or Irish passport to ask for (BE-174).
  */
 export type RightToWorkCheckView = WorkerSetupCheckView & {
   /** Under the passport option, say what happens next: not while one is waiting. */
@@ -181,6 +181,44 @@ export function getRightToWorkView(
   if (check.status === 'EXPIRED') return 'expired'
   if (!verified) return 'notStarted'
   return check.recheckDue ? 'recheckDue' : 'verified'
+}
+
+type PassportOfferInput = Pick<
+  WorkerSetupVerification['rightToWork'],
+  'passportAvailable' | 'pendingMethod'
+>
+
+/**
+ * Whether the worker can pick the passport check: while the API takes them,
+ * and for a worker whose own is waiting, who can still change to a share code.
+ * When not, a share code is the one way to show it.
+ */
+export function passportOffered(
+  check: PassportOfferInput | null | undefined,
+): boolean {
+  return (
+    Boolean(check?.passportAvailable) ||
+    check?.pendingMethod === 'MANUAL_PASSPORT'
+  )
+}
+
+type CheckCopy = { badge: string; body: string }
+
+/**
+ * The words of a right to work state. The states that name the passport check
+ * have a line of their own (`shareCodeOnly`) for when it is not offered.
+ */
+export function getRightToWorkCopy(
+  copy: {
+    states: Record<RightToWorkViewName, CheckCopy>
+    shareCodeOnly: Partial<Record<RightToWorkViewName, string>>
+  },
+  name: RightToWorkViewName,
+  offered: boolean,
+): CheckCopy {
+  const state = copy.states[name]
+  const body = offered ? undefined : copy.shareCodeOnly[name]
+  return body ? { ...state, body } : state
 }
 
 export type TaxDetailsViewName = 'notStarted' | 'complete'

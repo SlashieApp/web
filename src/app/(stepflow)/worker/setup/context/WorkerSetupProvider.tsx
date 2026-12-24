@@ -326,7 +326,12 @@ export function WorkerSetupProvider({ children }: { children: ReactNode }) {
   const saveAndContinue = useCallback(async () => {
     if (savingRef.current || photoStage) return
     const errors = isCheckScreen(screen)
-      ? validateCheckScreen(screen, form, [...passable])
+      ? validateCheckScreen(
+          screen,
+          form,
+          [...passable],
+          verification?.rightToWork,
+        )
       : validateWorkerSetupScreen(screen, form, account)
     if (Object.keys(errors).length > 0) {
       showProblems(errors)

@@ -38,6 +38,7 @@ function checksFor(over: Over = {}, identityProviderAvailable = false) {
         expiresAt: null,
         recheckDue: false,
         renewalPending: false,
+        passportAvailable: false,
         ...over.rightToWork,
       },
       taxDetails: { complete: false, ...over.taxDetails },
@@ -126,11 +127,15 @@ export const PassportBeingChecked: Story = {
   },
 }
 
-/** The passport check did not pass: either way can be tried again. */
+/** The passport check did not pass, and it is offered: either way can be tried again. */
 export const PassportNotPassed: Story = {
   args: {
     checks: checksFor({
-      rightToWork: { status: 'FAILED', method: 'MANUAL_PASSPORT' },
+      rightToWork: {
+        status: 'FAILED',
+        method: 'MANUAL_PASSPORT',
+        passportAvailable: true,
+      },
       taxDetails: { complete: true },
     }),
   },
@@ -144,6 +149,25 @@ export const PassportNotPassed: Story = {
     ).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Finish checks' }),
+    ).toBeVisible()
+  },
+}
+
+/** The same while the passport check is not offered: the card asks for a share code alone. */
+export const PassportNotPassedNotOffered: Story = {
+  args: {
+    checks: checksFor({
+      rightToWork: { status: 'FAILED', method: 'MANUAL_PASSPORT' },
+      taxDetails: { complete: true },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Not passed')).toBeVisible()
+    await expect(
+      canvas.getByText(
+        'We could not confirm your right to work with your passport. If you have a share code, send it to us.',
+      ),
     ).toBeVisible()
   },
 }
@@ -185,7 +209,7 @@ export const RecheckNeeded: Story = {
     await expect(await canvas.findByText('Recheck needed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'Your right to work ends soon. To keep quoting after that date, send a new share code or ask for a passport check.',
+        'Your right to work ends soon. Send a new share code to keep quoting after that date.',
       ),
     ).toBeVisible()
     await expect(
@@ -232,7 +256,7 @@ export const Expired: Story = {
     await expect(await canvas.findByText('Expired')).toBeVisible()
     await expect(
       canvas.getByText(
-        'Your right to work on record has ended. Send a new share code or ask for a passport check.',
+        'Your right to work on record has ended. Send a new share code.',
       ),
     ).toBeVisible()
   },

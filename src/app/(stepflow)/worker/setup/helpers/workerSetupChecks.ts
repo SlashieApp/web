@@ -1,8 +1,9 @@
-import type {
-  WorkerSetupCheckScreenId,
-  WorkerSetupCheckStepId,
-  WorkerSetupFlow,
-  WorkerSetupVerification,
+import {
+  type WorkerSetupCheckScreenId,
+  type WorkerSetupCheckStepId,
+  type WorkerSetupFlow,
+  type WorkerSetupVerification,
+  passportOffered,
 } from '../views'
 import type { WorkerSetupFormState } from './workerSetupFormState'
 import type { WorkerSetupFieldErrors } from './workerSetupValidation'
@@ -105,6 +106,16 @@ export function isUtr(value: string): boolean {
   return /^\d{10}$/.test(strip(value).replace(/K$/, ''))
 }
 
+type RightToWorkCheck = Parameters<typeof passportOffered>[0]
+
+/** The way the worker chose; a share code while the passport check is not offered. */
+export function chosenRightToWorkMethod(
+  form: Pick<WorkerSetupFormState, 'rightToWorkMethod'>,
+  check: RightToWorkCheck,
+): WorkerSetupFormState['rightToWorkMethod'] {
+  return passportOffered(check) ? form.rightToWorkMethod : 'SHARE_CODE'
+}
+
 /** What Continue sends from the right to work screen. */
 export type RightToWorkToSend =
   | { method: 'SHARE_CODE'; shareCode: string }
@@ -117,12 +128,9 @@ export type RightToWorkToSend =
  */
 export function rightToWorkToSend(
   form: Pick<WorkerSetupFormState, 'rightToWorkMethod' | 'shareCode'>,
-  check:
-    | Pick<WorkerSetupVerification['rightToWork'], 'pendingMethod'>
-    | null
-    | undefined,
+  check: RightToWorkCheck,
 ): RightToWorkToSend | null {
-  if (form.rightToWorkMethod === 'MANUAL_PASSPORT') {
+  if (chosenRightToWorkMethod(form, check) === 'MANUAL_PASSPORT') {
     return check?.pendingMethod === 'MANUAL_PASSPORT'
       ? null
       : { method: 'MANUAL_PASSPORT' }
@@ -143,10 +151,11 @@ export function validateCheckScreen(
     'rightToWorkMethod' | 'shareCode' | 'taxKind' | 'taxValue'
   >,
   passable: readonly string[],
+  check?: RightToWorkCheck,
 ): WorkerSetupFieldErrors {
   const required = !passable.includes(CHECK_STEPS[screen])
   if (screen === 'rightToWork') {
-    if (form.rightToWorkMethod === 'MANUAL_PASSPORT') return {}
+    if (chosenRightToWorkMethod(form, check) === 'MANUAL_PASSPORT') return {}
     const code = form.shareCode.trim()
     if (!code) return required ? { shareCode: 'shareCodeRequired' } : {}
     return isShareCode(code) ? {} : { shareCode: 'shareCodeInvalid' }

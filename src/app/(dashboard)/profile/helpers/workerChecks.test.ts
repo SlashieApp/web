@@ -34,6 +34,7 @@ const verification = (
     expiresAt: null,
     recheckDue: false,
     renewalPending: false,
+    passportAvailable: false,
     ...over.rightToWork,
   },
   taxDetails: { complete: false, ...over.taxDetails },
@@ -238,6 +239,18 @@ describe('getProfileChecks', () => {
       explain: true,
     })
     expect(checks?.action).toBe('finish')
+  })
+
+  it('says whether the passport check is offered, so its words can follow', () => {
+    const offered = (over: Partial<ProfileChecksVerification['rightToWork']>) =>
+      checksFor(verification({ rightToWork: over }))?.rightToWork
+        .passportOffered
+    expect(offered({})).toBe(false)
+    expect(offered({ passportAvailable: true })).toBe(true)
+    expect(
+      offered({ status: 'PENDING', pendingMethod: 'MANUAL_PASSPORT' }),
+    ).toBe(true)
+    expect(offered({ status: 'FAILED', method: 'MANUAL_PASSPORT' })).toBe(false)
   })
 
   it('opens the ID check only when a provider is connected', () => {
