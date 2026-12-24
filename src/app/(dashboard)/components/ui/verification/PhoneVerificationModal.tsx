@@ -336,6 +336,7 @@ export function PhoneVerificationModal({
           onOpenChange={handleOpenChange}
           title={title}
           description={changing ? t.introChange : t.introAdd}
+          sheetOnPhones
           cancelLabel={cancel}
           submitLabel={t.sendCode}
           onSubmit={() => void saveAndSendCode()}
@@ -395,6 +396,7 @@ export function PhoneVerificationModal({
               {codeAfter}
             </span>
           }
+          sheetOnPhones
           backLabel={t.back}
           onBack={() => {
             setStep('phone')

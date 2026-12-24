@@ -107,6 +107,7 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
       title={changing ? inv.formTitleChange : inv.formTitle}
       description={formatMessage(atLimit ? inv.limit : inv.formIntro, { name })}
       size="md"
+      sheetOnPhones
       cancelLabel={inv.keep}
       submitLabel={changing ? inv.submitChange : inv.submit}
       submitDisabled={atLimit}
@@ -245,6 +246,7 @@ export function DisputeInvoiceDialog({ open, onOpenChange }: DialogProps) {
       title={inv.disputeTitle}
       description={formatMessage(inv.disputeBody, { name })}
       size="md"
+      sheetOnPhones
       cancelLabel={inv.keep}
       submitLabel={inv.dispute}
       submitVariant="danger"

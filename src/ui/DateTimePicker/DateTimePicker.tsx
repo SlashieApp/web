@@ -6,9 +6,11 @@ import { LuCalendar, LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 
 import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
+import { SHEET_MQ, SHORT_MQ, TOUCH_MQ } from '@/theme/breakpoints'
 import {
   formControlInvalidUnderlineStyles,
   formControlUnderlineShell,
+  minHitArea,
   sdlFocusRing,
 } from '@/theme/styles'
 
@@ -28,6 +30,26 @@ import {
   toYmd,
 } from './dateTime'
 import bag from './i11n.json'
+
+/** Days, hours and minutes are taller for a finger. */
+const fingerTallCss = {
+  [`@media ${TOUCH_MQ}`]: { height: `${minHitArea}px` },
+}
+
+/** On a phone the seven days take the sheet's whole width. */
+const weekCss = { [`@media ${SHEET_MQ}`]: { gap: 0 } }
+
+/**
+ * The hours scroll in a box of their own only with a mouse and a window that
+ * has the height. Otherwise they all show, and the dialog is the one thing that
+ * scrolls.
+ */
+const allHoursCss = {
+  [`@media ${TOUCH_MQ}, ${SHORT_MQ}`]: {
+    maxHeight: 'none',
+    overflowY: 'visible',
+  },
+}
 
 export type DateTimePickerProps = {
   /** `YYYY-MM-DD`. Empty until a day is chosen. */
@@ -158,6 +180,7 @@ export function DateTimePicker({
         onOpenChange={setOpen}
         title={withTime ? t.chooseDateTime : t.chooseDate}
         size="sm"
+        sheetOnPhones
         submitLabel={t.done}
         submitDisabled={!draftDate}
         onSubmit={() => {
@@ -195,7 +218,7 @@ export function DateTimePicker({
               <LuChevronRight aria-hidden />
             </IconButton>
           </HStack>
-          <Grid templateColumns="repeat(7, 1fr)" gap={1}>
+          <Grid templateColumns="repeat(7, 1fr)" gap={1} css={weekCss}>
             {t.weekdays.map((day) => (
               <Text
                 key={day}
@@ -221,6 +244,7 @@ export function DateTimePicker({
                   disabled={disabled}
                   onClick={() => setDraftDate(value)}
                   h="36px"
+                  css={fingerTallCss}
                   borderRadius="full"
                   fontSize="sm"
                   fontWeight={selected ? 600 : 500}
@@ -285,7 +309,7 @@ function TimeRow({
       <Text fontSize="xs" fontWeight={500} color="text.muted">
         {label}
       </Text>
-      <Box maxH="120px" overflowY="auto">
+      <Box maxH="120px" overflowY="auto" css={allHoursCss}>
         <Grid templateColumns="repeat(6, 1fr)" gap={1}>
           {values.map((value) => {
             const on = value === selected
@@ -296,6 +320,7 @@ function TimeRow({
                 aria-pressed={on}
                 onClick={() => onSelect(value)}
                 h="32px"
+                css={fingerTallCss}
                 borderRadius="md"
                 borderWidth="1px"
                 borderColor={on ? 'transparent' : 'border.default'}

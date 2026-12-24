@@ -109,6 +109,7 @@ export function FeedbackDialog({
       }}
       title={t.title}
       description={t.description}
+      sheetOnPhones
       cancelLabel={t.cancel}
       submitLabel={t.submit}
       submitLoading={submitting}

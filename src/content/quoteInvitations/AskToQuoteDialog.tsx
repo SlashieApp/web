@@ -72,6 +72,7 @@ export function AskToQuoteDialog({
       }}
       title={formatMessage(t.dialog.title, vars)}
       description={formatMessage(t.dialog.description, vars)}
+      sheetOnPhones
       cancelLabel={t.dialog.cancel}
       submitLabel={formatMessage(t.dialog.submit, vars)}
       submitLoading={submitting}

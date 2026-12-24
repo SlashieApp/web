@@ -121,6 +121,7 @@ export function EmailChangeModal({
           {after}
         </>
       }
+      sheetOnPhones
       cancelLabel={cancel}
       submitLabel={t.submit}
       onSubmit={() => void submit()}

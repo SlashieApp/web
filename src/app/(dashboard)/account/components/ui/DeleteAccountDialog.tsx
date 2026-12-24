@@ -236,6 +236,7 @@ function DeleteConfirmDialog({
       title={t.deleteDialogTitle}
       description={t.deleteIntro}
       describedBy={listId}
+      sheetOnPhones
       footer={
         <ModalActions>
           <ModalButton

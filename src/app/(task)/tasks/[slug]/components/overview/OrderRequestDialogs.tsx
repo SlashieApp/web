@@ -114,6 +114,7 @@ export function OrderRescheduleDialog({
         name: counterpartName,
       })}
       size="lg"
+      sheetOnPhones
       cancelLabel={r.keepBooking}
       submitLabel={r.rescheduleSubmit}
       submitLoading={orderActionPending === 'requestReschedule'}

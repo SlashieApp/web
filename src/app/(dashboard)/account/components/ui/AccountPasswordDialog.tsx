@@ -161,6 +161,7 @@ export function AccountPasswordDialog({
       description={
         mode === 'set' ? formatMessage(t.setIntro, { email }) : undefined
       }
+      sheetOnPhones
       cancelLabel={t.cancel}
       submitLabel={t.save}
       onSubmit={() => void handleSubmit(onValid)()}

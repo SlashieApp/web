@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { KEYBOARD_VAR } from '@/theme/safeArea'
 import { formSpace } from '@/theme/styles'
 
 import { Button } from '../Button'
@@ -632,6 +633,98 @@ export const OpenMobile: Story = {
       {verifyPhoneBody}
     </ModalDemo>
   ),
+}
+
+/** A form's dialog on a phone 390 by 844. */
+const sheetStory = {
+  ...viewportOf('phone 390 by 844', 390, 844),
+  parameters: {
+    ...viewportOf('phone 390 by 844', 390, 844).parameters,
+    ...overlayDocs,
+  },
+  args: {
+    title: 'Add contact phone number',
+    submitLabel: 'Send code',
+    sheetOnPhones: true,
+  },
+  render: (args) => (
+    <ModalDemo {...args} initialOpen triggerLabel="Verify phone number">
+      {phoneForm}
+    </ModalDemo>
+  ),
+} satisfies Story
+
+/**
+ * A dialog with fields, on a phone (`sheetOnPhones`): the screen's width, on
+ * its foot, with a drawer's 16 at the sides. Only the top corners are round.
+ */
+export const OpenSheetOnPhone: Story = {
+  ...sheetStory,
+  play: async ({ canvasElement }) => {
+    const { dialog, title, footer } = await openFrame(
+      canvasElement,
+      'Add contact phone number',
+    )
+    const panel = dialog.getBoundingClientRect()
+    await expect(panel.left).toBe(0)
+    await expect(panel.right).toBe(390)
+    await expect(Math.round(panel.bottom)).toBe(844)
+    const style = getComputedStyle(dialog)
+    await expect(style.borderBottomLeftRadius).toBe('0px')
+    await expect(style.borderTopLeftRadius).not.toBe('0px')
+    await expect(title.getBoundingClientRect().left).toBe(16)
+    const send = within(footer as HTMLElement).getByRole('button', {
+      name: 'Send code',
+    })
+    await expect(panel.right - send.getBoundingClientRect().right).toBe(16)
+  },
+}
+
+/** The same with an iPhone's keyboard over the foot of the page: the sheet ends at the keyboard, its buttons in view. */
+export const OpenSheetAboveKeyboard: Story = {
+  ...sheetStory,
+  beforeEach: () => {
+    const { style } = document.documentElement
+    style.setProperty(KEYBOARD_VAR, '336px')
+    return () => style.removeProperty(KEYBOARD_VAR)
+  },
+  play: async ({ canvasElement }) => {
+    const { dialog } = await openFrame(
+      canvasElement,
+      'Add contact phone number',
+    )
+    await expect(Math.round(dialog.getBoundingClientRect().bottom)).toBe(
+      844 - 336,
+    )
+    await expect(dialog.getBoundingClientRect().top).toBeGreaterThanOrEqual(0)
+    const send = within(dialog).getByRole('button', { name: 'Send code' })
+    await expect(send.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      844 - 336 - 16,
+    )
+  },
+}
+
+/** From 480 wide the same dialog is centred, with 16 around it. */
+export const OpenSheetCentredFrom480: Story = {
+  ...sheetStory,
+  ...viewportOf('480 wide', 480, 900),
+  parameters: {
+    ...viewportOf('480 wide', 480, 900).parameters,
+    ...overlayDocs,
+  },
+  play: async ({ canvasElement }) => {
+    const { dialog } = await openFrame(
+      canvasElement,
+      'Add contact phone number',
+    )
+    const panel = dialog.getBoundingClientRect()
+    await expect(panel.left).toBe(16)
+    await expect(panel.right).toBe(480 - 16)
+    await expect(panel.bottom).toBeLessThan(900 - 16)
+    await expect(getComputedStyle(dialog).borderBottomLeftRadius).not.toBe(
+      '0px',
+    )
+  },
 }
 
 /**

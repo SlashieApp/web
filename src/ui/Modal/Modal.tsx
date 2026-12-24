@@ -21,10 +21,19 @@ import { createPortal } from 'react-dom'
 import { LuX } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
+import { SHEET_MQ } from '@/theme/breakpoints'
+import {
+  aboveHomeBar,
+  clearOfNotch,
+  keyboardFrame,
+  keyboardInset,
+  safeArea,
+} from '@/theme/safeArea'
 import {
   APP_OVERLAY_Z_INDEX,
   overlayDescriptionStyle,
   sdlDialogMotion,
+  sdlDialogSheetMotion,
   sdlMotion,
   sdlScrimMotion,
 } from '@/theme/styles'
@@ -39,7 +48,9 @@ import { useDescriptionPin } from './useDescriptionPin'
 /**
  * SDL Modal. A centred dialog built on Chakra/Ark `Dialog`, so it keeps a focus
  * trap, ESC-to-close, scrim click-away, and `prefers-reduced-motion` awareness
- * for free. Visuals reference SDL semantic roles only.
+ * for free. Visuals reference SDL semantic roles only. A dialog with fields
+ * rises from the foot of a phone's screen instead (`sheetOnPhones`), and every
+ * dialog ends above the on-screen keyboard, so its buttons stay in reach.
  *
  * SDL guarantees:
  * - Surface/border/text via roles (`bg.surface`, `border.default`, `text.*`).
@@ -84,6 +95,34 @@ import { useDescriptionPin } from './useDescriptionPin'
  */
 
 const modalPaddingX = { base: 5, md: 6 } as const
+
+/** On a phone a form's dialog is a sheet: the screen's width, on its foot. */
+const sheetPositionerCss = {
+  [`@media ${SHEET_MQ}`]: { paddingInline: 0, paddingBottom: 0 },
+}
+
+/**
+ * The sheet itself. Its sides are a drawer's (16), which is also what lets two
+ * buttons share a row at 320. `last` is the part that ends it, above the home
+ * bar.
+ */
+const sheetPanelCss = (last: 'body' | 'footer') => ({
+  ...sdlDialogSheetMotion,
+  [`@media ${SHEET_MQ}`]: {
+    maxWidth: 'none',
+    marginBottom: 0,
+    borderBottomRadius: 0,
+    // The panel's own edge: only the top one is on the screen.
+    borderWidth: '1px 0 0',
+    '& .chakra-dialog__header, & .chakra-dialog__body, & .chakra-dialog__footer':
+      { paddingInline: '{spacing.4}' },
+    [`& .chakra-dialog__${last}`]: {
+      paddingBottom: aboveHomeBar(
+        last === 'footer' ? '{spacing.4}' : '{spacing.6}',
+      ),
+    },
+  },
+})
 
 export type ModalSize = 'sm' | 'md' | 'lg'
 
@@ -180,6 +219,12 @@ export type ModalProps = {
    */
   children?: ReactNode
   size?: ModalSize
+  /**
+   * For a dialog with fields to fill in: on a phone it rises from the foot of
+   * the screen, full width, next to the thumb and the keyboard. A short confirm
+   * leaves this out and stays in the middle.
+   */
+  sheetOnPhones?: boolean
   /** Secondary footer action (left). Defaults to "Cancel", in the page's language. */
   cancelLabel?: string
   onCancel?: () => void
@@ -206,6 +251,7 @@ export function Modal({
   describedBy,
   children,
   size = 'md',
+  sheetOnPhones = false,
   cancelLabel,
   onCancel,
   submitLabel,
@@ -282,6 +328,8 @@ export function Modal({
         px={modalPaddingX}
         pt={descriptionInBody ? 'form.titleToSubtitle' : 'form.headerToBody'}
         pb={showFooter ? (hasBody ? 'form.bodyToAction' : 0) : 6}
+        // A field that takes focus stops clear of the title and the bar.
+        scrollPaddingBlock="form.bodyToAction"
         // Not the scroller when the whole dialog is: squeezed between the bars
         // the body would have no height left.
         flex={scrollsWhole ? '0 0 auto' : undefined}
@@ -372,10 +420,14 @@ export function Modal({
       />
       <DialogPositioner
         ref={positionerRef}
-        p={4}
+        {...keyboardFrame}
+        px={clearOfNotch('{spacing.4}')}
+        pt={`max({spacing.4}, ${safeArea.top})`}
+        pb={`max({spacing.4}, ${safeArea.bottom} - ${keyboardInset})`}
         position="fixed"
         inset="0"
         zIndex={APP_OVERLAY_Z_INDEX}
+        css={sheetOnPhones ? sheetPositionerCss : undefined}
       >
         <DialogContent
           {...(describedByIds ? { 'aria-describedby': describedByIds } : {})}
@@ -395,7 +447,10 @@ export function Modal({
           transitionTimingFunction={sdlMotion.easing.standard}
           // The panel arrives on `push` and leaves quickly (FE-620). Reduced
           // motion: it fades, and nothing grows or shrinks.
-          css={sdlDialogMotion}
+          css={[
+            sdlDialogMotion,
+            sheetOnPhones ? sheetPanelCss(showFooter ? 'footer' : 'body') : {},
+          ]}
         >
           <DialogHeader ref={headerRef} px={modalPaddingX} pt={5} pb={0}>
             {/* As in `Drawer`: the 44px close button is taller than the title,

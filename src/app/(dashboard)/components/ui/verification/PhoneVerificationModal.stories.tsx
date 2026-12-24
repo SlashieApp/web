@@ -7,6 +7,7 @@ import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace, minHitArea } from '@/theme/styles'
 import { gapBelow, heightOf, hitExtent } from '@/ui/FormField/formGap.testing'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import {
   barButton,
@@ -677,17 +678,35 @@ export const ResendIsALinkPhone: Story = {
   },
 }
 
-/**
- * At 320 there is no room for the sentence and the link side by side (the
- * sentence would be squeezed to a few words a line): the link drops under the
- * sentence, still at the right, inside the dialog, and the row still ends 20
- * above the bar.
- */
+/** At 320 the sheet is the screen's width, so the link still fits beside the sentence. */
 export const ResendIsALink320: Story = {
   globals: { viewport: { value: 'mobile1' } },
   decorators: [withSession({ me: resendMe() })],
   play: async ({ canvasElement }) => {
     await expect(canvasElement.ownerDocument.defaultView?.innerWidth).toBe(320)
+    const { dialog, help, label } = await resendParts(canvasElement)
+    await expect(
+      Math.abs(
+        label.getBoundingClientRect().top - help.getBoundingClientRect().top,
+      ),
+    ).toBeLessThanOrEqual(1)
+    await expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(
+      dialog.getBoundingClientRect().right,
+    )
+  },
+}
+
+/**
+ * At 280 there is no room for the sentence and the link side by side (the
+ * sentence would be squeezed to a few words a line): the link drops under the
+ * sentence, still at the right, inside the dialog, and the row still ends 20
+ * above the bar.
+ */
+export const ResendIsALink280: Story = {
+  ...viewportAt(280),
+  decorators: [withSession({ me: resendMe() })],
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.ownerDocument.defaultView?.innerWidth).toBe(280)
     const { dialog, resend, help, row, label, last, verify } =
       await resendParts(canvasElement)
     const frame = dialog.getBoundingClientRect()

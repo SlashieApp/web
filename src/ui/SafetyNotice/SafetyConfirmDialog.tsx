@@ -45,6 +45,8 @@ export function SafetyConfirmDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={title ?? t.acceptTitle}
+      // With a choice to make it is a form; without one, a short confirm.
+      sheetOnPhones={children != null}
       submitLabel={confirmLabel ?? t.acceptCta}
       onSubmit={onConfirm}
       submitLoading={confirmLoading}
