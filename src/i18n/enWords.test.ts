@@ -20,4 +20,15 @@ describe('English copy', () => {
     }))
     expect(linesMatching(ours, /\bsign(ed|ing|s)?[ -](in|out)\b/i)).toEqual([])
   })
+
+  it.each([
+    ['customer', /\b(clients?|owners?|posters?)\b/i],
+    ['posted', /\bhosted\b/i],
+    // A failure line says "Couldn't", then what to do next.
+    ["couldn't", /\b(could not|unable to|failed to)\b/i],
+    ["can't", /\bcannot\b/i],
+    ['a plain request', /\bplease\b/i],
+  ])('says %s, not a second word for it (FE-750)', (_word, retired) => {
+    expect(linesMatching(strings, retired)).toEqual([])
+  })
 })

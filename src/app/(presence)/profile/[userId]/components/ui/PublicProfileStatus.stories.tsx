@@ -40,7 +40,7 @@ export const LoadError: Story = {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole('heading', {
-        name: 'Could not load this profile',
+        name: "Couldn't load this profile",
       }),
     ).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
@@ -53,7 +53,7 @@ export const LoadErrorWithoutRetry: Story = {
   args: { onRetry: undefined },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: 'Could not load this profile' })
+    await canvas.findByRole('heading', { name: "Couldn't load this profile" })
     await expect(canvas.queryByRole('button')).toBeNull()
   },
 }

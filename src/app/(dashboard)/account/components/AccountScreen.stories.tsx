@@ -183,7 +183,7 @@ export const NoQuoteInvitationsSwitchForCustomers: Story = {
   decorators: [session(storyMe())],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('checkbox', { name: 'Product news by email' })
+    await canvas.findByRole('checkbox', { name: 'Slashie news by email' })
     await expect(
       canvas.queryByRole('checkbox', { name: QUOTE_SWITCH }),
     ).toBeNull()
@@ -237,7 +237,7 @@ export const Suspended: Story = {
       canvas.queryByRole('button', { name: 'Delete account' }),
     ).toBeNull()
     await expect(
-      canvas.getByRole('checkbox', { name: 'Product news by email' }),
+      canvas.getByRole('checkbox', { name: 'Slashie news by email' }),
     ).toBeDisabled()
   },
 }

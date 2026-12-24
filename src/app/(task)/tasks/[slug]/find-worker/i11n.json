@@ -46,7 +46,7 @@
         "action": "Go to My tasks"
       },
       "error": {
-        "title": "That didn't load",
+        "title": "Couldn't load workers",
         "body": "Check your connection and try again.",
         "action": "Try again"
       }
@@ -100,7 +100,7 @@
         "action": "前往我的任務"
       },
       "error": {
-        "title": "未能載入",
+        "title": "未能載入工作者",
         "body": "請檢查網絡連線後再試一次。",
         "action": "再試一次"
       }

@@ -248,7 +248,7 @@ export const Phone: Story = {
 
 /**
  * The narrowest phone (320, so the sheet's column is 272): the row has no
- * room for both, so "Forgot password?" wraps under 'Keep me logged in', still
+ * room for both, so "Forgot password?" wraps under "Keep me logged in", still
  * at the right edge and a field gap from the box and from the button.
  */
 export const NarrowPhone: Story = {
@@ -266,7 +266,7 @@ export const NarrowPhone: Story = {
 }
 
 /**
- * "Forgot password?" and the 'Keep me logged in' row are 44 tall to tap, yet
+ * "Forgot password?" and the "Keep me logged in" row are 44 tall to tap, yet
  * add no visible space: each reaches 12 into the gap above the row and 12
  * into the gap below it. A press on either edge lands on the control, and
  * the field above keeps the 8 between it and the targets.

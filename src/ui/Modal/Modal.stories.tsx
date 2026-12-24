@@ -869,8 +869,7 @@ export const OpenDescriptionOnly: Story = {
   parameters: overlayDocs,
   args: {
     title: 'Cancel task',
-    description:
-      'Cancel this task? Workers will no longer be able to send quotes.',
+    description: "Workers won't be able to send quotes any more.",
     size: 'sm',
     submitLabel: 'Cancel task',
     submitVariant: 'danger',
@@ -886,7 +885,7 @@ export const OpenDescriptionOnly: Story = {
     const body = dialog.querySelector('.chakra-dialog__body') as HTMLElement
 
     await expect(dialog).toHaveAccessibleDescription(
-      'Cancel this task? Workers will no longer be able to send quotes.',
+      "Workers won't be able to send quotes any more.",
     )
     await expect(gapBelow(title, sentence)).toBe(formSpace.titleToSubtitle)
     await expect(gapBelow(sentence, keep)).toBe(formSpace.headerToBody)

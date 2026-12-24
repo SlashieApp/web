@@ -329,9 +329,9 @@ export const OwnerCancelTaskAsks: Story = {
       await menu.findByRole('button', { name: 'Cancel task' }),
     )
     const dialog = within(
-      await menu.findByRole('dialog', { name: 'Cancel task' }),
+      await menu.findByRole('dialog', { name: 'Cancel this task?' }),
     )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByRole('button', { name: 'Keep task' })
   },
 }
 
@@ -345,9 +345,9 @@ export const WorkerWithdrawQuoteAsks: Story = {
       await menu.findByRole('button', { name: 'Withdraw quote' }),
     )
     const dialog = within(
-      await menu.findByRole('dialog', { name: 'Withdraw quote' }),
+      await menu.findByRole('dialog', { name: 'Withdraw your quote?' }),
     )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByRole('button', { name: 'Keep quote' })
   },
 }
 

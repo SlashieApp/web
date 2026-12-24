@@ -44,7 +44,7 @@ describe('task detail meta tags', () => {
     expect(taskDetailCategoryChips(task)).toEqual([
       { label: 'Handyman', href: '/search?category=HANDYMAN' },
     ])
-    expect(taskDetailOwnerTag(task, 'Task owner')).toEqual({
+    expect(taskDetailOwnerTag(task, 'Customer')).toEqual({
       name: 'Alex Chen',
       avatarUrl: task.poster?.profile?.avatarUrl,
       href: '/profile/owner-detail-1',

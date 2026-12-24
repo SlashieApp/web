@@ -125,7 +125,7 @@ export const RateLimited: Story = {
     // A failure is announced at once.
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole('alert'),
-    ).toHaveTextContent('Please wait 2 minutes before resending.')
+    ).toHaveTextContent('Wait 2 minutes before resending.')
   },
 }
 

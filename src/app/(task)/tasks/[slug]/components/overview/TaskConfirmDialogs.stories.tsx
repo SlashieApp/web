@@ -65,12 +65,14 @@ export const CancelTask: Story = {
   decorators: [owner],
   play: async ({ canvasElement }) => {
     const dialog = within(
-      await page(canvasElement).findByRole('dialog', { name: 'Cancel task' }),
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Cancel this task?',
+      }),
     )
-    await dialog.findByText(
-      'Cancel this task? Workers will no longer be able to send quotes.',
-    )
-    await expect(dialog.getByRole('button', { name: 'Keep' })).toBeEnabled()
+    await dialog.findByText("Workers won't be able to send quotes any more.")
+    await expect(
+      dialog.getByRole('button', { name: 'Keep task' }),
+    ).toBeEnabled()
     await expect(
       dialog.getByRole('button', { name: 'Cancel task' }),
     ).toBeEnabled()
@@ -82,7 +84,9 @@ export const CancelTaskBusy: Story = {
   decorators: [owner],
   play: async ({ canvasElement }) => {
     const dialog = within(
-      await page(canvasElement).findByRole('dialog', { name: 'Cancel task' }),
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Cancel this task?',
+      }),
     )
     const confirm = dialog.getByRole('button', { name: 'Cancel task' })
     await userEvent.click(confirm)
@@ -90,7 +94,7 @@ export const CancelTaskBusy: Story = {
     await expect(confirm).toHaveAttribute('data-loading')
     await waitFor(() =>
       expect(
-        page(canvasElement).getByRole('dialog', { name: 'Cancel task' }),
+        page(canvasElement).getByRole('dialog', { name: 'Cancel this task?' }),
       ).toBeVisible(),
     )
   },
@@ -101,20 +105,22 @@ export const CancelTaskPhone: Story = {
   ...phone,
   decorators: [owner],
   play: async ({ canvasElement }) => {
-    await page(canvasElement).findByRole('dialog', { name: 'Cancel task' })
+    await page(canvasElement).findByRole('dialog', {
+      name: 'Cancel this task?',
+    })
   },
 }
 
-/** Cancel task in zh-HK: the app's title, body, 保留 and the red button. */
+/** Cancel task in zh-HK: the question, what it does, 保留任務 and the red button. */
 export const CancelTaskZhHk: Story = {
   parameters: zhHk,
   decorators: [owner, withZhHk],
   play: async ({ canvasElement }) => {
     const dialog = within(
-      await page(canvasElement).findByRole('dialog', { name: '取消任務' }),
+      await page(canvasElement).findByRole('dialog', { name: '取消此任務？' }),
     )
-    await dialog.findByText('取消此任務？工作者將無法再傳送報價。')
-    await expect(dialog.getByRole('button', { name: '保留' })).toBeEnabled()
+    await dialog.findByText('工作者將無法再傳送報價。')
+    await expect(dialog.getByRole('button', { name: '保留任務' })).toBeEnabled()
     await expect(dialog.getByRole('button', { name: '取消任務' })).toBeEnabled()
   },
 }
@@ -126,13 +132,13 @@ export const WithdrawQuote: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(
       await page(canvasElement).findByRole('dialog', {
-        name: 'Withdraw quote',
+        name: 'Withdraw your quote?',
       }),
     )
-    await dialog.findByText(
-      'Withdraw your quote? The customer will no longer see it.',
-    )
-    await expect(dialog.getByRole('button', { name: 'Keep' })).toBeEnabled()
+    await dialog.findByText("The customer won't see it any more.")
+    await expect(
+      dialog.getByRole('button', { name: 'Keep quote' }),
+    ).toBeEnabled()
     await expect(
       dialog.getByRole('button', { name: 'Withdraw quote' }),
     ).toBeEnabled()
@@ -146,7 +152,7 @@ export const WithdrawQuoteBusy: Story = {
   play: async ({ canvasElement }) => {
     const dialog = within(
       await page(canvasElement).findByRole('dialog', {
-        name: 'Withdraw quote',
+        name: 'Withdraw your quote?',
       }),
     )
     const confirm = dialog.getByRole('button', { name: 'Withdraw quote' })
@@ -155,23 +161,27 @@ export const WithdrawQuoteBusy: Story = {
     await expect(confirm).toHaveAttribute('data-loading')
     await waitFor(() =>
       expect(
-        page(canvasElement).getByRole('dialog', { name: 'Withdraw quote' }),
+        page(canvasElement).getByRole('dialog', {
+          name: 'Withdraw your quote?',
+        }),
       ).toBeVisible(),
     )
   },
 }
 
-/** Withdraw quote in zh-HK: the app's title, body, 保留 and the red button. */
+/** Withdraw quote in zh-HK: the question, what it does, 保留報價 and the red button. */
 export const WithdrawQuoteZhHk: Story = {
   parameters: zhHk,
   decorators: [worker, withZhHk],
   render: (args) => <WithdrawQuoteDialog {...args} />,
   play: async ({ canvasElement }) => {
     const dialog = within(
-      await page(canvasElement).findByRole('dialog', { name: '撤回報價' }),
+      await page(canvasElement).findByRole('dialog', {
+        name: '撤回你的報價？',
+      }),
     )
-    await dialog.findByText('撤回你的報價？顧客將不會再看到此報價。')
-    await expect(dialog.getByRole('button', { name: '保留' })).toBeEnabled()
+    await dialog.findByText('顧客將不會再看到此報價。')
+    await expect(dialog.getByRole('button', { name: '保留報價' })).toBeEnabled()
     await expect(dialog.getByRole('button', { name: '撤回報價' })).toBeEnabled()
   },
 }
@@ -205,8 +215,7 @@ async function expectConfirmSpacing(
   )
 }
 
-const CANCEL_TASK_SENTENCE =
-  'Cancel this task? Workers will no longer be able to send quotes.'
+const CANCEL_TASK_SENTENCE = "Workers won't be able to send quotes any more."
 
 /** Cancel task, desktop. */
 export const CancelTaskSpacing: Story = {
@@ -243,7 +252,7 @@ export const WithdrawQuoteSpacing: Story = {
     expectConfirmSpacing(
       canvasElement,
       'Withdraw quote',
-      'Withdraw your quote? The customer will no longer see it.',
+      "The customer won't see it any more.",
       'Withdraw quote',
     ),
 }

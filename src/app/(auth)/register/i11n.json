@@ -20,12 +20,12 @@
       "emailRequired": "Enter your email.",
       "emailInvalid": "Enter a valid email.",
       "passwordTooShort": "Use at least 8 characters.",
-      "passwordsDontMatch": "Passwords do not match."
+      "passwordsDontMatch": "Passwords don't match."
     },
     "messages": {
       "emailTaken": "An account with this email already exists. Log in instead.",
       "weakPassword": "Use at least 8 characters.",
-      "failed": "Registration failed."
+      "failed": "We couldn't create your account. Try again."
     }
   },
   "zh_hk": {
@@ -54,7 +54,7 @@
     "messages": {
       "emailTaken": "此電郵已有帳戶，請改為登入。",
       "weakPassword": "請使用最少 8 個字元。",
-      "failed": "註冊失敗。"
+      "failed": "未能建立帳戶，請再試一次。"
     }
   }
 }

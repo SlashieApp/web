@@ -219,7 +219,7 @@ export const OnTheLines1920: Story = onTheLines(1920)
 
 // ------------------------------------------------------------- viewers
 
-/** Signed out, task open: earn line and 'Log in to quote'. */
+/** Signed out, task open: earn line and "Log in to quote". */
 export const VisitorOpen: Story = {
   ...desktop,
   ...page({ viewer: 'visitor', task: openTask }),
@@ -246,7 +246,7 @@ export const WorkerOpenNotQuoted: Story = {
     task: storyTaskDetail({ quotes: [competitorQuote] }),
   }),
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, 'Open for quotes - 1 so far'),
+    expectView(canvasElement, 'Open for quotes: 1 so far'),
 }
 
 /** Worker whose quote is waiting: their price against the budget, Edit quote. */
@@ -261,7 +261,7 @@ export const OwnerOpenNoQuotes: Story = {
   ...desktop,
   ...page({ viewer: 'owner', task: storyTaskDetail({ quotes: [] }) }),
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, 'Your task is live - reaching workers'),
+    expectView(canvasElement, 'Your task is reaching workers'),
 }
 
 /**

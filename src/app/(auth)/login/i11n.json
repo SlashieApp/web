@@ -23,7 +23,7 @@
     },
     "messages": {
       "invalidCredentials": "Email or password is incorrect.",
-      "failed": "Login failed."
+      "failed": "We couldn't log you in. Try again."
     }
   },
   "zh_hk": {
@@ -50,7 +50,7 @@
     },
     "messages": {
       "invalidCredentials": "電郵或密碼不正確。",
-      "failed": "登入失敗。"
+      "failed": "未能登入，請再試一次。"
     }
   }
 }

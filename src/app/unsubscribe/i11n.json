@@ -10,7 +10,7 @@
     "doneBody": "You're unsubscribed from Slashie news. You'll still get emails about your account and bookings.",
     "doneLink": "Changed your mind? Turn it back on in Account settings",
     "invalidTitle": "This link doesn't work",
-    "invalidBody": "This unsubscribe link doesn't work. You can turn off marketing emails in Account settings.",
+    "invalidBody": "This unsubscribe link doesn't work. You can turn off Slashie news in Account settings.",
     "accountLink": "Go to Account settings",
     "errorTitle": "We couldn't unsubscribe you",
     "errorBody": "Check your connection and try again.",

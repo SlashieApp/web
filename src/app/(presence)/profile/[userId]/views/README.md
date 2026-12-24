@@ -16,7 +16,7 @@ one config file here; `index.ts` maps names to configs and
 | View | Who sees it, when | Shows | Main action |
 |---|---|---|---|
 | `loading` | First load, nothing cached | Skeleton in the page's shape | none |
-| `loadError` | Query failed, nothing cached | Could not load this profile | Try again |
+| `loadError` | Query failed, nothing cached | Couldn't load this profile | Try again |
 | `unavailable` | No profile: private, suspended, banned, deleting, deleted or an unknown id (noindex) | Profile unavailable | Back to search |
 | `worker.guest` | Signed out, worker profile | Hero, stats, worker sections, Trust; Save asks to sign in | Log in to contact {name} |
 | `worker.visitor` | Signed in, no quote or job with them (`ACCEPT_QUOTE_FIRST`), and the API says this viewer can't ask them to quote (`canAskToQuote` false: opted out, a block) | Same, plus Leave a review when eligible | Post a task |

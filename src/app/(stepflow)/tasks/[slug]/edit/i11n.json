@@ -32,7 +32,7 @@
       "loadErrorBody": "Check your connection and try again.",
       "notFoundTitle": "This task isn't available",
       "notFoundBody": "It may have been removed, or the link is wrong.",
-      "notOwnerTitle": "Only the poster can edit this task",
+      "notOwnerTitle": "Only the person who posted this task can edit it",
       "notOwnerBody": "You can still view it and send a quote.",
       "bookedTitle": "This task can't be edited now",
       "bookedBody": "A worker is booked, so the details are locked. Message them about any change.",

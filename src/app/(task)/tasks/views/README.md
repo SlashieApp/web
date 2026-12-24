@@ -37,7 +37,7 @@ Copy lives in `../i11n.json` (en + zh-HK).
 |---|---|---|---|---|
 | `loading` | First load, nothing to show yet. | no | 3 card placeholders | none |
 | `searching` | New filters are loading and nothing matches yet. | yes | 3 card placeholders | none |
-| `error` | The lists failed with nothing cached. | no | "Could not load your tasks" + the reason | Try again |
+| `error` | The lists failed with nothing cached. | no | "Couldn't load your tasks" + the reason | Try again |
 | `empty` | No posted tasks and no quotes. | no | "No tasks yet" | Post a task, Browse tasks |
 | `noMatches` | Search or filters leave nothing. | yes | "No matching tasks" | Clear filters |
 | `list` | There are rows to show (a failed refresh keeps them, with Try again above). | yes | The sections | none |

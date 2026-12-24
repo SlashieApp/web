@@ -166,7 +166,8 @@ export function VerifyEmailScreen() {
         <AuthCard
           icon={LuTriangleAlert}
           tone="danger"
-          title={t.errorTitle}
+          // Only a used-up link is "expired": a lost connection says so instead.
+          title={failure === 'expired' ? t.errorTitle : t.failedTitle}
           description={
             failure === 'expired' ? t.errorDescription : t.messages[failure]
           }

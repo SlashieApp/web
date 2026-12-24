@@ -5,7 +5,7 @@
       "description": "Set up your Slashie worker profile with your trade, skills, area and a verified phone, then quote on local tasks."
     },
     "title": "Set up your worker profile",
-    "loading": "Loading your setup...",
+    "loading": "Loading your setup…",
     "closeLabel": "Close worker setup",
     "progressCaption": "Step {current} of {total} · {label}",
     "progressLabel": "Worker setup progress",
@@ -375,7 +375,7 @@
         "skills": [
           "House Cleaning",
           "Deep Cleaning",
-          "End Of Tenancy Cleaning",
+          "End of Tenancy Cleaning",
           "Move-in Cleaning",
           "Office Cleaning",
           "Spring Cleaning",
@@ -462,7 +462,7 @@
           },
           "failed": {
             "badge": "Not passed",
-            "body": "We could not verify your ID. We will tell you when you can try again."
+            "body": "We couldn't verify your ID. We will tell you when you can try again."
           }
         }
       },
@@ -483,7 +483,7 @@
         "shareCodeOnly": {
           "notStarted": "Send us a share code from the Home Office and we will check it.",
           "recheckDue": "Your right to work ends soon. Send a new share code to keep quoting after that date.",
-          "passportFailed": "We could not confirm your right to work with your passport. If you have a share code, send it to us.",
+          "passportFailed": "We couldn't confirm your right to work with your passport. If you have a share code, send it to us.",
           "expired": "Your right to work on record has ended. Send a new share code."
         },
         "states": {
@@ -517,11 +517,11 @@
           },
           "failed": {
             "badge": "Not passed",
-            "body": "We could not confirm your right to work with that share code. Get a new code and send it again."
+            "body": "We couldn't confirm your right to work with that share code. Get a new code and send it again."
           },
           "passportFailed": {
             "badge": "Not passed",
-            "body": "We could not confirm your right to work with your passport. Send a share code or ask for another check."
+            "body": "We couldn't confirm your right to work with your passport. Send a share code or ask for another check."
           },
           "expired": {
             "badge": "Expired",
@@ -558,7 +558,7 @@
       "description": "設定你的 Slashie 工作者個人檔案，加入你的行業、技能、工作地區和已驗證的電話，然後為本地任務報價。"
     },
     "title": "設定你的工作者個人檔案",
-    "loading": "正在載入你的設定...",
+    "loading": "正在載入你的設定…",
     "closeLabel": "關閉工作者設定",
     "progressCaption": "第 {current} 步（共 {total} 步）· {label}",
     "progressLabel": "工作者設定進度",

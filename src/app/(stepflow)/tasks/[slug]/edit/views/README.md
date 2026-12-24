@@ -17,7 +17,7 @@ config file here and `index.ts` maps names to configs (`EDIT_TASK_VIEWS`).
 | `edit.loading` | The account or the task is loading | Splash | none |
 | `edit.loadError` | The task or the account didn't load | We couldn't load this task | Try again, Back to my tasks |
 | `edit.notFound` | No task (removed, hidden, bad link) | This task isn't available | Back to my tasks |
-| `edit.notOwner` | Signed in, someone else's task | Only the poster can edit this task | View task |
+| `edit.notOwner` | Signed in, someone else's task | Only the person who posted this task can edit it | View task |
 | `edit.booked` | Owner, a worker is booked (or the job is done) | This task can't be edited now | View task |
 | `edit.cancelled` | Owner, cancelled | This task was cancelled | Post it again, View task |
 | `edit.open` | Owner, open or draft, no live quotes | The form | Save changes |

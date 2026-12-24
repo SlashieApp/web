@@ -161,7 +161,9 @@ export function PublicProfileAchievements({
           )}
           {rows.length === 0 ? (
             <Text fontSize="sm" color="text.muted">
-              {t.historyEmpty}
+              {search.trim()
+                ? formatMessage(t.historyNoMatch, { query: search.trim() })
+                : t.historyEmpty}
             </Text>
           ) : (
             <Stack gap={2}>

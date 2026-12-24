@@ -86,7 +86,7 @@ export const RateLimited: Story = {
       await canvas.findByRole('button', { name: 'Resend email' }),
     )
     await expect(
-      await canvas.findByText('Please wait 2 minutes before resending.'),
+      await canvas.findByText('Wait 2 minutes before resending.'),
     ).toBeVisible()
   },
 }

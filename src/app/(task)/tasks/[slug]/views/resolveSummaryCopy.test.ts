@@ -46,7 +46,7 @@ describe('resolveSummaryCopy', () => {
     )
     expect(
       resolveSummaryCopy(ref, { ...params, count: 3 }, bag.en.summary),
-    ).toBe('Open for quotes - 3 so far')
+    ).toBe('Open for quotes: 3 so far')
   })
 
   it('picks the earn headline by budget type', () => {
@@ -219,7 +219,7 @@ describe('reopenSubline (BE-113)', () => {
 
   it('says the owner may reopen, and that the quote still counts, to a worker in the dark', () => {
     expect(line('worker.otherBookingEnded', false)).toBe(
-      'The owner may reopen this task. Your quote still counts.',
+      'The customer may reopen this task. Your quote still counts.',
     )
     expect(line('worker.otherBookingEnded', false, 'zh_hk')).toBe(
       '顧客可能會重新開放此任務，你的報價仍然有效。',

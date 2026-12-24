@@ -113,7 +113,7 @@ export const ServerNotConfigured: Story = {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByText(
-        'Browser notifications are not available until the server is configured.',
+        "Browser notifications aren't available right now.",
       ),
     ).toBeVisible()
     await expect(await toggle(canvas)).toBeDisabled()
@@ -129,7 +129,7 @@ export const BrowserUnsupported: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText('This browser does not support notifications.'),
+      await canvas.findByText("This browser doesn't support notifications."),
     ).toBeVisible()
     await expect(await toggle(canvas)).toBeDisabled()
   },

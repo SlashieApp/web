@@ -122,7 +122,7 @@ export const WorkerChecksNeeded: Story = {
     await expect(await canvas.findByText('Action required')).toBeVisible()
     await expect(
       canvas.getAllByText(
-        'Customers cannot see your profile until your checks are complete.',
+        "Customers can't see your profile until your checks are complete.",
       ).length,
     ).toBeGreaterThan(0)
     const [finish] = canvas.getAllByRole('link', { name: 'Finish checks' })

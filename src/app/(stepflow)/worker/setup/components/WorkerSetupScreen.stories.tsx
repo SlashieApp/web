@@ -142,7 +142,7 @@ export const Loading: Story = {
   decorators: [withWorkerSetup({ status: 'loading' })],
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText('Loading your setup...'),
+      await within(canvasElement).findByText('Loading your setup…'),
     ).toBeVisible()
   },
 }
@@ -166,7 +166,7 @@ export const AlreadyAWorker: Story = {
   decorators: [withWorkerSetup({ status: 'complete' })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('Loading your setup...')).toBeVisible()
+    await expect(await canvas.findByText('Loading your setup…')).toBeVisible()
     await expect(canvas.queryByRole('heading', { level: 1 })).toBeNull()
   },
 }

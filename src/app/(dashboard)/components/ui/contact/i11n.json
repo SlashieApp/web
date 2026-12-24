@@ -19,7 +19,7 @@
     "pendingPhone": "Waiting for the code we texted to {phone}. Your current number stays on your account until then.",
     "resendLink": "Resend link",
     "linkSent": "Link sent. Check your inbox.",
-    "linkTooSoon": "Please wait 2 minutes before resending.",
+    "linkTooSoon": "Wait 2 minutes before resending.",
     "linkFailed": "Couldn't send the link. Try again shortly.",
     "enterCode": "Enter code",
     "cancelChange": "Cancel change",

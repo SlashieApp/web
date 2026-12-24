@@ -218,7 +218,7 @@
       "INVALID_DATE": "That date isn't valid. Pick another.",
       "DATE_IN_PAST": "That date has passed in the UK. Pick today or a later date.",
       "TASK_SUSPENDED": "This task is suspended, so it can't be changed.",
-      "ACCOUNT_DISABLED": "Your account is suspended. Contact support if you think this is a mistake.",
+      "ACCOUNT_DISABLED": "Your account has been suspended. Contact accounts@slashie.app.",
       "INVALID_BUDGET": "Enter a budget above zero.",
       "INVALID_BUDGET_UNIT": "Say what it's for in 30 characters or fewer, on one line.",
       "PAYMENT_METHOD_REQUIRED": "Choose how you'll pay."
@@ -443,7 +443,7 @@
       "INVALID_DATE": "這個日期無效，請選擇另一日。",
       "DATE_IN_PAST": "按英國時間，這個日期已過。請選擇今日或之後的日期。",
       "TASK_SUSPENDED": "此任務已暫停，無法更改。",
-      "ACCOUNT_DISABLED": "你的帳戶已被暫停。如你認為有誤，請聯絡客服。",
+      "ACCOUNT_DISABLED": "你的帳戶已被暫停，請聯絡 accounts@slashie.app。",
       "INVALID_BUDGET": "請輸入大於零的預算。",
       "INVALID_BUDGET_UNIT": "請用一行、30 個字元以內說明按甚麼計算。",
       "PAYMENT_METHOD_REQUIRED": "請選擇付款方式。"

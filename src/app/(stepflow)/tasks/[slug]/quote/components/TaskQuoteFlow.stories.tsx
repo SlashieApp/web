@@ -138,13 +138,11 @@ export const WithdrawAsks: Story = {
     )
     const dialog = within(
       await within(canvasElement.ownerDocument.body).findByRole('dialog', {
-        name: 'Withdraw quote',
+        name: 'Withdraw your quote?',
       }),
     )
-    await dialog.findByText(
-      'Withdraw your quote? The customer will no longer see it.',
-    )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByText("The customer won't see it any more.")
+    await dialog.findByRole('button', { name: 'Keep quote' })
   },
 }
 

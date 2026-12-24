@@ -561,7 +561,7 @@ const resendMe = () =>
 async function resendParts(canvasElement: HTMLElement) {
   const { dialog } = await openDialog(canvasElement, 'Change phone number')
   const resend = within(dialog).getByRole('button', {
-    name: 'Request a resend',
+    name: 'Resend code',
   })
   return {
     dialog,
@@ -587,7 +587,7 @@ function linkColour(dialog: HTMLElement) {
 }
 
 /**
- * "Request a resend" is a link, not more help text: the link colour (the sentence
+ * "Resend code" is a link, not more help text: the link colour (the sentence
  * is muted), medium weight, in the helper slot at the right of the help line (as
  * the app has it), 44 to press with no space added (4 into the gap above, the
  * rest down toward the buttons) and a keyboard ring that hugs the text. The help

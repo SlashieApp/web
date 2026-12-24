@@ -4,22 +4,23 @@
       "title": "Verify email | Slashie",
       "description": "Verify your email address to finish securing your Slashie account."
     },
-    "loadingTitle": "Verifying your email...",
+    "loadingTitle": "Verifying your email…",
     "loadingDescription": "Hang tight while we confirm your link.",
     "successTitle": "Email confirmed",
-    "successDescription": "This confirms your email address only. Redirecting you now...",
+    "successDescription": "This confirms your email address only. Redirecting you now…",
     "changedTitle": "Email changed",
     "changedDescription": "Your account email is now {email}. Log in with it from now on.",
     "invalidTitle": "Invalid link",
-    "invalidDescription": "This verification link is missing or malformed. Open the link from your email, or request a new one.",
+    "invalidDescription": "This link is incomplete. Open it again from your email, or request a new one.",
     "errorTitle": "Link expired or invalid",
+    "failedTitle": "Couldn't verify your email",
     "errorDescription": "This verification link is invalid or has expired.",
     "resend": "Resend verification email",
     "loginToResend": "Log in to resend",
     "messages": {
       "emailMismatch": "This link is no longer valid. Request a new verification email.",
       "emailInUse": "This email is already registered to another account.",
-      "failed": "Could not verify your email."
+      "failed": "We couldn't verify your email. Open the link again, or request a new one."
     }
   },
   "zh_hk": {
@@ -27,22 +28,23 @@
       "title": "驗證電郵 | Slashie",
       "description": "驗證你的電郵地址，以完成保護 Slashie 帳戶。"
     },
-    "loadingTitle": "正在驗證你的電郵...",
+    "loadingTitle": "正在驗證你的電郵…",
     "loadingDescription": "請稍候，我們正在確認你的連結。",
     "successTitle": "電郵已確認",
-    "successDescription": "這只確認你的電郵地址。正在為你重新導向...",
+    "successDescription": "這只確認你的電郵地址。正在為你重新導向…",
     "changedTitle": "電郵已更改",
     "changedDescription": "你的帳戶電郵現在是 {email}。之後請用這個電郵登入。",
     "invalidTitle": "連結無效",
-    "invalidDescription": "此驗證連結遺失或格式不正確。請開啟電郵中的連結，或重新索取。",
+    "invalidDescription": "此連結不完整。請從電郵重新開啟，或重新索取。",
     "errorTitle": "連結已失效或無效",
+    "failedTitle": "未能驗證你的電郵",
     "errorDescription": "此驗證連結無效或已過期。",
     "resend": "重新傳送驗證電郵",
     "loginToResend": "登入以重新傳送",
     "messages": {
       "emailMismatch": "此連結已失效，請重新索取驗證電郵。",
       "emailInUse": "此電郵已登記於另一個帳戶。",
-      "failed": "未能驗證你的電郵。"
+      "failed": "未能驗證你的電郵。請再次開啟連結，或重新索取。"
     }
   }
 }

@@ -151,7 +151,9 @@ describe('taskActivityLines: suspensions (BE-108)', () => {
           { type: T.TaskSuspended, suspensionReason: R.PosterSuspended },
           viewer,
         ),
-      ).toBe("The task was suspended because the poster's account is suspended")
+      ).toBe(
+        "The task was suspended because the customer's account is suspended",
+      )
       expect(
         say(
           { type: T.TaskSuspended, suspensionReason: R.Slashie },

@@ -50,7 +50,7 @@ export const OwnerNoQuotes: Story = {
     ),
   ],
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, 'Your task is live - reaching workers'),
+    expectView(canvasElement, 'Your task is reaching workers'),
 }
 
 /** Worker who has not quoted: the budget lives in the main button, not Overview. */

@@ -310,9 +310,7 @@ export const OwnerAskedToQuote: Story = {
       ).toBeNull(),
     )
     await expect(canvasElement.querySelector('[data-thread-pin]')).toBeNull()
-    await expect(
-      canvas.queryByText('Your task is live - reaching workers'),
-    ).toBeNull()
+    await expect(canvas.queryByText('Your task is reaching workers')).toBeNull()
     await expect(
       canvas.getByText('You can message here once a quote is accepted.'),
     ).toBeVisible()

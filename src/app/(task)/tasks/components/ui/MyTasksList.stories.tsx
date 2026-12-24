@@ -208,7 +208,7 @@ export const LoadFailed: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
-      'Could not load your tasks',
+      "Couldn't load your tasks",
     )
   },
 }

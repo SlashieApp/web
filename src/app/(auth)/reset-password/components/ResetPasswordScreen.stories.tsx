@@ -123,7 +123,7 @@ export const ValidationErrors: Story = {
     const canvas = within(canvasElement)
     await submit(canvas, 'short', 'shorter')
     const tooShort = await canvas.findByText('Use at least 8 characters.')
-    const mismatch = await canvas.findByText('Passwords do not match.')
+    const mismatch = await canvas.findByText("Passwords don't match.")
     // The hint and the error are 4 apart (hint first); each error is 4 under
     // its field and 20 above what follows.
     const { confirm, main } = await expectFormSpacing(canvas)

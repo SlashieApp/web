@@ -74,7 +74,7 @@
     },
     "views": {
       "error": {
-        "title": "Could not load your tasks",
+        "title": "Couldn't load your tasks",
         "description": "Check your connection and try again."
       },
       "empty": {
@@ -105,10 +105,10 @@
       "quotesReceivedLabel": "Quotes received",
       "worker": "Worker",
       "customer": "Customer",
-      "emptyWorker": "Completed jobs you worked will show up here.",
-      "emptyCustomer": "Completed tasks you hosted will show up here.",
+      "emptyWorker": "Jobs you worked on show here once completed.",
+      "emptyCustomer": "Tasks you posted show here once completed.",
       "completedJobs": "Completed jobs",
-      "hostedCompleted": "Hosted tasks completed",
+      "hostedCompleted": "Posted tasks completed",
       "categoryMix": "Category mix",
       "mostWorked": "Most-worked location",
       "mostUsed": "Most-used location",

@@ -573,7 +573,7 @@ export const PostedByVisitor: Story = {
   },
 }
 
-/** The poster has no public name: "Task owner". */
+/** The poster has no public name: 'Customer'. */
 export const PostedByNoName: Story = fact(PostedByFact, {
   ...visitor,
   task: storyTaskDetail({

@@ -47,10 +47,7 @@ export function useResendVerificationEmail() {
       setFailure(tooSoon ? 'tooSoon' : 'failed')
       if (tooSoon) {
         setMessage(
-          getFriendlyErrorMessage(
-            error,
-            'Please wait 2 minutes before resending.',
-          ),
+          getFriendlyErrorMessage(error, 'Wait 2 minutes before resending.'),
         )
       } else {
         setMessage(

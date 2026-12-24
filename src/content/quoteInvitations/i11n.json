@@ -27,7 +27,7 @@
       "dailyLimit": "You've asked {limit} workers in the last 24 hours. Try again later.",
       "notAvailable": "{name} can't be asked to quote right now.",
       "taskClosed": "This task isn't open for quotes any more.",
-      "generic": "That didn't work. Refresh and try again."
+      "generic": "That didn't go through. Try again."
     }
   },
   "zh_hk": {
@@ -58,7 +58,7 @@
       "dailyLimit": "你在過去 24 小時內已邀請了 {limit} 位工作者。請稍後再試。",
       "notAvailable": "目前未能請 {name} 報價。",
       "taskClosed": "此任務已不再接受報價。",
-      "generic": "操作未成功。請重新整理後再試一次。"
+      "generic": "操作未成功，請再試一次。"
     }
   }
 }

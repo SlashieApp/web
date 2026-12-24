@@ -72,7 +72,7 @@ export const OwnerNoQuotes: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    await expectView(canvasElement, 'Your task is live - reaching workers')
+    await expectView(canvasElement, 'Your task is reaching workers')
     expect(within(canvasElement).queryByText('Quotes')).toBeNull()
   },
 }
@@ -89,7 +89,7 @@ export const WorkerSeesOtherQuotes: Story = {
     ),
   ],
   play: async ({ canvasElement }) => {
-    await expectView(canvasElement, 'Open for quotes - 1 so far')
+    await expectView(canvasElement, 'Open for quotes: 1 so far')
     const canvas = within(canvasElement)
     await canvas.findByText('Quotes')
     await canvas.findByText('Worker')

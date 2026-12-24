@@ -43,7 +43,7 @@ const FRIENDLY_ERROR_BY_MESSAGE: Record<string, string> = {
     'Phone verification is temporarily unavailable. Try again later.',
   PHONE_VERIFICATION_FAILED:
     'Could not send or verify your code. Try again shortly.',
-  RESEND_VERIFICATION_RATE_LIMITED: 'Please wait 2 minutes before resending.',
+  RESEND_VERIFICATION_RATE_LIMITED: 'Wait 2 minutes before resending.',
   EMAIL_MISMATCH:
     'This link is no longer valid. Request a new verification email.',
   PHONE_CHANGE_REQUIRES_VERIFICATION:
@@ -68,7 +68,7 @@ const FRIENDLY_ERROR_BY_MESSAGE: Record<string, string> = {
   WORKER_VERIFICATION_REQUIRED:
     'You need to finish your worker checks before you can send quotes.',
   WORKER_NOT_VERIFIED:
-    "This worker has not finished their checks yet, so you can't book them right now.",
+    "This worker hasn't finished their checks yet, so you can't book them right now.",
   TAGLINE_TOO_LONG: 'Keep your headline to 80 characters.',
   BIO_TOO_LONG: 'Keep your bio to 300 characters.',
   TOO_MANY_SKILLS: 'Use up to 12 skills.',
@@ -113,9 +113,8 @@ const FRIENDLY_ERROR_BY_MESSAGE: Record<string, string> = {
     'Worker cap cannot be lower than the number of quotes already accepted.',
   PROFILE_PHONE_REQUIRED:
     'Save your phone number on your profile first, then verify.',
-  RATE_LIMITED: 'Too many attempts right now. Please wait a bit and try again.',
-  TOO_MANY_REQUESTS:
-    'Too many attempts right now. Please wait a bit and try again.',
+  RATE_LIMITED: 'Too many attempts right now. Wait a bit and try again.',
+  TOO_MANY_REQUESTS: 'Too many attempts right now. Wait a bit and try again.',
   AUTH_RATE_LIMITED:
     'Too many attempts right now. Please wait a bit and try again, or sign in with Google if available.',
   LOGIN_RATE_LIMITED:

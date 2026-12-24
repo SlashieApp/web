@@ -19,7 +19,7 @@
       "saved": "Saved",
       "saveAria": "Save this worker",
       "savedAria": "Remove saved worker",
-      "saveFailed": "Could not update this save. Please try again.",
+      "saveFailed": "Couldn't update your saved workers. Try again.",
       "leaveReview": "Leave a review",
       "pro": "Pro",
       "proLabel": "Slashie Pro"
@@ -103,8 +103,8 @@
     },
     "status": {
       "error": {
-        "title": "Could not load this profile",
-        "body": "Something went wrong. Check your connection and try again."
+        "title": "Couldn't load this profile",
+        "body": "Check your connection and try again."
       },
       "unavailable": {
         "title": "Profile unavailable",
@@ -125,9 +125,10 @@
       "rangeYear": "This year",
       "historySearchLabel": "Search completed work",
       "historySearchPlaceholder": "Title, category, or area",
-      "historyEmpty": "No completed jobs in this view.",
+      "historyEmpty": "No completed jobs in this period.",
+      "historyNoMatch": "No completed jobs match “{query}”",
       "historyRoleWorker": "Worked",
-      "historyRoleCustomer": "Hosted",
+      "historyRoleCustomer": "Posted",
       "calendarLabel": "Completed jobs calendar",
       "calendarJobs": "{count} completed"
     }
@@ -152,7 +153,7 @@
       "saved": "已收藏",
       "saveAria": "收藏呢位工作者",
       "savedAria": "取消收藏",
-      "saveFailed": "未能更新收藏，請再試一次。",
+      "saveFailed": "未能更新收藏的工作者，請再試一次。",
       "leaveReview": "撰寫評價",
       "pro": "Pro",
       "proLabel": "Slashie Pro"
@@ -237,7 +238,7 @@
     "status": {
       "error": {
         "title": "未能載入此檔案",
-        "body": "發生錯誤。請檢查網絡連線後再試一次。"
+        "body": "請檢查網絡連線後再試一次。"
       },
       "unavailable": {
         "title": "無法查看此檔案",
@@ -259,6 +260,7 @@
       "historySearchLabel": "搜尋已完成的工作",
       "historySearchPlaceholder": "標題、類別或地區",
       "historyEmpty": "這段期間沒有已完成的工作。",
+      "historyNoMatch": "沒有符合「{query}」的已完成工作",
       "historyRoleWorker": "我做的",
       "historyRoleCustomer": "我發佈的",
       "calendarLabel": "已完成工作日曆",

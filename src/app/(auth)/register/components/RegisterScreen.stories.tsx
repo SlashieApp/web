@@ -433,7 +433,7 @@ export const RateLimited: Story = {
     const canvas = within(canvasElement)
     await fillForm(canvas)
     expect(await canvas.findByRole('alert')).toHaveTextContent(
-      'Too many attempts right now. Please wait a bit and try again.',
+      'Too many attempts right now. Wait a bit and try again.',
     )
   },
 }
