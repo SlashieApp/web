@@ -24,11 +24,11 @@ type ReactWithViewTransition = typeof React & {
 const ReactViewTransition = (React as ReactWithViewTransition).ViewTransition
 
 /**
- * One import boundary for React's experimental ViewTransition.
+ * One import boundary for React's ViewTransition.
  *
- * Next aliases `react` to a vendored build that exports the component; the
- * plain npm `react` that Storybook and Vitest resolve does not. Rendering an
- * undefined element type would crash every story/test that touches a card.
+ * React exports the component from 19.3 on, so Next, Storybook and Vitest all
+ * get the real one. An older `react` has none, and then the children are drawn
+ * as they are: rendering an undefined element type would crash the page.
  */
 export const ViewTransition: React.ComponentType<ViewTransitionProps> =
   ReactViewTransition ?? Passthrough

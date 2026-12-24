@@ -21,12 +21,10 @@ const LOCAL_IMAGE_HOSTS = isDevelopment
 const nextConfig: NextConfig = {
   // PostHog capture paths use trailing slashes (e.g. /e/); do not 308-strip them.
   skipTrailingSlashRedirect: true,
-  experimental: {
-    // Same-document App Router transitions via React <ViewTransition>.
-    // The CSS `@view-transition { navigation: auto }` form is cross-document
-    // only and does nothing here.
-    viewTransition: true,
-  },
+  // Next would write notes of its own into AGENTS.md each time `next dev` starts,
+  // and stop an agent's first run to talk about updates. That file is ours.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   turbopack: {
     rules: {
       '*.gql': {
