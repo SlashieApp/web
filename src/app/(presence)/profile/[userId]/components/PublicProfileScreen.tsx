@@ -141,16 +141,9 @@ export function PublicProfileScreen({
  * starts at the top of the page: the page header's bar floats over the
  * hero's cover.
  */
-function Page({
-  barSpace = false,
-  children,
-}: {
-  /** Room under the content for the phone contact bar. */
-  barSpace?: boolean
-  children: React.ReactNode
-}) {
+function Page({ children }: { children: React.ReactNode }) {
   return (
-    <Box pb={barSpace ? { base: 44, lg: 12 } : { base: 10, lg: 12 }}>
+    <Box pb={{ base: 10, lg: 12 }}>
       <PageContainer>{children}</PageContainer>
     </Box>
   )
@@ -250,7 +243,7 @@ function ProfilePage({
   ) : undefined
 
   return (
-    <Page barSpace={Boolean(contactProps)}>
+    <Page>
       <StickyHeader
         overMedia
         background="bg.canvas"

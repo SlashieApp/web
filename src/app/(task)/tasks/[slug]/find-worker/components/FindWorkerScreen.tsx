@@ -65,6 +65,19 @@ export type FindWorkerScreenProps = {
 
 const LOADING_ROWS = ['a', 'b', 'c', 'd'] as const
 
+/**
+ * On a narrow list (every phone) Ask to quote goes under the worker, so the
+ * name and what they match keep the row's width. It starts where the text
+ * does: the 40px photo and the 12px gap in.
+ */
+const ROW_STACKS = {
+  '@container (width < 25rem)': {
+    flexWrap: 'wrap',
+    '& > [data-find-worker-who]': { flexBasis: '100%' },
+    '& > :not([data-find-worker-who])': { marginInlineStart: '52px' },
+  },
+}
+
 /** Where each refusal's button leads; `error` retries in place. */
 function refusedHref(state: FindWorkerState, taskId: string): string | null {
   if (state === 'proRequired') return '/pricing'
@@ -173,7 +186,12 @@ export function FindWorkerScreen({
       }
       {loading ? (
         // The rows' own shape: a round photo, two lines, the button.
-        <Stack gap={0} aria-busy="true" data-find-worker-loading="">
+        <Stack
+          gap={0}
+          containerType="inline-size"
+          aria-busy="true"
+          data-find-worker-loading=""
+        >
           {LOADING_ROWS.map((key, index) => (
             <HStack
               key={key}
@@ -181,12 +199,15 @@ export function FindWorkerScreen({
               py={3}
               borderTopWidth={index === 0 ? 0 : '1px'}
               borderColor="border.default"
+              css={ROW_STACKS}
             >
-              <SkeletonCircle size="10" flexShrink={0} />
-              <Stack gap={2} flex={1} minW={0}>
-                <Skeleton h="14px" w="40%" />
-                <Skeleton h="12px" w="65%" />
-              </Stack>
+              <HStack gap={3} flex={1} minW={0} data-find-worker-who="">
+                <SkeletonCircle size="10" flexShrink={0} />
+                <Stack gap={2} flex={1} minW={0}>
+                  <Skeleton h="14px" w="40%" />
+                  <Skeleton h="12px" w="65%" />
+                </Stack>
+              </HStack>
               <Skeleton h="36px" w="104px" borderRadius="full" flexShrink={0} />
             </HStack>
           ))}
@@ -224,6 +245,7 @@ export function FindWorkerScreen({
             aria-label={t.listLabel}
             gap={0}
             listStyleType="none"
+            containerType="inline-size"
             m={0}
             p={0}
             data-find-worker-list=""
@@ -242,8 +264,9 @@ export function FindWorkerScreen({
                   borderColor="border.default"
                   data-find-worker-row={asked ? 'asked' : 'open'}
                 >
-                  <HStack gap={3} align="center">
+                  <HStack gap={3} align="center" css={ROW_STACKS}>
                     <Link
+                      data-find-worker-who=""
                       href={publicProfilePath(row.workerUserId, {
                         fromTask: taskId,
                       })}
@@ -266,7 +289,12 @@ export function FindWorkerScreen({
                       />
                       <Stack gap={0.5} flex={1} minW={0}>
                         <HStack gap={1.5} minW={0}>
-                          <Text fontWeight={500} truncate>
+                          <Text
+                            fontWeight={500}
+                            lineClamp={2}
+                            minW={0}
+                            overflowWrap="anywhere"
+                          >
                             {row.name}
                           </Text>
                           {row.pro ? (
@@ -281,7 +309,12 @@ export function FindWorkerScreen({
                             </Badge>
                           ) : null}
                         </HStack>
-                        <Text fontSize="sm" color="text.muted" truncate>
+                        <Text
+                          fontSize="sm"
+                          color="text.muted"
+                          lineClamp={2}
+                          overflowWrap="anywhere"
+                        >
                           {row.matchesLabel}
                         </Text>
                         <HStack

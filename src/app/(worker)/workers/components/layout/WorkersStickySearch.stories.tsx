@@ -154,3 +154,16 @@ export const FloatingOnTheLines1920: Story = {
     expectPx(boxOf(card).right, menu)
   },
 }
+
+/** A window under 22em tall: the bar scrolls away with the page. */
+export const ShortWindow: Story = {
+  ...viewportAt(844, 320),
+  play: async ({ canvasElement }) => {
+    const main = canvasElement.querySelector('main') as HTMLElement
+    const bar = canvasElement.querySelector('[data-stuck]') as HTMLElement
+    await expect(getComputedStyle(bar).position).toBe('relative')
+    main.scrollTop = 260
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS))
+    await expect(bar.dataset.stuck).toBe('false')
+  },
+}

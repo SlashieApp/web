@@ -25,7 +25,10 @@ export function WorkersStickySearch() {
     const root = node.closest('main')
     const update = () => {
       const rootTop = root?.getBoundingClientRect().top ?? 0
-      setStuck(node.getBoundingClientRect().bottom <= rootTop + 1)
+      // On a very short window the bar scrolls away, so it never docks.
+      const bar = node.nextElementSibling
+      const pins = !bar || getComputedStyle(bar).position === 'sticky'
+      setStuck(pins && node.getBoundingClientRect().bottom <= rootTop + 1)
     }
 
     const observer =
@@ -52,6 +55,8 @@ export function WorkersStickySearch() {
         position="sticky"
         top={0}
         zIndex={20}
+        // Two rows of search would cover too much of a very short window.
+        css={{ '@media (height < 22em)': { position: 'relative' } }}
         data-stuck={stuck ? 'true' : 'false'}
         bg={stuck ? 'bg.canvas' : 'transparent'}
         boxShadow={stuck ? 'e2' : 'none'}

@@ -155,30 +155,43 @@ export function PublicProfileHero({
   )
 }
 
+/**
+ * Four figures are two by two until the card has room for them in one row:
+ * the longest label is about 102px, plus up to 24 each side.
+ */
+const FOUR_ACROSS = {
+  '@container (width >= 38rem)': {
+    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+  },
+}
+
 function ProfileStats({ cells }: { cells: readonly StatCell[] }) {
-  const columns = cells.length === 4 ? { base: 2, md: 4 } : cells.length
+  const four = cells.length === 4
 
   return (
-    // The 1px gap over a border-coloured grid draws the dividers.
-    <SimpleGrid
-      columns={columns}
-      gap="1px"
-      bg="border.default"
-      borderTopWidth="1px"
-      borderColor="border.default"
-    >
-      {cells.map((cell) => (
-        <Stack
-          key={cell.id}
-          gap={0.5}
-          bg="bg.surface"
-          px={{ base: 4, md: 6 }}
-          py={3}
-        >
-          <StatContent cell={cell} />
-        </Stack>
-      ))}
-    </SimpleGrid>
+    <Box w="full" containerType="inline-size">
+      {/* The 1px gap over a border-coloured grid draws the dividers. */}
+      <SimpleGrid
+        columns={four ? 2 : cells.length}
+        css={four ? FOUR_ACROSS : undefined}
+        gap="1px"
+        bg="border.default"
+        borderTopWidth="1px"
+        borderColor="border.default"
+      >
+        {cells.map((cell) => (
+          <Stack
+            key={cell.id}
+            gap={0.5}
+            bg="bg.surface"
+            px={{ base: 4, md: 6 }}
+            py={3}
+          >
+            <StatContent cell={cell} />
+          </Stack>
+        ))}
+      </SimpleGrid>
+    </Box>
   )
 }
 

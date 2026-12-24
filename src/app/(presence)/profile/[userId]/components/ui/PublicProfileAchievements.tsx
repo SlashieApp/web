@@ -9,6 +9,7 @@ import { MyTasksActivityDetails } from '@/app/(task)/tasks/components/ui/MyTasks
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { touchTargetCss } from '@/theme/styles'
 import { Badge, Card, Input, Link } from '@ui'
 
 import {
@@ -125,6 +126,9 @@ export function PublicProfileAchievements({
                   shape="pill"
                   size="lg"
                   cursor="pointer"
+                  // A finger gets 44px round the chip; it looks the same.
+                  position="relative"
+                  css={touchTargetCss}
                   aria-pressed={selected}
                   onClick={() => setRange(value)}
                 >
@@ -322,39 +326,52 @@ function YearCounts({
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   return (
-    <SimpleGrid columns={{ base: 2, sm: 3, md: 4 }} gap={2}>
-      {Array.from({ length: 12 }, (_, offset) => {
-        const date = new Date(year, offset, 1)
-        const id = monthKey(date)
-        const count = counts.get(id) ?? 0
-        const label = date.toLocaleDateString(
-          locale === 'zh-hk' ? 'zh-HK' : 'en-GB',
-          { month: 'short' },
-        )
-        return (
-          <Stack
-            key={id}
-            gap={0}
-            px={3}
-            py={2}
-            borderRadius="lg"
-            borderWidth="1px"
-            borderColor="border.default"
-            bg={count > 0 ? 'status.success.soft' : 'bg.surface'}
-          >
-            <Text fontSize="sm" fontWeight={500}>
-              {label}
-            </Text>
-            <Text
-              fontSize="xs"
-              color="text.muted"
-              fontVariantNumeric="tabular-nums"
+    <Box w="full" containerType="inline-size">
+      <SimpleGrid
+        columns={2}
+        gap={2}
+        css={{
+          '@container (width >= 25rem)': {
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+          },
+          '@container (width >= 31.5rem)': {
+            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          },
+        }}
+      >
+        {Array.from({ length: 12 }, (_, offset) => {
+          const date = new Date(year, offset, 1)
+          const id = monthKey(date)
+          const count = counts.get(id) ?? 0
+          const label = date.toLocaleDateString(
+            locale === 'zh-hk' ? 'zh-HK' : 'en-GB',
+            { month: 'short' },
+          )
+          return (
+            <Stack
+              key={id}
+              gap={0}
+              px={3}
+              py={2}
+              borderRadius="lg"
+              borderWidth="1px"
+              borderColor="border.default"
+              bg={count > 0 ? 'status.success.soft' : 'bg.surface'}
             >
-              {count}
-            </Text>
-          </Stack>
-        )
-      })}
-    </SimpleGrid>
+              <Text fontSize="sm" fontWeight={500}>
+                {label}
+              </Text>
+              <Text
+                fontSize="xs"
+                color="text.muted"
+                fontVariantNumeric="tabular-nums"
+              >
+                {count}
+              </Text>
+            </Stack>
+          )
+        })}
+      </SimpleGrid>
+    </Box>
   )
 }

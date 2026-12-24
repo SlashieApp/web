@@ -14,10 +14,15 @@ import {
 } from '../../helpers/workersAreaMap'
 import bag from '../../i11n.json'
 
+/**
+ * The map's height. A share of the window on a short one (a phone held
+ * sideways), so the first results still start on screen. The numbers in px are
+ * the heights on a tall window and the least a map is any use at.
+ */
 export const WORKERS_MAP_H = {
-  base: '200px',
-  md: '360px',
-  lg: '380px',
+  base: 'min(200px, max(120px, 35svh))',
+  md: 'min(360px, max(160px, 45svh))',
+  lg: 'min(380px, max(160px, 50svh))',
 } as const
 
 /**

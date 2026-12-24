@@ -120,9 +120,15 @@ export function WorkerSearchCard({
             w="full"
             // Alone in its row on a phone; in columns it fills what the two
             // rows leave above the person.
-            aspectRatio={{ base: 3 / 2, md: 'auto' }}
-            flex={{ md: 1 }}
-            minH={{ md: '200px' }}
+            // 35rem is where the results grid turns to columns.
+            aspectRatio={3 / 2}
+            css={{
+              '@container (width >= 35rem)': {
+                aspectRatio: 'auto',
+                flex: 1,
+                minHeight: '200px',
+              },
+            }}
             bg="bg.subtle"
             borderTopRadius={PHOTO_RADIUS}
             overflow="hidden"
@@ -131,7 +137,7 @@ export function WorkerSearchCard({
               src={workPhoto}
               alt={formatMessage(t.workPhotoAlt, { name })}
               fill
-              sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+              sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 600px) 50vw, 100vw"
               style={{ objectFit: 'cover' }}
               onError={() => setFailedPhoto(workPhoto)}
             />

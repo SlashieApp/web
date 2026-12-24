@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+
 import { withWorkersStory } from '../workersStoryDecorator'
 import { WorkersSearchBar } from './WorkersSearchBar'
 
@@ -101,4 +103,35 @@ export const PhoneStuck: Story = {
   globals: { viewport: { value: 'mobile1' } },
   args: { stuck: true },
   decorators: [withWorkersStory()],
+}
+
+/** The narrowest phone: the magnifier makes way, so the place name fits. */
+export const Phone320: Story = {
+  ...viewportAt(320),
+  decorators: [withWorkersStory()],
+  play: async ({ canvasElement }) => {
+    const field = await within(canvasElement).findByRole('searchbox')
+    await expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth)
+    await expect(
+      canvasElement.querySelector('[data-area-magnifier]'),
+    ).not.toBeVisible()
+  },
+}
+
+/** A tablet: two rows, the two fields over the distance, Verified and Search. */
+export const TwoRows: Story = {
+  ...viewportAt(768),
+  decorators: [withWorkersStory()],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const search = await canvas.findByRole('button', { name: 'Search' })
+    // Only one of the two forms is there for a screen reader.
+    await expect(canvas.queryByRole('button', { name: /filters/ })).toBeNull()
+    const words = canvas.getByRole('searchbox', {
+      name: 'Filter workers by skill or name',
+    })
+    await expect(search.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      words.getBoundingClientRect().bottom,
+    )
+  },
 }

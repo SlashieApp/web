@@ -6,7 +6,7 @@ import {
 } from '@chakra-ui/react'
 import type { ComponentProps } from 'react'
 
-import { sdlFocusRing, sdlMotion } from '@/theme/styles'
+import { sdlFocusRing, sdlMotion, touchTargetCss } from '@/theme/styles'
 
 type ChakraSliderRootProps = ComponentProps<typeof ChakraSlider.Root>
 
@@ -70,6 +70,8 @@ export function Slider({
           boxShadow="e1"
           outline="none"
           {...thumbTransition}
+          // The thumb is 20px: a finger gets 44 round it.
+          css={touchTargetCss}
           _hover={{ transform: 'scale(1.06)' }}
           _focus={{ outline: 'none', boxShadow: 'e1' }}
           _focusVisible={{
