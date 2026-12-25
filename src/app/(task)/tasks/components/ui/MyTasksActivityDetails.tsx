@@ -112,15 +112,15 @@ function statTiles(panel: AchievementPanel, copy: Copy): StatTile[] {
 }
 
 /** A tile as narrow as a 320 phone's steps a long value down, or it breaks. */
-const NARROW_TILE_VALUE = {
-  '@container (width < 8rem)': { fontSize: 'md' },
-} as const
+const inNarrowTile = (fontSize: 'xs' | 'md') => ({
+  '@container (width < 8rem)': { fontSize },
+})
 
 function tileValueStyle(value: string) {
-  if (value.length > 12) return { fontSize: 'sm' }
+  if (value.length > 12) return { fontSize: 'sm', css: inNarrowTile('xs') }
   return {
     fontSize: 'xl',
-    css: value.length > 8 ? NARROW_TILE_VALUE : undefined,
+    css: value.length > 8 ? inNarrowTile('md') : undefined,
   }
 }
 

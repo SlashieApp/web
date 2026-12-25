@@ -129,6 +129,31 @@ export const LongPlaceNarrow: Story = {
   },
 }
 
+/** The same tile with a longer name, which has a smaller size to step down to. */
+export const LongerPlaceNarrow: Story = {
+  ...LongPlaceNarrow,
+  args: {
+    panels: buildAchievementPanels({
+      showWorker: false,
+      showCustomer: true,
+      quoteAllowance: allowance,
+      worker: null,
+      customer: {
+        ...customer,
+        mostUsedLocation: { label: 'Rickmansworth', count: 1 },
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const place = await within(canvasElement).findByText('Rickmansworth')
+    const style = getComputedStyle(place)
+    await expect(style.fontSize).toBe('12px')
+    await expect(place.getBoundingClientRect().height).toBeLessThan(
+      2 * Number.parseFloat(style.lineHeight),
+    )
+  },
+}
+
 /** Only works, on Slashie Pro: the quotes tile says Unlimited. */
 export const WorkerUnlimited: Story = {
   args: {
