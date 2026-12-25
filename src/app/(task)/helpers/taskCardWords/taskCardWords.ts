@@ -4,7 +4,10 @@ import type { AppLocale } from '@/i18n/locales'
 import { type TaskBudgetCopy, taskBudgetBag } from '../taskBudget/taskBudget'
 import bag from './i11n.json'
 
-/** The time, distance and place words on a task's card and on its map pin. */
+/**
+ * The time, distance and place words on a task's card and on its map pin, and
+ * the starter categories' names.
+ */
 export type TaskCardCopy = (typeof bag)['en']
 
 /**

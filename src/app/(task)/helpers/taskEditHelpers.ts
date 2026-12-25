@@ -16,7 +16,7 @@ import {
   budgetUnitText,
   hasTaskBudget,
 } from './taskBudget/taskBudget'
-import { taskCategoryLabels } from './taskCategories'
+import { savedTaskCategories, taskCategoryLabels } from './taskCategories'
 import { taskPaymentMethods } from './taskPayment/taskPayment'
 
 export type EditableTask = NonNullable<TaskForEditQuery['task']>
@@ -49,7 +49,7 @@ export function taskToEditFormValues(
   return {
     title: task.title?.trim() ?? '',
     // Legacy codes (HANDYMAN) become their labels, so a save tidies them.
-    categories: taskCategoryLabels(task.categories),
+    categories: savedTaskCategories(taskCategoryLabels(task.categories)),
     description: task.description?.trim() ?? '',
     ...parseExactAddress(task.location?.address?.trim() ?? ''),
     mapPlaceName: task.location?.name?.trim() ?? '',

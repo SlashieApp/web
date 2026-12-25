@@ -8,9 +8,13 @@ import { useEffect, useRef, useState } from 'react'
 import {
   TASK_CATEGORIES_MAX,
   TASK_CATEGORY_MAX_CHARS,
+  TASK_CATEGORY_SEPARATOR,
   addTaskCategories,
+  shownTaskCategory,
   taskCategoryPins,
+  typedTaskCategories,
 } from '@/app/(task)/helpers/taskCategories'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { formControlUnderlineDisabled } from '@/theme/styles'
 import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
@@ -50,6 +54,7 @@ export function CreateTaskCategoriesInput({
 }: CreateTaskCategoriesInputProps) {
   const t = useI11n(bag)
   const f = t.fields
+  const locale = useLocale()
   const [draft, setDraft] = useState('')
   const [othersOn, setOthersOn] = useState(false)
   const [limitError, setLimitError] = useState<keyof typeof LIMIT_ERROR | null>(
@@ -88,7 +93,7 @@ export function CreateTaskCategoriesInput({
 
   const commitDraft = () => {
     if (!draft.trim()) return
-    if (add(draft)) setDraft('')
+    if (add(typedTaskCategories(draft, locale))) setDraft('')
   }
 
   useEffect(() => {
@@ -116,7 +121,7 @@ export function CreateTaskCategoriesInput({
               disabled={atCap && !chosen(category)}
               onSelect={() => toggleSuggestion(category)}
             >
-              {category}
+              {shownTaskCategory(category, locale)}
             </ChoiceChip>
           ))}
           {custom.map((category) => (
@@ -131,7 +136,7 @@ export function CreateTaskCategoriesInput({
                 })
               }
             >
-              {category}
+              {shownTaskCategory(category, locale)}
             </ChoiceChip>
           ))}
           <ChoiceChip
@@ -153,8 +158,8 @@ export function CreateTaskCategoriesInput({
             maxLength={TASK_CATEGORY_MAX_CHARS * 2}
             onChange={(e) => {
               const next = e.target.value
-              if (next.endsWith(',')) {
-                if (add(next)) setDraft('')
+              if (TASK_CATEGORY_SEPARATOR.test(next.slice(-1))) {
+                if (add(typedTaskCategories(next, locale))) setDraft('')
                 else setDraft(next.slice(0, -1))
                 return
               }

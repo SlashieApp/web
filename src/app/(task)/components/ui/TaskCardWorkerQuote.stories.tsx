@@ -14,6 +14,7 @@ import {
   storyQuoteRow,
   storyTask,
 } from '@/app/(dashboard)/quotes/components/workerQuoteStoryFixtures'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 
 import { TaskCardWorkerQuote } from './TaskCardWorkerQuote'
 
@@ -303,5 +304,23 @@ export const BookedExpandedNarrow: Story = {
       )
       await expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth)
     }
+  },
+}
+
+/** On a Chinese page the task's starter category reads in Chinese (FE-755). */
+export const StarterCategoryInChinese: Story = {
+  args: storyQuoteRow({
+    task: storyTask({ categories: ['Plumbing', 'Electrical'] }),
+  }),
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('水喉 +1')).toBeVisible()
   },
 }

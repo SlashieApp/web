@@ -338,3 +338,14 @@ export const ZhHk: Story = {
     ).toBeVisible()
   },
 }
+
+/** No one yet, in Chinese: the sentence names the categories in Chinese (FE-755). */
+export const EmptyZhHk: Story = {
+  ...ZhHk,
+  args: { matches: [] },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/又符合「水喉、Leaky tap」的工作者/),
+    ).toBeVisible()
+  },
+}

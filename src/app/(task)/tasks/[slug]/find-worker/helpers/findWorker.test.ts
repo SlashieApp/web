@@ -120,6 +120,15 @@ describe('the Find worker list', () => {
     })
   })
 
+  it('names what they fit in the reader’s language (FE-755)', () => {
+    const [row] = findWorkerRows(
+      [match({ matchedCategories: ['Plumbing', 'CLEANING', 'Tiling'] })],
+      bag.zh_hk,
+      'zh-hk',
+    )
+    expect(row?.matchesLabel).toBe('符合：水喉、清潔、Tiling')
+  })
+
   it('a worker with no name, no photo of their own and no reviews', () => {
     const [row] = findWorkerRows(
       [

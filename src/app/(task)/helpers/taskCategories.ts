@@ -1,5 +1,10 @@
 import { z } from 'zod'
 
+import { loadPageI11n } from '@/i18n/loadPageI11n'
+import type { AppLocale } from '@/i18n/locales'
+
+import wordsBag from './taskCardWords/i11n.json'
+
 /**
  * Canonical task category codes sent with `createTask`. Keep aligned with the API;
  * legacy tasks may surface other strings — use {@link taskCategoryDisplayLabel}.
@@ -54,10 +59,11 @@ export function taskCategoryLabels(
 export function taskCategoriesSummary(
   categories: readonly string[] | null | undefined,
   max = 1,
+  locale: AppLocale = 'en',
 ): string | null {
   const labels = taskCategoryLabels(categories)
   if (labels.length === 0) return null
-  const shown = labels.slice(0, max).join(', ')
+  const shown = shownTaskCategoryList(labels.slice(0, max), locale)
   return labels.length > max ? `${shown} +${labels.length - max}` : shown
 }
 
@@ -66,7 +72,7 @@ export const TASK_CATEGORIES_MAX = 10
 export const TASK_CATEGORY_MAX_CHARS = 64
 
 /** Offered until real tasks make `popularTaskCategories` useful. */
-export const STARTER_TASK_CATEGORIES: readonly string[] = [
+export const STARTER_TASK_CATEGORIES = [
   'Cleaning',
   'Moving',
   'Repairs',
@@ -75,11 +81,85 @@ export const STARTER_TASK_CATEGORIES: readonly string[] = [
   'Gardening',
   'Painting',
   'Assembly',
-]
+] as const
 
 /** Trim and collapse inner spaces, as the API does. */
 export function normaliseTaskCategory(raw: string): string {
   return raw.trim().replace(/\s+/g, ' ')
+}
+
+/** The starter a category is, ignoring case and the spaces around it. */
+function starterTaskCategory(category: string) {
+  const key = normaliseTaskCategory(category).toLowerCase()
+  return STARTER_TASK_CATEGORIES.find((name) => name.toLowerCase() === key)
+}
+
+/** A starter's Chinese word becomes the starter; any other word stays. */
+function chineseToStarter(word: string): string {
+  const starter = STARTER_TASK_CATEGORIES.find(
+    (name) => wordsBag.zh_hk[`category${name}`] === word,
+  )
+  return starter ?? word
+}
+
+/**
+ * Categories saved earlier, as a form takes them in (FE-755): one saved as a
+ * starter's Chinese word is that starter. Left as it is, 清潔 and Cleaning
+ * would be two pins with one name, each saving its own word.
+ */
+export function savedTaskCategories(saved: readonly string[]): string[] {
+  const words = saved.map(chineseToStarter)
+  const keys = words.map((word) => word.toLowerCase())
+  return words.filter((_, index) => keys.indexOf(keys[index]) === index)
+}
+
+/**
+ * A saved category as the reader sees it (FE-755): the starters in their
+ * language, anything else as it is. For drawing only: what is saved, searched
+ * and sent stays the saved word. `among`: the saved words drawn together. A
+ * task from before may have saved the Chinese word itself: the starter stays
+ * in English beside it, so that no two read the same.
+ */
+export function shownTaskCategory(
+  category: string,
+  locale: AppLocale,
+  among: readonly string[] = [],
+): string {
+  const starter = locale === 'en' ? undefined : starterTaskCategory(category)
+  if (!starter) return category
+  const shown = loadPageI11n(wordsBag, locale)[`category${starter}`]
+  return among.includes(shown) ? category : shown
+}
+
+/** Several saved categories as one line: "Cleaning, Moving" or "清潔、搬運". */
+export function shownTaskCategoryList(
+  categories: readonly string[],
+  locale: AppLocale,
+): string {
+  return categories
+    .map((category) => shownTaskCategory(category, locale, categories))
+    .join(locale === 'en' ? ', ' : '、')
+}
+
+/** What ends a category in the field: either keyboard's comma, or 、. */
+export const TASK_CATEGORY_SEPARATOR = /[,，、]/
+
+/** The word to save for one typed word. */
+function typedTaskCategory(typed: string, locale: AppLocale): string {
+  const category = chineseToStarter(typed)
+  return (locale !== 'en' && starterTaskCategory(category)) || category
+}
+
+/**
+ * Typed text as it is to be saved (FE-755), still a comma list: a starter's
+ * Chinese word becomes its English one, and on a Chinese page so does the
+ * English word in any case. Only for typed text: a suggestion is added as is.
+ */
+export function typedTaskCategories(raw: string, locale: AppLocale): string {
+  return raw
+    .split(TASK_CATEGORY_SEPARATOR)
+    .map((part) => typedTaskCategory(normaliseTaskCategory(part), locale))
+    .join(',')
 }
 
 export type AddTaskCategoryResult = {
@@ -125,7 +205,7 @@ export function taskCategoryPins(
   const suggestions: string[] = []
   const seen = new Set<string>()
   for (const raw of [...popular, ...STARTER_TASK_CATEGORIES]) {
-    const category = normaliseTaskCategory(raw)
+    const category = chineseToStarter(normaliseTaskCategory(raw))
     const key = category.toLowerCase()
     if (!category || seen.has(key)) continue
     seen.add(key)

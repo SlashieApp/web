@@ -4,6 +4,7 @@ import {
   ReportControl,
   type ReportControlProps,
 } from '@/content/trust/ReportControl'
+import { useLocale } from '@/i18n/LocaleProvider'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
 import { taskReportSubject } from '../../helpers/taskDetailUtils'
@@ -19,12 +20,13 @@ type TaskReportControlProps = Omit<
  */
 export function TaskReportControl(props: TaskReportControlProps) {
   const { task, seed } = useTaskDetail()
+  const locale = useLocale()
   if (!task) return null
   return (
     <ReportControl
       kind="task"
       targetId={task.id}
-      {...taskReportSubject(task, seed)}
+      {...taskReportSubject(task, seed, locale)}
       {...props}
     />
   )

@@ -5,6 +5,8 @@ import type { ReactNode } from 'react'
 
 import { TaskSearchBase } from '@/app/(task)/components/ui/TaskSearch'
 import { OptionButton } from '@/app/(task)/components/ui/TaskSearchFilters'
+import { shownTaskCategory } from '@/app/(task)/helpers/taskCategories'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { FormStack, formControlLabelProps } from '@ui'
 
@@ -60,6 +62,8 @@ export function MyTasksFilterFields({
   onCategoryChange,
 }: MyTasksFilterFieldsProps) {
   const f = useI11n(bag).filters
+  const locale = useLocale()
+  const labels = categories.map((option) => option.label)
   const roles: readonly [MyTaskRole | '', string][] = [
     ['', f.roleAll],
     ['hosted', f.roleHosted],
@@ -107,7 +111,7 @@ export function MyTasksFilterFields({
                   pressed={query.category === option.category}
                   onPress={() => onCategoryChange(option.category)}
                 >
-                  {option.label}
+                  {shownTaskCategory(option.label, locale, labels)}
                 </OptionButton>
               ),
             )}

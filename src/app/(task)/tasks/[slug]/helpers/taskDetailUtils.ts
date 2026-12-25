@@ -1,4 +1,8 @@
-import { taskCategoriesSummary } from '@/app/(task)/helpers/taskCategories'
+import {
+  shownTaskCategory,
+  taskCategoriesSummary,
+} from '@/app/(task)/helpers/taskCategories'
+import type { AppLocale } from '@/i18n/locales'
 import { type OrderItem, orderLocationLabel } from '@/utils/orderHelpers'
 import {
   formatBudgetAmount,
@@ -256,12 +260,13 @@ const CATEGORY_KEYWORDS: ReadonlyArray<[RegExp, string]> = [
 /** Category chip: the task's categories (BE-79), then title/description heuristics. */
 export function taskCategoryLabel(
   task: Pick<TaskDetailRecord, 'title' | 'description' | 'categories'>,
+  locale: AppLocale = 'en',
 ): string | null {
-  const fromApi = taskCategoriesSummary(task.categories, 2)
+  const fromApi = taskCategoriesSummary(task.categories, 2, locale)
   if (fromApi) return fromApi
   const t = `${task.title} ${task.description}`
   for (const [re, label] of CATEGORY_KEYWORDS) {
-    if (re.test(t)) return label
+    if (re.test(t)) return shownTaskCategory(label, locale)
   }
   return null
 }
@@ -273,6 +278,7 @@ export function taskReportSubject(
     'title' | 'description' | 'categories' | 'images' | 'location'
   >,
   seed?: { thumbnailSrc?: string } | null,
+  locale: AppLocale = 'en',
 ): {
   targetTitle?: string
   targetMeta?: string
@@ -280,7 +286,7 @@ export function taskReportSubject(
 } {
   const targetTitle = task.title?.trim() || undefined
   const location = taskPublicLocationLabel(task).trim()
-  const category = taskCategoryLabel(task)
+  const category = taskCategoryLabel(task, locale)
   const targetMeta =
     [location, category].filter(Boolean).join(' · ') || undefined
   const fromTask = (task.images ?? []).find((src) => src?.trim())?.trim()

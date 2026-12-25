@@ -13,6 +13,7 @@ import {
   taskBudgetDisplayLine,
   taskDetailLocationLabel,
   taskDetailMapCoordinates,
+  taskReportSubject,
 } from './taskDetailUtils'
 
 const gbp = (amount: number) => ({ amount, currency: Currency.Gbp })
@@ -132,5 +133,28 @@ describe('where the page draws a task (FE-472)', () => {
       'Address shared when your quote is accepted',
     )
     expect(read(bag.zh_hk.details, true)).toBe('接受報價後會顯示地址')
+  })
+})
+
+describe('the report summary of a task (FE-755)', () => {
+  it('names a starter category in the reader’s language', () => {
+    const task = storyTaskDetail({ categories: ['CLEANING', 'Gardening'] })
+    expect(taskReportSubject(task, null, 'zh-hk').targetMeta).toContain(
+      '· 清潔、園藝',
+    )
+    expect(taskReportSubject(task).targetMeta).toContain(
+      '· Cleaning, Gardening',
+    )
+  })
+
+  it('does the same for one guessed from the title', () => {
+    const task = storyTaskDetail({
+      title: 'Clean the flat',
+      description: '',
+      categories: [],
+    })
+    expect(taskReportSubject(task, null, 'zh-hk').targetMeta).toContain(
+      '· 清潔',
+    )
   })
 })

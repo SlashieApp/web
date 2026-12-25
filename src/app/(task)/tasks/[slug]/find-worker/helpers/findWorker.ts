@@ -1,3 +1,5 @@
+import { shownTaskCategoryList } from '@/app/(task)/helpers/taskCategories'
+import type { AppLocale } from '@/i18n/locales'
 import { workerMilesAwayLabel } from '@/utils/geoDistance'
 
 import type bag from '../i11n.json'
@@ -53,6 +55,7 @@ const fill = (template: string, values: Record<string, string | number>) =>
 export function findWorkerRows(
   matches: readonly FindWorkerMatch[] | null | undefined,
   copy: FindWorkerCopy,
+  locale: AppLocale = 'en',
 ): FindWorkerRow[] {
   return (matches ?? []).map((match) => {
     const name = match.worker.user?.profile?.name?.trim() || copy.fallbackWorker
@@ -68,7 +71,7 @@ export function findWorkerRows(
         null,
       pro: match.worker.hasPro === true,
       matchesLabel: fill(copy.matches, {
-        categories: match.matchedCategories.join(', '),
+        categories: shownTaskCategoryList(match.matchedCategories, locale),
       }),
       distanceLabel: workerMilesAwayLabel(match.distanceMiles, copy),
       ratingLabel:

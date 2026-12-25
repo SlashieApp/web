@@ -11,6 +11,7 @@ import {
   LuTag,
 } from 'react-icons/lu'
 
+import { shownTaskCategory } from '@/app/(task)/helpers/taskCategories'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { Avatar, Link } from '@ui'
@@ -209,6 +210,7 @@ export function TaskDetailMeta() {
   )
   const duration = taskDetailDurationTag(task)
   const categories = taskDetailCategoryChips(task)
+  const labels = categories.map((category) => category.label)
   const owner = taskDetailOwnerTag(task, t.details.ownerFallback)
 
   if (!location && !time && !duration && categories.length === 0 && !owner) {
@@ -249,7 +251,7 @@ export function TaskDetailMeta() {
             href={category.href}
             icon={<LuTag size={16} />}
           >
-            {category.label}
+            {shownTaskCategory(category.label, locale, labels)}
           </MetaPill>
         ))}
         {owner ? (

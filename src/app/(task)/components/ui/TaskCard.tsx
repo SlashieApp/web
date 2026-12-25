@@ -7,6 +7,7 @@ import { LuBookmark, LuChevronRight } from 'react-icons/lu'
 
 import type { WorkerQuoteRow } from '@/app/(dashboard)/helpers/workerQuoteJobs'
 import { ReportControl } from '@/content/trust/ReportControl'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { Badge, Card, IconButton, Link, Thumbnail } from '@ui'
@@ -24,6 +25,7 @@ import {
   taskCardMetaParts,
 } from '../../helpers/taskBrowseHelpers'
 import { setTaskHandoff } from '../../helpers/taskCardHandoff'
+import { shownTaskCategory } from '../../helpers/taskCategories'
 import bag from '../i11n.json'
 import { TaskCardWorkerQuote } from './TaskCardWorkerQuote'
 import { TaskRolePill } from './TaskRolePill'
@@ -87,7 +89,10 @@ export type TaskCardTask = {
   priceLabel: string
   /** The small label beside the amount: "Fixed price", "Per day", "per room" (FE-584). */
   priceUnitLabel?: string
-  /** Category labels, one pill each on a single row that fades at the end. */
+  /**
+   * Category labels as saved, one pill each on a single row that fades at the
+   * end. The card puts them in the reader's language (FE-755).
+   */
   categories?: readonly string[]
   /** You posted it, or you've quoted on it: a pill before the categories. */
   viewerRole?: 'hosted' | 'quoted'
@@ -254,6 +259,7 @@ function TaskCardLoading() {
 
 function TaskCardBrowse(props: TaskCardBrowseProps) {
   const t = useI11n(bag)
+  const locale = useLocale()
   const isActive = props.isActive ?? false
   const isExpanded = props.isExpanded ?? false
   const showDetailsCta = props.showDetailsCta ?? false
@@ -562,7 +568,7 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
                       variant="neutral"
                       {...thinTag}
                     >
-                      {category}
+                      {shownTaskCategory(category, locale, categories)}
                     </Badge>
                   ))}
                 </HStack>
@@ -673,7 +679,10 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
                 targetId={taskId}
                 targetTitle={title}
                 targetMeta={
-                  [cardTask.location, categories[0]]
+                  [
+                    cardTask.location,
+                    categories[0] && shownTaskCategory(categories[0], locale),
+                  ]
                     .filter(Boolean)
                     .join(' · ') || undefined
                 }

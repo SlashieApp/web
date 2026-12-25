@@ -7,7 +7,15 @@
     "nearby": "Nearby",
     "miles": "{miles} miles",
     "milesAway": "{miles} miles away",
-    "locationOnRequest": "Location on request"
+    "locationOnRequest": "Location on request",
+    "categoryCleaning": "Cleaning",
+    "categoryMoving": "Moving",
+    "categoryRepairs": "Repairs",
+    "categoryPlumbing": "Plumbing",
+    "categoryElectrical": "Electrical",
+    "categoryGardening": "Gardening",
+    "categoryPainting": "Painting",
+    "categoryAssembly": "Assembly"
   },
   "zh_hk": {
     "flexible": "時間彈性",
@@ -17,6 +25,14 @@
     "nearby": "就在附近",
     "miles": "{miles} 英里",
     "milesAway": "距離 {miles} 英里",
-    "locationOnRequest": "地點可向對方查詢"
+    "locationOnRequest": "地點可向對方查詢",
+    "categoryCleaning": "清潔",
+    "categoryMoving": "搬運",
+    "categoryRepairs": "維修",
+    "categoryPlumbing": "水喉",
+    "categoryElectrical": "電工",
+    "categoryGardening": "園藝",
+    "categoryPainting": "油漆",
+    "categoryAssembly": "組裝"
   }
 }

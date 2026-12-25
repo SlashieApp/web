@@ -33,6 +33,7 @@ import {
   taskBudgetBag,
   taskBudgetUnitLabel,
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { shownTaskCategory } from '@/app/(task)/helpers/taskCategories'
 import {
   paymentMethodsLine,
   taskPaymentBag,
@@ -459,8 +460,10 @@ export function LocationFact() {
 
 export function CategoriesFact() {
   const { task } = useTaskDetail()
+  const locale = useLocale()
   const categories = task ? taskDetailCategoryChips(task) : null
   if (categories?.length === 0) return null
+  const labels = categories?.map((category) => category.label)
 
   return (
     <DetailRow icon={<LuTag />} compact>
@@ -470,7 +473,7 @@ export function CategoriesFact() {
           {categories.map((category) => (
             <CategoryChip
               key={category.label.toLowerCase()}
-              label={category.label}
+              label={shownTaskCategory(category.label, locale, labels)}
               href={category.href}
             />
           ))}
