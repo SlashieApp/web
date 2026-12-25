@@ -11,6 +11,12 @@ import {
 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { Button } from '@/ui/Button/Button'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
+import { errorSayer } from '@/ui/Modal/useDialogError'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { AskAfterPostPrompt } from './AskAfterPostPrompt'
@@ -183,20 +189,34 @@ export const Sending: Story = {
   },
 }
 
+/** The API's no, `afterMs`: said by whatever asked (`useAskWorkerToQuote`). */
+const refusing = (reason: string, afterMs = 0) =>
+  fn(async () => {
+    const sayError = errorSayer()
+    await new Promise((resolve) => setTimeout(resolve, afterMs))
+    sayError(reason)
+    return false
+  })
+
+/** Picks the first task and asks. */
+async function askAboutTheFirst(canvasElement: HTMLElement) {
+  const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
+  await userEvent.click(within(dialog).getAllByRole('radio')[0])
+  await userEvent.click(barButton(dialog, 'Ask Alex to quote'))
+  return dialog
+}
+
 /** A refusal shows in the dialog, which stays open with the pick kept. */
 export const RefusedAlreadySent: Story = {
   render,
   args: {
-    onSubmit: fn(async () => false),
-    error: 'You’ve already asked Alex about this task.',
+    onSubmit: refusing('You’ve already asked Alex about this task.'),
   },
   play: async ({ canvasElement, args }) => {
-    const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
+    const dialog = await askAboutTheFirst(canvasElement)
     const d = within(dialog)
-    await userEvent.click(d.getAllByRole('radio')[0])
-    await userEvent.click(barButton(dialog, 'Ask Alex to quote'))
     await waitFor(() => expect(args.onSubmit).toHaveBeenCalled())
-    await expect(d.getByRole('alert')).toHaveTextContent(
+    await expect(await d.findByRole('alert')).toHaveTextContent(
       'You’ve already asked Alex about this task.',
     )
     await expect(dialog).toBeVisible()
@@ -218,14 +238,39 @@ export const RefusedAlreadySent: Story = {
 export const RefusedDailyLimit: Story = {
   ...RefusedAlreadySent,
   args: {
-    onSubmit: fn(async () => false),
-    error: 'You’ve asked 10 workers in the last 24 hours. Try again later.',
+    onSubmit: refusing(
+      'You’ve asked 10 workers in the last 24 hours. Try again later.',
+    ),
   },
   play: async ({ canvasElement }) => {
-    const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent(
+    const dialog = await askAboutTheFirst(canvasElement)
+    await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'You’ve asked 10 workers in the last 24 hours. Try again later.',
     )
+  },
+}
+
+/** Closed before the answer came: a pop-up says why Alex was not asked. */
+export const RefusedAfterClosing: Story = {
+  args: {
+    onSubmit: refusing(
+      'You’ve already asked Alex about this task.',
+      LATE.afterMs,
+    ),
+  },
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <AskToQuoteDialog {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await askAboutTheFirst(canvasElement)
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Ask Alex to quote',
+      reason: 'You’ve already asked Alex about this task.',
+    })
   },
 }
 
@@ -378,7 +423,7 @@ export const PromptRefused: PromptStory = {
   ...promptMeta,
   args: {
     ...promptMeta.args,
-    error: 'Alex can’t be asked to quote right now.',
+    onAsk: refusing('Alex can’t be asked to quote right now.'),
   },
   render: (args) => <AskAfterPostPrompt {...args} />,
   play: async ({ canvasElement }) => {
@@ -386,7 +431,8 @@ export const PromptRefused: PromptStory = {
       canvasElement,
       'Ask Alex to quote on this task?',
     )
-    await expect(within(dialog).getByRole('alert')).toHaveTextContent(
+    await userEvent.click(barButton(dialog, 'Ask Alex'))
+    await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Alex can’t be asked to quote right now.',
     )
   },

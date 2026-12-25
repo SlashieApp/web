@@ -13,7 +13,9 @@ import {
   type ComponentProps,
   type FormEvent,
   type ReactNode,
+  useEffect,
   useId,
+  useRef,
   useState,
 } from 'react'
 
@@ -189,6 +191,19 @@ function DeleteConfirmDialog({
   const needsReauth = !hasPassword && (!reauthed || error?.kind === 'reauth')
   const canConfirm = hasPassword ? password.length > 0 : !needsReauth
 
+  // Closed while it was asking: a pop-up says why nothing was deleted.
+  const isOpen = useRef(open)
+  useEffect(() => {
+    isOpen.current = open
+    return () => {
+      isOpen.current = false
+    }
+  }, [open])
+  const refuse = (kind: DeleteError, text: string) => {
+    if (isOpen.current) setError({ kind, text })
+    else showAppToast({ title: text, type: 'error' })
+  }
+
   const confirm = async (event?: FormEvent) => {
     event?.preventDefault()
     if (!canConfirm || loading) return
@@ -218,16 +233,13 @@ function DeleteConfirmDialog({
     } catch (err) {
       const code = getGraphQLErrorCode(err)
       if (code === 'INVALID_CREDENTIALS') {
-        setError({ kind: 'password', text: t.deleteWrongPassword })
+        refuse('password', t.deleteWrongPassword)
       } else if (code === 'ACCOUNT_HAS_LIVE_ORDERS') {
-        setError({ kind: 'liveOrders', text: t.deleteLiveOrders })
+        refuse('liveOrders', t.deleteLiveOrders)
       } else if (code === 'REAUTH_REQUIRED') {
-        setError({ kind: 'reauth', text: t.deleteReauthExpired })
+        refuse('reauth', t.deleteReauthExpired)
       } else {
-        setError({
-          kind: 'other',
-          text: errorMessage(err, t.deleteFailed),
-        })
+        refuse('other', errorMessage(err, t.deleteFailed))
       }
     }
   }

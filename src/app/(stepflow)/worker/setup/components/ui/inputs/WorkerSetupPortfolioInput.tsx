@@ -158,7 +158,16 @@ export function WorkerSetupPortfolioInput({
       }
       errorText={errorText}
     >
-      <Stack gap="form.labelToControl" w="full" data-focus-group="">
+      {/* Holds the focus when Save finds an entry that can't be kept. */}
+      <Stack
+        as="fieldset"
+        gap="form.labelToControl"
+        w="full"
+        minW={0}
+        aria-label={copy.label}
+        tabIndex={-1}
+        data-focus-group=""
+      >
         {/* A photo's remove button hangs 8 above it, so with photos the row
             starts 8 lower (the task photos' rule). */}
         <Wrap gap={3} align="flex-start" pt={photos.length > 0 ? 2 : 0}>

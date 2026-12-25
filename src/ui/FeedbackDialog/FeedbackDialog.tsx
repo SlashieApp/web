@@ -16,6 +16,8 @@ import { StarRatingInput } from './StarRatingInput'
 import {
   FEEDBACK_CATEGORY_VALUES,
   FEEDBACK_FORM_DEFAULTS,
+  FEEDBACK_MESSAGE_MAX,
+  FEEDBACK_NAME_MAX,
   type FeedbackCategoryValue,
   type FeedbackFormValues,
   feedbackFormSchema,
@@ -28,6 +30,8 @@ export type FeedbackDialogProps = {
   onSubmit: (values: FeedbackFormValues) => Promise<boolean>
   submitting?: boolean
   submitError?: ReactNode
+  /** Send was pressed with a wrong field: the last `submitError` is over. */
+  onInvalid?: () => void
   defaultEmail?: string
   defaultName?: string
   emailLocked?: boolean
@@ -46,6 +50,7 @@ export function FeedbackDialog({
   onSubmit,
   submitting = false,
   submitError,
+  onInvalid,
   defaultEmail = '',
   defaultName = '',
   emailLocked = false,
@@ -114,7 +119,7 @@ export function FeedbackDialog({
       submitLoading={submitting}
       submitDisabled={submitting}
       error={submitError}
-      onSubmit={() => void form.handleSubmit(handleSubmit)()}
+      onSubmit={() => void form.handleSubmit(handleSubmit, onInvalid)()}
     >
       <FormStack>
         <FormField label={t.categoryLabel} required errorText={categoryError}>
@@ -148,11 +153,16 @@ export function FeedbackDialog({
           <Textarea
             {...form.register('message')}
             placeholder={t.messagePlaceholder}
+            maxLength={FEEDBACK_MESSAGE_MAX}
             minH="120px"
           />
         </FormField>
         <FormField label={t.nameLabel}>
-          <Input {...form.register('name')} autoComplete="name" />
+          <Input
+            {...form.register('name')}
+            autoComplete="name"
+            maxLength={FEEDBACK_NAME_MAX}
+          />
         </FormField>
         <FormField
           label={t.emailLabel}

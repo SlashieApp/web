@@ -63,10 +63,16 @@ export type UiToastProps = ToastRootProps & {
 const FIRST_LINE = '20px'
 
 /**
+ * A pop-up behind another shows only its edge, no taller than that one: its
+ * words come back when the stack opens.
  * Reduced motion: a pop-up fades where it is. A leaving one holds its place
  * until it has faded, then goes where the recipe sends it, unseen.
  */
-const reducedMotionCss = {
+const toastCss = {
+  '&[data-sibling][data-overlap]': {
+    overflow: 'hidden',
+    '& > *': { opacity: 0 },
+  },
   '@media (prefers-reduced-motion: reduce)': {
     transition: `opacity ${sdlMotion.duration.base} linear`,
     _closed: {
@@ -96,7 +102,7 @@ export function Toast({ toast, ...rootProps }: UiToastProps) {
       alignItems="flex-start"
       transitionDuration={sdlMotion.duration.moderate}
       transitionTimingFunction={sdlMotion.easing.standard}
-      css={reducedMotionCss}
+      css={toastCss}
       {...rootProps}
     >
       {type === 'loading' ? (

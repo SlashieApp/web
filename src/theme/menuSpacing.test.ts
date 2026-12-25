@@ -97,10 +97,8 @@ describe('menus: one frame from the form spacing', () => {
     expect(DROPDOWN).not.toMatch(/overflow="hidden"/)
   })
 
-  it('a failed cancel in the task menu is announced', () => {
-    expect(TASK_MENU).toMatch(
-      /color="status\.danger\.fg"[\s\S]{0,40}role="alert"[\s\S]{0,40}\{cancelError\}/,
-    )
+  it('a failed cancel is said by its dialog, not again by the task menu (FE-748)', () => {
+    expect(TASK_MENU).not.toContain('role="alert"')
   })
 
   it('the choice lists stack their rows with the alternatives gap', () => {

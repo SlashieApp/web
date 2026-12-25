@@ -31,6 +31,7 @@ import {
 import { useI11n } from '@/i18n/useI11n'
 import { FormErrorText } from '@/ui/FormField/FormErrorText'
 import { errorLineProps } from '@/ui/Modal/errorLineProps'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
 import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
@@ -124,6 +125,8 @@ export function ProfileWorkerForm({
   } = useForm<WorkerFormValues>({
     resolver: zodResolver(schema),
     values: formValues ?? undefined,
+    // It knows only the plain inputs: `focusFirstInvalid` finds any field.
+    shouldFocusError: false,
   })
 
   if (!me?.worker?.id || !formValues) return null
@@ -198,9 +201,14 @@ export function ProfileWorkerForm({
     <form
       id="profile-worker"
       onSubmit={(event) => {
-        void handleSubmit((values) => failure.run(() => onSubmit(values)))(
-          event,
-        )
+        const form = event.currentTarget
+        void handleSubmit(
+          (values) => failure.run(() => onSubmit(values)),
+          () => {
+            failure.clear()
+            focusFirstInvalid(form)
+          },
+        )(event)
       }}
       noValidate
     >

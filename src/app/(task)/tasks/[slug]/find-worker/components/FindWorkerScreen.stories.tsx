@@ -248,21 +248,21 @@ export const ProRequired: Story = {
 }
 
 /**
- * Back to task, in the header and on the card, goes to the page before, so the
- * task still knows it was opened from My tasks.
+ * The header's Back goes to the page before, so the task still knows it was
+ * opened from My tasks. The card's button is the task itself.
  */
 export const TaskClosed: Story = {
   args: { refused: 'closed', matches: null, task: null },
   play: async ({ canvasElement }) => {
     // Something behind this page to go back to.
     window.history.pushState(null, '', window.location.href)
-    const backs = within(canvasElement).getAllByRole('button', {
-      name: 'Back to task',
-    })
-    await expect(backs).toHaveLength(2)
-    for (const back of backs) await userEvent.click(back)
-    await expect(getRouter().back).toHaveBeenCalledTimes(2)
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to task' }))
+    await expect(getRouter().back).toHaveBeenCalledTimes(1)
     await expect(getRouter().push).not.toHaveBeenCalled()
+    await expect(
+      canvas.getByRole('link', { name: 'Back to task' }),
+    ).toHaveAttribute('href', '/tasks/task-1')
   },
 }
 

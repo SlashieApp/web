@@ -5,6 +5,11 @@ import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
 
 import {
   barButton,
@@ -184,6 +189,52 @@ export const WrongPassword: Story = {
   },
 }
 
+/** Pressed again with a wrong field: the last reason goes, the field says its own. */
+export const RefusedThenInvalid: Story = {
+  decorators: WrongPassword.decorators,
+  play: async (context) => {
+    await WrongPassword.play?.(context)
+    const page = within(context.canvasElement.ownerDocument.body)
+    await userEvent.clear(page.getByLabelText('Current password'))
+    await userEvent.click(page.getByRole('button', { name: 'Send link' }))
+    const error = await page.findByText('Enter your current password.')
+    await expect(page.queryAllByRole('alert')).toEqual([error])
+  },
+}
+
+/** Closed before the API answered: a pop-up says why no link was sent. */
+export const FailsAfterClosing: Story = {
+  decorators: [
+    withSession({
+      me,
+      responses: {
+        RequestEmailChange: {
+          kind: 'graphqlError',
+          code: 'INVALID_CREDENTIALS',
+          ...LATE,
+        },
+      },
+    }),
+  ],
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <EmailChangeModal {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await submit(canvasElement, {
+      email: 'sam.new@example.com',
+      password: 'wrong',
+    })
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Change email',
+      reason: 'That password is incorrect.',
+    })
+  },
+}
+
 /**
  * The spec's gaps (wiki: Foundations-Form-Spacing), measured between visible
  * edges: the description 8 under the title, 24 to the first field, label 8,
@@ -274,7 +325,7 @@ export const LastFieldErrorSpacing: Story = {
   },
 }
 
-/** A failed request is one more field group: 20 under the last field, 20 above the buttons. */
+/** Why the request failed: 20 under the last field, 8 above the buttons it came from. */
 export const ErrorSpacing: Story = {
   decorators: [
     withSession({
@@ -297,7 +348,7 @@ export const ErrorSpacing: Story = {
     const password = fieldOf(dialog, 'Current password')
     const send = barButton(dialog, 'Send link')
 
-    await expect(gapBelow(password, alert)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(alert, send)).toBe(formSpace.bodyToAction)
+    await expect(gapBelow(password, alert)).toBe(formSpace.bodyToAction)
+    await expect(gapBelow(alert, send)).toBe(formSpace.alternativesGap)
   },
 }

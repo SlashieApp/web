@@ -110,9 +110,8 @@ export type OrderAction =
 
 export type TaskDetailActions = {
   acceptError: string | null
-  cancelError: string | null
-  /** Last failed order action, shown in the booking panel. */
-  jobActionError: string | null
+  /** The last order action did not go through: the booking's drawer stays. */
+  orderActionFailed: boolean
   acceptingQuoteId: string | null
   quoting: boolean
   cancelingTask: boolean

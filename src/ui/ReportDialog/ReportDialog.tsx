@@ -17,6 +17,7 @@ import { Textarea } from '../Textarea/Textarea'
 import { Thumbnail } from '../Thumbnail/Thumbnail'
 import bag from './i11n.json'
 import {
+  REPORT_DETAILS_MAX,
   REPORT_REASON_VALUES,
   type ReportFormValues,
   type ReportReasonValue,
@@ -151,6 +152,7 @@ export function ReportDialog({
           <Textarea
             {...form.register('details')}
             placeholder={t.detailsPlaceholder}
+            maxLength={REPORT_DETAILS_MAX}
             minH="120px"
           />
         </FormField>

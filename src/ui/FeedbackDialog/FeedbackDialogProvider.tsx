@@ -68,6 +68,7 @@ export function FeedbackDialogProvider({
         onSubmit={(values) => failure.run(() => onSubmit(values))}
         submitting={submitting}
         submitError={failure.error}
+        onInvalid={failure.clear}
         defaultEmail={defaultEmail}
         defaultName={defaultName}
         emailLocked={emailLocked}

@@ -372,7 +372,7 @@ export const WorkerSaveError: Story = {
     await expect(drawer(canvasElement).getAllByText(reason)).toHaveLength(1)
     await expect(
       gapBelow(alert, within(dialog).getByRole('button', { name: 'Save' })),
-    ).toBeGreaterThan(0)
+    ).toBe(formSpace.alternativesGap)
   },
 }
 

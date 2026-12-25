@@ -127,6 +127,7 @@ export function OrderRescheduleDialog({
           drafts.length === 0 ||
           validateTimeSlotDrafts(drafts).some((error) => error != null)
         ) {
+          failure.clear()
           setShowErrors(true)
           focusMissingTime(form)
           return

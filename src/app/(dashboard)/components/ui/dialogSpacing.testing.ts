@@ -29,7 +29,7 @@ export const phone390 = {
 } as const
 
 /**
- * A small phone, 320 by 640: the narrowest layout width, and short enough that
+ * A small phone, 320 by 568: the narrowest layout width, and short enough that
  * a dialog with a re-auth block scrolls its body under the bar (the bar wraps
  * to two rows at this width). Spread it into a story: `{ ...phone320Short }`.
  */
@@ -38,8 +38,8 @@ export const phone320Short = {
     viewport: {
       options: {
         phone320Short: {
-          name: 'Phone 320 by 640',
-          styles: { width: '320px', height: '640px' },
+          name: 'Phone 320 by 568',
+          styles: { width: '320px', height: '568px' },
           type: 'mobile',
         },
       },

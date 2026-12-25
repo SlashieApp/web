@@ -370,8 +370,7 @@ export function TaskDetailProvider({
   const [quoteSuccess, setQuoteSuccess] = useState<string | null>(null)
   const [acceptError, setAcceptError] = useState<string | null>(null)
   const [acceptingQuoteId, setAcceptingQuoteId] = useState<string | null>(null)
-  const [cancelError, setCancelError] = useState<string | null>(null)
-  const [jobActionError, setJobActionError] = useState<string | null>(null)
+  const [orderActionFailed, setOrderActionFailed] = useState(false)
   const [orderActionPending, setOrderActionPending] = useState<
     OrderAction['type'] | null
   >(null)
@@ -908,7 +907,7 @@ export function TaskDetailProvider({
                 : spec.flow === 'order_reschedule'
                   ? EVENTS.order_reschedule_fail
                   : EVENTS.order_cancel_fail
-      setJobActionError(null)
+      setOrderActionFailed(false)
       setOrderActionPending(action.type)
       try {
         const result = await apollo.mutate<
@@ -962,9 +961,8 @@ export function TaskDetailProvider({
           operation: spec.field,
           extra: { order_id: myOrder.id, task_id: taskId },
         })
-        const message = serverError(error, c.actionFailed)
-        setJobActionError(message)
-        sayError(message)
+        setOrderActionFailed(true)
+        sayError(serverError(error, c.actionFailed))
         // Someone else changed the order first, or it was frozen by a
         // suspension: show its latest state.
         if (isStaleTaskError(error)) void refetchClientTask()
@@ -996,7 +994,6 @@ export function TaskDetailProvider({
     const p = t.provider
     const sayError = errorSayer()
 
-    setCancelError(null)
     try {
       const result = await cancelTask({ variables: { taskId: task.id } })
       if (!result.data?.cancelTask?.id) {
@@ -1007,9 +1004,7 @@ export function TaskDetailProvider({
       void refetchClientTask()
       return true
     } catch (error: unknown) {
-      const message = serverError(error, p.cancelFailed)
-      setCancelError(message)
-      sayError(message)
+      sayError(serverError(error, p.cancelFailed))
       if (isStaleTaskError(error)) void refetchClientTask()
       return false
     }
@@ -1085,7 +1080,6 @@ export function TaskDetailProvider({
     const p = t.provider
     const sayError = errorSayer()
 
-    setQuoteError(null)
     try {
       const result = await withdrawQuote({
         variables: { quoteId: myQuote.id },
@@ -1102,9 +1096,7 @@ export function TaskDetailProvider({
       void refetchClientTask()
       return true
     } catch (error: unknown) {
-      const message = serverError(error, p.withdrawQuoteFailed)
-      setQuoteError(message)
-      sayError(message)
+      sayError(serverError(error, p.withdrawQuoteFailed))
       return false
     }
   }, [
@@ -1297,8 +1289,7 @@ export function TaskDetailProvider({
       quoteNeedsChecks,
       quoteSuccess,
       acceptError,
-      cancelError,
-      jobActionError,
+      orderActionFailed,
       acceptingQuoteId,
       quoting,
       cancelingTask,
@@ -1359,8 +1350,7 @@ export function TaskDetailProvider({
       quoteNeedsChecks,
       quoteSuccess,
       acceptError,
-      cancelError,
-      jobActionError,
+      orderActionFailed,
       acceptingQuoteId,
       quoting,
       cancelingTask,

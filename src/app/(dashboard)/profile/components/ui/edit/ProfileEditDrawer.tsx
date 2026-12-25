@@ -160,7 +160,10 @@ function PersonalInfoEditor({
   return (
     <form
       onSubmit={(event) => {
-        void handleSubmit((next) => failure.run(() => onSubmit(next)))(event)
+        void handleSubmit(
+          (next) => failure.run(() => onSubmit(next)),
+          failure.clear,
+        )(event)
       }}
       noValidate
     >

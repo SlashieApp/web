@@ -119,6 +119,7 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
       onSubmit={(form) => {
         const parsed = parseInvoiceAmount(value.amount)
         if ('problem' in parsed || problems.paymentMethods || problems.note) {
+          failure.clear()
           setShowErrors(true)
           focusFirstInvalid(form)
           return
@@ -270,6 +271,7 @@ export function DisputeInvoiceDialog({ open, onOpenChange }: DialogProps) {
       error={failure.error}
       onSubmit={(form) => {
         if (problem) {
+          failure.clear()
           setShowErrors(true)
           focusFirstInvalid(form)
           return

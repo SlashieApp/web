@@ -8,7 +8,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { LuCheck } from 'react-icons/lu'
 
 import { publicProfilePath } from '@/app/helpers/publicProfilePath'
@@ -60,7 +60,7 @@ export type FindWorkerScreenProps = {
   /** An invitation is on its way: every Ask button waits. */
   asking?: boolean
   /** Why the last one was not sent, shown on its row. */
-  askError?: string | null
+  askError?: ReactNode
 }
 
 const LOADING_ROWS = ['a', 'b', 'c', 'd'] as const
@@ -81,10 +81,11 @@ const ROW_STACKS = {
   },
 }
 
-/** Where a refusal's button links; `closed` goes back and `error` retries. */
-function refusedHref(state: FindWorkerState): string | null {
+/** Where a refusal's button links. None for `error`, which asks again. */
+function refusedHref(state: FindWorkerState, taskId: string): string | null {
   if (state === 'proRequired') return '/pricing'
   if (state === 'unavailable') return '/tasks'
+  if (state === 'closed') return `/tasks/${taskId}`
   return null
 }
 
@@ -139,7 +140,7 @@ export function FindWorkerScreen({
 
   if (refused) {
     const state = t.states[refused]
-    const href = refusedHref(refused)
+    const href = refusedHref(refused, taskId)
     return (
       <PageLayout title={t.title} onBack={back} backAriaLabel={t.back}>
         <Stack {...PAGE_END}>
@@ -161,10 +162,7 @@ export function FindWorkerScreen({
                   </Link>
                 </Button>
               ) : (
-                <Button
-                  size="form"
-                  onClick={refused === 'closed' ? back : onRetry}
-                >
+                <Button size="form" onClick={onRetry}>
                   {state.action}
                 </Button>
               )

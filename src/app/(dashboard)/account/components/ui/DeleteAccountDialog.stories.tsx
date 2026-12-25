@@ -11,6 +11,11 @@ import {
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
 
 import {
   barButton,
@@ -155,6 +160,27 @@ export const WrongPassword: Story = {
     await expect(
       await page(canvasElement).findByText('That password isn’t right.'),
     ).toBeInTheDocument()
+  },
+}
+
+/** Closed before the API answered: a pop-up says why nothing was deleted. */
+export const FailsAfterClosing: Story = {
+  decorators: [
+    api({ kind: 'graphqlError', code: 'INVALID_CREDENTIALS', ...LATE }),
+  ],
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <DeleteAccountDialog {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await confirmWithPassword(canvasElement)
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Delete your account?',
+      reason: 'That password isn’t right.',
+    })
   },
 }
 

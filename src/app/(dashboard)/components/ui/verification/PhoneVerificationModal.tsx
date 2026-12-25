@@ -30,6 +30,7 @@ import {
   hitAreaLinkFocusRing,
 } from '@/theme/styles'
 import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
+import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import {
@@ -112,13 +113,13 @@ function ResendLink({
   )
 }
 
-/** A check that belongs to one field is that field's error; the rest is `error`. */
+/** A check that belongs to one field is that field's error; the rest is `failure`. */
 type FieldErrors = { phone?: string; password?: string; code?: string }
 
 /**
  * The number step's number and password, and the code step's six digits: each
  * check that fails is its field's error, 4 under it, with focus moved there.
- * The line under the fields is for a failed request. A Resend on the code step
+ * The line above the buttons is for a failed request. A Resend on the code step
  * runs the number and password checks with neither field on screen, so there
  * they stay the error line.
  */
@@ -147,7 +148,7 @@ export function PhoneVerificationModal({
   const [activePhone, setActivePhone] = useState('')
   const [code, setCode] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const [error, setError] = useState<string | null>(null)
+  const failure = useDialogError(open)
   const [rateLimited, setRateLimited] = useState(false)
   // The code step has no label: its lead-in names the group, and its help line
   // and error describe it.
@@ -175,7 +176,6 @@ export function PhoneVerificationModal({
     setCode('')
     setPassword('')
     setFieldErrors({})
-    setError(null)
     setRateLimited(false)
   }, [savedPhone])
 
@@ -204,13 +204,13 @@ export function PhoneVerificationModal({
 
   // `form` is absent for a resend, which has no field to go back to.
   const saveAndSendCode = async (form?: HTMLFormElement) => {
-    setError(null)
+    const sayError = errorSayer()
     const reject = (field: 'phone' | 'password', message: string) => {
       if (step === 'phone') {
         setFieldErrors({ [field]: message })
         focusFirstInvalid(form ?? null)
       } else {
-        setError(message)
+        sayError(message)
       }
     }
 
@@ -276,7 +276,7 @@ export function PhoneVerificationModal({
       if (isPhoneVerificationRateLimited(e)) {
         setRateLimited(true)
       }
-      setError(verificationErrorText(errors, e, t.sendFailed))
+      sayError(verificationErrorText(errors, e, t.sendFailed))
     }
   }
 
@@ -284,10 +284,8 @@ export function PhoneVerificationModal({
     submittedCode?: string,
     form?: HTMLFormElement,
   ) => {
-    if (verifying) return
-
+    const sayError = errorSayer()
     const trimmed = (submittedCode ?? code).trim()
-    setError(null)
     if (!/^\d{6}$/.test(trimmed)) {
       setFieldErrors({ code: t.needCode })
       focusFirstInvalid(form ?? null)
@@ -318,8 +316,14 @@ export function PhoneVerificationModal({
         operation: 'VerifyPhone',
         extra: { change: changing },
       })
-      setError(verificationErrorText(errors, e, t.verifyFailed))
+      sayError(verificationErrorText(errors, e, t.verifyFailed))
     }
+  }
+
+  const sendCode = (form?: HTMLFormElement) =>
+    void failure.run(() => saveAndSendCode(form))
+  const checkCode = (submittedCode?: string, form?: HTMLFormElement) => {
+    if (!verifying) void failure.run(() => confirmCode(submittedCode, form))
   }
 
   const displayPhone = activePhone || savedPhone
@@ -343,9 +347,10 @@ export function PhoneVerificationModal({
           sheetOnPhones
           cancelLabel={cancel}
           submitLabel={t.sendCode}
-          onSubmit={(form) => void saveAndSendCode(form)}
+          onSubmit={sendCode}
           submitLoading={saving || sending}
           submitDisabled={rateLimited}
+          error={failure.error}
         >
           <FormStack>
             <FormField
@@ -379,11 +384,6 @@ export function PhoneVerificationModal({
                 />
               </FormField>
             ) : null}
-            {error ? (
-              <Text color="status.danger.fg" fontSize="sm" role="alert">
-                {error}
-              </Text>
-            ) : null}
           </FormStack>
         </Modal>
       ) : (
@@ -406,11 +406,12 @@ export function PhoneVerificationModal({
             setStep('phone')
             setCode('')
             setFieldErrors({})
-            setError(null)
+            failure.clear()
           }}
           submitLabel={t.verify}
-          onSubmit={(form) => void confirmCode(undefined, form)}
+          onSubmit={(form) => checkCode(undefined, form)}
           submitLoading={verifying}
+          error={failure.error}
         >
           <FormStack>
             {/* The code has no label of its own: the description above names
@@ -430,12 +431,8 @@ export function PhoneVerificationModal({
                   fieldErrors.code ? `${codeHelpId} ${codeErrorId}` : codeHelpId
                 }
                 invalid={Boolean(fieldErrors.code)}
-                onEnter={(value) => {
-                  void confirmCode(value)
-                }}
-                onComplete={(value) => {
-                  void confirmCode(value)
-                }}
+                onEnter={(value) => checkCode(value)}
+                onComplete={(value) => checkCode(value)}
               />
               <Stack gap="form.helperGap" mt="form.controlToHelper" w="full">
                 {/* The help line and its action, as a FormField's helper
@@ -461,7 +458,7 @@ export function PhoneVerificationModal({
                   <Box flexShrink={0} ml="auto" {...formControlHelperTextProps}>
                     <ResendLink
                       disabled={rateLimited || sending}
-                      onResend={() => void saveAndSendCode()}
+                      onResend={() => sendCode()}
                     >
                       {t.resendCode}
                     </ResendLink>
@@ -474,11 +471,6 @@ export function PhoneVerificationModal({
                 ) : null}
               </Stack>
             </div>
-            {error ? (
-              <Text color="status.danger.fg" fontSize="sm" role="alert">
-                {error}
-              </Text>
-            ) : null}
           </FormStack>
         </Modal>
       )}

@@ -4,6 +4,7 @@ import { Text } from '@chakra-ui/react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { Modal } from '@ui'
 
 import bag from './i11n.json'
@@ -17,7 +18,6 @@ export type AskAfterPostPromptProps = {
   /** Sends the invitation; true once it went through. */
   onAsk: () => Promise<boolean>
   asking?: boolean
-  error?: string | null
 }
 
 /**
@@ -30,9 +30,9 @@ export function AskAfterPostPrompt({
   workerName,
   onAsk,
   asking = false,
-  error = null,
 }: AskAfterPostPromptProps) {
   const t = useI11n(bag).prompt
+  const failure = useDialogError(open)
   const vars = { name: workerName }
   return (
     <Modal
@@ -47,11 +47,11 @@ export function AskAfterPostPrompt({
       submitLabel={formatMessage(t.submit, vars)}
       submitLoading={asking}
       submitDisabled={asking}
-      onSubmit={() => void onAsk()}
+      onSubmit={() => void failure.run(onAsk)}
     >
-      {error ? (
+      {failure.error ? (
         <Text fontSize="sm" color="status.danger.fg" role="alert">
-          {error}
+          {failure.error}
         </Text>
       ) : null}
     </Modal>

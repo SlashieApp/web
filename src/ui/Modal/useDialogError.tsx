@@ -32,7 +32,8 @@ export function errorSayer() {
 /**
  * Why a dialog's action failed, for its `Modal`'s `error` (or a form's own line
  * by its Save button). Start the action with `run`, which also clears the last
- * reason; the reason starts empty each time the dialog opens.
+ * reason; the reason starts empty each time the dialog opens. `clear` is for a
+ * press that starts nothing: a form whose own check found a wrong field.
  *
  * A dialog taken off the page while it shows one (its data was refreshed) hands
  * it to a pop-up as it goes. Turn that off (`popUpIfRemoved`) where being taken
@@ -66,21 +67,28 @@ export function useDialogError(
     [popUpIfRemoved],
   )
 
-  const run = useCallback(<T,>(action: () => T): T => {
+  const clear = useCallback(() => {
     onScreen.current = null
     setReason(null)
-    starting = (next) => {
-      if (!isOpen.current) return false
-      onScreen.current = next
-      setReason(next)
-      return true
-    }
-    try {
-      return action()
-    } finally {
-      starting = null
-    }
   }, [])
+
+  const run = useCallback(
+    <T,>(action: () => T): T => {
+      clear()
+      starting = (next) => {
+        if (!isOpen.current) return false
+        onScreen.current = next
+        setReason(next)
+        return true
+      }
+      try {
+        return action()
+      } finally {
+        starting = null
+      }
+    },
+    [clear],
+  )
 
   // One block beside the error's dot, the two on their own lines.
   const error = reason?.description ? (
@@ -93,5 +101,5 @@ export function useDialogError(
     (reason?.title ?? null)
   )
 
-  return { error, run }
+  return { error, run, clear }
 }

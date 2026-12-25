@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { FormStack, Link, Modal, RadioButton } from '@ui'
 
 import { createTaskAskingHref } from './askWorkerParam'
@@ -23,14 +24,13 @@ export type AskToQuoteDialogProps = {
   /** Sends the invitation for the picked task; true once it went through. */
   onSubmit: (task: AskableTaskChoice) => Promise<boolean>
   submitting?: boolean
-  /** The refusal, in the dialog; it stays open. */
-  error?: string | null
 }
 
 /**
  * The chooser (FE-507): one of the viewer's open tasks to ask a worker about.
  * A row that can't be picked says why ("Asked" or "Not available"). The main
- * button stays off until a task is picked and sends only on that tap.
+ * button stays off until a task is picked and sends only on that tap. Refused,
+ * it stays open and says why under the list.
  */
 export function AskToQuoteDialog({
   open,
@@ -40,9 +40,9 @@ export function AskToQuoteDialog({
   tasks,
   onSubmit,
   submitting = false,
-  error = null,
 }: AskToQuoteDialogProps) {
   const t = useI11n(bag)
+  const failure = useDialogError(open)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const picked = tasks.find((task) => task.id === pickedId && task.canAsk)
   const vars = { name: workerName }
@@ -56,7 +56,7 @@ export function AskToQuoteDialog({
 
   const handleSubmit = async () => {
     if (!picked || submitting) return
-    const ok = await onSubmit(picked)
+    const ok = await failure.run(() => onSubmit(picked))
     if (ok) {
       setPickedId(null)
       onOpenChange(false)
@@ -134,9 +134,9 @@ export function AskToQuoteDialog({
         <Link href={createTaskAskingHref(workerUserId)} alignSelf="flex-start">
           {t.dialog.postNew}
         </Link>
-        {error ? (
+        {failure.error ? (
           <Text fontSize="sm" color="status.danger.fg" role="alert">
-            {error}
+            {failure.error}
           </Text>
         ) : null}
       </FormStack>

@@ -365,8 +365,8 @@ export const SpacingSubmitError: Story = {
       'We couldn’t send your report. Try again.',
     )
     await expect(body.contains(alert)).toBe(false)
-    await expect(
-      gapBelow(alert, barButton(dialog, 'Send report')),
-    ).toBeGreaterThan(0)
+    await expect(gapBelow(alert, barButton(dialog, 'Send report'))).toBe(
+      formSpace.alternativesGap,
+    )
   },
 }

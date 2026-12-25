@@ -243,15 +243,23 @@ export const LongContent: Story = {
 
 const stackedToasts = [shown('success'), shown('warning'), shown('info')]
 
-/** Stacked: several toasts at once pile up with the newest on top. */
+/**
+ * Stacked: several toasts at once pile up with the newest on top, and the edges
+ * of the others behind it. Pointing at the pile opens it.
+ */
 export const Stacked: Story = {
   parameters: { docs: { story: { inline: false, iframeHeight: 320 } } },
   render: () => <ShownToasts toasts={stackedToasts} />,
-  play: showsTitles(
-    samples.success.title,
-    samples.warning.title,
-    samples.info.title,
-  ),
+  play: async (context) => {
+    await showsTitles(samples.info.title)?.(context)
+    const canvas = within(context.canvasElement)
+    const older = [samples.success.title, samples.warning.title]
+    for (const title of older) {
+      await expect(canvas.getByText(title)).not.toBeVisible()
+    }
+    await userEvent.hover(canvas.getByText(samples.info.title))
+    await showsTitles(...older)?.(context)
+  },
 }
 
 /** Phone: the toast spans the narrow viewport with a 16px gutter. */
@@ -395,6 +403,39 @@ export const DismissRemovesToast: Story = {
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const onAction = fn()
+
+/** A taller pop-up behind a shorter one is no taller than it, and its words don't show. */
+export const TallerBehindShorter: Story = {
+  parameters: toastDocs,
+  render: () => <AppToastHost />,
+  play: async ({ canvasElement }) => {
+    appToaster.remove()
+    const page = within(canvasElement.ownerDocument.body)
+    const boxOf = (words: HTMLElement) =>
+      words.closest('[data-part="root"]') as HTMLElement
+    const stay = { duration: Number.POSITIVE_INFINITY }
+    showAppToast({
+      title: 'Some photos didn’t upload',
+      description: 'You can add them to your task now or later.',
+      ...stay,
+    })
+    const tall = boxOf(await page.findByText('Some photos didn’t upload'))
+    await waitFor(() => expect(tall).toBeVisible())
+    await expect(getComputedStyle(tall.children[0]).opacity).toBe('1')
+
+    showAppToast({ title: 'Link copied', type: 'success', ...stay })
+    const short = boxOf(await page.findByText('Link copied'))
+    await waitFor(() => expect(tall).toHaveAttribute('data-overlap'))
+    await expect(getComputedStyle(tall).overflow).toBe('hidden')
+    for (const part of tall.children) {
+      await expect(getComputedStyle(part).opacity).toBe('0')
+    }
+    await waitFor(() =>
+      expect(tall.offsetHeight).toBeLessThanOrEqual(short.offsetHeight),
+    )
+    appToaster.remove()
+  },
+}
 
 /**
  * `showAppToast`, as the app calls it: a repeat replaces the pop-up and starts

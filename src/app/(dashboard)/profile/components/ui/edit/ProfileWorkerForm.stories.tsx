@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import {
@@ -7,6 +7,7 @@ import {
   storyWorker,
   storyWorkerMe,
 } from '@/app/(auth)/helpers/authStoryFixtures'
+import { storyImage } from '@/app/(stepflow)/stepflowStoryHelpers'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { TaskPaymentMethod, WorkerPrimaryCategory } from '@codegen/schema'
 
@@ -61,6 +62,61 @@ export const ValidationError: Story = {
     await userEvent.clear(await canvas.findByLabelText('Legal name'))
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByText(/Enter your legal name/)).toBeVisible()
+  },
+}
+
+/** A saved profile the form can no longer keep, opened and changed elsewhere. */
+function savedWith(worker: Parameters<typeof storyWorker>[0]): Story {
+  return {
+    parameters: {
+      session: withSession({
+        me: storyWorkerMe({ worker: storyWorker(worker) }),
+      }),
+    },
+  }
+}
+
+async function changeAndSave(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  await userEvent.type(await canvas.findByLabelText('Legal name'), ' Jr')
+  await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+  return canvas
+}
+
+/** Only the bio is wrong, far above Save: the focus goes to it, so it is seen. */
+export const SaveGoesToTheWrongField: Story = {
+  ...savedWith({
+    bio: 'I put up shelves and mend taps in Watford. '.repeat(8),
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = await changeAndSave(canvasElement)
+    await canvas.findByText('Keep your bio under 300 characters.')
+    await waitFor(() =>
+      expect(canvas.getByRole('textbox', { name: /bio/i })).toHaveFocus(),
+    )
+  },
+}
+
+/**
+ * An old link can't be kept: the focus goes to the photos as a whole. Their
+ * first button takes a good photo away, so a second Enter must not press it.
+ */
+export const SaveGoesToTheWrongLink: Story = {
+  ...savedWith({
+    portfolioUrls: [
+      storyImage('teal', 120),
+      'http://kitchens.example.invalid/before.jpg',
+    ],
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = await changeAndSave(canvasElement)
+    await canvas.findByText(/portfolio entries can’t be saved/)
+    const photos = canvas.getByRole('group', { name: 'Photos of your work' })
+    await waitFor(() => expect(photos).toHaveFocus())
+    await userEvent.keyboard('{Enter}')
+    await expect(
+      canvas.getByRole('button', { name: 'Remove photo 1' }),
+    ).toBeVisible()
   },
 }
 

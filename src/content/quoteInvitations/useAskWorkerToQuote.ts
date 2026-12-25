@@ -5,11 +5,12 @@ import type {
   AskWorkerToQuoteMutation,
   AskWorkerToQuoteMutationVariables,
 } from '@codegen/schema'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 import { useAccountHasPro } from '@/content/pro/useAccountHasPro'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { errorSayer } from '@/ui/Modal/useDialogError'
 import { EVENTS, capture } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
@@ -32,8 +33,9 @@ export type AskWorkerInput = {
 
 /**
  * Sends the invitation (`askWorkerToQuote`) and says how it went: the success
- * toast, or the error line to show in the dialog or prompt. Only a tap calls
- * `ask`; nothing here sends on its own (FE-507).
+ * toast, or why not, in the dialog or on the row that started it
+ * (`useDialogError`). Only a tap calls `ask`; nothing here sends on its own
+ * (FE-507).
  */
 export function useAskWorkerToQuote() {
   const t = useI11n(bag)
@@ -42,13 +44,12 @@ export function useAskWorkerToQuote() {
     AskWorkerToQuoteMutation,
     AskWorkerToQuoteMutationVariables
   >(AskWorkerToQuote)
-  const [error, setError] = useState<string | null>(null)
   // The limits follow the account's Slashie Pro (FE-603).
   const hasPro = useAccountHasPro()
 
   const ask = useCallback(
     async (input: AskWorkerInput): Promise<boolean> => {
-      setError(null)
+      const sayError = errorSayer()
       try {
         const result = await run({
           variables: {
@@ -76,7 +77,7 @@ export function useAskWorkerToQuote() {
           sendInstantly: true,
         })
         const key = quoteInviteErrorKey(code)
-        setError(
+        sayError(
           key
             ? quoteInviteErrorText(key, t.errors, {
                 name: input.workerName,
@@ -90,5 +91,5 @@ export function useAskWorkerToQuote() {
     [run, t, hasPro, errorMessage],
   )
 
-  return { ask, loading, error, clearError: () => setError(null) }
+  return { ask, loading }
 }

@@ -5,7 +5,7 @@ import { ApolloProvider } from '@apollo/client/react'
 import type { Decorator } from '@storybook/nextjs-vite'
 import type { GraphQLFormattedError } from 'graphql'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
-import { NEVER, of, throwError } from 'rxjs'
+import { NEVER, mergeMap, of, throwError, timer } from 'rxjs'
 
 import { stashResetEmail } from '@/app/(auth)/helpers/resetEmailHandoff'
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
@@ -19,11 +19,12 @@ import {
 } from '@/utils/accountDisabledState'
 import { clearAuthToken, setAuthToken } from '@/utils/auth'
 
-/** What a story-only API answers for one operation. */
-export type StoryResponse =
+/** What a story-only API answers for one operation, at once or `afterMs`. */
+export type StoryResponse = { afterMs?: number } & (
   | { kind: 'data'; data: Record<string, unknown> }
   | { kind: 'graphqlError'; code: string; message?: string }
   | { kind: 'networkError'; message?: string }
+)
 
 export type StorySessionOptions = {
   /** Signed-in user, or `null` / omitted for a signed-out visitor. */
@@ -70,24 +71,31 @@ export function StorySeed({
   return <>{children}</>
 }
 
+function storyAnswer(response: StoryResponse) {
+  if (response.kind === 'data') return of({ data: response.data })
+  if (response.kind === 'graphqlError') {
+    const error: GraphQLFormattedError = {
+      message: response.message ?? response.code,
+      extensions: { code: response.code },
+    }
+    return of({ errors: [error] })
+  }
+  return throwError(
+    // fetch rejects with a TypeError when the API can't be reached.
+    () => new TypeError(response.message ?? 'Network request failed'),
+  )
+}
+
 function storyLink(responses: Record<string, StoryResponse> = {}) {
   return new ApolloLink((operation) => {
     const response = operation.operationName
       ? responses[operation.operationName]
       : undefined
     if (!response) return NEVER
-    if (response.kind === 'data') return of({ data: response.data })
-    if (response.kind === 'graphqlError') {
-      const error: GraphQLFormattedError = {
-        message: response.message ?? response.code,
-        extensions: { code: response.code },
-      }
-      return of({ errors: [error] })
-    }
-    return throwError(
-      // fetch rejects with a TypeError when the API can't be reached.
-      () => new TypeError(response.message ?? 'Network request failed'),
-    )
+    const answer = storyAnswer(response)
+    return response.afterMs
+      ? timer(response.afterMs).pipe(mergeMap(() => answer))
+      : answer
   })
 }
 

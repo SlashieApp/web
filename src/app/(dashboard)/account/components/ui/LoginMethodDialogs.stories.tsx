@@ -11,6 +11,11 @@ import {
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
 
 import {
   barButton,
@@ -124,6 +129,33 @@ export const UnlinkLastMethod: Story = {
   },
 }
 
+/** Closed before the API answered: a pop-up says why it is still linked. */
+export const UnlinkFailsAfterClosing: Story = {
+  decorators: [
+    api({ kind: 'graphqlError', code: 'LAST_LOGIN_METHOD', ...LATE }),
+  ],
+  render: ({ method }) => (
+    <Closable>
+      {(open, setOpen) => (
+        <UnlinkLoginMethodDialog
+          method={open ? method : null}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await page(canvasElement).findByRole('button', { name: 'Unlink' }),
+    )
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Unlink Google?',
+      reason:
+        'This is your only way to log in. Set a password or keep your other login before unlinking it.',
+    })
+  },
+}
+
 /**
  * Link Google: the sentence is the description (8 under the title). The
  * provider's button is the main action: 24 under the description, 48 tall, and
@@ -230,7 +262,7 @@ export const UnlinkSpacing: Story = {
   },
 }
 
-/** An error from the API is the body: 24 under the description, 20 above the buttons. */
+/** Why the API said no: 24 under the description, 8 above the buttons it came from. */
 export const UnlinkErrorSpacing: Story = {
   decorators: [api({ kind: 'graphqlError', code: 'LAST_LOGIN_METHOD' })],
   render: ({ method, onClose }) => (
@@ -248,7 +280,7 @@ export const UnlinkErrorSpacing: Story = {
 
     await expect(gapBelow(sentence, alert)).toBe(formSpace.headerToBody)
     await expect(gapBelow(alert, barButton(dialog, 'Unlink'))).toBe(
-      formSpace.bodyToAction,
+      formSpace.alternativesGap,
     )
   },
 }
