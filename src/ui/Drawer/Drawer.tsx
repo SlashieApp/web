@@ -69,7 +69,8 @@ function openDialogs(): Element[] {
  * Close a drawer from one of its items. The item may open a dialog in the
  * same tap: closing the drawer then would dismiss that dialog too (zag drops
  * layers opened above a closing one). So once React has rendered the tap,
- * wait for any dialog the tap opened to close first.
+ * wait for any dialog the tap opened to close first. `Dropdown` waits the
+ * same way before it drops a hidden panel, which may hold that dialog.
  */
 export function useCloseFromItem(close: () => void) {
   const watchRef = useRef<MutationObserver | null>(null)

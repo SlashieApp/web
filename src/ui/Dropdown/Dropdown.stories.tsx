@@ -26,6 +26,7 @@ import {
   expectPanelPadding,
   expectRowsAreRows,
   openPopover,
+  panelOf,
   textLeft,
 } from './menuSpacing.testing'
 
@@ -187,6 +188,35 @@ function MenuThatOpensDialog() {
         onSubmit={() => setDialogOpen(false)}
       >
         <Text fontSize="sm">Offer one or two times.</Text>
+      </Modal>
+    </>
+  )
+}
+
+/** A row that holds its own dialog inside the menu, as Report does. */
+function RowWithItsOwnDialog() {
+  const close = useDropdownClose()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button
+        variant="ghost"
+        onClick={() => {
+          close()
+          setOpen(true)
+        }}
+      >
+        Report task
+      </Button>
+      <Modal
+        open={open}
+        onOpenChange={setOpen}
+        title="Report this task"
+        cancelLabel="Not now"
+        submitLabel="Send report"
+        onSubmit={() => setOpen(false)}
+      >
+        <Text fontSize="sm">Tell us what is wrong.</Text>
       </Modal>
     </>
   )
@@ -747,5 +777,71 @@ export const MobileDrawerSpacing: Story = {
     await expect(textLeft(rows[0] as Element)).toBeGreaterThan(
       title.getBoundingClientRect().left,
     )
+  },
+}
+
+/** Desktop: the dialog a row opens hands focus back to the menu's button. */
+export const ItemOpensDialog: Story = {
+  ...desktop1280,
+  render: () => (
+    <Box display="flex" justifyContent="flex-end" py={6} minH="180px">
+      <MenuThatOpensDialog />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    await userEvent.click(trigger)
+    await userEvent.click(
+      await page.findByRole('menuitem', { name: 'Reschedule' }),
+    )
+    await waitFor(() =>
+      expect(
+        page.getByRole('dialog', { name: 'Propose new times' }),
+      ).toBeVisible(),
+    )
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(trigger).toHaveFocus())
+  },
+}
+
+/**
+ * Desktop: a row that owns its dialog (Report). The menu closes, the dialog
+ * stays, and once it has gone so has the menu, with focus on its button.
+ */
+export const ItemOwnsDialog: Story = {
+  ...desktop1280,
+  render: () => (
+    <Box display="flex" justifyContent="flex-end" py={6} minH="180px">
+      <Dropdown
+        contentLabel="Task options"
+        trigger={
+          <Button size="sm" variant="secondary">
+            More
+          </Button>
+        }
+      >
+        <RowWithItsOwnDialog />
+      </Dropdown>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    await userEvent.click(trigger)
+    const panel = panelOf(trigger)
+    await userEvent.click(
+      await page.findByRole('button', { name: 'Report task' }),
+    )
+    // Past the menu's exit, the dialog is still there and the menu is not seen.
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    await expect(
+      page.getByRole('dialog', { name: 'Report this task' }),
+    ).toBeVisible()
+    await expect(panel).not.toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(panel.isConnected).toBe(false))
+    await expect(trigger).toHaveFocus()
   },
 }
