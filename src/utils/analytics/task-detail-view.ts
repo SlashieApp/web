@@ -1,4 +1,5 @@
 import { capture } from './capture'
+import { getCookieConsent } from './consent'
 import { EVENTS } from './events'
 
 const SESSION_VIEW_KEY_PREFIX = 'ph_task_view_'
@@ -46,10 +47,14 @@ function inferTaskDetailViewSource(): TaskDetailViewSource {
   return 'direct'
 }
 
-/** UBA: once per browser session per task (sessionStorage debounce). */
+/**
+ * UBA: once per browser session per task (sessionStorage debounce). Only with
+ * consent: without it nothing is counted, and nothing is marked in the browser.
+ */
 export function captureTaskDetailView(input: CaptureTaskDetailViewInput): void {
   try {
     if (typeof window === 'undefined') return
+    if (getCookieConsent() !== 'accepted') return
     const sessionKey = `${SESSION_VIEW_KEY_PREFIX}${input.taskId}`
     if (sessionStorage.getItem(sessionKey)) return
 

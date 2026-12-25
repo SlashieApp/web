@@ -314,12 +314,37 @@ async function expectFramedDocument(
   }
 }
 
+/** The essential storage the Cookie Policy lists last: what a tab keeps (FE-758). */
+const SESSION_STORAGE_LINE = {
+  en: 'Session storage: while a tab is open, Slashie remembers small things such as your last search and your place in a list. It is cleared when you close the tab.',
+  zh_hk:
+    'Session storage：分頁開啟期間，Slashie 會記住一些小事，例如你上次的搜尋和你在清單中的位置。關閉分頁後便會清除。',
+}
+
+/** The line closes the first section, and the page is dated the day it came. */
+async function expectSessionStorageLine(
+  canvasElement: HTMLElement,
+  line: string,
+  lastUpdated: string,
+) {
+  const { rows, hero } = parts(canvasElement)
+  const essential = rows[0]?.querySelectorAll('p')
+  await expect(essential).toHaveLength(4)
+  await expect(essential?.[3]).toHaveTextContent(line)
+  await expect(hero).toHaveTextContent(lastUpdated)
+}
+
 /** Short policy (Cookie Policy): the page in the frame, an intro and four sections. */
 export const Default: Story = {
   globals: { viewport: { value: 'desktop', isRotated: false } },
   play: async ({ canvasElement }) => {
     await expectFramedDocument(canvasElement, cookiesBag.en)
     await expectReadingColumn(canvasElement)
+    await expectSessionStorageLine(
+      canvasElement,
+      SESSION_STORAGE_LINE.en,
+      '25 December 2026',
+    )
   },
 }
 
@@ -385,6 +410,11 @@ export const TraditionalChinese: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expectFramedDocument(canvasElement, cookiesBag.zh_hk)
+    await expectSessionStorageLine(
+      canvasElement,
+      SESSION_STORAGE_LINE.zh_hk,
+      '2026 年 12 月 25 日',
+    )
     await expect(
       canvas.getByText(
         `${cookiesBag.zh_hk.lastUpdatedLabel}: ${cookiesBag.zh_hk.lastUpdated}`,
