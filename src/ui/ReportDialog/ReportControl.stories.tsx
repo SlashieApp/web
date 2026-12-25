@@ -326,15 +326,18 @@ export const AllVariants: Story = {
 
 const REFUSAL = 'We couldn’t send your report. Try again.'
 
-/** A send the API refuses a moment after it was asked. */
-function refusedSend() {
+/** Sends the refusal now, so that a story does not race a clock. */
+let refuse = () => {}
+
+/** A send the API refuses: when the story says so, or by hand after 3 seconds. */
+async function refusedSend() {
   const sayError = errorSayer()
-  return new Promise<boolean>((resolve) => {
-    setTimeout(() => {
-      sayError(REFUSAL)
-      resolve(false)
-    }, 200)
+  await new Promise<void>((resolve) => {
+    refuse = resolve
+    setTimeout(resolve, 3000)
   })
+  sayError(REFUSAL)
+  return false
 }
 
 async function sendReport(canvasElement: HTMLElement) {
@@ -365,6 +368,7 @@ export const SendRefused: Story = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body)
     const dialog = await sendReport(canvasElement)
+    refuse()
     await expect(await dialog.findByRole('alert')).toHaveTextContent(REFUSAL)
     await expect(page.getAllByText(REFUSAL)).toHaveLength(1)
 
@@ -388,6 +392,7 @@ export const SendRefusedAfterClosing: Story = {
     const dialog = await sendReport(canvasElement)
     await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
     await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    refuse()
     await expect(await page.findByText(REFUSAL)).toBeInTheDocument()
   },
 }
