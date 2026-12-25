@@ -1,7 +1,14 @@
 import { Stack } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import {
   barButton,
@@ -254,14 +261,20 @@ export const RefusedDailyLimit: Story = {
   },
 }
 
-/** Refused, then on to a new task: the reason they have read stays behind. */
+/**
+ * Refused, then on to a new task: the reason they have read stays behind. Opened
+ * in a new tab, it stays in the dialog, which is still there.
+ */
 export const RefusedThenNewTask: Story = {
   ...RefusedAlreadySent,
   play: async ({ canvasElement }) => {
     const dialog = await askAboutTheFirst(canvasElement)
     const d = within(dialog)
     await d.findByRole('alert')
-    await userEvent.click(d.getByRole('link', { name: 'Post a new task' }))
+    const link = d.getByRole('link', { name: 'Post a new task' })
+    await fireEvent.click(link, { ctrlKey: true })
+    await expect(d.getByRole('alert')).toBeVisible()
+    await userEvent.click(link)
     await waitFor(() => expect(d.queryByRole('alert')).toBeNull())
   },
 }

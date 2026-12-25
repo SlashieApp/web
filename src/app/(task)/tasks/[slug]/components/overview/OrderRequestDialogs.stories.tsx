@@ -71,7 +71,7 @@ export const RescheduleMissingTime: Story = {
 /**
  * A time with no start: Send request takes the person to what is missing, not
  * leaving them on the button with the field scrolled away. On a phone held
- * sideways the words that say so are in view too.
+ * sideways the words that say so are in view too, under the day's number.
  */
 export const RescheduleFocusesMissing: Story = {
   ...viewportAt(667, 375),
@@ -92,6 +92,10 @@ export const RescheduleFocusesMissing: Story = {
     await waitFor(() =>
       expectOnScreen(dialog.getByText('Pick a day and a start time.')),
     )
+    const day = canvasElement.ownerDocument.activeElement
+    const number = day?.lastElementChild?.getBoundingClientRect()
+    const body = day?.closest('.chakra-dialog__body')?.getBoundingClientRect()
+    await expect(number?.top).toBeGreaterThanOrEqual(body?.top ?? Number.NaN)
   },
 }
 

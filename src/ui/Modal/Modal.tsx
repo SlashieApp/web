@@ -126,6 +126,17 @@ const sheetPanelCss = (last: 'body' | 'footer') => ({
   },
 })
 
+/**
+ * What is wrong with a field (`showFieldMessage`) comes in right down to the
+ * bar, not clear of it as a field does: in a short window that leaves more of
+ * the field itself in view above it.
+ */
+const wordsAtTheBarCss = {
+  '& [role=alert]': {
+    scrollMarginBottom: 'calc(-1 * {spacing.form.bodyToAction})',
+  },
+}
+
 export type ModalSize = 'sm' | 'md' | 'lg'
 
 /** The hairline on the bar while the body has more under it: the frame's own edge colour, drawn above the bar so no layout moves. */
@@ -349,6 +360,7 @@ export function Modal({
         // the body would have no height left.
         flex={scrollsWhole ? '0 0 auto' : undefined}
         overflow={scrollsWhole ? 'visible' : undefined}
+        css={scrollsWhole ? undefined : wordsAtTheBarCss}
       >
         {/* Direct children are one field apart (20), like a FormStack's: a
             second block next to a form does not drift to the old 24. With no

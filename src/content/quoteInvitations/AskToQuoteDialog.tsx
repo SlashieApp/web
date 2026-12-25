@@ -134,8 +134,13 @@ export function AskToQuoteDialog({
         </Stack>
         <Link
           href={createTaskAskingHref(workerUserId)}
-          // Read here: it is not said again on the next page.
-          onClick={failure.clear}
+          // Read here: it is not said again on the next page. A click that
+          // opens a new tab leaves this dialog open, with its reason.
+          onClick={(event) => {
+            const { metaKey, ctrlKey, shiftKey, altKey } = event
+            if (metaKey || ctrlKey || shiftKey || altKey) return
+            failure.clear()
+          }}
           alignSelf="flex-start"
         >
           {t.dialog.postNew}
