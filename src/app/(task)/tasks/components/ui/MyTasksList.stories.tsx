@@ -26,7 +26,7 @@ const meta = {
     config: MY_TASKS_VIEWS.list,
     sections: allSections,
     filtered: false,
-    errorMessage: null,
+    failed: false,
     onRetry: fn(),
     onClearFilters: fn(),
   },
@@ -110,7 +110,7 @@ export const Filtered: Story = {
 
 /** A refresh failed with tasks still on screen: the note and Try again above the sections. */
 export const RefreshFailed: Story = {
-  args: { errorMessage: 'Can’t reach Slashie. Check your connection.' },
+  args: { failed: true },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Try again' }),
@@ -204,7 +204,7 @@ export const LoadFailed: Story = {
   args: {
     config: MY_TASKS_VIEWS.error,
     sections: [],
-    errorMessage: 'Can’t reach Slashie. Check your connection.',
+    failed: true,
   },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(

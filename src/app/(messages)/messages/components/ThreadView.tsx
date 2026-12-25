@@ -38,7 +38,6 @@ import MessageThread from '@/app/(messages)/messages/graphql/MessageThread.gql'
 import MessageThreads from '@/app/(messages)/messages/graphql/MessageThreads.gql'
 import SendMessage from '@/app/(messages)/messages/graphql/SendMessage.gql'
 import UnblockUser from '@/app/(messages)/messages/graphql/UnblockUser.gql'
-import { taskServerError } from '@/app/(stepflow)/tasks/create/helpers/taskFieldError'
 import { TaskDetailContext } from '@/app/(task)/tasks/[slug]/context/TaskDetailContext'
 import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import { useLocale } from '@/i18n/LocaleProvider'
@@ -47,6 +46,7 @@ import { useI11n } from '@/i18n/useI11n'
 import { messageBoxField, sdlMotion } from '@/theme/styles'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import { Button, Link, Textarea } from '@ui'
 
 import {
@@ -383,6 +383,7 @@ function Centered({ children }: { children: ReactNode }) {
  */
 export function ThreadView({ threadId }: { threadId: string | null }) {
   const t = useI11n(bag)
+  const errorMessage = useApiErrorMessage(t.serverErrors)
   const locale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
   const { refetchThreads } = useMessages()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -592,7 +593,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
       void refetch()
     } catch (err) {
       showAppToast({
-        title: taskServerError(t.serverErrors, err, t.blockFailed),
+        title: errorMessage(err, t.blockFailed),
         type: 'error',
       })
     }

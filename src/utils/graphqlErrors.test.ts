@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import apiErrors from './apiErrors/i11n.json'
 import {
   ACCOUNT_DISABLED_ERROR_CODE,
   getFriendlyErrorMessage,
@@ -11,6 +12,10 @@ import {
   isSessionEndedError,
 } from './graphqlErrors'
 
+/** The words an English reader gets. */
+const friendly = (error: unknown, fallback: string) =>
+  getFriendlyErrorMessage(error, apiErrors.en, fallback)
+
 function gqlError(code: string): unknown {
   return {
     errors: [{ message: code, extensions: { code } }],
@@ -21,8 +26,8 @@ describe('ACCOUNT_DISABLED', () => {
   it('maps to the suspension contact copy', () => {
     const error = gqlError(ACCOUNT_DISABLED_ERROR_CODE)
     expect(isAccountDisabledError(error)).toBe(true)
-    expect(getFriendlyErrorMessage(error, 'fallback')).toBe(
-      'This user is being suspended, please contact accounts@slashie.app.',
+    expect(friendly(error, 'fallback')).toBe(
+      'Your account has been suspended. Contact accounts@slashie.app.',
     )
   })
 })
@@ -35,8 +40,8 @@ describe('plain resolver errors', () => {
 
   it('reads the code from the message', () => {
     expect(getGraphQLErrorCode(internal('ORDER_CHANGED'))).toBe('ORDER_CHANGED')
-    expect(getFriendlyErrorMessage(internal('SLOT_IN_PAST'), 'fallback')).toBe(
-      'That time has already passed. Pick a time in the future.',
+    expect(friendly(internal('SLOT_IN_PAST'), 'fallback')).toBe(
+      'That time has passed. Pick a later one.',
     )
   })
 
@@ -88,7 +93,7 @@ describe('image uploads (BE-83)', () => {
       'UNSUPPORTED_IMAGE',
     ] as const) {
       expect(imageUploadErrorCode(gqlError(code))).toBe(code)
-      expect(getFriendlyErrorMessage(gqlError(code), 'fallback')).not.toBe(code)
+      expect(friendly(gqlError(code), 'fallback')).not.toBe(code)
     }
   })
 
@@ -117,10 +122,8 @@ describe('account deletion (BE-74)', () => {
     expect(getGraphQLErrorCode(internal('REAUTH_REQUIRED'))).toBe(
       'REAUTH_REQUIRED',
     )
-    expect(
-      getFriendlyErrorMessage(internal('ACCOUNT_HAS_LIVE_ORDERS'), 'fallback'),
-    ).toBe(
-      'Finish or cancel your active bookings before deleting your account.',
+    expect(friendly(internal('ACCOUNT_HAS_LIVE_ORDERS'), 'fallback')).toBe(
+      'You have an active booking. Finish or cancel it before deleting your account.',
     )
   })
 })
@@ -138,7 +141,7 @@ describe('suspensions and reopening (BE-108)', () => {
       TASK_CHANGED: 'This task just changed. Refresh and try again.',
     }
     for (const [code, text] of Object.entries(copy)) {
-      expect(getFriendlyErrorMessage(gqlError(code), 'fallback')).toBe(text)
+      expect(friendly(gqlError(code), 'fallback')).toBe(text)
       expect(
         getGraphQLErrorCode({
           errors: [
@@ -168,35 +171,31 @@ describe('a code with no copy is never shown (FE-512)', () => {
   })
 
   it('shows the fallback for an unknown code, however it arrives', () => {
-    expect(
-      getFriendlyErrorMessage(internal('QUOTE_NOT_AVAILABLE'), 'fallback'),
-    ).toBe('fallback')
-    expect(
-      getFriendlyErrorMessage(gqlError('NO_COPY_FOR_THIS_CODE'), 'fallback'),
-    ).toBe('fallback')
-    expect(
-      getFriendlyErrorMessage(new Error('SOME_NEW_CODE'), 'fallback'),
-    ).toBe('fallback')
+    expect(friendly(internal('QUOTE_NOT_AVAILABLE'), 'fallback')).toBe(
+      'fallback',
+    )
+    expect(friendly(gqlError('NO_COPY_FOR_THIS_CODE'), 'fallback')).toBe(
+      'fallback',
+    )
+    expect(friendly(new Error('SOME_NEW_CODE'), 'fallback')).toBe('fallback')
   })
 
-  it('passes readable messages through', () => {
-    expect(
-      getFriendlyErrorMessage(
-        internal('That task is no longer open.'),
-        'fallback',
-      ),
-    ).toBe('That task is no longer open.')
-    expect(
-      getFriendlyErrorMessage(
-        new Error('Sign-in returned no session.'),
-        'fallback',
-      ),
-    ).toBe('Sign-in returned no session.')
+  it('reads a code the API has not told us about, from the message too', () => {
+    expect(getGraphQLErrorCode(internal('SOME_NEW_CODE'))).toBe('SOME_NEW_CODE')
+  })
+
+  it("never shows the API's own sentence, in any language (FE-679)", () => {
+    expect(friendly(internal('That task is no longer open.'), 'fallback')).toBe(
+      'fallback',
+    )
+    expect(friendly(new Error('Login returned no session.'), 'fallback')).toBe(
+      'fallback',
+    )
   })
 
   it('still maps codes that have copy', () => {
-    expect(getFriendlyErrorMessage(internal('SLOT_IN_PAST'), 'fallback')).toBe(
-      'That time has already passed. Pick a time in the future.',
+    expect(friendly(internal('SLOT_IN_PAST'), 'fallback')).toBe(
+      'That time has passed. Pick a later one.',
     )
   })
 })
@@ -208,9 +207,7 @@ describe('a lost connection is said in our own words', () => {
       'Load failed',
       'NetworkError when attempting to fetch resource.',
     ]) {
-      expect(getFriendlyErrorMessage(new TypeError(words), 'Try again.')).toBe(
-        'Try again.',
-      )
+      expect(friendly(new TypeError(words), 'Try again.')).toBe('Try again.')
     }
   })
 
@@ -219,8 +216,32 @@ describe('a lost connection is said in our own words', () => {
       'Response not successful: Received status code 502',
     )
     serverError.name = 'ServerError'
-    expect(getFriendlyErrorMessage(serverError, 'Try again.')).toBe(
-      'Try again.',
-    )
+    expect(friendly(serverError, 'Try again.')).toBe('Try again.')
+  })
+})
+
+describe('the words for API codes (FE-396)', () => {
+  it('has the same codes in English and Chinese, and no empty line', () => {
+    expect(Object.keys(apiErrors.zh_hk)).toEqual(Object.keys(apiErrors.en))
+    for (const words of [apiErrors.en, apiErrors.zh_hk]) {
+      expect(Object.values(words).filter((line) => !line.trim())).toEqual([])
+    }
+  })
+
+  it('answers in the language it is given', () => {
+    expect(
+      getFriendlyErrorMessage(
+        gqlError('EMAIL_NOT_VERIFIED'),
+        apiErrors.zh_hk,
+        'fallback',
+      ),
+    ).toBe('請先驗證電郵再繼續。')
+  })
+
+  it("lets a screen's own line win over the shared one", () => {
+    const own = { ...apiErrors.en, REAUTH_REQUIRED: 'Log in again first.' }
+    expect(
+      getFriendlyErrorMessage(gqlError('REAUTH_REQUIRED'), own, 'fallback'),
+    ).toBe('Log in again first.')
   })
 })

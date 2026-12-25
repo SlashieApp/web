@@ -21,7 +21,6 @@ import {
   resolvePublicAreaName,
   usePublicTaskArea,
 } from '@/app/(stepflow)/tasks/create/helpers/publicTaskArea'
-import { taskServerError } from '@/app/(stepflow)/tasks/create/helpers/taskFieldError'
 import { useTaskPhotos } from '@/app/(stepflow)/tasks/create/helpers/useTaskPhotos'
 import createBag from '@/app/(stepflow)/tasks/create/i11n.json'
 import { budgetUnitChoice } from '@/app/(task)/helpers/taskBudget/proUnits'
@@ -46,6 +45,7 @@ import {
 import { freeTaskImageSlots } from '@/utils/taskImageKeys'
 import { uploadTaskImagesSettled } from '@/utils/taskImageUpload'
 import { townOnly } from '@/utils/taskLocationDisplay'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import {
   FormSection,
   FormStack,
@@ -92,6 +92,7 @@ export function EditTaskScreen({
 }: EditTaskScreenProps) {
   const t = useI11n(bag)
   const create = useI11n(createBag)
+  const errorMessage = useApiErrorMessage(create.serverErrors)
   const budgetCopy = useI11n(taskBudgetBag)
   const router = useRouter()
   const localize = useLocalizedHref()
@@ -242,9 +243,7 @@ export function EditTaskScreen({
         router.replace(loginHref)
         return
       }
-      setServerError(
-        taskServerError(create.serverErrors, err, t.errors.saveFailed),
-      )
+      setServerError(errorMessage(err, t.errors.saveFailed))
     } finally {
       if (!leaving) {
         saveLockRef.current = false

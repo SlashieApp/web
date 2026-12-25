@@ -11,7 +11,6 @@ import {
   isQuoteAwarded,
   isTaskCompleted,
 } from '@/utils/dashboardHelpers'
-import { getFriendlyErrorMessage } from '@/utils/graphqlErrors'
 import type { TaskListVariables } from '@/utils/taskListQuery'
 
 /** Customer inbox: tasks the user posted (`me.tasksPosted`). */
@@ -51,9 +50,7 @@ export function useMyRequests(variables?: TaskListVariables) {
   return {
     me,
     loading,
-    errorMessage: error
-      ? getFriendlyErrorMessage(error, 'Could not load tasks.')
-      : null,
+    failed: Boolean(error),
     refetch,
     tasks: postedTasks,
     postedTasks,

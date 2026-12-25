@@ -127,13 +127,12 @@ export function MyTasksScreen() {
   const searchLoading =
     Boolean(listVariables) &&
     (filteredRequests.loading || filteredQuotes.loading)
-  const errorMessage =
-    requests.errorMessage ||
-    quotes.errorMessage ||
-    orders.errorMessage ||
-    (listVariables
-      ? filteredRequests.errorMessage || filteredQuotes.errorMessage
-      : null)
+  const failed =
+    requests.failed ||
+    quotes.failed ||
+    orders.failed ||
+    (Boolean(listVariables) &&
+      (filteredRequests.failed || filteredQuotes.failed))
   const filtered = activeFilterCount(query) > 0
   const config =
     MY_TASKS_VIEWS[
@@ -141,7 +140,7 @@ export function MyTasksScreen() {
         hasTasks,
         hasMatches: visibleCount > 0,
         loading: firstLoad || searchLoading,
-        failed: Boolean(errorMessage),
+        failed,
         filtered,
         hasWorkerProfile: Boolean(me?.worker),
       })
@@ -263,7 +262,7 @@ export function MyTasksScreen() {
               config={config}
               sections={visibleSections}
               filtered={filtered}
-              errorMessage={errorMessage}
+              failed={failed}
               onRetry={onRetry}
               onClearFilters={clearAll}
             />

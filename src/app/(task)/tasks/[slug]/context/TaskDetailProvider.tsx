@@ -36,7 +36,6 @@ import {
   hasUnlimitedQuoting,
   isQuoteLimitReached,
 } from '@/app/(dashboard)/helpers/workerMembershipHelpers'
-import { taskServerError } from '@/app/(stepflow)/tasks/create/helpers/taskFieldError'
 import { isWorkerSetupComplete } from '@/app/(stepflow)/worker/setup/helpers/workerSetupEligibility'
 import { workerSetupHref } from '@/app/(stepflow)/worker/setup/helpers/workerSetupHref'
 import {
@@ -118,6 +117,7 @@ import {
   timeSlotInputsFromDrafts,
   validateTimeSlotDrafts,
 } from '@/utils/timeSlots'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import { InvoiceDialogHost } from '../components/invoice/InvoiceDialogs'
 import { OnTheWayDialog } from '../components/overview/OnTheWayDialog'
 import type { InvoiceActionKind } from '../helpers/invoiceActions'
@@ -348,12 +348,8 @@ export function TaskDetailProvider({
   const paymentCopy = useI11n(taskPaymentBag)
   /** `Intl` locale for dates (as `useDateLocale` in TaskFacts). */
   const dateLocale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
-  // A failed request in the reader's language where this bag has the code.
-  const serverError = useCallback(
-    (error: unknown, fallback: string) =>
-      taskServerError(t.serverErrors, error, fallback),
-    [t.serverErrors],
-  )
+  // A failed request in the reader's language; this bag's own lines come first.
+  const serverError = useApiErrorMessage(t.serverErrors)
   const [seed] = useState(() => taskHandoffFor(taskId))
   const [quoteAmountInput, setQuoteAmountInput] = useState('')
   const [quoteMessageInput, setQuoteMessageInput] = useState('')

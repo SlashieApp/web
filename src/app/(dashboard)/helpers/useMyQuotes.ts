@@ -8,7 +8,6 @@ import { quotePriceFromCache } from '@/app/(dashboard)/quotes/helpers/quotePrice
 import MyQuotes from '@/app/(task)/tasks/graphql/MyQuotes.gql'
 import type { MyQuotesQueryData } from '@/graphql/tasks-query.types'
 import type { MyQuoteItem } from '@/utils/dashboardHelpers'
-import { getFriendlyErrorMessage } from '@/utils/graphqlErrors'
 import type { TaskListVariables } from '@/utils/taskListQuery'
 
 /** Worker inbox: tasks where the caller has submitted at least one quote. */
@@ -45,9 +44,7 @@ export function useMyQuotes(variables?: TaskListVariables) {
   return {
     me,
     loading,
-    errorMessage: error
-      ? getFriendlyErrorMessage(error, 'Could not load your quotes.')
-      : null,
+    failed: Boolean(error),
     refetch,
     sentQuotes,
   }

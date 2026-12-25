@@ -20,7 +20,7 @@ import {
 } from '@/utils/accountDeletionState'
 import { showAppToast } from '@/utils/appToast'
 import { getAuthToken } from '@/utils/auth'
-import { getFriendlyErrorMessage } from '@/utils/graphqlErrors'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import { Button, StatusCard } from '@ui'
 
 import bag from '../i11n.json'
@@ -36,6 +36,7 @@ export function AccountRestoreScreen({
   scheduledFor: string | null
 }) {
   const t = useI11n(bag).restore
+  const errorMessage = useApiErrorMessage()
   const locale = useLocale()
   const router = useRouter()
   const href = useLocalizedHref()
@@ -53,7 +54,7 @@ export function AccountRestoreScreen({
       showAppToast({ title: t.restored, type: 'success' })
     } catch (error) {
       showAppToast({
-        title: getFriendlyErrorMessage(error, t.restoreFailed),
+        title: errorMessage(error, t.restoreFailed),
         type: 'error',
       })
     }
