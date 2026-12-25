@@ -10,7 +10,7 @@ import type { ReactNode } from 'react'
 import { LuX } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
-import { sdlMotion } from '@/theme/styles'
+import { sdlMotion, touchTargetCss } from '@/theme/styles'
 
 import bag from './i11n.json'
 
@@ -62,6 +62,25 @@ export type UiToastProps = ToastRootProps & {
  */
 const FIRST_LINE = '20px'
 
+/**
+ * A pop-up behind another shows only its edge, no taller than that one: its
+ * words come back when the stack opens.
+ * Reduced motion: a pop-up fades where it is. A leaving one holds its place
+ * until it has faded, then goes where the recipe sends it, unseen.
+ */
+const toastCss = {
+  '&[data-sibling][data-overlap]': {
+    overflow: 'hidden',
+    '& > *': { opacity: 0 },
+  },
+  '@media (prefers-reduced-motion: reduce)': {
+    transition: `opacity ${sdlMotion.duration.base} linear`,
+    _closed: {
+      transition: `opacity ${sdlMotion.duration.base} linear, translate 0s linear ${sdlMotion.duration.base}, scale 0s linear ${sdlMotion.duration.base}`,
+    },
+  },
+}
+
 function toToastType(value: string | undefined): UiToastType {
   return value && value in familyByType ? (value as UiToastType) : 'info'
 }
@@ -83,6 +102,7 @@ export function Toast({ toast, ...rootProps }: UiToastProps) {
       alignItems="flex-start"
       transitionDuration={sdlMotion.duration.moderate}
       transitionTimingFunction={sdlMotion.easing.standard}
+      css={toastCss}
       {...rootProps}
     >
       {type === 'loading' ? (
@@ -123,6 +143,8 @@ export function Toast({ toast, ...rootProps }: UiToastProps) {
           color="text.link"
           fontWeight={500}
           fontSize="sm"
+          position="relative"
+          css={touchTargetCss}
         >
           {toast.action.label}
         </ChakraToast.ActionTrigger>
@@ -132,8 +154,12 @@ export function Toast({ toast, ...rootProps }: UiToastProps) {
         <ChakraToast.CloseTrigger
           aria-label={t.dismiss}
           // In the row, so long text wraps before it (Chakra floats it over
-          // the corner). Its 24px box is 4px taller than the first line.
-          position="static"
+          // the corner). Its 24px box is 4px taller than the first line, and
+          // a finger gets 44 round it.
+          position="relative"
+          top="auto"
+          insetEnd="auto"
+          css={touchTargetCss}
           flexShrink={0}
           mt="-0.5"
           color="text.muted"
