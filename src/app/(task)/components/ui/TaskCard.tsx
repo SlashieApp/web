@@ -344,8 +344,10 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
 
   // Touch: what can't be seen takes no tap (it is the card's). A press must
   // not bring the ⋮ in under the finger, or that tap reaches neither, so only
-  // being picked or keyboard focus shows it.
-  const touchOptions = isActive ? OPTIONS_SHOWN : OPTIONS_AWAY
+  // being picked or keyboard focus shows it. A card that can't be picked (a
+  // public profile's) always shows it, or nothing ever would.
+  const canBePicked = Boolean(onActivate) || props.isActive !== undefined
+  const touchOptions = isActive || !canBePicked ? OPTIONS_SHOWN : OPTIONS_AWAY
 
   const shell = (
     <Card

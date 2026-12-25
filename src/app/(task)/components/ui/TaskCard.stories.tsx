@@ -399,6 +399,7 @@ function touchStyle(element: Element) {
 /**
  * On touch the ⋮ takes no tap until the card shows it: when picked, or with
  * keyboard focus. A press alone (focus without the ring) does not bring it in.
+ * A card that can't be picked shows it from the start.
  */
 export const TouchOptionsWaitToShow: Story = {
   render: () => (
@@ -408,6 +409,13 @@ export const TouchOptionsWaitToShow: Story = {
       </Box>
       <Box data-case="picked">
         <TaskCard task={homeTask} onActivate={fn()} isActive />
+      </Box>
+      <Box data-case="never picked">
+        <TaskCard
+          task={defaultTask}
+          detailsHref="/tasks/task-1"
+          showDetailsCta
+        />
       </Box>
     </Stack>
   ),
@@ -420,10 +428,12 @@ export const TouchOptionsWaitToShow: Story = {
       opacity: '0',
       pointerEvents: 'none',
     })
-    await expect(touchStyle(options('picked'))).toEqual({
-      opacity: '1',
-      pointerEvents: 'auto',
-    })
+    for (const name of ['picked', 'never picked']) {
+      await expect(touchStyle(options(name))).toEqual({
+        opacity: '1',
+        pointerEvents: 'auto',
+      })
+    }
     const press = within(host('rest')).getByRole('button', {
       name: /Select to highlight on map/,
     })
