@@ -6,6 +6,7 @@ import { useCallback, useRef, useState } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import CreateReport from '@/graphql/CreateReport.graphql'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { errorSayer } from '@/ui/Modal/useDialogError'
 import {
@@ -50,6 +51,7 @@ export function ReportControl({
   ...rest
 }: ReportControlProps) {
   const t = useI11n(bag)
+  const locale = useLocale()
   const router = useRouter()
   const user = useUserStore((s) => s.user)
   const [open, setOpen] = useState(false)
@@ -135,13 +137,22 @@ export function ReportControl({
         if (isUnauthenticatedError(error)) {
           redirectToLogin()
         }
-        sayError(getReportErrorMessage(error, t))
+        sayError(getReportErrorMessage(error, t, locale))
         return false
       } finally {
         inFlightRef.current = false
       }
     },
-    [createReport, isSignedIn, kind, loading, redirectToLogin, t, targetId],
+    [
+      createReport,
+      isSignedIn,
+      kind,
+      loading,
+      locale,
+      redirectToLogin,
+      t,
+      targetId,
+    ],
   )
 
   return (

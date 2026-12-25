@@ -5,6 +5,7 @@ import { type ReactNode, useCallback, useRef } from 'react'
 
 import { useMe, useUserStore } from '@/app/(auth)/store/user'
 import CreateFeedback from '@/graphql/CreateFeedback.graphql'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { FeedbackDialogProvider as UiFeedbackDialogProvider } from '@/ui/FeedbackDialog/FeedbackDialogProvider'
 import type { FeedbackFormValues } from '@/ui/FeedbackDialog/feedbackFormSchema'
@@ -28,6 +29,7 @@ import {
  */
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const t = useI11n(bag)
+  const locale = useLocale()
   const user = useUserStore((s) => s.user)
   const me = useMe()
   const inFlightRef = useRef(false)
@@ -75,13 +77,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             category: values.category,
           },
         })
-        sayError(getFeedbackErrorMessage(error, t))
+        sayError(getFeedbackErrorMessage(error, t, locale))
         return false
       } finally {
         inFlightRef.current = false
       }
     },
-    [createFeedback, emailLocked, loading, t],
+    [createFeedback, emailLocked, loading, locale, t],
   )
 
   return (
