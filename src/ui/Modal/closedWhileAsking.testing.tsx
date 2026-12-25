@@ -47,6 +47,8 @@ export async function expectPopUpAfterClosing(
 
   await userEvent.click(page.getByRole('button', { name: 'Open again' }))
   const again = await page.findByRole('dialog', { name: dialog })
+  // It fades in: what a story looks for next can be seen from here.
+  await waitFor(() => expect(again).toBeVisible())
   await expect(within(again).queryByText(reason)).toBeNull()
   await expect(page.getAllByText(reason)).toHaveLength(1)
 }
