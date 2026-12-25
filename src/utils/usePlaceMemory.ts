@@ -65,7 +65,7 @@ export function markBack(href: string) {
   backTo = pathOf(href)
 }
 
-/** Whether a Back is still arriving: nothing has been done since it was pressed. */
+/** Whether a Back is still arriving: nothing done since but Try again, if it failed. */
 export function isGoingBack(): boolean {
   return backTo !== null
 }
@@ -78,7 +78,7 @@ function isSideways(event: Event): boolean {
 }
 
 /**
- * While a card says the rows couldn't load: Try again on it leads back to the
+ * While a card says they couldn't load: Try again on it leads back to the
  * place, so pressing it, or a key on the way to it, is not taking over.
  */
 function isForTryAgain(event: Event): boolean {
@@ -99,11 +99,17 @@ function watchArrivals(target: Window) {
     backTo = target.location.pathname
   })
   const forget = (event: Event) => {
-    if (!isSideways(event)) backTo = null
+    if (!isSideways(event) && !isForTryAgain(event)) backTo = null
   }
   for (const type of INPUTS) {
     target.addEventListener(type, forget, { capture: true, passive: true })
   }
+  // A link is a fresh visit, on that card too. (A page's own Back marks itself
+  // after this.)
+  const open = ({ target: pressed }: Event) => {
+    if (pressed instanceof Element && pressed.closest('a')) backTo = null
+  }
+  target.addEventListener('click', open, { capture: true })
   // A Back that loaded the document afresh, such as from another site.
   const [load] = target.performance.getEntriesByType(
     'navigation',

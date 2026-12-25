@@ -3,12 +3,13 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client/core'
 import { ApolloProvider } from '@apollo/client/react'
 import type { Decorator } from '@storybook/nextjs-vite'
-import type { GraphQLFormattedError } from 'graphql'
+import type { DocumentNode, GraphQLFormattedError } from 'graphql'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { NEVER, mergeMap, of, throwError, timer } from 'rxjs'
 
 import { stashResetEmail } from '@/app/(auth)/helpers/resetEmailHandoff'
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
+import { answerAsAsked } from '@/graphql/answerAsAsked.testing'
 import {
   clearDeletionScheduled,
   markDeletionScheduled,
@@ -71,8 +72,10 @@ export function StorySeed({
   return <>{children}</>
 }
 
-function storyAnswer(response: StoryResponse) {
-  if (response.kind === 'data') return of({ data: response.data })
+function storyAnswer(response: StoryResponse, query: DocumentNode) {
+  if (response.kind === 'data') {
+    return of({ data: answerAsAsked(query, response.data) })
+  }
   if (response.kind === 'graphqlError') {
     const error: GraphQLFormattedError = {
       message: response.message ?? response.code,
@@ -92,7 +95,7 @@ function storyLink(responses: Record<string, StoryResponse> = {}) {
       ? responses[operation.operationName]
       : undefined
     if (!response) return NEVER
-    const answer = storyAnswer(response)
+    const answer = storyAnswer(response, operation.query)
     return response.afterMs
       ? timer(response.afterMs).pipe(mergeMap(() => answer))
       : answer

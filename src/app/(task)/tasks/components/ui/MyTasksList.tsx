@@ -1,11 +1,11 @@
 'use client'
 
 import { Box, HStack, Heading, Stack, Text } from '@chakra-ui/react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { isGoingBack } from '@/utils/usePlaceMemory'
+import { isGoingBack, readPlace, savePlace } from '@/utils/usePlaceMemory'
 import { Button, Link } from '@ui'
 
 import { RefreshingBar } from '../../../components/ui/RefreshingBar'
@@ -17,8 +17,8 @@ import { MyTaskCard, MyTasksListSkeleton } from './MyTaskCard'
 /** Past shows the newest few until asked for the rest. */
 const PAST_PREVIEW = 3
 
-/** Whether Past was left showing all, for the way back to it. */
-let pastLeftOpen = false
+/** Past left showing all is kept with the places, for the way back to it. */
+const PAST_OPEN = '/tasks#past'
 
 export type MyTasksListProps = {
   config: MyTasksViewConfig
@@ -88,14 +88,13 @@ function Section({
 }) {
   const t = useI11n(bag)
   const [showAll, setShowAll] = useState(false)
-  const wasLeftOpen = useRef(pastLeftOpen)
   // Past is as it was left after a Back: the place in the list means nothing
   // otherwise. A frame later, when the browser's Back has been heard.
   const onPastRef = useCallback((node: HTMLDivElement | null) => {
     if (!node) return
     const frame = requestAnimationFrame(() => {
-      if (wasLeftOpen.current && isGoingBack()) setShowAll(true)
-      else pastLeftOpen = false
+      if (!isGoingBack()) savePlace(PAST_OPEN, 0)
+      else if (readPlace(PAST_OPEN)) setShowAll(true)
     })
     return () => cancelAnimationFrame(frame)
   }, [])
@@ -151,7 +150,7 @@ function Section({
           variant="ghost"
           alignSelf="flex-start"
           onClick={() => {
-            pastLeftOpen = !showAll
+            savePlace(PAST_OPEN, showAll ? 0 : 1)
             setShowAll(!showAll)
           }}
         >

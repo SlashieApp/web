@@ -32,6 +32,9 @@ async function load(
   vi.resetModules()
   vi.stubGlobal('window', window)
   vi.stubGlobal('sessionStorage', storage)
+  // Nothing here is pressed on a card (see the browser test for that).
+  vi.stubGlobal('Element', class {})
+  vi.stubGlobal('KeyboardEvent', class {})
   return import('./usePlaceMemory')
 }
 

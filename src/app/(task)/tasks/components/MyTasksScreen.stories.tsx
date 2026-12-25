@@ -15,6 +15,7 @@ import {
   storyWorkerMe,
 } from '@/app/(auth)/helpers/authStoryFixtures'
 import { expectMyTasksOnLines } from '@/app/(task)/helpers/taskPageRules.testing'
+import { answerAsAsked } from '@/graphql/answerAsAsked.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { AppShell } from '@/ui/AppShell'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
@@ -614,7 +615,7 @@ export const OnTheLines1920: Story = onTheLines(1920)
  * failed one again never answers.
  */
 function searchThat(search: 'loads' | 'fails') {
-  const plain = answers() as Record<string, { data: Record<string, unknown> }>
+  const plain = answers() as Record<string, { data: object }>
   const failed = new Set<string>()
   return session({
     seed: (client) => {
@@ -628,7 +629,9 @@ function searchThat(search: 'loads' | 'fails') {
             return throwError(() => new TypeError('Network request failed'))
           }
           const answer = plain[operation.operationName ?? '']
-          return answer ? of({ data: answer.data }) : NEVER
+          return answer
+            ? of({ data: answerAsAsked(operation.query, answer.data) })
+            : NEVER
         }),
       )
     },
@@ -747,7 +750,8 @@ const overTheLine = session({
         const answer = plain[name]
         if (!answer || state === 'slow') return NEVER
         const wait = name === 'MyQuotes' ? 300 : 0
-        return of({ data: answer.data }).pipe(delay(wait))
+        const data = answerAsAsked(operation.query, answer.data)
+        return of({ data }).pipe(delay(wait))
       }),
     )
   },

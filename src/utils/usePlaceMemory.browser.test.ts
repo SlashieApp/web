@@ -49,10 +49,8 @@ const frames = (count: number) =>
     next(count)
   })
 
-const press = () =>
-  pane
-    .querySelector('button')
-    ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+const press = (target: Element | null = pane.querySelector('button')) =>
+  target?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 
 const key = (name: string) =>
   pane.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
@@ -96,6 +94,26 @@ describe('going back to a page', () => {
     show('rows')
     await vi.waitFor(() => expect(pane.scrollTop).toBe(PLACE))
   })
+
+  it.each([
+    ['Try again', 'button', PLACE],
+    ['a link', 'a', 0],
+  ])(
+    'after %s on a card that was there before the page: %s, at %i',
+    async (_name, what, top) => {
+      const card = document.body.appendChild(document.createElement('div'))
+      card.role = 'alert'
+      card.innerHTML = '<button type="button">Try again</button><a>Browse</a>'
+      const pressed = card.querySelector<HTMLElement>(what)
+      press(pressed)
+      pressed?.click()
+      card.remove()
+      show('loading')
+      show('rows')
+      await frames(5)
+      expect(pane.scrollTop).toBe(top)
+    },
+  )
 
   it('forgets the place when they search for something else instead', async () => {
     show('loading')

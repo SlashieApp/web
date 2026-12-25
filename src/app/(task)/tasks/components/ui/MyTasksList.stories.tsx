@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
-import { clearPlaces, markBack } from '@/utils/usePlaceMemory'
+import { clearPlaces, markBack, savePlace } from '@/utils/usePlaceMemory'
 
 import { MY_TASKS_VIEWS } from '../../views'
 import { allSections, emptySections, storyRows } from '../myTasksStoryFixtures'
@@ -308,5 +308,20 @@ export const PastStaysOpenAfterBack: Story = {
       canvas.getByRole('button', { name: 'Open from the menu' }),
     )
     await expect(past()).toHaveLength(3)
+  },
+}
+
+/** And after a Back from another site: the tab remembers, the page doesn't. */
+export const PastOpensAgainFromAnotherSite: Story = {
+  beforeEach: () => {
+    savePlace('/tasks#past', 1)
+    markBack('/tasks')
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const past = within(canvasElement).getByRole('region', { name: 'Past' })
+    await waitFor(() =>
+      expect(within(past).getAllByRole('listitem')).toHaveLength(4),
+    )
   },
 }
