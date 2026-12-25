@@ -34,6 +34,7 @@ import {
   taskSortToInput,
 } from '@/utils/taskListQuery'
 import { taskPublicLocationLabel } from '@/utils/taskLocationDisplay'
+import { useShownData } from '@/utils/useShownData'
 
 import bag from '../components/i11n.json'
 import type { SearchThisAreaButtonProps } from '../components/ui/SearchThisAreaButton'
@@ -483,18 +484,15 @@ export function TaskBrowseProvider({
 
   const shouldWaitForMap = hasMapboxToken
   const tasksQuerySkipped = shouldWaitForMap && !isMapReadyForQuery
-  const { data, previousData, loading, error, fetchMore, refetch } = useQuery<
-    TasksQueryData,
-    TaskListVariables
-  >(Tasks, {
+  const result = useQuery<TasksQueryData, TaskListVariables>(Tasks, {
     variables: queryVariables,
     notifyOnNetworkStatusChange: true,
     skip: skipTasksQuery || tasksQuerySkipped,
   })
+  const { data, loading, error, fetchMore, refetch } = result
 
-  // The previous results stay on screen (list and pins) while new ones load,
-  // and go if those fail: they do not answer what was asked.
-  const shown = data ?? (loading ? previousData : undefined)
+  // The list and the map's pins.
+  const shown = useShownData(result)
   const filteredSorted = shown?.tasks ?? initialTasks
 
   const searchKey = JSON.stringify([

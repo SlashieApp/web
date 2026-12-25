@@ -32,7 +32,8 @@ import { storyBrowseTasks } from './taskBrowseStoryFixtures'
  * - `error` fails every request.
  * - `refreshing` answers once, then a filter change leaves the next request
  *   pending: the old results stay with the progress bar.
- * - `refreshFailed` answers once, then every new search fails.
+ * - `refreshFailed` answers once, then every new search fails. Trying one of
+ *   those again never answers.
  * - `loadingMore` answers the first page; asking for the next one never answers.
  */
 export type TaskBrowseStoryQuery =
@@ -136,9 +137,15 @@ function createTaskBrowseStoryClient({
   query = 'ready',
 }: TaskBrowseQueryConfig) {
   let answered = 0
+  const failed = new Set<string>()
   const link = new ApolloLink((operation) => {
     if (operation.operationName !== 'Tasks') return pending()
     if (query === 'loading') return pending()
+    if (query === 'refreshFailed' && answered > 0) {
+      const search = JSON.stringify(operation.variables)
+      if (failed.has(search)) return pending()
+      failed.add(search)
+    }
     if (query === 'error' || (query === 'refreshFailed' && answered > 0)) {
       return new Observable<ApolloLink.Result>((subscriber) => {
         subscriber.error(new Error('Failed to fetch'))

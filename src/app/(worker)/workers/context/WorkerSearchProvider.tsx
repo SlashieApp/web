@@ -17,6 +17,7 @@ import {
 } from 'react'
 
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
+import { useShownData } from '@/utils/useShownData'
 
 import WorkersSearch from '../graphql/WorkersSearch.gql'
 import {
@@ -123,14 +124,12 @@ export function WorkerSearchProvider({
     submittedVerifiedOnly,
   ])
 
-  const { data, previousData, loading, error, refetch } =
-    useQuery<WorkersSearchQuery>(WorkersSearch, {
-      variables,
-      notifyOnNetworkStatusChange: true,
-    })
-
-  // The cards stay while a new search loads; a failed one still shows its error.
-  const shown = data ?? (loading ? previousData : undefined)
+  const result = useQuery<WorkersSearchQuery>(WorkersSearch, {
+    variables,
+    notifyOnNetworkStatusChange: true,
+  })
+  const { data, loading, error, refetch } = result
+  const shown = useShownData(result)
   const workers = useMemo(() => shown?.workers ?? [], [shown])
   const listState = workersListState({
     // Until an answer or a failure is in, the list is still loading.

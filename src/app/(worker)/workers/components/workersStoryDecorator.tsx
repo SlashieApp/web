@@ -20,7 +20,10 @@ export type WorkersStoryConfig = {
   workers?: readonly WorkerSearchItem[] | null
   /** The search request fails. */
   failed?: boolean
-  /** What a search after the first one does; default: it answers again. */
+  /**
+   * What a search after the first one does; default: it answers again. Trying
+   * a failed one again never answers.
+   */
   later?: 'loading' | 'failed'
   /** Area the search is centred on (default: London). */
   area?: { label: string; lat: number; lng: number }
@@ -70,7 +73,9 @@ function workersClient({
     }
     searches += 1
     const after = searches > 1 ? later : undefined
-    if (after === 'loading') return undefined
+    if (after === 'loading' || (after === 'failed' && searches > 2)) {
+      return undefined
+    }
     return new Observable((subscriber) => {
       if (failed || after === 'failed') {
         subscriber.error(new Error('Story: the workers search failed'))

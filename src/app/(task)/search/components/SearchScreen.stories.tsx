@@ -169,7 +169,10 @@ export const DesktopLoadFailed: Story = {
   },
 }
 
-/** Laptop: a second search that fails leaves none of the first one's tasks (FE-746). */
+/**
+ * Laptop: a second search that fails leaves none of the first one's tasks
+ * (FE-746). They don't come back while it is tried again either.
+ */
 export const DesktopSearchFailed: Story = {
   ...desktop,
   decorators: [withTaskBrowseQuery({ query: 'refreshFailed' })],
@@ -177,9 +180,19 @@ export const DesktopSearchFailed: Story = {
     const canvas = within(canvasElement)
     await expectShown(() => canvas.queryAllByText(storyBrowseTasks[0].title))
     await userEvent.type(canvas.getByRole('searchbox'), 'tap')
-    await canvas.findByRole('button', { name: 'Try again' }, { timeout: 3000 })
+    const again = await canvas.findByRole(
+      'button',
+      { name: 'Try again' },
+      { timeout: 3000 },
+    )
     await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
     await expect(canvas.queryByText(/\d+ tasks? /)).toBeNull()
+
+    await userEvent.click(again)
+    await waitFor(() =>
+      expect(canvas.queryByRole('button', { name: 'Try again' })).toBeNull(),
+    )
+    await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
   },
 }
 

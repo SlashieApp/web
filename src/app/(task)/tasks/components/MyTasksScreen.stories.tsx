@@ -613,18 +613,24 @@ export const OnTheLines1920: Story = onTheLines(1920)
 
 // --------------------------------------------- searching and coming back
 
-/** The lists answer; a search or category then does `search` instead. */
+/**
+ * The lists answer; a search or category then does `search` instead. Trying a
+ * failed one again never answers.
+ */
 function searchThat(search: 'loads' | 'fails') {
   const plain = answers() as Record<string, { data: Record<string, unknown> }>
+  const failed = new Set<string>()
   return session({
     seed: (client) => {
       mergeMe(client)
       client.setLink(
         new ApolloLink((operation) => {
           if (operation.variables.filter) {
-            return search === 'loads'
-              ? NEVER
-              : throwError(() => new TypeError('Network request failed'))
+            const asked =
+              operation.operationName + JSON.stringify(operation.variables)
+            if (search === 'loads' || failed.has(asked)) return NEVER
+            failed.add(asked)
+            return throwError(() => new TypeError('Network request failed'))
           }
           const answer = plain[operation.operationName ?? '']
           return answer ? of({ data: answer.data }) : NEVER
@@ -654,8 +660,9 @@ export const SearchKeepsRows: Story = {
 }
 
 /**
- * A search that fails says so: the rows from before are not its answer. The
- * search box stays, with its words and the focus, to try others.
+ * A search that fails says so: the rows from before are not its answer, and
+ * don't come back while it is tried again. The search box stays, with its words
+ * and the focus, to try others.
  */
 export const SearchFailed: Story = {
   decorators: [searchThat('fails')],
@@ -670,6 +677,10 @@ export const SearchFailed: Story = {
     await expect(
       canvas.getByRole('complementary', { name: 'Filter tasks' }),
     ).toBeVisible()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
+    await expect(canvas.queryAllByRole('listitem')).toHaveLength(0)
   },
 }
 

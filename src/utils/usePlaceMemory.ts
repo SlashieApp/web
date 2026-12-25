@@ -76,6 +76,16 @@ function isSideways(event: Event): boolean {
 }
 
 /**
+ * While a card says the rows couldn't load: Try again on it leads back to the
+ * place, so pressing it, or Tab on the way to it, is not taking over.
+ */
+function isForTryAgain(event: Event): boolean {
+  if (event instanceof KeyboardEvent && event.key === 'Tab') return true
+  const { target } = event
+  return target instanceof Element && target.closest('[role="alert"]') !== null
+}
+
+/**
  * Listens for which arrivals are by Back. Once per document, never removed.
  * The router draws the page it goes back to as it hears `popstate`, so this
  * has to hear it first: the root providers load this module (`apolloClient`
@@ -103,7 +113,7 @@ if (typeof window !== 'undefined') watchArrivals(window)
 type PageState = {
   /** Its rows are drawn, or it has said there are none. */
   ready: boolean
-  /** A card says they couldn't load. */
+  /** A card says they couldn't load. It is a `role="alert"`. */
   failed: boolean
 }
 
@@ -142,8 +152,7 @@ export function usePlaceMemory({ ready, failed }: PageState) {
       }
       let frame = 0
       const takeOver = (event: Event) => {
-        // What they press on the failure card is its Try again, not the page.
-        if (failed || isSideways(event)) return
+        if (isSideways(event) || (failed && isForTryAgain(event))) return
         cancelAnimationFrame(frame)
         place.restore = null
         // Where they are as they act: the tap that leaves the page is one.

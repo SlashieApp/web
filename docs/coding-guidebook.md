@@ -307,9 +307,11 @@ import { Button, Link } from '@ui'
 **Back (FE-746)**
 
 - A page people come back to keeps its place with `usePlaceMemory({ ready, failed })`: the ref goes on an element inside
-  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load, so
-  Try again still leads back to the place. A page's own Back that pushes an address calls `markBack(href)` first. Any
-  other arrival starts at the top.
+  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load. That
+  card is a `role="alert"`: Try again in it still leads back to the place, and a press or a key anywhere else ends it. A
+  page's own Back that pushes an address calls `markBack(href)` first. Any other arrival starts at the top.
+- A list that keeps its rows while the next ones load takes them from `useShownData(result)`, never from `previousData`
+  itself: once a search has failed, the rows from before it don't come back, not even while it is tried again.
 - `isGoingBack()` is right from the first render in the browser, but the server can't know it: use it only for something
   the first HTML doesn't show, such as which card is picked once the results are in.
 - A pick, like a place, moves a list once. Don't scroll to it from a render or a ref that runs each time the list draws.

@@ -31,7 +31,11 @@ function Page({ shows }: { shows: Shows }) {
     'div',
     { ref, style: { height } },
     shows === 'failure' &&
-      createElement('button', { type: 'button' }, 'Try again'),
+      createElement(
+        'p',
+        { role: 'alert' },
+        createElement('button', { type: 'button' }, 'Try again'),
+      ),
   )
 }
 
@@ -49,6 +53,9 @@ const press = () =>
   pane
     .querySelector('button')
     ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+
+const key = (name: string) =>
+  pane.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
 
 const wheel = () =>
   pane.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, bubbles: true }))
@@ -80,12 +87,25 @@ describe('going back to a page', () => {
     show('loading')
     show('failure')
     await frames(3)
+    key('Tab')
     press()
     expect(readPlace(here)).toBe(PLACE)
     show('loading')
     await frames(3)
     show('rows')
     await vi.waitFor(() => expect(pane.scrollTop).toBe(PLACE))
+  })
+
+  it('forgets the place when they search for something else instead', async () => {
+    show('loading')
+    show('failure')
+    await frames(3)
+    key('t')
+    show('loading')
+    show('rows')
+    await frames(5)
+    expect(pane.scrollTop).toBe(0)
+    expect(readPlace(here)).toBe(0)
   })
 
   it('stays where they scroll to while the rows load', async () => {

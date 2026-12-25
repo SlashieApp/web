@@ -393,7 +393,10 @@ export const BackToTheSamePlace: Story = {
   },
 }
 
-/** A new search that fails shows the failure, not the cards from before. */
+/**
+ * A new search that fails shows the failure, not the cards from before. They
+ * don't come back while it is tried again either.
+ */
 export const FailedSearchShowsError: Story = {
   decorators: withSearchChange('failed'),
   play: async ({ canvasElement }) => {
@@ -405,6 +408,10 @@ export const FailedSearchShowsError: Story = {
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Couldn’t load workers.',
     )
+    expect(canvas.queryByText('Maya Okafor')).toBeNull()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
     expect(canvas.queryByText('Maya Okafor')).toBeNull()
   },
 }

@@ -9,22 +9,18 @@ import MyQuotes from '@/app/(task)/tasks/graphql/MyQuotes.gql'
 import type { MyQuotesQueryData } from '@/graphql/tasks-query.types'
 import type { MyQuoteItem } from '@/utils/dashboardHelpers'
 import type { TaskListVariables } from '@/utils/taskListQuery'
+import { useShownData } from '@/utils/useShownData'
 
 /** Worker inbox: tasks where the caller has submitted at least one quote. */
 export function useMyQuotes(variables?: TaskListVariables) {
   const me = useUserStore((s) => s.me)
-  const { data, previousData, loading, error, refetch } = useQuery<
-    MyQuotesQueryData,
-    TaskListVariables
-  >(MyQuotes, {
+  const result = useQuery<MyQuotesQueryData, TaskListVariables>(MyQuotes, {
     variables,
     fetchPolicy: 'cache-and-network',
     skip: !me,
   })
-
-  // The rows stay while a new search loads; a failed one still shows its error.
-  const shown = data ?? (loading ? previousData : undefined)
-  const quotedTasks = shown?.me?.worker?.quotedTasks ?? []
+  const { loading, error, refetch } = result
+  const quotedTasks = useShownData(result)?.me?.worker?.quotedTasks ?? []
 
   const sentQuotes = useMemo((): MyQuoteItem[] => {
     if (!me) return []
