@@ -92,6 +92,26 @@ export const DesktopBelowCluster: Story = {
 /** Desktop, cluster at the left edge: the card stays inside the window. */
 export const DesktopNearEdge: Story = {
   args: { stack: { taskIds: ['t1', 't2', 't3'], x: 24, y: 420 } },
+  play: async ({ args, canvasElement }) => {
+    const card = await within(canvasElement).findByRole('dialog')
+    const [entrance] = card.getAnimations()
+    if (!entrance) throw new Error('No entrance')
+    entrance.pause()
+    entrance.currentTime = 0
+    await expect(getComputedStyle(card).opacity).toBe('0')
+    // The card is pushed in from the edge, and still grows out of its cluster:
+    // the point of the card over the pin does not move as it grows.
+    const small = card.getBoundingClientRect()
+    entrance.finish()
+    const full = card.getBoundingClientRect()
+    const pinX = args.stack?.x ?? 0
+    await expect(
+      Math.abs(
+        (pinX - small.left) / small.width - (pinX - full.left) / full.width,
+      ),
+    ).toBeLessThan(0.005)
+    await expect(small.width).toBeLessThan(full.width)
+  },
 }
 
 /** More tasks than the card has room for. */
@@ -133,6 +153,8 @@ export const DesktopLowWindow: Story = {
   ],
   play: async ({ canvasElement }) => {
     const card = await within(canvasElement).findByRole('dialog')
+    // Measured once it has grown to its size.
+    await Promise.all(card.getAnimations().map((a) => a.finished))
     const { top, bottom } = card.getBoundingClientRect()
     expect(top).toBeGreaterThanOrEqual(66)
     expect(bottom).toBeLessThan(340)

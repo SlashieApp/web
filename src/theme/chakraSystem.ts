@@ -390,6 +390,71 @@ const sharedTheme = {
         '0%, 80%, 100%': { opacity: '0.3', transform: 'translateY(0)' },
         '40%': { opacity: '1', transform: 'translateY(-3px)' },
       },
+      /**
+       * A menu arriving (`ui/Dropdown`): a 4px drop with a fade, 200ms on
+       * `sdlMotion.easing.decelerate`. It animates `translate` and `scale`, so
+       * a `transform` that places the panel (a centred one) stays. Under
+       * reduced motion run `fade-in`.
+       */
+      'sdl-dropdown-in': {
+        from: { opacity: '0', translate: '0 -4px', scale: '0.98' },
+        to: { opacity: '1', translate: '0 0', scale: '1' },
+      },
+      /**
+       * A small card growing out of the point it hangs from (the tasks under a
+       * map cluster): set `transform-origin` to that point. It animates
+       * `scale`, so a `transform` that places the card stays. 200ms on
+       * `sdlMotion.easing.decelerate`; under reduced motion run `fade-in`.
+       */
+      'sdl-card-grow-in': {
+        from: { opacity: '0', scale: '0.96' },
+        to: { opacity: '1', scale: '1' },
+      },
+      /** A thread arriving in the Messages pane (FE-621): the header only fades. */
+      'thread-header-in': {
+        from: { opacity: '0.3' },
+        to: { opacity: '1' },
+      },
+      /**
+       * A body swapping inside a frame that stays (a thread, a settings
+       * section): an 8px rise from 30% opacity, 200ms on
+       * `sdlMotion.easing.decelerate`. Under reduced motion run
+       * `thread-header-in`, the fade alone.
+       */
+      'thread-body-in': {
+        from: { opacity: '0.3', transform: 'translateY(8px)' },
+        to: { opacity: '1', transform: 'translateY(0)' },
+      },
+      /**
+       * A progress bar with no known end (`ui/ProgressBar`): a short fill comes
+       * in from the left, grows on the way and leaves on the right, so the
+       * track is never empty for long. The fill is as wide as the track, with
+       * `transform-origin: left`. Run it `linear`: any other curve stops the
+       * fill halfway.
+       */
+      'sdl-progress-indeterminate': {
+        '0%': { transform: 'translateX(-15%) scaleX(0.15)' },
+        '50%': { transform: 'translateX(30%) scaleX(0.45)' },
+        '100%': { transform: 'translateX(100%) scaleX(0.15)' },
+      },
+      /** New search results loading: a 40% fill crosses the track. */
+      slashieSearchProgress: {
+        from: { transform: 'translateX(-100%)' },
+        to: { transform: 'translateX(250%)' },
+      },
+      /** A photo still loading (`ui/Thumbnail`): a calm pulse. */
+      'sdl-thumbnail-pulse': {
+        '0%, 100%': { opacity: '0.45' },
+        '50%': { opacity: '0.8' },
+      },
+      /**
+       * The cookie banner leaving after a choice: down and out, 200ms on
+       * `sdlMotion.easing.accelerate`, holding its last frame.
+       */
+      'cookie-banner-out': {
+        from: { opacity: '1', transform: 'translateY(0)' },
+        to: { opacity: '0', transform: 'translateY(100%)' },
+      },
     },
   },
 }

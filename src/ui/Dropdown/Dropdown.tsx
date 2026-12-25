@@ -32,18 +32,14 @@ import {
 } from '../Drawer'
 
 /**
- * SDL popover surface. Reduced-motion safe: animates transform/opacity only and
- * the `@media (prefers-reduced-motion: reduce)` clause disables the enter motion.
+ * SDL popover surface: it drops in and fades (the keyframes are in the theme).
+ * Reduced motion: the fade only.
  */
 const sdlPanelMotion = {
   transformOrigin: 'top',
   animation: `sdl-dropdown-in ${sdlMotion.duration.moderate} ${sdlMotion.easing.decelerate}`,
-  '@keyframes sdl-dropdown-in': {
-    from: { opacity: 0, transform: 'translateY(-4px) scale(0.98)' },
-    to: { opacity: 1, transform: 'translateY(0) scale(1)' },
-  },
   '@media (prefers-reduced-motion: reduce)': {
-    animation: 'none',
+    animation: `fade-in ${sdlMotion.duration.base} linear`,
   },
 } as const
 
@@ -75,6 +71,7 @@ const PANEL_MAX_H = 'calc({sizes.screen} - 88px)'
 /**
  * Exit motion — mirrors the enter keyframes as a transition back to hidden.
  * `alignTransform` preserves alignment transforms (e.g. centered panels).
+ * Reduced motion: the fade only.
  */
 function sdlPanelExit(alignTransform = '') {
   return {
@@ -85,12 +82,26 @@ function sdlPanelExit(alignTransform = '') {
     transitionDuration: sdlMotion.duration.base,
     transitionTimingFunction: sdlMotion.easing.accelerate,
     '@media (prefers-reduced-motion: reduce)': {
-      transition: 'none',
+      transform: alignTransform || 'none',
+      transitionProperty: 'opacity',
     },
   } as const
 }
 
-type DropdownPhase = 'closed' | 'open' | 'closing'
+/** Opened again on its way out: back from where it had got to, no entrance. */
+const sdlPanelReturn = {
+  transitionProperty: 'opacity, transform',
+  transitionDuration: sdlMotion.duration.base,
+  transitionTimingFunction: sdlMotion.easing.decelerate,
+  '@media (prefers-reduced-motion: reduce)': { transitionProperty: 'opacity' },
+} as const
+
+type DropdownPhase = 'closed' | 'open' | 'closing' | 'returning'
+
+function panelMotion(phase: DropdownPhase, alignTransform?: string) {
+  if (phase === 'closing') return sdlPanelExit(alignTransform)
+  return phase === 'returning' ? sdlPanelReturn : sdlPanelMotion
+}
 
 /**
  * Open/close with an animated exit: closing keeps the panel mounted for
@@ -105,14 +116,20 @@ function useDropdownPhase(
   )
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const clearExitTimer = useCallback(() => {
+    if (exitTimerRef.current) {
+      clearTimeout(exitTimerRef.current)
+      exitTimerRef.current = null
+    }
+  }, [])
+
   const setOpenState = useCallback(
     (next: boolean) => {
-      if (exitTimerRef.current) {
-        clearTimeout(exitTimerRef.current)
-        exitTimerRef.current = null
-      }
+      clearExitTimer()
       if (next) {
-        setPhase('open')
+        setPhase((prev) =>
+          prev === 'closing' || prev === 'returning' ? 'returning' : 'open',
+        )
       } else {
         setPhase((prev) => (prev === 'closed' ? 'closed' : 'closing'))
         exitTimerRef.current = setTimeout(() => {
@@ -122,14 +139,23 @@ function useDropdownPhase(
       }
       onOpenChange?.(next)
     },
-    [onOpenChange],
+    [clearExitTimer, onOpenChange],
   )
 
+  /** Closed at once, with no exit. */
+  const dismiss = useCallback(() => {
+    clearExitTimer()
+    setPhase('closed')
+    onOpenChange?.(false)
+  }, [clearExitTimer, onOpenChange])
+
   return {
-    open: phase === 'open',
+    phase,
+    open: phase === 'open' || phase === 'returning',
     rendered: phase !== 'closed',
     closing: phase === 'closing',
     setOpenState,
+    dismiss,
   }
 }
 
@@ -304,11 +330,34 @@ function renderClickChildren(
   )
 }
 
-function useMobileDrawerPresentation(allowNested = false) {
+/**
+ * Whether the menu is the phone drawer or the popover. A window that crosses
+ * `lg` (a turned tablet) changes that, and an open menu is put away at once
+ * rather than drawn again in the other form. `held` puts the change off: a
+ * row's dialog is open inside the menu, and would go with it.
+ */
+function useMobileDrawerPresentation({
+  allowNested = false,
+  held = false,
+  rendered,
+  dismiss,
+}: {
+  allowNested?: boolean
+  held?: boolean
+  rendered: boolean
+  dismiss: () => void
+}) {
   const isMobile =
     useBreakpointValue({ base: true, lg: false }, { fallback: 'base' }) ?? false
   const insideDrawer = useInsideDrawer()
-  return isMobile && (allowNested || !insideDrawer)
+  const fits = isMobile && (allowNested || !insideDrawer)
+  const [useDrawer, setUseDrawer] = useState(fits)
+  useEffect(() => {
+    if (useDrawer === fits || held) return
+    if (rendered) dismiss()
+    setUseDrawer(fits)
+  }, [useDrawer, fits, held, rendered, dismiss])
+  return useDrawer
 }
 
 function DropdownMobileDrawer({
@@ -354,10 +403,8 @@ function ClickDropdown({
   mobilePlacement = 'bottom',
   allowNested = false,
 }: ClickDropdownProps) {
-  const { open, rendered, closing, setOpenState } = useDropdownPhase(
-    defaultOpen,
-    onOpenChange,
-  )
+  const { phase, open, rendered, closing, setOpenState, dismiss } =
+    useDropdownPhase(defaultOpen, onOpenChange)
 
   if (controlledOpen === true && !open && !closing) {
     setOpenState(true)
@@ -368,45 +415,45 @@ function ClickDropdown({
   const panelRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelId = useId()
-  const useDrawer = useMobileDrawerPresentation(allowNested)
-  const presentationRef = useRef(useDrawer)
+  // A row may own the dialog it opens (Report), so the menu stays on the page,
+  // in the form it has, until that dialog has gone.
+  const [holdsDialog, setHoldsDialog] = useState(false)
+  const useDrawer = useMobileDrawerPresentation({
+    allowNested,
+    held: holdsDialog,
+    rendered,
+    dismiss,
+  })
 
   const close = useCallback(() => setOpenState(false), [setOpenState])
   const toggle = useCallback(() => setOpenState(!open), [open, setOpenState])
-  // Only the phone drawer is a zag layer that would take an item's dialog
-  // down with it, so it waits for the dialog to close first.
-  const closeAfterDialogs = useCloseFromItem(close)
-  // The popover closes straight away. A row may own the dialog it opens
-  // (Report), so the panel stays on the page, hidden, until that has gone.
-  const [holdsDialog, setHoldsDialog] = useState(false)
   const releaseTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
   const releaseAfterDialogs = useCloseFromItem(
     useCallback(() => {
+      // The phone drawer is a zag layer that would take an item's dialog down
+      // with it, so it closes only now.
+      if (useDrawer) close()
       releaseTimerRef.current = setTimeout(
         () => setHoldsDialog(false),
         DIALOG_EXIT_MS,
       )
-    }, []),
+    }, [useDrawer, close]),
   )
   useEffect(() => () => clearTimeout(releaseTimerRef.current), [])
-  const closePopoverFromItem = useCallback(() => {
-    // Focus goes to the menu's button before the row's action runs, so a
-    // dialog it opens has somewhere to return to: the row is about to go.
-    if (panelRef.current?.contains(document.activeElement)) {
-      triggerRef.current?.focus({ preventScroll: true })
-    }
+  const closeFromItem = useCallback(() => {
     clearTimeout(releaseTimerRef.current)
     setHoldsDialog(true)
-    close()
+    if (!useDrawer) {
+      // Focus goes to the menu's button before the row's action runs, so a
+      // dialog it opens has somewhere to return to: the row is about to go.
+      if (panelRef.current?.contains(document.activeElement)) {
+        triggerRef.current?.focus({ preventScroll: true })
+      }
+      // The popover closes straight away, and is hidden while it stays.
+      close()
+    }
     releaseAfterDialogs()
-  }, [close, releaseAfterDialogs])
-  const closeFromItem = useDrawer ? closeAfterDialogs : closePopoverFromItem
-
-  useEffect(() => {
-    if (presentationRef.current === useDrawer) return
-    presentationRef.current = useDrawer
-    setOpenState(false)
-  }, [useDrawer, setOpenState])
+  }, [useDrawer, close, releaseAfterDialogs])
 
   useEffect(() => {
     if (!open || useDrawer) return
@@ -502,7 +549,7 @@ function ClickDropdown({
           overflowX="hidden"
           overflowY="auto"
           overscrollBehavior="contain"
-          css={closing ? sdlPanelExit(alignTransform) : sdlPanelMotion}
+          css={panelMotion(phase, alignTransform)}
           {...alignProps}
           {...contentProps}
         >
@@ -528,20 +575,11 @@ function HoverDropdown({
   mobilePlacement = 'bottom',
 }: HoverDropdownProps) {
   const contentDomId = useId()
-  const { open, rendered, closing, setOpenState } = useDropdownPhase(
-    defaultOpen,
-    onOpenChange,
-  )
-  const useDrawer = useMobileDrawerPresentation()
-  const presentationRef = useRef(useDrawer)
+  const { phase, open, rendered, closing, setOpenState, dismiss } =
+    useDropdownPhase(defaultOpen, onOpenChange)
+  const useDrawer = useMobileDrawerPresentation({ rendered, dismiss })
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    if (presentationRef.current === useDrawer) return
-    presentationRef.current = useDrawer
-    setOpenState(false)
-  }, [useDrawer, setOpenState])
 
   const clearOpenTimer = useCallback(() => {
     if (openTimerRef.current) {
@@ -646,7 +684,7 @@ function HoverDropdown({
             boxShadow="e3"
             p={PANEL_PADDING}
             minW="200px"
-            css={closing ? sdlPanelExit() : sdlPanelMotion}
+            css={panelMotion(phase)}
             {...contentProps}
           >
             {children}

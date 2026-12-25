@@ -5,7 +5,11 @@ import { type ReactNode, useEffect, useRef } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlPressActiveCss, sdlTransitionWithPress } from '@/theme/styles'
+import {
+  sdlMotion,
+  sdlPressActiveCss,
+  sdlTransitionWithPress,
+} from '@/theme/styles'
 import { MAIN_CONTENT_ID } from '@/ui/SkipLink/mainContent'
 import { Drawer } from '@ui'
 
@@ -110,6 +114,14 @@ export function TaskStackList({
   )
 }
 
+/** The card grows out of its cluster. Reduced motion: it fades. */
+const cardArriveCss = {
+  animation: `sdl-card-grow-in ${sdlMotion.duration.moderate} ${sdlMotion.easing.decelerate}`,
+  '@media (prefers-reduced-motion: reduce)': {
+    animation: `fade-in ${sdlMotion.duration.base} linear`,
+  },
+}
+
 /**
  * Desktop card on the side of the cluster with more room, never taller than
  * that room: a long list scrolls in it. Esc or an outside press closes it.
@@ -176,6 +188,10 @@ function StackCard({
           ? `translate(-50%, calc(-100% - ${CARD_GAP_PX}px))`
           : `translate(-50%, ${CARD_GAP_PX}px)`
       }
+      // The cluster, measured from the card's own box before `transform`
+      // places it: the one point the entrance does not move.
+      transformOrigin={`${x - left}px 0`}
+      css={cardArriveCss}
       w={`${CARD_W}px`}
       maxH={`${Math.min(CARD_MAX_H, room)}px`}
       overflowY="auto"

@@ -78,12 +78,9 @@ function ImageGlyph() {
 const shimmerStyles = {
   position: 'absolute',
   inset: 0,
-  bg: 'bg.subtle',
+  // One step darker than the `bg.subtle` under it, or the pulse can't be seen.
+  bg: 'border.default',
   animation: 'sdl-thumbnail-pulse 1.4s ease-in-out infinite',
-  '@keyframes sdl-thumbnail-pulse': {
-    '0%, 100%': { opacity: 0.45 },
-    '50%': { opacity: 0.8 },
-  },
   '@media (prefers-reduced-motion: reduce)': {
     animation: 'none',
     opacity: 0.7,

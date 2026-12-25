@@ -22,6 +22,12 @@ import {
 import bag from './i11n.json'
 
 /**
+ * The longest a leaving banner stays on the page: its 200ms exit and a little
+ * more. It goes when the exit ends; this is for when nothing says it ended.
+ */
+const LEAVE_LIMIT_MS = Number.parseFloat(sdlMotion.duration.moderate) + 100
+
+/**
  * PECR cookie-consent banner. Shown on first visit (no stored choice) on every
  * shell, marketing and authenticated alike. Essential cookies (auth session)
  * are unaffected; analytics (PostHog) only starts after "Accept all" — the
@@ -96,6 +102,19 @@ export function CookieConsentBanner() {
     if (settingsOpens > 0) sectionRef.current?.focus()
   }, [settingsOpens])
 
+  const finishLeaving = useCallback(() => {
+    setLeaving(false)
+    setVisible(false)
+  }, [])
+
+  // No `animationend` comes while the banner is not being drawn (hidden for
+  // the keyboard, a tab that is not rendering), so it does not wait for one.
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(finishLeaving, LEAVE_LIMIT_MS)
+    return () => clearTimeout(timer)
+  }, [leaving, finishLeaving])
+
   if (!visible) return null
 
   const [policyBefore, policyAfter = ''] = t.body.split('{link}')
@@ -108,10 +127,6 @@ export function CookieConsentBanner() {
     ).matches
     if (reduced) setVisible(false)
     else setLeaving(true)
-  }
-  const finishLeaving = () => {
-    setLeaving(false)
-    setVisible(false)
   }
 
   return (
@@ -144,10 +159,6 @@ export function CookieConsentBanner() {
         [WHILE_TYPING]: { display: 'none' },
         '&[data-leaving]': {
           animation: `cookie-banner-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
-        },
-        '@keyframes cookie-banner-out': {
-          from: { opacity: 1, transform: 'translateY(0)' },
-          to: { opacity: 0, transform: 'translateY(100%)' },
         },
       }}
     >

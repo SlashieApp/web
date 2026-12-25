@@ -197,7 +197,7 @@ export const Default: Story = {
     // Past the hero: shown.
     await scrollTo(screen * 1.5)
     const link = await expectShown(canvasElement, args.label)
-    await expect(getComputedStyle(pill).transform).toBe('none')
+    await waitFor(() => expect(getComputedStyle(pill).transform).toBe('none'))
 
     // A labelled link to the page's post action, with a decorative arrow.
     await expect(link).toHaveAccessibleName(ctas.postTask)

@@ -17,6 +17,7 @@ import { openDrawer } from '@/ui/Drawer/drawerSpacing.testing'
 import { AccountMenu } from '@/ui/Header/account/AccountMenu'
 
 import { Button } from '../Button'
+import { Input } from '../Input'
 import { Link } from '../Link'
 import { Modal } from '../Modal'
 
@@ -27,6 +28,7 @@ import {
   expectRowsAreRows,
   openPopover,
   panelOf,
+  settled,
   textLeft,
 } from './menuSpacing.testing'
 
@@ -216,10 +218,43 @@ function RowWithItsOwnDialog() {
         submitLabel="Send report"
         onSubmit={() => setOpen(false)}
       >
-        <Text fontSize="sm">Tell us what is wrong.</Text>
+        <Input aria-label="What is wrong" />
       </Modal>
     </>
   )
+}
+
+/** The media query behind `lg`, which decides between a popover and a drawer. */
+const LG_QUERY = /min-width:\s*(64r?em|1024px)/
+
+/** Story-only: a tablet that is on its side (`lg`), and turns when it is told. */
+const tablet = {
+  turn: (_wide: boolean) => {},
+  onItsSide: () => {
+    const real = window.matchMedia
+    const lists: MediaQueryList[] = []
+    let wide = true
+    window.matchMedia = (query) => {
+      if (!LG_QUERY.test(query)) return real.call(window, query)
+      const list = Object.assign(new EventTarget(), { media: query })
+      Object.defineProperty(list, 'matches', { get: () => wide })
+      lists.push(list as MediaQueryList)
+      return list as MediaQueryList
+    }
+    tablet.turn = (next) => {
+      wide = next
+      for (const list of lists) {
+        const { media } = list
+        const matches = next
+        list.dispatchEvent(
+          new MediaQueryListEvent('change', { media, matches }),
+        )
+      }
+    }
+    return () => {
+      window.matchMedia = real
+    }
+  },
 }
 
 /**
@@ -324,11 +359,12 @@ export const OpenState: Story = {
     if (trigger.getAttribute('aria-expanded') !== 'true') {
       await userEvent.click(trigger)
     }
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole('menuitem', {
-        name: 'Profile',
-      }),
-    ).toBeVisible()
+    const profile = await within(canvasElement.ownerDocument.body).findByRole(
+      'menuitem',
+      { name: 'Profile' },
+    )
+    // The menu fades in: it is seen once it has started.
+    await waitFor(() => expect(profile).toBeVisible())
     // A dropdown panel is 16px, and `e3` carries its own 1px ring, so it has
     // no border of its own.
     const panel = canvasElement.ownerDocument.getElementById(
@@ -780,6 +816,42 @@ export const MobileDrawerSpacing: Story = {
   },
 }
 
+/** The menu drops in and fades; a centred panel stays centred while it does. */
+export const Entrance: Story = {
+  ...desktop1280,
+  render: () => (
+    <Box display="flex" justifyContent="center" py={6} minH="180px">
+      <Dropdown
+        align="center"
+        contentLabel="Task options"
+        trigger={
+          <Button size="sm" variant="secondary">
+            More
+          </Button>
+        }
+      >
+        <PlainRows />
+      </Dropdown>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    await userEvent.click(trigger)
+    const panel = panelOf(trigger)
+    const [entrance] = panel.getAnimations()
+    if (!entrance) throw new Error('No entrance animation')
+    entrance.pause()
+    entrance.currentTime = 0
+    await expect(getComputedStyle(panel).opacity).toBe('0')
+    const at = panel.getBoundingClientRect()
+    const from = trigger.getBoundingClientRect()
+    await expect(
+      Math.abs(at.left + at.width / 2 - (from.left + from.width / 2)),
+    ).toBeLessThan(4)
+    entrance.finish()
+  },
+}
+
 /** Desktop: the dialog a row opens hands focus back to the menu's button. */
 export const ItemOpensDialog: Story = {
   ...desktop1280,
@@ -843,5 +915,129 @@ export const ItemOwnsDialog: Story = {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(panel.isConnected).toBe(false))
     await expect(trigger).toHaveFocus()
+  },
+}
+
+/**
+ * A tablet turned while a row's form is open: the form stays, with what was
+ * typed in it. Once it has gone, the menu opens in the form that fits.
+ */
+export const TurnedWithAFormOpen: Story = {
+  ...desktop1280,
+  beforeEach: tablet.onItsSide,
+  render: () => (
+    <Box display="flex" justifyContent="flex-end" py={6} minH="180px">
+      <Dropdown
+        contentLabel="Task options"
+        trigger={
+          <Button size="sm" variant="secondary">
+            More
+          </Button>
+        }
+      >
+        <RowWithItsOwnDialog />
+      </Dropdown>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    const menuSheet = () => page.queryByRole('dialog', { name: 'Task options' })
+
+    const typeThenTurn = async (wide: boolean) => {
+      await userEvent.click(trigger)
+      const row = await page.findByRole('button', { name: 'Report task' })
+      // The menu is in the form that fits the way the tablet is held now.
+      await expect(menuSheet() !== null).toBe(wide)
+      if (wide) {
+        await waitFor(() =>
+          expect(canvasElement.closest('[aria-hidden="true"]')).not.toBeNull(),
+        )
+      }
+      await userEvent.click(row)
+      const field = await page.findByRole('textbox', { name: 'What is wrong' })
+      await userEvent.type(field, 'Asked for cash')
+      tablet.turn(wide)
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      await expect(field).toBeVisible()
+      await expect(field).toHaveValue('Asked for cash')
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(page.queryByRole('dialog')).toBeNull(), {
+        timeout: 3000,
+      })
+      await waitFor(() => expect(trigger).toHaveFocus())
+      // Past the time the menu waits for the form to leave.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+
+    await typeThenTurn(false)
+    await typeThenTurn(true)
+    await userEvent.click(trigger)
+    await page.findByRole('button', { name: 'Report task' })
+    await expect(menuSheet()).toBeNull()
+  },
+}
+
+/** A tablet turned while the menu is open: it goes, and is not drawn again as the other form. */
+export const TurnedWhileOpen: Story = {
+  ...desktop1280,
+  beforeEach: tablet.onItsSide,
+  render: () => (
+    <Box display="flex" justifyContent="flex-end" py={6} minH="180px">
+      <MenuThatOpensDialog />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    await userEvent.click(trigger)
+    await page.findByRole('menuitem', { name: 'Reschedule' })
+    tablet.turn(false)
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute('aria-expanded', 'false'),
+    )
+    await expect(
+      page.queryByRole('menuitem', { name: 'Reschedule', hidden: true }),
+    ).toBeNull()
+    await expect(page.queryByRole('dialog', { hidden: true })).toBeNull()
+  },
+}
+
+/** Opened again on its way out, the menu comes back from where it had got to. */
+export const OpenedAgainWhileLeaving: Story = {
+  ...desktop1280,
+  render: () => (
+    <Box display="flex" justifyContent="flex-end" py={6} minH="180px">
+      <MenuThatOpensDialog />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    await userEvent.click(trigger)
+    const panel = panelOf(trigger)
+    await settled(panel)
+    const opacity = () => Number(getComputedStyle(panel).opacity)
+
+    trigger.click()
+    await waitFor(() => expect(panel.getAnimations()).not.toHaveLength(0))
+    for (const leaving of panel.getAnimations()) {
+      leaving.pause()
+      leaving.currentTime = 100
+    }
+    const reached = opacity()
+    await expect(reached).toBeLessThan(1)
+
+    trigger.click()
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute('aria-expanded', 'true'),
+    )
+    // No entrance, which starts from nothing.
+    await expect(opacity()).toBeGreaterThanOrEqual(reached)
+    await expect(
+      panel.getAnimations().some((a) => a instanceof CSSAnimation),
+    ).toBe(false)
+    await settled(panel)
+    await expect(opacity()).toBe(1)
+    await expect(panel.isConnected).toBe(true)
   },
 }

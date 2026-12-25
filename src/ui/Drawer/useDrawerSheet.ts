@@ -29,9 +29,10 @@ import {
  * `animate()` on a motion value starts from the current presentation value
  * plus release velocity, which is what makes mid-open / mid-close grabs
  * reversible. Gentle releases use `bounce: 0` (damping ratio 1). Flicks use
- * a small bounce. `prefers-reduced-motion` snaps.
+ * a small bounce. A close with no drag leaves on a short tween.
+ * `prefers-reduced-motion` fades the sheet where it is instead of moving it.
  *
- * `open` is controlled by the parent, so the entrance/exit spring has to
+ * `open` is controlled by the parent, so the entrance and the exit have to
  * start from that prop. That sync runs in `useLayoutEffect` (before paint)
  * so the sheet does not flash at rest.
  */
@@ -113,6 +114,10 @@ function swallowClickAfterDrag() {
   const timer = window.setTimeout(cleanup, 400)
 }
 
+/**
+ * Draws the sheet `offset` of the way to closed. With `fadeAt`, the panel is
+ * drawn there and `offset` only fades it (reduced motion).
+ */
 function applyFrame(
   offset: number,
   travel: number,
@@ -120,12 +125,16 @@ function applyFrame(
   backdrop: HTMLElement | null,
   placement: DrawerPlacement,
   dir: SheetDir,
+  fadeAt?: number,
 ) {
+  const shown = String(scrimOpacity(offset, travel))
   if (panel) {
-    const { x, y } = offsetToTranslate(offset, sheetAxis(placement, dir))
+    const axis = sheetAxis(placement, dir)
+    const { x, y } = offsetToTranslate(fadeAt ?? offset, axis)
     panel.style.transform = translate3d(x, y)
+    panel.style.opacity = fadeAt === undefined ? '' : shown
   }
-  if (backdrop) backdrop.style.opacity = String(scrimOpacity(offset, travel))
+  if (backdrop) backdrop.style.opacity = shown
 }
 
 export function useDrawerSheet({
@@ -172,7 +181,7 @@ export function useDrawerSheet({
   }, [])
 
   const commit = useCallback(
-    (next: number, travel: number) => {
+    (next: number, travel: number, fadeAt?: number) => {
       offset.set(next)
       applyFrame(
         next,
@@ -181,34 +190,36 @@ export function useDrawerSheet({
         backdropRef.current,
         placementRef.current,
         dirRef.current,
+        fadeAt,
       )
     },
     [offset],
   )
 
-  const springTo = useCallback(
+  const settle = useCallback(
     (
       target: number,
-      options: { flick: boolean; velocity: number; intent: 'open' | 'closed' },
+      options: {
+        intent: 'open' | 'closed'
+        dragged?: boolean
+        flick?: boolean
+        velocity?: number
+      },
     ) => {
-      const panel = panelRef.current
-      const travel = travelRef.current
-      intentRef.current = options.intent
-      if (prefersReducedMotion()) {
-        stopAnimation()
-        if (options.intent === 'closed') setPresent(false)
-        else if (panel) commit(0, travel)
-        return
-      }
-      const transition = sheetTransition(options.flick, false)
-      if (transition.type !== 'spring') return
+      const { intent, dragged = false, flick = false, velocity = 0 } = options
+      intentRef.current = intent
+      const still = prefersReducedMotion()
+      // Where a fading panel stays: where a drag left it, else at rest.
+      const fadeAt = !still
+        ? undefined
+        : dragged && intent === 'closed'
+          ? offset.get()
+          : 0
       const generation = ++generationRef.current
       animRef.current?.stop()
       const controls = animate(offset, target, {
-        type: 'spring',
-        bounce: transition.bounce,
-        duration: transition.duration,
-        velocity: options.velocity,
+        ...sheetTransition(flick, still, intent === 'closed' && !dragged),
+        velocity,
         onUpdate: (latest) => {
           applyFrame(
             latest,
@@ -217,6 +228,7 @@ export function useDrawerSheet({
             backdropRef.current,
             placementRef.current,
             dirRef.current,
+            fadeAt,
           )
         },
       })
@@ -224,10 +236,10 @@ export function useDrawerSheet({
       void controls.then(() => {
         if (generationRef.current !== generation) return
         animRef.current = null
-        if (options.intent === 'closed') setPresent(false)
+        if (intent === 'closed') setPresent(false)
       })
     },
-    [commit, offset, stopAnimation],
+    [offset],
   )
 
   const endDrag = useCallback(
@@ -243,11 +255,7 @@ export function useDrawerSheet({
       if (!session.dragging) {
         if (session.interrupted) {
           const intent = intentRef.current
-          springTo(intent === 'open' ? 0 : travel, {
-            flick: false,
-            velocity: 0,
-            intent,
-          })
+          settle(intent === 'open' ? 0 : travel, { intent })
         }
         return
       }
@@ -262,15 +270,16 @@ export function useDrawerSheet({
         velocity,
       })
       const targetOpen = decision.target === 'open'
-      springTo(targetOpen ? 0 : travel, {
+      settle(targetOpen ? 0 : travel, {
+        intent: decision.target,
+        dragged: true,
         flick: decision.flick,
         velocity,
-        intent: decision.target,
       })
       if (targetOpen !== openRef.current) onOpenChangeRef.current(targetOpen)
       swallowClickAfterDrag()
     },
-    [offset, springTo],
+    [offset, settle],
   )
 
   const moveDrag = useCallback(
@@ -403,10 +412,13 @@ export function useDrawerSheet({
     dirRef.current = readDirection(node)
     node.style.willChange = 'transform'
     if (!enteredRef.current) {
-      node.style.transform = offscreenTransform(
-        placementRef.current,
-        dirRef.current,
-      )
+      if (prefersReducedMotion()) node.style.opacity = '0'
+      else {
+        node.style.transform = offscreenTransform(
+          placementRef.current,
+          dirRef.current,
+        )
+      }
     }
     const onDown = (event: PointerEvent) => onPointerDownRef.current(event)
     const onTouchMove = (event: TouchEvent) => {
@@ -422,6 +434,8 @@ export function useDrawerSheet({
 
   const setBackdrop = useCallback((node: HTMLElement | null) => {
     backdropRef.current = node
+    // A new scrim has no opacity of its own: full dark until the first frame.
+    if (node && !enteredRef.current) node.style.opacity = '0'
   }, [])
 
   useLayoutEffect(() => {
@@ -465,31 +479,15 @@ export function useDrawerSheet({
       const intent: 'open' | 'closed' = open ? 'open' : 'closed'
       if (animRef.current && intentRef.current === intent) return
 
-      if (prefersReducedMotion()) {
-        stopAnimation()
-        intentRef.current = intent
-        if (intent === 'open') {
-          enteredRef.current = true
-          commit(0, travel)
-        } else {
-          setPresent(false)
+      if (intent === 'open') {
+        // Every entrance starts hidden. A sheet still on its way out has
+        // entered already, so it turns back from where it is.
+        if (!enteredRef.current) {
+          commit(travel, travel, prefersReducedMotion() ? 0 : undefined)
         }
-        return
+        enteredRef.current = true
       }
-
-      if (
-        intent === 'open' &&
-        !enteredRef.current &&
-        Math.abs(offset.get()) < 1
-      ) {
-        commit(travel, travel)
-      }
-      if (intent === 'open') enteredRef.current = true
-      springTo(intent === 'open' ? 0 : travel, {
-        flick: false,
-        velocity: 0,
-        intent,
-      })
+      settle(intent === 'open' ? 0 : travel, { intent })
     }
 
     run()
@@ -497,7 +495,7 @@ export function useDrawerSheet({
       cancelled = true
       cancelAnimationFrame(raf)
     }
-  }, [commit, offset, open, placement, present, springTo, stopAnimation])
+  }, [commit, open, placement, present, settle, stopAnimation])
 
   useLayoutEffect(() => {
     return () => {

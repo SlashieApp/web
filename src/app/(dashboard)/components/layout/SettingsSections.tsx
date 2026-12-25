@@ -32,8 +32,8 @@ const SectionLink = chakra(NextLink)
  * stays where it is. The other two are fetched ahead, as they are small.
  *
  * The pill answers the press at once and slides to its new place; the page
- * under it follows. What a screen reader hears as the current page is the
- * page that is showing.
+ * under it follows. When the row changes size, it goes with it. What a screen
+ * reader hears as the current page is the page that is showing.
  */
 export function SettingsSections() {
   const t = useI11n(bag).page
@@ -45,15 +45,23 @@ export function SettingsSections() {
   const [pressed, setPressed] = useState<{ on: string; href: string } | null>(
     null,
   )
-  const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
+  const [pill, setPill] = useState<{
+    left: number
+    width: number
+    slides: boolean
+  } | null>(null)
 
   // On the open section's item: where the pill goes, as the row changes size.
   const followOpen = useCallback((item: HTMLLIElement | null) => {
     if (!item) return
-    const place = () =>
-      setPill({ left: item.offsetLeft, width: item.offsetWidth })
-    place()
-    const observer = new ResizeObserver(place)
+    const place = (slides: boolean) =>
+      setPill((last) => {
+        const [left, width] = [item.offsetLeft, item.offsetWidth]
+        const there = last?.left === left && last.width === width
+        return there ? last : { left, width, slides }
+      })
+    place(true)
+    const observer = new ResizeObserver(() => place(false))
     observer.observe(item)
     if (item.parentElement) observer.observe(item.parentElement)
     return () => observer.disconnect()
@@ -83,8 +91,8 @@ export function SettingsSections() {
           h="36px"
           borderRadius="full"
           bg="white"
-          style={pill}
-          transitionProperty="left, width"
+          style={{ left: pill.left, width: pill.width }}
+          transitionProperty={pill.slides ? 'left, width' : 'none'}
           transitionDuration={sdlMotion.duration.moderate}
           transitionTimingFunction={sdlMotion.easing.standard}
           _motionReduce={{ transition: 'none' }}
