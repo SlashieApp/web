@@ -186,12 +186,28 @@ function fromText(text: string): string {
     .replace(/\n/g, '<br>')
 }
 
+/** Whether the caret stands right after a line break in the item (Shift+Enter). */
+function startsALine(item: Element, caret: Range): boolean {
+  const before = document.createRange()
+  before.setStart(item, 0)
+  before.setEnd(caret.startContainer, caret.startOffset)
+  const box = document.createElement('div')
+  box.append(before.cloneContents())
+  return /<br>(<\/\w+>)*$/.test(box.innerHTML)
+}
+
 /** With the caret in a list each line is an item, as it is when typed. */
 function forTheCaret(html: string): string {
-  const at = window.getSelection()?.anchorNode
-  const element = at instanceof Element ? at : at?.parentElement
-  const inList = element?.closest('[contenteditable] li') != null
-  if (!inList || !html.includes('<br>') || /<[uo]l>/.test(html)) return html
+  if (!html.includes('<br>') || /<[uo]l>/.test(html)) return html
+  const selection = window.getSelection()
+  if (!selection?.rangeCount) return html
+  const caret = selection.getRangeAt(0)
+  const at = caret.startContainer
+  const element = at instanceof Element ? at : at.parentElement
+  const item = element?.closest('[contenteditable] li')
+  // On a line of its own in an item they are more of its lines: as items the
+  // browser would put them above it.
+  if (!item || startsALine(item, caret)) return html
   return html
     .split('<br>')
     .filter((line) => line.trim())

@@ -12,6 +12,7 @@ import {
   taskCategoryPins,
 } from '@/app/(task)/helpers/taskCategories'
 import { useI11n } from '@/i18n/useI11n'
+import { formControlUnderlineDisabled } from '@/theme/styles'
 import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
 import { isComposing } from '@/utils/isComposing'
 import { ChoiceChip, FormField, Input, Reveal, formControlRootProps } from '@ui'
@@ -166,9 +167,15 @@ export function CreateTaskCategoriesInput({
             }}
             onBlur={commitDraft}
             placeholder={f.categoryPlaceholder}
-            disabled={atCap}
+            // Off, but it keeps the focus: the tenth was typed in it.
+            readOnly={atCap}
+            aria-disabled={atCap || undefined}
             aria-label={f.categoryInputLabel}
-            rootProps={{ ...formControlRootProps, maxW: { md: '360px' } }}
+            rootProps={{
+              ...formControlRootProps,
+              ...(atCap ? formControlUnderlineDisabled : null),
+              maxW: { md: '360px' },
+            }}
           />
         </Reveal>
       </Stack>

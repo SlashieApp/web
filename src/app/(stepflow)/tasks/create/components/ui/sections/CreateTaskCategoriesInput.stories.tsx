@@ -128,6 +128,27 @@ export const LettingGoOfTypedOnes: Story = {
   },
 }
 
+/** The tenth, typed: the field takes no more but keeps the focus (FE-749). */
+export const TypingTheTenth: Story = {
+  args: { value: NINE },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Others' }))
+    const field = canvas.getByRole('textbox', { name: /add a category/i })
+    await userEvent.type(field, 'Decorating{Enter}')
+    await expect(
+      canvas.getByRole('checkbox', { name: 'Decorating' }),
+    ).toBeChecked()
+    await expect(field).toHaveAttribute('aria-disabled', 'true')
+    // A field that is shut loses the focus a frame later.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(field).toHaveFocus()
+    await userEvent.keyboard('Roofing{Enter}')
+    await expect(field).toHaveValue('')
+    await expect(canvas.queryByText('Roofing')).toBeNull()
+  },
+}
+
 /** Pasting two when only one slot is left adds one and warns about the cap. */
 export const TooMany: Story = {
   args: { value: NINE },

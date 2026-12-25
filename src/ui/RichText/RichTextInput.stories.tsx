@@ -397,6 +397,25 @@ export const PasteLinesIntoAList: Story = {
   },
 }
 
+/** On a new line of an item (Shift+Enter) pasted lines go on there, in order. */
+export const PasteLinesInsideAnItem: Story = {
+  args: { value: '<ul><li>Bring a washer</li></ul>', onValue: fn() },
+  play: async ({ canvasElement, args }) => {
+    const editor = within(canvasElement).getByRole('textbox')
+    caretAfter(editor, 'washer')
+    document.execCommand('insertLineBreak')
+    const start = editor.innerHTML
+    pasteInto(editor, '', 'a spanner\ntape')
+    await waitFor(() =>
+      expect(editor.innerText.trim()).toBe('Bring a washer\na spanner\ntape'),
+    )
+    await expect(editor.querySelectorAll('li')).toHaveLength(1)
+    await expect(lastValue(args.onValue)).toBe(editor.innerHTML)
+    document.execCommand('undo')
+    await expect(editor.innerHTML).toBe(start)
+  },
+}
+
 /** Plain text keeps its lines and spaces, and markup in it stays words. */
 export const PasteLongPlainText: Story = {
   args: { onValue: fn() },
