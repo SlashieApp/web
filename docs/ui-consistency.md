@@ -131,9 +131,12 @@ zoom. The decisions and their reasons are in the wiki (Foundations, Layout and S
   `'@container (width < 22rem)'` in `css`.
 - **The number is where the longest real words stop fitting,** measured, in rem, with a comment on
   what it was measured from. Never a device's width.
-- **Three traps.** A box can't ask itself, so the container is always a wrapper. A container takes
+- **Four traps.** A box can't ask itself, so the container is always a wrapper. A container takes
   no width from its content, so never put one in a box that is as wide as its words (give it
-  `w="full"`, or `flex={1} minW={0}`). Nothing `position: fixed` goes inside one.
+  `w="full"`, or `flex={1} minW={0}`). Nothing `position: fixed` goes inside one. Chakra puts the
+  rules in order of the length they name, not the order you wrote: of `(width < 22rem)` and
+  `(width < 30rem)` the second comes last and wins. Where both set the same thing, write steps that
+  don't overlap: `(width < 22rem)` and `(22rem <= width < 30rem)`.
 
 **What grows with the window**
 
@@ -218,13 +221,13 @@ What moves and why is in the wiki (Foundations, Elevation and Motion). In code:
 
 - On touch, a control that can't be seen takes no taps, and a press does not bring it in under the
   finger. It shows when its item is picked or has keyboard focus.
-- Where the main pointer is a finger (`(hover: none) and (pointer: coarse)`), Enter in a chat box
+- Where the main pointer is a finger (`FINGER_MQ`), Enter in a chat box
   starts a new line, and Send does not take focus from the box, so the keyboard stays open.
 - A press that removes its own control keeps the focus beside it: `removeKeepingFocus`
   (`src/utils/focusAfterRemoval.ts`) goes to the next one, the one before, then the add control. After a tap
   it never goes to a text field, which would open the keyboard. "Show all" moves it to the first new row.
 - A map that is one part of a page takes two fingers where the main pointer is a finger
-  (`FINGER_POINTER_MQ`), so one finger scrolls past it. Its hints come from `useMapGestureLocale`.
+  (`FINGER_MQ`), so one finger scrolls past it. Its hints come from `useMapGestureLocale`.
 - A list of choices that reloads or leaves the page moves focus with the arrow keys and picks only on
   Enter, Space or a click.
 - When one pane takes another's place on a phone, focus goes to its Back, and on Back to the row it came

@@ -29,9 +29,10 @@ type HeroTaskCtaProps = {
 const HERO_TASK_HEIGHT = '52px'
 
 // The form's own width, not the window's, decides what fits in the pill, so that
-// the placeholder is never cut.
-/** Under this the pencil, the text and the button sit closer (a 390 phone). */
-const CLOSER = '@container (width < 23rem)'
+// the placeholder is never cut. Two of these can hold at once, and Chakra sorts
+// them by length, so no two set the same thing.
+/** The pencil, the text and the button share the pill and sit closer (390). */
+const CLOSER = '@container (21.25rem <= width < 23rem)'
 /** Under this the pencil goes (375). */
 const NO_PENCIL = '@container (width < 22rem)'
 /** Under this the button takes its own row (360). */
@@ -125,12 +126,12 @@ export function HeroTaskCta({
           [TEXT]: { pl: 1, pr: 1 },
           [CLOSER]: {
             [PENCIL]: { pl: 3.5, pr: 0 },
-            [TEXT]: { pl: 1, pr: 0 },
+            [TEXT]: { pr: 0 },
             '& > button': { px: 3 },
           },
           [NO_PENCIL]: {
             [PENCIL]: { display: 'none' },
-            [TEXT]: { pl: 4, pr: 0 },
+            [TEXT]: { pl: 4 },
           },
           [STACKED]: {
             ...bareCss,
@@ -140,7 +141,7 @@ export function HeroTaskCta({
             pr: 0,
             // The field is the pill by itself now.
             [FIELD]: { ...pillCss, flex: 'none', minH: HERO_TASK_HEIGHT },
-            [TEXT]: { pl: 4, pr: 4 },
+            [TEXT]: { pr: 4 },
           },
         }}
       >

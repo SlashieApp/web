@@ -276,10 +276,12 @@ Multi-field submit forms: **Zod schema** colocated with the route + **react-hook
 **While it is being sent, and when it fails (FE-748)**
 
 - The button that was pressed takes `loading`. It keeps its colour, width, name and focus, and ignores presses; it is `aria-disabled`, not `disabled`, so a test asks for that. Keep it busy until the next page is there, not only until the answer.
-- A failed action is said once, beside the button that was pressed: a `Modal`'s `error` (held by `useDialogError`), or the first line of a form's pinned bar (`errorLineProps`). It becomes a pop-up only when that place is gone.
-- After a failed check, focus goes to the first wrong field of the form that was sent: `focusFirstInvalid(form)` from `@/ui/Modal/focusFirstInvalid`.
-- What is pasted or dropped into the rich text box goes through `richTextFromClipboard` and `execCommand('insertHTML')`,
-  never `innerHTML`: it shows what will be saved, runs nothing, and one Undo takes it back.
+- A failed action is said once, beside the button that was pressed: a `Modal`'s `error` (held by `useDialogError`), or the first line of a form's pinned bar (`errorLineProps`). Never on the page behind it as well. It becomes a pop-up only when that place is gone.
+- A press that finds a wrong field starts nothing, so the last reason goes: `handleSubmit(send, failure.clear)`.
+- After a failed check, focus goes to the first wrong field of the form that was sent: `focusFirstInvalid(form)` from `@/ui/Modal/focusFirstInvalid`. In a field of several parts it goes to the wrong one, or to the group, never to a button that removes something.
+- A field that acts on Enter asks `isComposing(event)` first: in a Chinese or Japanese keyboard that Enter picks a word.
+- What is pasted or dropped into the rich text box goes through `insertFromClipboard`, never `innerHTML`: it shows what
+  will be saved, runs nothing, and one Undo takes it back. Lines pasted into a list become its items.
 - Pop-ups (`showAppToast`) last 5 seconds for a success and 8 or more for a warning or an error. The same message again replaces the old one, and three show at most. One with an `action` that matters stays until it is closed.
 
 ---
@@ -304,9 +306,10 @@ import { Button, Link } from '@ui'
 
 **Back (FE-746)**
 
-- A page people come back to keeps its place with `usePlaceMemory(ready)`: the ref goes on an element inside the pane that
-  scrolls, and `ready` is true once the rows are drawn. A page's own Back that pushes an address calls `markBack(href)`
-  first. Any other arrival starts at the top.
+- A page people come back to keeps its place with `usePlaceMemory({ ready, failed })`: the ref goes on an element inside
+  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load, so
+  Try again still leads back to the place. A page's own Back that pushes an address calls `markBack(href)` first. Any
+  other arrival starts at the top.
 - `isGoingBack()` is right from the first render in the browser, but the server can't know it: use it only for something
   the first HTML doesn't show, such as which card is picked once the results are in.
 - A pick, like a place, moves a list once. Don't scroll to it from a render or a ref that runs each time the list draws.
