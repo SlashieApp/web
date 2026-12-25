@@ -100,7 +100,7 @@ export const TouchBrowserCamera: Story = {
     const camera = await openCamera(canvasElement)
     await userEvent.click(
       await within(camera).findByRole('button', {
-        name: "Use your browser's camera",
+        name: 'Use your browser’s camera',
       }),
     )
     await waitFor(() =>

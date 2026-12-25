@@ -27,7 +27,7 @@ const copy = {
   rateLimitedGeneric: 'Wait a bit.',
   selfNotAllowed: 'Not your own.',
   targetNotFound: 'Gone.',
-  loginRequired: 'Sign in.',
+  loginRequired: 'Log in.',
   errorFallback: 'Failed.',
 }
 
@@ -78,7 +78,7 @@ describe('createReport helpers', () => {
       getReportErrorMessage(gqlError(REPORT_ERROR_CODE.TARGET_NOT_FOUND), copy),
     ).toBe('Gone.')
     expect(getReportErrorMessage(gqlError('UNAUTHENTICATED'), copy)).toBe(
-      'Sign in.',
+      'Log in.',
     )
     expect(getReportRetryAfterSeconds(gqlError('OTHER'))).toBeNull()
   })

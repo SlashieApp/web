@@ -24,7 +24,7 @@ import bag from './i11n.json'
 export type UiRatingSize = 'sm' | 'md' | 'lg'
 
 export type RatingProps = Omit<StackProps, 'children'> & {
-  /** The score to display (e.g. "4.9", or "—" when there are no reviews). */
+  /** The score to display (e.g. "4.9", or "–" when there are no reviews). */
   value: string
   /** Visual density. Defaults to `md`. */
   size?: UiRatingSize

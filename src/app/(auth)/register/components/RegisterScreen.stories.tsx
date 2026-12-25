@@ -63,7 +63,7 @@ const decorate = (session: StorySessionOptions = {}) => [
 type Canvas = ReturnType<typeof within>
 
 const CONSENT =
-  "By continuing, you confirm you're 18 or over and agree to the Terms of Service and Privacy Policy."
+  'By continuing, you confirm you’re 18 or over and agree to the Terms of Service and Privacy Policy.'
 
 /** The round Google and Apple buttons are 24 apart (`AuthSocialRow`). */
 const SOCIAL_GAP = 24
@@ -433,7 +433,7 @@ export const RateLimited: Story = {
     const canvas = within(canvasElement)
     await fillForm(canvas)
     expect(await canvas.findByRole('alert')).toHaveTextContent(
-      'Too many attempts right now. Please wait a bit and try again.',
+      'Too many attempts right now. Wait a bit and try again.',
     )
   },
 }
@@ -447,7 +447,7 @@ export const NetworkError: Story = {
     const canvas = within(canvasElement)
     await fillForm(canvas)
     expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Can't reach Slashie. Check your connection and try again.",
+      'Can’t reach Slashie. Check your connection and try again.',
     )
   },
 }

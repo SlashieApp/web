@@ -69,7 +69,7 @@ export type PricingPaidLine =
   | 'notFinished'
 
 export type PricingViewConfig = {
-  /** False shows "Pricing isn't loading" instead of the plan cards. */
+  /** False shows "Pricing isn’t loading" instead of the plan cards. */
   plans: boolean
   /** The card marked "Your plan". */
   current: 'free' | 'unlimited' | null

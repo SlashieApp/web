@@ -15,12 +15,12 @@
     "validation": {
       "tokenRequired": "Reset token is required.",
       "passwordTooShort": "Use at least 8 characters.",
-      "passwordsDontMatch": "Passwords do not match."
+      "passwordsDontMatch": "Passwords don’t match."
     },
     "messages": {
       "linkExpired": "This reset link is invalid or has expired. Request a new one.",
       "weakPassword": "Use at least 8 characters.",
-      "failed": "Could not reset your password. Try again."
+      "failed": "Couldn’t reset your password. Try again."
     }
   },
   "zh_hk": {
@@ -44,7 +44,7 @@
     "messages": {
       "linkExpired": "此重設連結無效或已過期，請重新索取。",
       "weakPassword": "請使用最少 8 個字元。",
-      "failed": "未能重設密碼，請再試。"
+      "failed": "未能重設密碼，請再試一次。"
     }
   }
 }

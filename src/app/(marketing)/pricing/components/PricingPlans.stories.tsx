@@ -80,7 +80,7 @@ export const Unavailable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('heading', { name: "Pricing isn't loading" }),
+      canvas.getByRole('heading', { name: 'Pricing isn’t loading' }),
     ).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Try again' }),

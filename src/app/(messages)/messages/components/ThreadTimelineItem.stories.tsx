@@ -433,7 +433,7 @@ export const QuoteInvitedOwnerCard: Story = {
       canvas.queryByText('You asked Jordan Lee to quote.'),
     ).toBeNull()
     const card = canvas.getByRole('link', {
-      name: "View Jordan Lee's profile",
+      name: 'View Jordan Lee’s profile',
     })
     await expect(card).toHaveAttribute(
       'href',
@@ -471,7 +471,7 @@ export const QuoteInvitedOwnerCardNewWorker: Story = {
   decorators: [asOwner],
   play: async ({ canvasElement }) => {
     const card = within(canvasElement).getByRole('link', {
-      name: "View Jordan Lee's profile",
+      name: 'View Jordan Lee’s profile',
     })
     await expect(within(card).getByText('No reviews yet')).toBeVisible()
     await expect(within(card).queryByLabelText('Slashie Pro')).toBeNull()

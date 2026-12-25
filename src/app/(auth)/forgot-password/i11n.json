@@ -10,8 +10,8 @@
     "submit": "Send reset link",
     "messages": {
       "sent": "If an account exists for this email, we sent a password reset link.",
-      "tooSoon": "Please wait before requesting another reset link.",
-      "failed": "Could not start the password reset. Try again."
+      "tooSoon": "Wait a bit before requesting another reset link.",
+      "failed": "Couldn’t start the password reset. Try again."
     }
   },
   "zh_hk": {
@@ -26,7 +26,7 @@
     "messages": {
       "sent": "如果此電郵已有帳戶，我們已傳送密碼重設連結。",
       "tooSoon": "請稍候再索取新的重設連結。",
-      "failed": "未能開始重設密碼，請再試。"
+      "failed": "未能開始重設密碼，請再試一次。"
     }
   }
 }

@@ -95,7 +95,7 @@ export const ErrorScreen: Story = {
 /** A single secondary action under the message. */
 export const SingleAction: Story = {
   args: {
-    title: "You're unsubscribed",
+    title: 'You’re unsubscribed',
     body: 'You can turn this back on any time.',
   },
   render: (args) => (

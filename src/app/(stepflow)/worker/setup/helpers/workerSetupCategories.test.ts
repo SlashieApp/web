@@ -72,10 +72,10 @@ describe('trades', () => {
 describe('suggestedHeadline', () => {
   it('leads with years of experience', () => {
     expect(headline({ yearsExperience: '8', locationName: 'Watford' })).toBe(
-      'Plumber with 8 years experience',
+      'Plumber with 8 years’ experience',
     )
     expect(headline({ yearsExperience: '1' })).toBe(
-      'Plumber with 1 year experience',
+      'Plumber with 1 year’s experience',
     )
   })
 
@@ -111,7 +111,7 @@ describe('prefillHeadline', () => {
 
   it('starts an empty headline from the suggestion', () => {
     expect(prefillHeadline(chosen, bag.en).tagline).toBe(
-      'Plumber with 8 years experience',
+      'Plumber with 8 years’ experience',
     )
   })
 

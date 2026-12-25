@@ -409,7 +409,7 @@ export const QuoteInvitationNotForMeFails: Story = {
     const canvas = await shows(canvasElement, 'bottomPin.quoteInvitation')
     await userEvent.click(canvas.getByRole('button', { name: 'Not for me' }))
     await within(canvasElement.ownerDocument.body).findByText(
-      "That didn't work. Refresh and try again.",
+      'That didn’t go through. Try again.',
     )
     await expect(
       canvasElement.querySelector('[data-thread-need]'),

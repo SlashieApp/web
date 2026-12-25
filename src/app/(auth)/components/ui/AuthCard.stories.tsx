@@ -22,7 +22,7 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     title: 'Reset your password',
-    description: "Enter your email and we'll send you a secure link.",
+    description: 'Enter your email and we’ll send you a secure link.',
   },
   decorators: [
     (Story) => (
@@ -51,7 +51,7 @@ export const Form: Story = {
     })
     // The header is the shared one: title 8 subtitle, then 24 to the form.
     const subtitle = canvas.getByText(
-      "Enter your email and we'll send you a secure link.",
+      'Enter your email and we’ll send you a secure link.',
     )
     const button = canvas.getByRole('button', { name: 'Send reset link' })
     await expect(gapBelow(title, subtitle)).toBe(formSpace.titleToSubtitle)
@@ -64,7 +64,7 @@ export const WithNotice: Story = {
   args: {
     notice: (
       <AuthAlert tone="info">
-        Sign in to restore your account. You'll be asked to confirm.
+        Log in to restore your account. You'll be asked to confirm.
       </AuthAlert>
     ),
     children: <Button w="full">Log in</Button>,

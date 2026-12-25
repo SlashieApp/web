@@ -27,7 +27,7 @@
       },
       "finishChecks": {
         "heading": "Finish your checks",
-        "body": "Customers cannot see your profile until your checks are complete.",
+        "body": "Customers can’t see your profile until your checks are complete.",
         "action": "Finish checks"
       },
       "verifyPhone": {
@@ -50,6 +50,7 @@
       "primaryService": "Primary service",
       "yearsExperience": "Years of experience",
       "yearsValue": "{years} years",
+      "yearsOne": "1 year",
       "serviceArea": "Service area",
       "bio": "Bio",
       "skills": "Skills",
@@ -78,7 +79,7 @@
       "publicHint": "People can find and open your public profile.",
       "contactStaysPrivate": "Contact info stays private",
       "contactStaysPrivateHint": "Email, phone and exact address never show on your profile.",
-      "error": "Couldn't save that. Try again."
+      "error": "Couldn’t save that. Try again."
     },
     "editor": {
       "photoTitle": "Edit profile photo",
@@ -94,10 +95,10 @@
       "cancel": "Cancel",
       "save": "Save",
       "saved": "Details saved",
-      "saveFailed": "Couldn't save your profile",
-      "tryAgain": "Please try again.",
+      "saveFailed": "Couldn’t save your profile",
+      "tryAgain": "Try again.",
       "errors": {
-        "displayName": "Please enter a display name shown on your profile.",
+        "displayName": "Enter a display name shown on your profile.",
         "dateOfBirth": "Enter a valid date of birth.",
         "under18": "You must be 18 or over to use Slashie."
       }
@@ -109,13 +110,13 @@
       "replace": "Replace photo",
       "hint": "JPG, PNG, WebP, HEIC, or AVIF. Up to 15 MB.",
       "updated": "Profile photo updated",
-      "failed": "Couldn't upload your photo. Please try again.",
+      "failed": "Couldn’t upload your photo. Try again.",
       "wrongType": "Use a JPG, PNG, WebP, HEIC, or AVIF image.",
       "tooBig": "Image must be 15 MB or smaller.",
       "serverErrors": {
-        "UPLOAD_NOT_FOUND": "Your photo didn't finish uploading. Please try again.",
+        "UPLOAD_NOT_FOUND": "Your photo didn’t finish uploading. Try again.",
         "IMAGE_TOO_LARGE": "That image is too large. Try a smaller photo.",
-        "UNSUPPORTED_IMAGE": "We couldn't read that image. Try a different photo."
+        "UNSUPPORTED_IMAGE": "We couldn’t read that image. Try a different photo."
       }
     },
     "workerForm": {
@@ -131,16 +132,16 @@
       "radius": "Travel radius (miles)",
       "optional": "Optional",
       "area": "Service area",
-      "areaHelp": "City or postcode. Coordinates are refreshed when you save.",
+      "areaHelp": "The town or postcode where you usually work.",
       "areaPlaceholder": "London or WD17 2AW",
       "saved": "Worker profile saved",
-      "saveFailed": "Couldn't save your worker profile",
+      "saveFailed": "Couldn’t save your worker profile",
       "setupIncomplete": "Finish worker setup first, then edit your profile here.",
       "errors": {
-        "legalName": "Please enter your legal name as it should appear on your worker profile.",
+        "legalName": "Enter your legal name as it should appear on your worker profile.",
         "headlineShort": "Add a professional headline of at least {count} characters.",
         "headlineLong": "Keep your headline under {count} characters.",
-        "headlineWords": "Use a few words, e.g. \"Handyman with 8 years experience\".",
+        "headlineWords": "Use a few words, e.g. “Handyman with 8 years’ experience”.",
         "bioShort": "Write at least {count} characters. Customers read this before accepting your quote.",
         "bioLong": "Keep your bio under {count} characters.",
         "bioJunk": "Tell customers about your work in full sentences. This reads as placeholder text.",
@@ -150,25 +151,25 @@
         "qualificationsMany": "Keep it to {count} qualifications.",
         "yearsMissing": "Enter your years of experience.",
         "yearsRange": "Enter a whole number between 0 and {count}.",
-        "area": "Please add a service area.",
+        "area": "Add a service area.",
         "radius": "Travel radius must be a positive number of miles.",
         "portfolioMany": "Keep it to {count} photos.",
-        "portfolioUrl": "One of your portfolio entries can't be saved. Remove it and try again."
+        "portfolioUrl": "One of your portfolio entries can’t be saved. Remove it and try again."
       },
       "title": {
         "label": "Title",
         "none": "Worker (no title)",
-        "help": "Shown with your name on your profile, your quotes and in Find workers. Without one, you're shown as a worker.",
+        "help": "Shown with your name on your profile, your quotes and in Find workers. Without one, you’re shown as a worker.",
         "pro": "Pro",
         "locked": "Pick a title with Slashie Pro.",
-        "lockedKept": "Hidden while you're not on Slashie Pro. It shows again when you are.",
+        "lockedKept": "Hidden while you’re not on Slashie Pro. It shows again when you are.",
         "seePlans": "See plans",
-        "saveFailed": "Couldn't save your title. Try again."
+        "saveFailed": "Couldn’t save your title. Try again."
       },
       "payment": {
         "label": "How you prefer to be paid",
         "help": "Each new invoice starts with these. You can change them on any invoice. Slashie stores no bank details.",
-        "saveFailed": "Couldn't save how you prefer to be paid. Try again."
+        "saveFailed": "Couldn’t save how you prefer to be paid. Try again."
       }
     }
   },
@@ -199,13 +200,13 @@
         "action": "繼續設定"
       },
       "finishChecks": {
-        "heading": "完成你的核查",
-        "body": "完成核查之前，顧客不會看到你的個人檔案。",
-        "action": "完成核查"
+        "heading": "完成你的核實",
+        "body": "完成核實之前，顧客不會看到你的個人檔案。",
+        "action": "完成核實"
       },
       "verifyPhone": {
         "heading": "驗證你的電話號碼",
-        "body": "發送報價需要已驗證的電話。你的個人檔案資料會保留。",
+        "body": "傳送報價需要已驗證的電話。你的個人檔案資料會保留。",
         "action": "驗證電話"
       }
     },
@@ -223,6 +224,7 @@
       "primaryService": "主要服務",
       "yearsExperience": "經驗年資",
       "yearsValue": "{years} 年",
+      "yearsOne": "1 年",
       "serviceArea": "服務範圍",
       "bio": "簡介",
       "skills": "技能",
@@ -238,10 +240,10 @@
       }
     },
     "checks": {
-      "title": "你的核查",
+      "title": "你的核實",
       "description": "只有你看得到這裡。顧客只會看到「已驗證」標記。",
-      "finish": "完成核查",
-      "view": "查看核查"
+      "finish": "完成核實",
+      "view": "查看核實"
     },
     "visibility": {
       "title": "可見度",
@@ -304,7 +306,7 @@
       "radius": "服務距離（英里）",
       "optional": "選填",
       "area": "服務範圍",
-      "areaHelp": "城市或郵區編號。儲存時會更新座標。",
+      "areaHelp": "你通常工作的城鎮或郵遞區號。",
       "areaPlaceholder": "London 或 WD17 2AW",
       "saved": "工作者個人檔案已儲存",
       "saveFailed": "未能儲存你的工作者個人檔案",
@@ -326,7 +328,7 @@
         "area": "請加入服務範圍。",
         "radius": "服務距離必須為正數（英里）。",
         "portfolioMany": "最多只可加入 {count} 張相片。",
-        "portfolioUrl": "你的作品集中有一項未能儲存。請移除後再試。"
+        "portfolioUrl": "你的作品集中有一項未能儲存。請移除後再試一次。"
       },
       "title": {
         "label": "職稱",

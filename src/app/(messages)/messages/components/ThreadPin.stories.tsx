@@ -141,7 +141,7 @@ export const PosterNoQuotes: Story = {
     )
     await expect(canvasElement.querySelector('[data-thread-pin]')).toBeNull()
     await expect(
-      within(canvasElement).queryByText('Your task is live - reaching workers'),
+      within(canvasElement).queryByText('Your task is reaching workers'),
     ).toBeNull()
   },
 }

@@ -7,16 +7,14 @@ import { useCallback, useState } from 'react'
 import { isResendVerificationRateLimitedError } from '@/app/(auth)/helpers/emailVerification'
 import ResendVerificationEmail from '@/app/(auth)/verify-email/graphql/ResendVerificationEmail.gql'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
-import { getFriendlyErrorMessage } from '@/utils/graphqlErrors'
 
 type ResendState = 'idle' | 'sending' | 'sent' | 'error'
 
-/** Why a resend failed, for pages that word it themselves (auth pages). */
+/** Why a resend failed. Each place words it itself, in the reader's language. */
 export type ResendFailure = 'tooSoon' | 'failed'
 
 export function useResendVerificationEmail() {
   const [state, setState] = useState<ResendState>('idle')
-  const [message, setMessage] = useState<string | null>(null)
   const [failure, setFailure] = useState<ResendFailure | null>(null)
 
   const [resendMutation] = useMutation<ResendVerificationEmailMutation>(
@@ -25,7 +23,6 @@ export function useResendVerificationEmail() {
 
   const resend = useCallback(async () => {
     setState('sending')
-    setMessage(null)
     setFailure(null)
     try {
       const result = await resendMutation()
@@ -34,7 +31,6 @@ export function useResendVerificationEmail() {
       }
       trackFlowSucceeded(EVENTS.email_resend_success)
       setState('sent')
-      setMessage('Verification email sent. Check your inbox.')
       return true
     } catch (error: unknown) {
       trackFlowFailed(EVENTS.email_resend_fail, error, {
@@ -43,30 +39,15 @@ export function useResendVerificationEmail() {
         operation: 'ResendVerificationEmail',
       })
       setState('error')
-      const tooSoon = isResendVerificationRateLimitedError(error)
-      setFailure(tooSoon ? 'tooSoon' : 'failed')
-      if (tooSoon) {
-        setMessage(
-          getFriendlyErrorMessage(
-            error,
-            'Please wait 2 minutes before resending.',
-          ),
-        )
-      } else {
-        setMessage(
-          getFriendlyErrorMessage(
-            error,
-            'Could not send verification email. Try again shortly.',
-          ),
-        )
-      }
+      setFailure(
+        isResendVerificationRateLimitedError(error) ? 'tooSoon' : 'failed',
+      )
       return false
     }
   }, [resendMutation])
 
   const reset = useCallback(() => {
     setState('idle')
-    setMessage(null)
     setFailure(null)
   }, [])
 
@@ -74,7 +55,6 @@ export function useResendVerificationEmail() {
     resend,
     reset,
     state,
-    message,
     failure,
     isSending: state === 'sending',
     isSent: state === 'sent',

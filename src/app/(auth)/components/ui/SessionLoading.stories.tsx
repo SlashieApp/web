@@ -16,5 +16,5 @@ export const Default: Story = {}
 
 /** A caller overrides the caption and the progress track name. */
 export const CustomLabel: Story = {
-  args: { label: 'Signing you back in…', trackLabel: 'Signing in' },
+  args: { label: 'Logging you back in…', trackLabel: 'Logging in' },
 }

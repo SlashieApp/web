@@ -133,7 +133,7 @@ export const PhotoBrowserCamera: Story = {
     const camera = await openCamera(canvasElement)
     await userEvent.click(
       await within(camera).findByRole('button', {
-        name: "Use your browser's camera",
+        name: 'Use your browser’s camera',
       }),
     )
     await waitFor(() =>
@@ -277,7 +277,7 @@ export const HeadlineSuggestion: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('button', {
-        name: 'Use “Handyman with 8 years experience”',
+        name: 'Use “Handyman with 8 years’ experience”',
       }),
     ).toBeVisible()
   },
@@ -396,7 +396,7 @@ export const ReviewEmailUnverified: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByText(
-        "You'll also need to verify your email before you can send quotes.",
+        'You’ll also need to verify your email before you can send quotes.',
       ),
     ).toBeVisible()
   },

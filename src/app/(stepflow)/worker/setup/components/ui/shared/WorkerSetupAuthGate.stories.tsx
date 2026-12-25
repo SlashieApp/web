@@ -22,7 +22,7 @@ const meta = {
   },
   args: {
     children: (
-      <Text p={6}>Worker setup opens here once you are signed in.</Text>
+      <Text p={6}>Worker setup opens here once you are logged in.</Text>
     ),
   },
 } satisfies Meta<typeof WorkerSetupAuthGate>
@@ -36,7 +36,7 @@ export const SignedIn: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByText(
-        'Worker setup opens here once you are signed in.',
+        'Worker setup opens here once you are logged in.',
       ),
     ).toBeVisible()
   },
@@ -80,7 +80,7 @@ export const LoadFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("We couldn't load your account"),
+      await canvas.findByText('We couldn’t load your account'),
     ).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'Try again' }),

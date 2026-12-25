@@ -116,7 +116,7 @@ export const Default: Story = {
     await expect(radio(canvasElement, 'Set a budget')).not.toBeChecked()
     await expect(radio(canvasElement, 'Open budget')).not.toBeChecked()
     await expect(canvas.queryByLabelText(/^Amount/)).toBeNull()
-    await expect(canvas.queryByText("What's it for?")).toBeNull()
+    await expect(canvas.queryByText('What’s it for?')).toBeNull()
     await expect(canvas.queryByText(PAYMENT_LABEL)).toBeNull()
   },
 }
@@ -135,15 +135,15 @@ export const SetABudget: Story = {
     await opened(amount)
     await expect(amount).toHaveFocus()
     await opened(await canvas.findByText(PAYMENT_LABEL))
-    await expect(canvas.queryByText("What's it for?")).toBeNull()
+    await expect(canvas.queryByText('What’s it for?')).toBeNull()
 
     await userEvent.type(amount, '60')
-    await opened(await canvas.findByText("What's it for?"))
+    await opened(await canvas.findByText('What’s it for?'))
     await expect(radio(canvasElement, 'Whole job')).toBeChecked()
     await expect(canvas.queryByLabelText(/in your words/)).toBeNull()
 
     await userEvent.clear(amount)
-    await waitFor(() => expect(canvas.queryByText("What's it for?")).toBeNull())
+    await waitFor(() => expect(canvas.queryByText('What’s it for?')).toBeNull())
   },
 }
 
@@ -156,7 +156,7 @@ export const WhatItIsFor: Story = {
   args: { choice: 'set', budgetMajor: '60' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const group = canvas.getByRole('radiogroup', { name: "What's it for?" })
+    const group = canvas.getByRole('radiogroup', { name: 'What’s it for?' })
     await expect(within(group).getAllByRole('radio')).toHaveLength(7)
     await userEvent.click(radio(canvasElement, 'Per day'))
     await expect(radio(canvasElement, 'Per day')).toBeChecked()
@@ -182,7 +182,7 @@ export const WhatItIsFor: Story = {
 
 /**
  * Without Slashie Pro (FE-603, Ryan 22 Nov): every budget is for the whole
- * job, so "What's it for?" is never asked, whatever is typed.
+ * job, so "What’s it for?" is never asked, whatever is typed.
  */
 export const NoUnitsWithoutPro: Story = {
   args: { unitChoice: 'none' },
@@ -193,7 +193,7 @@ export const NoUnitsWithoutPro: Story = {
     await opened(amount)
     await userEvent.type(amount, '60')
     await opened(await canvas.findByText(PAYMENT_LABEL))
-    await expect(canvas.queryByText("What's it for?")).toBeNull()
+    await expect(canvas.queryByText('What’s it for?')).toBeNull()
     await expect(canvas.queryByRole('radio', { name: 'Per hour' })).toBeNull()
     await expect(canvas.queryByRole('radio', { name: 'Other' })).toBeNull()
   },
@@ -214,7 +214,7 @@ export const KeptUnitWithoutPro: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const group = canvas.getByRole('radiogroup', { name: "What's it for?" })
+    const group = canvas.getByRole('radiogroup', { name: 'What’s it for?' })
     await expect(within(group).getAllByRole('radio')).toHaveLength(2)
     await expect(radio(canvasElement, 'Per hour')).toBeChecked()
     await userEvent.click(radio(canvasElement, 'Whole job'))
@@ -254,7 +254,7 @@ export const ChangeYourMind: Story = {
     await userEvent.click(radio(canvasElement, 'Open budget'))
     await opened(await canvas.findByText('Workers will quote their own price.'))
     await waitFor(() => expect(canvas.queryByLabelText(/^Amount/)).toBeNull())
-    await expect(canvas.queryByText("What's it for?")).toBeNull()
+    await expect(canvas.queryByText('What’s it for?')).toBeNull()
     await expect(canvas.getByText(PAYMENT_LABEL)).toBeVisible()
 
     await userEvent.click(radio(canvasElement, 'Set a budget'))
@@ -419,7 +419,7 @@ export const Spacing: Story = {
       name: 'Do you have a budget in mind?',
     })
     const amount = fieldByLabel(canvasElement, /^Amount/)
-    const unit = canvas.getByRole('radiogroup', { name: "What's it for?" })
+    const unit = canvas.getByRole('radiogroup', { name: 'What’s it for?' })
       .parentElement as HTMLElement
     const pay = canvas.getByRole('group', { name: PAYMENT_LABEL })
       .parentElement as HTMLElement

@@ -20,12 +20,12 @@
       "emailRequired": "Enter your email.",
       "emailInvalid": "Enter a valid email.",
       "passwordTooShort": "Use at least 8 characters.",
-      "passwordsDontMatch": "Passwords do not match."
+      "passwordsDontMatch": "Passwords don’t match."
     },
     "messages": {
       "emailTaken": "An account with this email already exists. Log in instead.",
       "weakPassword": "Use at least 8 characters.",
-      "failed": "Registration failed."
+      "failed": "We couldn’t create your account. Try again."
     }
   },
   "zh_hk": {
@@ -42,7 +42,7 @@
     "submit": "建立帳戶",
     "loginPrompt": "已有帳戶？",
     "loginLink": "登入",
-    "marketingOptIn": "向我發送 Slashie 的最新消息和貼士（可選）。你可隨時在帳戶設定中關閉。",
+    "marketingOptIn": "向我傳送 Slashie 最新消息和貼士（選填）。你可隨時在帳戶設定中關閉。",
     "namePlaceholder": "例如：陳大文",
     "validation": {
       "fullNameRequired": "請輸入你的全名。",
@@ -54,7 +54,7 @@
     "messages": {
       "emailTaken": "此電郵已有帳戶，請改為登入。",
       "weakPassword": "請使用最少 8 個字元。",
-      "failed": "註冊失敗。"
+      "failed": "未能建立帳戶，請再試一次。"
     }
   }
 }

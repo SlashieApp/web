@@ -144,7 +144,7 @@ export const PassportNotPassed: Story = {
     await expect(await canvas.findByText('Not passed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'We could not confirm your right to work with your passport. Send a share code or ask for another check.',
+        'We couldn’t confirm your right to work with your passport. Send a share code or ask for another check.',
       ),
     ).toBeVisible()
     await expect(
@@ -166,7 +166,7 @@ export const PassportNotPassedNotOffered: Story = {
     await expect(await canvas.findByText('Not passed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'We could not confirm your right to work with your passport. If you have a share code, send it to us.',
+        'We couldn’t confirm your right to work with your passport. If you have a share code, send it to us.',
       ),
     ).toBeVisible()
   },
@@ -234,7 +234,7 @@ export const NotPassed: Story = {
     await expect(await canvas.findByText('Not passed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'We could not confirm your right to work with that share code. Get a new code and send it again.',
+        'We couldn’t confirm your right to work with that share code. Get a new code and send it again.',
       ),
     ).toBeVisible()
     await expect(
@@ -290,12 +290,12 @@ export const RecheckNeededZhPhone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('heading', { name: '你的核查' }),
+      await canvas.findByRole('heading', { name: '你的核實' }),
     ).toBeVisible()
     await expect(canvas.getByText('需要重新核實')).toBeVisible()
     await expect(canvas.getByText('即將推出')).toBeVisible()
     await expect(canvas.getByText('已存檔')).toBeVisible()
-    await expect(canvas.getByRole('link', { name: '完成核查' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: '完成核實' })).toBeVisible()
     await expect(
       canvasElement.ownerDocument.documentElement.scrollWidth,
     ).toBeLessThanOrEqual(390)

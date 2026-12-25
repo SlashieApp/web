@@ -228,7 +228,7 @@ export const RefusedRefreshesTheProfile: Story = {
     await userEvent.click(barButton(dialog, 'Ask Alex to quote'))
     await waitFor(() =>
       expect(d.getByRole('alert')).toHaveTextContent(
-        "You've already asked Alex about this task.",
+        'You’ve already asked Alex about this task.',
       ),
     )
     await expect(dialog).toBeVisible()

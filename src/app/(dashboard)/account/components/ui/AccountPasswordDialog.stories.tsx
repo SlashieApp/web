@@ -121,7 +121,7 @@ export const ChangeInvalid: Story = {
       await page(canvasElement).findByText('Use at least 8 characters.'),
     ).toBeInTheDocument()
     await expect(
-      page(canvasElement).getByText("The passwords don't match."),
+      page(canvasElement).getByText('The passwords don’t match.'),
     ).toBeInTheDocument()
   },
 }
@@ -140,7 +140,7 @@ export const ChangeWrongCurrent: Story = {
     })
     await expect(
       await page(canvasElement).findByRole('alert'),
-    ).toHaveTextContent("Your current password isn't right.")
+    ).toHaveTextContent('Your current password isn’t right.')
   },
 }
 
@@ -170,7 +170,7 @@ export const SetNeedsReauth: Story = {
   play: async ({ canvasElement }) => {
     await save(canvasElement, { next: 'new-password' })
     await expect(
-      await page(canvasElement).findByText(/sign in again first/),
+      await page(canvasElement).findByText(/log in again first/),
     ).toBeInTheDocument()
     await expect(
       page(canvasElement).getByRole('button', { name: 'Save password' }),
@@ -259,7 +259,7 @@ export const ChangeErrorSpacing: Story = {
     const confirm = fieldOf(dialog, 'Confirm new password')
     const hint = within(next).getByText('At least 8 characters.')
     const error = await within(next).findByText('Use at least 8 characters.')
-    const mismatch = within(confirm).getByText("The passwords don't match.")
+    const mismatch = within(confirm).getByText('The passwords don’t match.')
 
     await expect(gapBelow(shellOf(next), hint)).toBe(formSpace.controlToHelper)
     await expect(gapBelow(hint, error)).toBe(formSpace.helperGap)
@@ -303,7 +303,7 @@ export const SetSpacing: Story = {
     const button = barButton(dialog, 'Save password')
 
     await expect(dialog).toHaveAccessibleDescription(
-      'Add a password so you can also sign in with sam.carter@example.com.',
+      'Add a password so you can also log in with sam.carter@example.com.',
     )
     await expect(gapBelow(title, description as HTMLElement)).toBe(
       formSpace.titleToSubtitle,
@@ -338,7 +338,7 @@ export const SetReauthSpacing: Story = {
     const button = barButton(dialog, 'Save password')
 
     await expect(gapBelow(confirm, alert)).toBe(formSpace.fieldGap)
-    const block = await expectReauthPrompt(dialog, /sign in again first/)
+    const block = await expectReauthPrompt(dialog, /log in again first/)
     if (!block) return
     await expect(gapBelow(alert, block.text)).toBe(formSpace.fieldGap)
     await expect(gapBelow(block.apple, button)).toBe(formSpace.bodyToAction)
@@ -369,7 +369,7 @@ export const SetReauthScrollsAt320: Story = {
       canvasElement,
       'Set a password',
     )
-    const block = await expectReauthPrompt(dialog, /sign in again first/)
+    const block = await expectReauthPrompt(dialog, /log in again first/)
     if (!block) return
     const bar = footer as HTMLElement
     const edge = () => getComputedStyle(bar).boxShadow

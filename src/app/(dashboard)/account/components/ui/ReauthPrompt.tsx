@@ -20,7 +20,7 @@ export type ReauthPromptProps = {
 }
 
 /**
- * "Sign in again first" in an account dialog (set a password, delete account):
+ * "Log in again first" in an account dialog (set a password, delete account):
  * a sentence, then Google and Apple 8 apart (`formSpace.alternativesGap`), both
  * 48 tall. The sentence introduces the buttons, so it sits where a label would,
  * `formSpace.labelToControl` (8) above them.

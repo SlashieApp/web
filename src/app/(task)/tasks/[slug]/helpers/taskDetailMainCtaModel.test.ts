@@ -154,7 +154,7 @@ describe('buildTaskDetailMainCta', () => {
   it('guest is sent to sign in, then back to the quote form', () => {
     expect(cta('signInToQuote')).toMatchObject({
       presentation: 'button',
-      buttonLabel: 'Sign in to quote',
+      buttonLabel: 'Log in to quote',
       href: `/login?next=${encodeURIComponent('/tasks/task-1/quote')}`,
     })
   })
@@ -202,7 +202,7 @@ describe('buildTaskDetailMainCta', () => {
     expect(cta('onMyWay', { order })).toEqual({
       action: 'onMyWay',
       presentation: 'quoted',
-      buttonLabel: "I'm on my way",
+      buttonLabel: 'I’m on my way',
       dialog: 'onTheWay',
       content: { eyebrow: 'Agreed price', value: '£85', meta: 'Ava' },
     })

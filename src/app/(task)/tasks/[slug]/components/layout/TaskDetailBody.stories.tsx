@@ -151,7 +151,7 @@ export const LoadError: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByRole('alert', {
-      name: "Couldn't load this task",
+      name: 'Couldn’t load this task',
     })
     await canvas.findByRole('button', { name: 'Try again' })
     expectWindowWidth(canvasElement, 1366)
@@ -166,7 +166,7 @@ export const LoadErrorPhone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByRole('alert', {
-      name: "Couldn't load this task",
+      name: 'Couldn’t load this task',
     })
     await canvas.findByRole('button', { name: 'Try again' })
     expectWindowWidth(canvasElement, 390)
@@ -219,7 +219,7 @@ export const OnTheLines1920: Story = onTheLines(1920)
 
 // ------------------------------------------------------------- viewers
 
-/** Signed out, task open: earn line and "Sign in to quote". */
+/** Signed out, task open: earn line and "Log in to quote". */
 export const VisitorOpen: Story = {
   ...desktop,
   ...page({ viewer: 'visitor', task: openTask }),
@@ -246,7 +246,7 @@ export const WorkerOpenNotQuoted: Story = {
     task: storyTaskDetail({ quotes: [competitorQuote] }),
   }),
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, 'Open for quotes - 1 so far'),
+    expectView(canvasElement, 'Open for quotes: 1 so far'),
 }
 
 /** Worker whose quote is waiting: their price against the budget, Edit quote. */
@@ -261,7 +261,7 @@ export const OwnerOpenNoQuotes: Story = {
   ...desktop,
   ...page({ viewer: 'owner', task: storyTaskDetail({ quotes: [] }) }),
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, 'Your task is live - reaching workers'),
+    expectView(canvasElement, 'Your task is reaching workers'),
 }
 
 /**
@@ -432,7 +432,7 @@ export const CustomerWorkerSuspended: Story = {
   play: async ({ canvasElement }) => {
     await expectNoticeFirst(
       canvasElement,
-      "Jordan Lee's account has been suspended",
+      'Jordan Lee’s account has been suspended',
       'Worker booked',
     )
     const canvas = within(canvasElement)
@@ -468,7 +468,7 @@ export const WorkerCustomerSuspended: Story = {
   play: ({ canvasElement }) =>
     expectNoticeFirst(
       canvasElement,
-      "Alex Chen's account has been suspended",
+      'Alex Chen’s account has been suspended',
       'You are booked for this job',
     ),
 }
@@ -646,7 +646,7 @@ const onTheWayPage: Partial<TaskDetailStoryConfig> = {
 }
 
 /**
- * Phone, booked worker on the day of the job (FE-718): "I'm on my way" pinned
+ * Phone, booked worker on the day of the job (FE-718): "I’m on my way" pinned
  * at the bottom. A choice sends it, and the page follows.
  */
 export const PhoneWorkerSetOff: Story = {
@@ -664,7 +664,7 @@ export const PhoneWorkerSetOffZhHk: Story = {
   ...phone,
   ...pageInChinese(setOffPage),
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, '你已獲預訂此工作'),
+    expectView(canvasElement, '你已獲預約做這份工作'),
 }
 
 /** Phone, the customer while the worker is on the way (FE-718). */

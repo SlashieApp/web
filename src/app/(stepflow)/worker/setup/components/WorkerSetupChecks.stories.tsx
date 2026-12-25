@@ -228,7 +228,7 @@ export const RightToWorkPassportFailed: Story = {
     await expect(await canvas.findByText('Not passed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'We could not confirm your right to work with your passport. Send a share code or ask for another check.',
+        'We couldn’t confirm your right to work with your passport. Send a share code or ask for another check.',
       ),
     ).toBeVisible()
     await expect(canvas.getByRole('radio', { name: PASSPORT })).toBeVisible()
@@ -252,7 +252,7 @@ export const RightToWorkPassportFailedNotOffered: Story = {
     await expect(await canvas.findByText('Not passed')).toBeVisible()
     await expect(
       canvas.getByText(
-        'We could not confirm your right to work with your passport. If you have a share code, send it to us.',
+        'We couldn’t confirm your right to work with your passport. If you have a share code, send it to us.',
       ),
     ).toBeVisible()
     await expect(canvas.queryByRole('radiogroup')).toBeNull()

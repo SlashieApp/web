@@ -108,7 +108,7 @@ export const Booked: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('link', { name: "View Jordan Lee's profile" }),
+      await canvas.findByRole('link', { name: 'View Jordan Lee’s profile' }),
     ).toHaveAttribute('href', `/profile/${STORY_WORKER_ID}`)
     await expect(
       canvas.getByRole('link', { name: `Open task: ${STORY_THREAD_TITLE}` }),
@@ -124,7 +124,7 @@ export const BookedUnverified: Story = {
   decorators: messagesStory({ viewer: 'owner', task: bookedTask }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('link', { name: "View Jordan Lee's profile" })
+    await canvas.findByRole('link', { name: 'View Jordan Lee’s profile' })
     await expect(canvas.queryByRole('img', { name: 'Verified' })).toBeNull()
   },
 }
@@ -140,7 +140,7 @@ export const BookedVerified: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const link = await canvas.findByRole('link', {
-      name: "View Jordan Lee's profile",
+      name: 'View Jordan Lee’s profile',
     })
     const tick = canvas.getByRole('img', { name: 'Verified' })
     await expect(tick).toBeVisible()
@@ -175,7 +175,7 @@ export const Worker: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('link', {
-        name: "View Alex Chen's profile",
+        name: 'View Alex Chen’s profile',
       }),
     ).toHaveAttribute('href', `/profile/${STORY_OWNER_ID}`)
   },
@@ -329,9 +329,9 @@ export const OwnerCancelTaskAsks: Story = {
       await menu.findByRole('button', { name: 'Cancel task' }),
     )
     const dialog = within(
-      await menu.findByRole('dialog', { name: 'Cancel task' }),
+      await menu.findByRole('dialog', { name: 'Cancel this task?' }),
     )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByRole('button', { name: 'Keep task' })
   },
 }
 
@@ -345,9 +345,9 @@ export const WorkerWithdrawQuoteAsks: Story = {
       await menu.findByRole('button', { name: 'Withdraw quote' }),
     )
     const dialog = within(
-      await menu.findByRole('dialog', { name: 'Withdraw quote' }),
+      await menu.findByRole('dialog', { name: 'Withdraw your quote?' }),
     )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByRole('button', { name: 'Keep quote' })
   },
 }
 

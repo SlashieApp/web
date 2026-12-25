@@ -28,11 +28,9 @@ import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { MY_TASKS_HREF } from '@/utils/appRoutes'
 import { showAppToast } from '@/utils/appToast'
-import {
-  getFriendlyErrorMessage,
-  getGraphQLErrorCode,
-} from '@/utils/graphqlErrors'
+import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
 import { taskOrderSectionHref } from '@/utils/orderHelpers'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import {
   FormField,
   FormStack,
@@ -174,6 +172,7 @@ function DeleteConfirmDialog({
   reauthed,
 }: DeleteAccountDialogProps) {
   const t = useI11n(bag)
+  const errorMessage = useApiErrorMessage()
   const listId = useId()
   const locale = useLocale()
   const router = useRouter()
@@ -227,7 +226,7 @@ function DeleteConfirmDialog({
       } else {
         setError({
           kind: 'other',
-          text: getFriendlyErrorMessage(err, t.deleteFailed),
+          text: errorMessage(err, t.deleteFailed),
         })
       }
     }

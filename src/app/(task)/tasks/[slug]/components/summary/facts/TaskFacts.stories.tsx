@@ -568,12 +568,12 @@ export const PostedByVisitor: Story = {
   ...fact(PostedByFact, { ...visitor }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('link', {
-      name: "View Alex Chen's profile",
+      name: 'View Alex Chen’s profile',
     })
   },
 }
 
-/** The poster has no public name: "Task owner". */
+/** The poster has no public name: 'Customer'. */
 export const PostedByNoName: Story = fact(PostedByFact, {
   ...visitor,
   task: storyTaskDetail({

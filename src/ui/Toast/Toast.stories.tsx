@@ -27,7 +27,7 @@ const samples: Record<UiToastType, { title: string; description: string }> = {
     description: 'Sam the plumber has been notified. You pay them directly.',
   },
   error: {
-    title: "Couldn't send quote",
+    title: 'Couldn’t send quote',
     description: 'Check your connection and try again.',
   },
   info: {

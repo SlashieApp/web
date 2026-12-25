@@ -63,7 +63,7 @@ type Step = 'phone' | 'code'
 const RESEND_LINE_HEIGHT = 20
 
 /**
- * "Request a resend", in the code's helper slot at the right of the help line
+ * "Resend code", in the code's helper slot at the right of the help line
  * (as "Forgot password?" is under a password): a link in the link
  * colour (it was the same grey as the sentence), 44 to press with no space
  * added (the target grows into the 4px gap above it and down to the buttons,

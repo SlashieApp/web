@@ -96,7 +96,7 @@ export type TaskDetailPermissions = {
    */
   showOrderActions: boolean
   /**
-   * The booked worker may say "I'm on my way" now (FE-718): the API's own
+   * The booked worker may say "I’m on my way" now (FE-718): the API's own
    * answer (`Order.canMarkOnTheWay`). It does not look at suspensions, so a
    * frozen booking is left out here.
    */

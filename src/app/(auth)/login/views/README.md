@@ -52,10 +52,10 @@ every auth form.
 |---|---|---|
 | `invalidCredentials` | `INVALID_CREDENTIALS` | Email or password is incorrect. |
 | `securityCheckRequired` | `CAPTCHA_REQUIRED` | Complete the security check to continue. (shared) |
-| `securityCheckFailed` | `CAPTCHA_FAILED` | Security check failed or expired. Complete it again and retry. (shared) |
-| `rateLimited` | `LOGIN_RATE_LIMITED`, `LOGIN_LOCKED` | Too many attempts right now. Please wait a bit and try again. (shared) |
+| `securityCheckFailed` | `CAPTCHA_FAILED` | Security check failed or expired. Complete it again. (shared) |
+| `rateLimited` | `LOGIN_RATE_LIMITED`, `LOGIN_LOCKED` | Too many attempts right now. Wait a bit and try again. (shared) |
 | `networkError` | The request never reached the API (fetch failed, bad gateway). | Can't reach Slashie. Check your connection and try again. (shared) |
-| `failed` | Anything else. | Login failed. |
+| `failed` | Anything else. | We couldn't log you in. Try again. |
 
 ## Notices
 
@@ -64,9 +64,9 @@ every form view.
 
 | Notice | Link | Copy |
 |---|---|---|
-| Deletion scheduled | `?deletion=YYYY-MM-DD` (after requesting deletion) | Your account will be deleted on {date}. Sign in before then to restore it. |
-| Deletion scheduled, no date | `?deletion=1` | Your account will be deleted in 30 days. Sign in before then to restore it. |
-| Restore | `?restore=1` (deletion emails) | Sign in to restore your account. You'll be asked to confirm. |
+| Deletion scheduled | `?deletion=YYYY-MM-DD` (after requesting deletion) | Your account will be deleted on {date}. Log in before then to restore it. |
+| Deletion scheduled, no date | `?deletion=1` | Your account will be deleted in 30 days. Log in before then to restore it. |
+| Restore | `?restore=1` (deletion emails) | Log in to restore your account. You'll be asked to confirm. |
 
 ## After sign-in
 

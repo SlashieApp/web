@@ -18,7 +18,7 @@ import {
 const GOOD_BIO =
   'I fit and repair kitchens across North London. Customers choose me for tidy, ' +
   'reliable work and clear quotes with no surprises on the day.'
-const GOOD_HEADLINE = 'Handyman with 8 years experience'
+const GOOD_HEADLINE = 'Handyman with 8 years’ experience'
 const READY = { avatarUrl: 'https://example.com/me.jpg', phoneVerified: true }
 
 function form(patch: Partial<WorkerSetupFormState>): WorkerSetupFormState {

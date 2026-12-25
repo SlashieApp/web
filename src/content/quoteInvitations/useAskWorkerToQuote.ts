@@ -12,10 +12,8 @@ import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, capture } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
-import {
-  getFriendlyErrorMessage,
-  getGraphQLErrorCode,
-} from '@/utils/graphqlErrors'
+import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 
 import AskWorkerToQuote from './graphql/AskWorkerToQuote.gql'
 import bag from './i11n.json'
@@ -39,6 +37,7 @@ export type AskWorkerInput = {
  */
 export function useAskWorkerToQuote() {
   const t = useI11n(bag)
+  const errorMessage = useApiErrorMessage()
   const [run, { loading }] = useMutation<
     AskWorkerToQuoteMutation,
     AskWorkerToQuoteMutationVariables
@@ -83,12 +82,12 @@ export function useAskWorkerToQuote() {
                 name: input.workerName,
                 hasPro,
               })
-            : getFriendlyErrorMessage(caught, t.errors.generic),
+            : errorMessage(caught, t.errors.generic),
         )
         return false
       }
     },
-    [run, t, hasPro],
+    [run, t, hasPro, errorMessage],
   )
 
   return { ask, loading, error, clearError: () => setError(null) }

@@ -8,7 +8,7 @@ const meta = {
   component: SettingToggle,
   parameters: { layout: 'padded' },
   args: {
-    label: 'Product news by email',
+    label: 'Slashie news by email',
     description: 'Occasional news and tips.',
     checked: false,
     onChange: fn(),
@@ -27,7 +27,7 @@ export const Off: Story = {
     await expect(getComputedStyle(root).position).toBe('relative')
     await userEvent.click(
       within(canvasElement).getByRole('checkbox', {
-        name: 'Product news by email',
+        name: 'Slashie news by email',
       }),
     )
     await expect(args.onChange).toHaveBeenCalledWith(true)
@@ -43,7 +43,7 @@ export const Disabled: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole('checkbox', {
-        name: 'Product news by email',
+        name: 'Slashie news by email',
       }),
     ).toBeDisabled()
   },
@@ -53,7 +53,7 @@ export const Disabled: Story = {
 export const WithReason: Story = {
   args: {
     label: 'Browser notifications',
-    description: 'This browser does not support notifications.',
+    description: 'This browser doesn’t support notifications.',
     disabled: true,
   },
 }

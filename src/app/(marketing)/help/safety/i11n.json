@@ -28,7 +28,7 @@
         "heading": "How to report",
         "id": "report",
         "body": [
-          "You can report a task from the task page (the ⋮ menu) and a worker from their public profile. Sign in if you are asked. We need an account so we can follow up.",
+          "You can report a task from the task page (the ⋮ menu) and a worker from their public profile. Log in if you are asked. We need an account so we can follow up.",
           "Choose a reason, add details if you can, and send the report in the app. We may remove content or restrict accounts that put people at risk.",
           "Urgent danger: contact emergency services first, then email us."
         ]
@@ -54,7 +54,7 @@
     "lastUpdatedLabel": "最後更新",
     "intro": [
       "Slashie 連接需要本地協助的人與附近的工作者。工作酬勞由你們直接安排。我們不會核實、監督或監察見面時發生的事。",
-      "在接受報價、邀請對方到府，或標記工作完成前，請先閱讀本頁。"
+      "在接受報價、邀請對方上門，或標記工作完成前，請先閱讀本頁。"
     ],
     "sections": [
       {
@@ -67,7 +67,7 @@
       {
         "heading": "安全見面",
         "body": [
-          "上門和面對面工作代表你可能會見陌生人。Slashie 不會做背景調查、不會發出 DBS 徽章，也不保證任何人的身分或線下行為。",
+          "上門和面對面工作代表你可能會見陌生人。Slashie 不會做背景調查、不會發出 DBS 徽章，也不保證任何人的身份或線下行為。",
           "以你感到安全的方式見面：告知朋友你的去向、隨身帶電話，不要分享不必要的個人資料。若感到不對勁，請離開並舉報。",
           "工作者：只在你感到安心時進入他人住所。你可以拒絕不安全的工作。"
         ]
@@ -85,7 +85,7 @@
         "heading": "Slashie 不會做的事",
         "body": [
           "我們不處理工作付款、不調解付款糾紛，也不保證工作結果。",
-          "我們不會面試、審查或監督用戶。檔案上的驗證標記（電郵、電話，或已完成的身分驗證）不是 DBS 調查，也不保證安全行為。",
+          "我們不會面試、審查或監督用戶。檔案上的驗證標記（電郵、電話，或已完成的身份核實）不是 DBS 調查，也不保證安全行為。",
           "完整法律說明見條款。查詢：admin@slashie.app。"
         ]
       }

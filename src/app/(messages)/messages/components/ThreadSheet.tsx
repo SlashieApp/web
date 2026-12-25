@@ -265,7 +265,7 @@ export function ThreadNeedsButton({
  * the invoice once there is one (FE-641), what needs the viewer if anything,
  * and every action at the foot at full width: the main one first (the answer
  * to their request, or the invoice's: Send invoice, Mark as paid, Dispute
- * invoice), then "I'm on my way" while the worker can say it (FE-718),
+ * invoice), then "I’m on my way" while the worker can say it (FE-718),
  * Reschedule and Cancel booking, which reads "Ask to cancel" once the booked
  * time has started. No Message: the drawer is over the conversation already.
  */

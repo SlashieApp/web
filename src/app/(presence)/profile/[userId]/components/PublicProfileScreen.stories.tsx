@@ -130,7 +130,7 @@ export const WorkerGuest: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('link', { name: 'Sign in to contact Alex' }),
+      await canvas.findByRole('link', { name: 'Log in to contact Alex' }),
     ).toHaveAttribute(
       'href',
       `/login?next=${encodeURIComponent('/profile/user-1')}`,
@@ -179,7 +179,7 @@ export const WorkerVisitor: Story = {
     ).toHaveAttribute('href', '/tasks/create')
     await expectOneVisible(
       canvasElement,
-      "Contact details unlock after you accept Alex's quote.",
+      'Contact details unlock after you accept Alex’s quote.',
     )
     await expect(
       canvas.getByRole('link', { name: 'Leave a review' }),
@@ -316,7 +316,7 @@ export const WorkerQuoted: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('link', { name: "View Alex's quote" }),
+      await canvas.findByRole('link', { name: 'View Alex’s quote' }),
     ).toHaveAttribute('href', '/tasks/task-7#task-quotes')
     await expectOneVisible(canvasElement, 'Alex has quoted on your task.')
   },
@@ -567,7 +567,7 @@ export const Phone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const links = await canvas.findAllByRole('link', {
-      name: 'Sign in to contact Alex',
+      name: 'Log in to contact Alex',
     })
     await expect(links).toHaveLength(1)
     await expect(canvas.getByRole('button', { name: 'Back' })).toBeVisible()
@@ -733,7 +733,7 @@ export const ZhHk: Story = {
     ).toHaveAttribute('href', '/zh-hk/tasks/create')
     await expectOneVisible(
       canvasElement,
-      '接受 Alex 的報價後，先會解鎖聯絡資料。',
+      '接受 Alex 的報價後，才會解鎖聯絡資料。',
     )
   },
 }

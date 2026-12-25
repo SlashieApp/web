@@ -43,7 +43,7 @@ export type AccountSignInCardProps = {
 }
 
 /**
- * Sign-in and security: one row per way in (Password, Google, Apple), with
+ * Login and security: one row per way in (Password, Google, Apple), with
  * Link / Unlink for the providers and the password form, then Log out.
  * Coming back from a set-password re-auth (`?password=set`) reopens the form.
  */

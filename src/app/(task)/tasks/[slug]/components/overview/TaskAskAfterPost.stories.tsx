@@ -169,7 +169,7 @@ export const RefusedNotAvailable: Story = {
     const { dialog } = await openDialog(canvasElement, promptName)
     await userEvent.click(barButton(dialog, 'Ask Priya'))
     await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      "Priya can't be asked to quote right now.",
+      'Priya can’t be asked to quote right now.',
     )
     await expect(dialog).toBeVisible()
   },
@@ -183,7 +183,7 @@ export const RefusedDailyLimit: Story = {
     const { dialog } = await openDialog(canvasElement, promptName)
     await userEvent.click(barButton(dialog, 'Ask Priya'))
     await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      "You've asked 10 workers in the last 24 hours. Try again later.",
+      'You’ve asked 10 workers in the last 24 hours. Try again later.',
     )
   },
 }
@@ -209,7 +209,7 @@ export const RefusedTaskClosed: Story = {
     const { dialog } = await openDialog(canvasElement, promptName)
     await userEvent.click(barButton(dialog, 'Ask Priya'))
     await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      "This task isn't open for quotes any more.",
+      'This task isn’t open for quotes any more.',
     )
   },
 }

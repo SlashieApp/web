@@ -574,7 +574,7 @@ export const LoadFailedInShell: Story = {
   ],
   play: async ({ canvasElement }) => {
     const card = await within(canvasElement).findByRole('alert', {
-      name: "We couldn't load your account",
+      name: 'We couldn’t load your account',
     })
     expect(canvasElement.querySelectorAll('main')).toHaveLength(1)
     expect(canvasElement.querySelector('main')?.contains(card)).toBe(true)

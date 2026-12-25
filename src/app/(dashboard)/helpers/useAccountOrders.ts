@@ -5,7 +5,6 @@ import type { MyOrdersQuery } from '@codegen/schema'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import MyOrders from '@/app/(dashboard)/graphql/MyOrders.gql'
-import { getFriendlyErrorMessage } from '@/utils/graphqlErrors'
 
 /** The signed-in user's orders (as customer and as worker), for My tasks. */
 export function useAccountOrders() {
@@ -18,9 +17,7 @@ export function useAccountOrders() {
   return {
     me,
     loading,
-    errorMessage: error
-      ? getFriendlyErrorMessage(error, 'Could not load your jobs.')
-      : null,
+    failed: Boolean(error),
     refetch,
     orders: data?.me?.orders ?? [],
   }

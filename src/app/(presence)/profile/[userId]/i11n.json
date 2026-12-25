@@ -4,7 +4,7 @@
       "title": "Profile | Slashie",
       "description": "Public profile on Slashie.",
       "titleWithName": "{name} | Slashie",
-      "descriptionWithName": "See {name}'s public profile on Slashie."
+      "descriptionWithName": "See {name}’s public profile on Slashie."
     },
     "fallbackName": "Slashie member",
     "back": "Back",
@@ -19,7 +19,7 @@
       "saved": "Saved",
       "saveAria": "Save this worker",
       "savedAria": "Remove saved worker",
-      "saveFailed": "Could not update this save. Please try again.",
+      "saveFailed": "Couldn’t update your saved workers. Try again.",
       "leaveReview": "Leave a review",
       "pro": "Pro",
       "proLabel": "Slashie Pro"
@@ -33,8 +33,8 @@
       "job": "job done",
       "hosted": "bookings completed",
       "hostedOne": "booking completed",
-      "years": "years' experience",
-      "year": "year's experience",
+      "years": "years’ experience",
+      "year": "year’s experience",
       "openTasks": "open tasks",
       "openTask": "open task",
       "joined": "joined"
@@ -70,14 +70,14 @@
     "contact": {
       "heading": "Get in touch",
       "actions": {
-        "signIn": "Sign in to contact {name}",
+        "signIn": "Log in to contact {name}",
         "postTask": "Post a task",
         "askToQuote": "Ask {name} to quote",
-        "viewQuote": "View {name}'s quote",
+        "viewQuote": "View {name}’s quote",
         "openJob": "Open your job"
       },
       "helpers": {
-        "locked": "Contact details unlock after you accept {name}'s quote.",
+        "locked": "Contact details unlock after you accept {name}’s quote.",
         "ask": "{name} gets a notification and decides whether to send a quote.",
         "quoted": "{name} has quoted on your task.",
         "booked": "You have a job with {name}. Message them from the job page."
@@ -103,8 +103,8 @@
     },
     "status": {
       "error": {
-        "title": "Could not load this profile",
-        "body": "Something went wrong. Check your connection and try again."
+        "title": "Couldn’t load this profile",
+        "body": "Check your connection and try again."
       },
       "unavailable": {
         "title": "Profile unavailable",
@@ -125,9 +125,10 @@
       "rangeYear": "This year",
       "historySearchLabel": "Search completed work",
       "historySearchPlaceholder": "Title, category, or area",
-      "historyEmpty": "No completed jobs in this view.",
+      "historyEmpty": "No completed jobs in this period.",
+      "historyNoMatch": "No completed jobs match “{query}”",
       "historyRoleWorker": "Worked",
-      "historyRoleCustomer": "Hosted",
+      "historyRoleCustomer": "Posted",
       "calendarLabel": "Completed jobs calendar",
       "calendarJobs": "{count} completed"
     }
@@ -143,16 +144,16 @@
     "back": "返回",
     "userType": {
       "worker": "工作者",
-      "customer": "客戶"
+      "customer": "顧客"
     },
     "hero": {
       "verified": "已驗證",
       "serviceArea": "服務範圍",
       "save": "收藏",
       "saved": "已收藏",
-      "saveAria": "收藏呢位工作者",
+      "saveAria": "收藏這位工作者",
       "savedAria": "取消收藏",
-      "saveFailed": "無法更新收藏，請再試一次。",
+      "saveFailed": "未能更新收藏的工作者，請再試一次。",
       "leaveReview": "撰寫評價",
       "pro": "Pro",
       "proLabel": "Slashie Pro"
@@ -185,9 +186,9 @@
       "reviews": "評價",
       "reviewsCount": "{count} 則評價",
       "reviewsCountOne": "1 則評價",
-      "reviewsThreshold": "滿 3 則評價後先會顯示平均分。",
-      "reviewsEmpty": "尚未有評價。完成工作後，評價會顯示喺呢度。",
-      "fromCustomer": "來自客戶",
+      "reviewsThreshold": "滿 3 則評價後才會顯示平均分。",
+      "reviewsEmpty": "尚未有評價。完成工作後，評價會在這裡顯示。",
+      "fromCustomer": "來自顧客",
       "fromWorker": "來自工作者",
       "anonymousAuthor": "一位 Slashie 用戶",
       "aboutJob": "工作：{job}",
@@ -210,10 +211,10 @@
         "openJob": "打開你的工作"
       },
       "helpers": {
-        "locked": "接受 {name} 的報價後，先會解鎖聯絡資料。",
+        "locked": "接受 {name} 的報價後，才會解鎖聯絡資料。",
         "ask": "{name} 會收到通知，並自行決定是否報價。",
         "quoted": "{name} 已為你的任務報價。",
-        "booked": "你同 {name} 有一份工作。請喺工作頁面傳訊息。"
+        "booked": "你和 {name} 有一份工作。請在工作頁面傳送訊息。"
       }
     },
     "trust": {
@@ -230,14 +231,14 @@
       "edit": "編輯檔案",
       "hidden": {
         "title": "你的檔案已隱藏",
-        "body": "只有你睇到呢一頁。開啟檔案可見度，讓其他人搵到你。"
+        "body": "只有你看到這一頁。開啟檔案可見度，讓其他人找到你。"
       },
       "visibility": "檔案設定"
     },
     "status": {
       "error": {
-        "title": "無法載入此檔案",
-        "body": "發生錯誤。請檢查連線後再試。"
+        "title": "未能載入此檔案",
+        "body": "請檢查網絡連線後再試一次。"
       },
       "unavailable": {
         "title": "無法查看此檔案",
@@ -251,14 +252,15 @@
     },
     "activity": {
       "heading": "你的活動",
-      "intro": "只有你睇到呢一部分。訪客睇唔到協定總額、日曆或連續紀錄。",
+      "intro": "只有你看到這部分。訪客看不到協定總額、日曆或連續紀錄。",
       "empty": "尚未有已完成的活動。",
       "rangeMonth": "本月",
       "rangeLastMonth": "上個月",
       "rangeYear": "今年",
       "historySearchLabel": "搜尋已完成的工作",
       "historySearchPlaceholder": "標題、類別或地區",
-      "historyEmpty": "呢個範圍沒有已完成的工作。",
+      "historyEmpty": "這段期間沒有已完成的工作。",
+      "historyNoMatch": "沒有符合「{query}」的已完成工作",
       "historyRoleWorker": "我做的",
       "historyRoleCustomer": "我發佈的",
       "calendarLabel": "已完成工作日曆",

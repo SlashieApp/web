@@ -75,7 +75,9 @@ function WorkerFacts({ me }: { me: MeSnapshot }) {
           label={t.yearsExperience}
           value={
             typeof worker.yearsExperience === 'number'
-              ? formatMessage(t.yearsValue, { years: worker.yearsExperience })
+              ? worker.yearsExperience === 1
+                ? t.yearsOne
+                : formatMessage(t.yearsValue, { years: worker.yearsExperience })
               : t.notAdded
           }
         />

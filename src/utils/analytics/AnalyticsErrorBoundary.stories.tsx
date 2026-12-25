@@ -91,7 +91,7 @@ export const SameWordsAsErrorPage: Story = {
   play: async ({ canvasElement }) => {
     const card = cardOf(canvasElement)
     await expect(card).toHaveTextContent(
-      "Sorry, this page didn't load. Try again, or head back to search.",
+      'Sorry, this page didn’t load. Try again, or head back to search.',
     )
     await expect(
       within(card).getByRole('link', { name: 'Search tasks' }),

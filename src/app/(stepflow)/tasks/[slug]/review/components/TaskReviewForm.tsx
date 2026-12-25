@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 
 import { AppStatusBanners } from '@/app/(auth)/components/ui/AppStatusBanners'
-import { taskServerError } from '@/app/(stepflow)/tasks/create/helpers/taskFieldError'
 import { useDiscardChanges } from '@/app/(stepflow)/useDiscardChanges'
 import {
   markTaskMoment,
@@ -21,6 +20,7 @@ import {
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, capture } from '@/utils/analytics'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import { StepFlowHeader, StepFlowLayout } from '@ui'
 
 import bag from '../i11n.json'
@@ -59,6 +59,7 @@ export function TaskReviewForm({
   const localize = useLocalizedHref()
   const t = useI11n(bag)
   const serverErrors = useI11n(taskBag).serverErrors
+  const errorMessage = useApiErrorMessage({ ...serverErrors, ...t.errors })
   const taskHref = `/tasks/${taskId}`
 
   const [stars, setStars] = useState(sent?.stars ?? 0)
@@ -101,13 +102,7 @@ export function TaskReviewForm({
       }
     } catch (error: unknown) {
       capture(EVENTS.review_submit_fail, { order_id: orderId })
-      setFailure(
-        taskServerError(
-          { ...serverErrors, ...t.errors },
-          error,
-          sent ? t.saveFailed : t.failed,
-        ),
-      )
+      setFailure(errorMessage(error, sent ? t.saveFailed : t.failed))
       return
     }
     setPosted(true)

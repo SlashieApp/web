@@ -8,14 +8,14 @@
     "description": "Manage requests, quotes, and worker tools from one account.",
     "emailLabel": "Email",
     "passwordLabel": "Password",
-    "remember": "Keep me signed in",
+    "remember": "Keep me logged in",
     "forgotPassword": "Forgot password?",
     "submit": "Log in",
     "registerPrompt": "New to Slashie?",
     "registerLink": "Create an account",
-    "deletionScheduled": "Your account will be deleted on {date}. Sign in before then to restore it.",
-    "deletionScheduledNoDate": "Your account will be deleted in 30 days. Sign in before then to restore it.",
-    "restoreNotice": "Sign in to restore your account. You'll be asked to confirm.",
+    "deletionScheduled": "Your account will be deleted on {date}. Log in before then to restore it.",
+    "deletionScheduledNoDate": "Your account will be deleted in 30 days. Log in before then to restore it.",
+    "restoreNotice": "Log in to restore your account. You’ll be asked to confirm.",
     "validation": {
       "emailRequired": "Enter your email.",
       "emailInvalid": "Enter a valid email.",
@@ -23,7 +23,7 @@
     },
     "messages": {
       "invalidCredentials": "Email or password is incorrect.",
-      "failed": "Login failed."
+      "failed": "We couldn’t log you in. Try again."
     }
   },
   "zh_hk": {
@@ -50,7 +50,7 @@
     },
     "messages": {
       "invalidCredentials": "電郵或密碼不正確。",
-      "failed": "登入失敗。"
+      "failed": "未能登入，請再試一次。"
     }
   }
 }

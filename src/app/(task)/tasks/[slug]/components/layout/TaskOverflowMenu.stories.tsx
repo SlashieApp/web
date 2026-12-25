@@ -466,9 +466,9 @@ export const CancelTaskOpensDialog: Story = {
     )
     const page = within(canvasElement.ownerDocument.body)
     const dialog = within(
-      await page.findByRole('dialog', { name: 'Cancel task' }),
+      await page.findByRole('dialog', { name: 'Cancel this task?' }),
     )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByRole('button', { name: 'Keep task' })
   },
 }
 
@@ -483,9 +483,9 @@ export const WithdrawQuoteOpensDialog: Story = {
     )
     const page = within(canvasElement.ownerDocument.body)
     const dialog = within(
-      await page.findByRole('dialog', { name: 'Withdraw quote' }),
+      await page.findByRole('dialog', { name: 'Withdraw your quote?' }),
     )
-    await dialog.findByRole('button', { name: 'Keep' })
+    await dialog.findByRole('button', { name: 'Keep quote' })
   },
 }
 

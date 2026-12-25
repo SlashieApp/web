@@ -19,7 +19,7 @@ type Canvas = ReturnType<typeof within>
 
 /** The consent line under Google and Apple (FE-570, FE-668). */
 const CONSENT =
-  "By continuing, you confirm you're 18 or over and agree to the Terms of Service and Privacy Policy."
+  'By continuing, you confirm you’re 18 or over and agree to the Terms of Service and Privacy Policy.'
 
 /** The consent line's paragraph. */
 async function consentLine(canvas: Canvas) {
@@ -46,12 +46,12 @@ async function loginParts(canvas: Canvas) {
   const shellOf = (root: HTMLElement) =>
     (root.querySelector('input') as HTMLElement).parentElement as HTMLElement
   const forgot = canvas.getByRole('link', { name: 'Forgot password?' })
-  const keep = canvas.getByRole('checkbox', { name: 'Keep me signed in' })
+  const keep = canvas.getByRole('checkbox', { name: 'Keep me logged in' })
   const keepRoot = keep.closest('label') as HTMLElement
   const keepControl = keepRoot.querySelector(
     '[data-part="control"]',
   ) as HTMLElement
-  const keepLabel = canvas.getByText('Keep me signed in')
+  const keepLabel = canvas.getByText('Keep me logged in')
   const main = canvas.getByRole('button', { name: 'Log in' })
   const divider = (await canvas.findByText('Or continue with'))
     .parentElement as HTMLElement
@@ -248,7 +248,7 @@ export const Phone: Story = {
 
 /**
  * The narrowest phone (320, so the sheet's column is 272): the row has no
- * room for both, so "Forgot password?" wraps under "Keep me signed in", still
+ * room for both, so "Forgot password?" wraps under "Keep me logged in", still
  * at the right edge and a field gap from the box and from the button.
  */
 export const NarrowPhone: Story = {
@@ -266,7 +266,7 @@ export const NarrowPhone: Story = {
 }
 
 /**
- * "Forgot password?" and the "Keep me signed in" row are 44 tall to tap, yet
+ * "Forgot password?" and the "Keep me logged in" row are 44 tall to tap, yet
  * add no visible space: each reaches 12 into the gap above the row and 12
  * into the gap below it. A press on either edge lands on the control, and
  * the field above keeps the 8 between it and the targets.
@@ -379,7 +379,7 @@ export const SecurityCheck: Story = {
     const canvas = within(canvasElement)
     await canvas.findByText('Security check placeholder')
     expect(canvas.getByRole('button', { name: 'Log in' })).toBeDisabled()
-    // The check is a field: 20 below Keep me signed in, 8 label to widget, then
+    // The check is a field: 20 below Keep me logged in, 8 label to widget, then
     // 20 to the error that came with the failed attempt, and 20 to the button.
     const p = await loginParts(canvas)
     const check = canvas.getByText('Security check')
@@ -430,7 +430,7 @@ export const NetworkError: Story = {
   args: { message: 'networkError' },
   play: async ({ canvasElement }) => {
     expect(await within(canvasElement).findByRole('alert')).toHaveTextContent(
-      "Can't reach Slashie. Check your connection and try again.",
+      'Can’t reach Slashie. Check your connection and try again.',
     )
   },
 }
@@ -446,7 +446,7 @@ export const DeletionScheduled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const notice = await canvas.findByText(
-      'Your account will be deleted on 12 November 2030. Sign in before then to restore it.',
+      'Your account will be deleted on 12 November 2030. Log in before then to restore it.',
     )
     // Header 24, the notice, then 20 to the first field.
     const p = await loginParts(canvas)

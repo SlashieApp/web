@@ -52,7 +52,7 @@ export const PlaceNotFound: Story = {
   args: { publicArea: '', locationError: 'placeNotFound' },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole('alert')).toHaveTextContent(
-      "We couldn't find that place. Search again or move the map to set the pin.",
+      'We couldn’t find that place. Search again or move the map to set the pin.',
     )
   },
 }

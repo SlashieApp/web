@@ -42,7 +42,7 @@ each card's button), and `index.ts` maps names to configs.
 
 | View | Who / when | Free card | Paid card | Paid line |
 |---|---|---|---|---|
-| `unavailable` | The API returned no plans (anyone). | "Pricing isn't loading": Try again (green), Browse tasks (link). No FAQ. | | |
+| `unavailable` | The API returned no plans (anyone). | "Pricing isn’t loading": Try again (green), Browse tasks (link). No FAQ. | | |
 | `checkingSession` | Session cookie; profile still loading. | placeholder | placeholder | trial |
 | `guest` | No session. | Become a worker: sign up, then /worker/setup | Start free trial: sign up, then /worker/setup?next=/pricing | trial |
 | `customer` | Signed in, no worker profile (FE-591). | no button | Become a worker (green): /worker/setup?next=/pricing | trial, then "Slashie Pro for customers is coming soon." in place of the card line |

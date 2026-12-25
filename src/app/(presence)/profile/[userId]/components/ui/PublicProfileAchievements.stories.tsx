@@ -59,7 +59,7 @@ export const YearView: Story = {
   },
 }
 
-/** A search that matches nothing: "No completed jobs in this view." */
+/** A search that matches nothing says so, with the words searched for. */
 export const NoMatches: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -68,7 +68,7 @@ export const NoMatches: Story = {
       'welding',
     )
     await expect(
-      await canvas.findByText('No completed jobs in this view.'),
+      await canvas.findByText('No completed jobs match “welding”'),
     ).toBeVisible()
   },
 }

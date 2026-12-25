@@ -291,7 +291,7 @@ export const QueryFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Couldn't load workers.",
+      'Couldn’t load workers.',
     )
     await canvas.findByRole('button', { name: 'Try again' })
     expect(canvas.queryByRole('heading')).toBeNull()

@@ -13,7 +13,7 @@ import { isCancelledTaskStatus } from './mapTaskStatus'
 
 /**
  * The view's primary action, or null when the API would refuse it. A
- * suspended task takes no quotes; a frozen booking takes no "I'm on my way"
+ * suspended task takes no quotes; a frozen booking takes no "I’m on my way"
  * and no invoice, can't be marked paid and can't be reviewed. Messages, the
  * preview, Repost (a new task), browsing and a receipt still work.
  *

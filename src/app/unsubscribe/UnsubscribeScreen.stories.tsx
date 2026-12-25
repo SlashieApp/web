@@ -97,12 +97,12 @@ export const Unsubscribed: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('heading', {
-        name: "You're unsubscribed",
+        name: 'You’re unsubscribed',
       }),
     ).toBeVisible()
     // R6: the shared status card, 448 wide, centred.
     const card = within(canvasElement).getByRole('region', {
-      name: "You're unsubscribed",
+      name: 'You’re unsubscribed',
     })
     expectWindowWidth(canvasElement, 1366)
     expectCentredCardBox(canvasElement, card, 'card', { page: true })
@@ -117,7 +117,7 @@ export const MissingToken: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('heading', {
-        name: "This link doesn't work",
+        name: 'This link doesn’t work',
       }),
     ).toBeVisible()
   },
@@ -129,7 +129,7 @@ export const InvalidToken: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('heading', {
-        name: "This link doesn't work",
+        name: 'This link doesn’t work',
       }),
     ).toBeVisible()
   },
@@ -154,7 +154,7 @@ export const RetrySucceeds: Story = {
       await canvas.findByRole('button', { name: 'Try again' }),
     )
     await expect(
-      await canvas.findByRole('heading', { name: "You're unsubscribed" }),
+      await canvas.findByRole('heading', { name: 'You’re unsubscribed' }),
     ).toBeVisible()
   },
 }
@@ -168,7 +168,7 @@ export const Mobile: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = (
-      await canvas.findByRole('heading', { name: "You're unsubscribed" })
+      await canvas.findByRole('heading', { name: 'You’re unsubscribed' })
     ).closest('section') as HTMLElement
     expectWindowWidth(canvasElement, 390)
     expectCentredCardBox(canvasElement, card, 'card', { page: true })

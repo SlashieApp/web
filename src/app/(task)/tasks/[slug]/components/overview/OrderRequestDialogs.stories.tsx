@@ -119,7 +119,7 @@ export const CancelOnOwn: Story = {
   play: async ({ canvasElement }) => {
     await expectSentenceConfirm(
       await openDialog(canvasElement, 'Cancel this booking?'),
-      "This ends the booking for you and Jordan, and it can't be undone. Jordan is told straight away.",
+      'This ends the booking for you and Jordan, and it can’t be undone. Jordan is told straight away.',
       'Cancel booking',
     )
   },
@@ -140,7 +140,7 @@ export const CancelOnOwnPhone: Story = {
     expectPhoneWidth(canvasElement)
     await expectSentenceConfirm(
       await openDialog(canvasElement, 'Cancel this booking?'),
-      "This ends the booking for you and Jordan, and it can't be undone. Jordan is told straight away.",
+      'This ends the booking for you and Jordan, and it can’t be undone. Jordan is told straight away.',
       'Cancel booking',
     )
   },
@@ -159,7 +159,7 @@ export const CounterPropose: Story = {
       }),
     )
     await dialog.findByText(
-      "Offer one or two times. They replace Jordan's request, and Jordan picks one.",
+      'Offer one or two times. They replace Jordan’s request, and Jordan picks one.',
     )
     await dialog.findByRole('button', { name: 'Send request' })
   },

@@ -210,7 +210,7 @@ export const Submitting: Story = {
 /** Error: the host reports a failed send and the message appears above the buttons. */
 export const SubmitError: Story = {
   args: {
-    submitError: 'We could not send your feedback. Please try again.',
+    submitError: 'We couldn’t send your feedback. Try again.',
   },
 }
 
@@ -386,13 +386,13 @@ export const SpacingRatingError: Story = {
 
 /** A failed send is one more block: 20 under the email, 20 above the buttons. */
 export const SpacingSubmitError: Story = {
-  args: { submitError: 'We could not send your feedback. Please try again.' },
+  args: { submitError: 'We couldn’t send your feedback. Try again.' },
   play: async ({ canvasElement }) => {
     const { dialog, body } = await openDialog(canvasElement, 'Send feedback')
     const column = bodyColumn(body)
     const email = column.children[4] as HTMLElement
     const error = within(column).getByText(
-      'We could not send your feedback. Please try again.',
+      'We couldn’t send your feedback. Try again.',
     )
 
     await expect(gapBelow(email, error)).toBe(formSpace.fieldGap)
