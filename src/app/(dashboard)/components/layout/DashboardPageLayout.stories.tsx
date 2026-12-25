@@ -251,6 +251,26 @@ export const SwitchingSections: Story = {
   },
 }
 
+/** The pill slides to a pressed section. A row that changes size takes it along at once. */
+export const PillGoesWithTheRow: Story = {
+  ...SwitchingSections,
+  ...viewportAt(390),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { level: 1 })
+    const pill = pillOf(canvasElement)
+    const width = pill.offsetWidth
+    sectionsOf(canvasElement).style.width = '320px'
+    await waitFor(() => expect(pill.offsetWidth).not.toBe(width))
+    await expect(pill.getAnimations()).toEqual([])
+    expectPillOn(canvasElement, 'Profile')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Go to Account' }))
+    await expect(pill.getAnimations()).not.toEqual([])
+    await waitFor(() => expectPillOn(canvasElement, 'Account'))
+  },
+}
+
 /** Story-only scroll pane, as the app shell's `main`, started past the title. */
 function ScrolledPane({ children }: { children: ReactNode }) {
   return (
