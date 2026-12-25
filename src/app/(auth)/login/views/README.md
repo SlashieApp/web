@@ -52,7 +52,7 @@ every auth form.
 |---|---|---|
 | `invalidCredentials` | `INVALID_CREDENTIALS` | Email or password is incorrect. |
 | `securityCheckRequired` | `CAPTCHA_REQUIRED` | Complete the security check to continue. (shared) |
-| `securityCheckFailed` | `CAPTCHA_FAILED` | Security check failed or expired. Complete it again and retry. (shared) |
+| `securityCheckFailed` | `CAPTCHA_FAILED` | Security check failed or expired. Complete it again. (shared) |
 | `rateLimited` | `LOGIN_RATE_LIMITED`, `LOGIN_LOCKED` | Too many attempts right now. Wait a bit and try again. (shared) |
 | `networkError` | The request never reached the API (fetch failed, bad gateway). | Can't reach Slashie. Check your connection and try again. (shared) |
 | `failed` | Anything else. | We couldn't log you in. Try again. |

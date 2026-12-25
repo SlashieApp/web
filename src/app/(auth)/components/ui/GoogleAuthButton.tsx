@@ -196,7 +196,7 @@ export function GoogleAuthButton({
 
   const onError = useCallback(() => {
     showAppToast({
-      title: t.popupFailedTitle,
+      title: t.failedTitle,
       description: t.popupFailedDescription,
       type: 'error',
     })

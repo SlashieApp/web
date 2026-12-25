@@ -31,7 +31,6 @@
     "google": {
       "failedTitle": "Couldn’t sign in with Google",
       "failedDescription": "Try again in a moment.",
-      "popupFailedTitle": "Google login failed",
       "popupFailedDescription": "Allow pop-ups for this site, then try again.",
       "blockedTitle": "Confirm you are 18 or over",
       "blockedDescription": "Tick the confirmation boxes, then continue with Google."
@@ -58,7 +57,7 @@
     "tryAgainIn": "Try again in {seconds}s",
     "messages": {
       "securityCheckRequired": "Complete the security check to continue.",
-      "securityCheckFailed": "Security check failed or expired. Complete it again and retry.",
+      "securityCheckFailed": "Security check failed or expired. Complete it again.",
       "rateLimited": "Too many attempts right now. Wait a bit and try again.",
       "networkError": "Can’t reach Slashie. Check your connection and try again."
     },
@@ -111,7 +110,6 @@
     "google": {
       "failedTitle": "未能使用 Google 登入",
       "failedDescription": "請稍後再試。",
-      "popupFailedTitle": "Google 登入失敗",
       "popupFailedDescription": "請允許此網站的彈出視窗，然後再試一次。",
       "blockedTitle": "請確認你年滿 18 歲",
       "blockedDescription": "先勾選確認選項，再使用 Google 繼續。"
@@ -138,7 +136,7 @@
     "tryAgainIn": "{seconds} 秒後再試",
     "messages": {
       "securityCheckRequired": "請先完成安全檢查。",
-      "securityCheckFailed": "安全檢查失敗或已逾時，請重新完成後再試一次。",
+      "securityCheckFailed": "安全檢查失敗或已逾時，請重新完成。",
       "rateLimited": "嘗試次數過多，請稍後再試。",
       "networkError": "未能連接 Slashie，請檢查網絡連線後再試一次。"
     },

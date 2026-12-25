@@ -70,7 +70,7 @@
     "mapAriaLabel": "工作者搜尋範圍地圖",
     "mapUnavailable": "地圖預覽無法使用",
     "areaLabel": "地區",
-    "areaPlaceholder": "地區或郵政編碼",
+    "areaPlaceholder": "地區或郵遞區號",
     "areaAriaLabel": "按地區搜尋工作者",
     "defaultPlace": "倫敦",
     "currentLocation": "目前位置",

@@ -151,7 +151,7 @@
       "serviceArea": "服務範圍",
       "save": "收藏",
       "saved": "已收藏",
-      "saveAria": "收藏呢位工作者",
+      "saveAria": "收藏這位工作者",
       "savedAria": "取消收藏",
       "saveFailed": "未能更新收藏的工作者，請再試一次。",
       "leaveReview": "撰寫評價",
@@ -186,7 +186,7 @@
       "reviews": "評價",
       "reviewsCount": "{count} 則評價",
       "reviewsCountOne": "1 則評價",
-      "reviewsThreshold": "滿 3 則評價後先會顯示平均分。",
+      "reviewsThreshold": "滿 3 則評價後才會顯示平均分。",
       "reviewsEmpty": "尚未有評價。完成工作後，評價會在這裡顯示。",
       "fromCustomer": "來自顧客",
       "fromWorker": "來自工作者",
@@ -211,7 +211,7 @@
         "openJob": "打開你的工作"
       },
       "helpers": {
-        "locked": "接受 {name} 的報價後，先會解鎖聯絡資料。",
+        "locked": "接受 {name} 的報價後，才會解鎖聯絡資料。",
         "ask": "{name} 會收到通知，並自行決定是否報價。",
         "quoted": "{name} 已為你的任務報價。",
         "booked": "你和 {name} 有一份工作。請在工作頁面傳送訊息。"

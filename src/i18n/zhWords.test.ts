@@ -15,7 +15,7 @@ describe('zh-HK copy', () => {
 
   it('is written Chinese, not spoken Cantonese', () => {
     const spoken =
-      /[喺嘅咗唔睇吓搵哋啲嚟冇佢揀畀俾乜咁嗰]|呢(度|個|一|啲|種|次)|點(樣|解)|而家|依家/
+      /[喺嘅咗唔睇吓搵哋啲嚟冇佢揀畀俾乜咁嗰]|呢(度|個|一|啲|種|次|位)|點(樣|解)|而家|依家|先會|(查看|完成)同/
     expect(linesMatching(strings, spoken)).toEqual([])
   })
 
@@ -32,6 +32,7 @@ describe('zh-HK copy', () => {
     ['甚麼', /什麼/],
     ['身份', /身分/],
     ['再試', /重試/],
+    ['郵遞區號', /郵政編碼|郵編/],
   ])('says %s, and not its second word', (_word, second) => {
     expect(linesMatching(strings, second)).toEqual([])
   })

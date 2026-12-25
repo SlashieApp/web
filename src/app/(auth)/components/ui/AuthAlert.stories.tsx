@@ -47,6 +47,6 @@ export const Info: Story = {
 export const LongText: Story = {
   args: {
     children:
-      'Security check failed or expired. Complete it again and retry. If this keeps happening, try another browser or turn off extensions that block scripts.',
+      'Security check failed or expired. Complete it again. If this keeps happening, try another browser or turn off extensions that block scripts.',
   },
 }
