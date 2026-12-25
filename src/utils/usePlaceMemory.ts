@@ -11,6 +11,8 @@ export const PLACES_KEPT = 20
 const SETTLE_MS = 2000
 /** The person doing something: from here the page's place is theirs. */
 const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+/** Tab, and the keys held down with another: Shift+Tab, or off to another app. */
+const PASSING_KEYS = ['Tab', 'Shift', 'Control', 'Alt', 'Meta']
 
 /** The path being gone back to. An arrival anywhere else is a fresh visit. */
 let backTo: string | null = null
@@ -77,10 +79,11 @@ function isSideways(event: Event): boolean {
 
 /**
  * While a card says the rows couldn't load: Try again on it leads back to the
- * place, so pressing it, or Tab on the way to it, is not taking over.
+ * place, so pressing it, or a key on the way to it, is not taking over.
  */
 function isForTryAgain(event: Event): boolean {
-  if (event instanceof KeyboardEvent && event.key === 'Tab') return true
+  if (event instanceof KeyboardEvent && PASSING_KEYS.includes(event.key))
+    return true
   const { target } = event
   return target instanceof Element && target.closest('[role="alert"]') !== null
 }

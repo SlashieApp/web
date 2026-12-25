@@ -308,8 +308,9 @@ import { Button, Link } from '@ui'
 
 - A page people come back to keeps its place with `usePlaceMemory({ ready, failed })`: the ref goes on an element inside
   the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load. That
-  card is a `role="alert"`: Try again in it still leads back to the place, and a press or a key anywhere else ends it. A
-  page's own Back that pushes an address calls `markBack(href)` first. Any other arrival starts at the top.
+  card is a `role="alert"`: Try again in it still leads back to the place, and a press or a key anywhere else ends it
+  (not Tab, or a key only held down). A page's own Back that pushes an address calls `markBack(href)` first. Any other
+  arrival starts at the top.
 - A list that keeps its rows while the next ones load takes them from `useShownData(result)`, never from `previousData`
   itself: once a search has failed, the rows from before it don't come back, not even while it is tried again.
 - `isGoingBack()` is right from the first render in the browser, but the server can't know it: use it only for something

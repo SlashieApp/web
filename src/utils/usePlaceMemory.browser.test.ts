@@ -87,7 +87,8 @@ describe('going back to a page', () => {
     show('loading')
     show('failure')
     await frames(3)
-    key('Tab')
+    // Off to another app and back, then Shift+Tab to the button.
+    for (const name of ['Alt', 'Meta', 'Shift', 'Tab']) key(name)
     press()
     expect(readPlace(here)).toBe(PLACE)
     show('loading')
