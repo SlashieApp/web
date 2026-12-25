@@ -16,13 +16,10 @@ import {
   mapCenterOffsetPx,
 } from '@/app/(task)/helpers/taskMap/centerOffset'
 import { useIsTouchMobileDevice } from '@/app/(task)/helpers/touchMobileDevice'
-import { WEB_MQ } from '@/theme/breakpoints'
+import { FINGER_MQ, WEB_MQ } from '@/theme/breakpoints'
 import { PageContainer } from '@ui'
 
-import {
-  FINGER_POINTER_MQ,
-  mapGestureHintCss,
-} from '../../../helpers/mapGestures'
+import { mapGestureHintCss } from '../../../helpers/mapGestures'
 import { TaskAreaChip } from '../../ui/TaskAreaChip'
 import {
   BELOW_TASK_LOCATION_SEARCH,
@@ -123,7 +120,7 @@ export function CreateTaskLocationMap({
   const hideZoomControls = useIsTouchMobileDevice()
   // Desktop (`lg`): the same split search uses for its centre offset.
   const web = useMatches(WEB_MQ)
-  const finger = useMatches(FINGER_POINTER_MQ)
+  const finger = useMatches(FINGER_MQ)
   // Below `lg` the map is at the top of a page that scrolls under a finger.
   const twoFingers = finger && !web
   // The location step on desktop: the pin sits where /search draws its

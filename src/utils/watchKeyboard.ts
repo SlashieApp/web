@@ -1,3 +1,4 @@
+import { FINGER_MQ } from '@/theme/breakpoints'
 import {
   KEYBOARD_FRAME_ATTR,
   KEYBOARD_OPEN_ATTR,
@@ -75,7 +76,7 @@ export function isTextField(element: Element | null): element is HTMLElement {
 export function watchKeyboard(): () => void {
   const root = document.documentElement
   const visual = window.visualViewport
-  const finger = window.matchMedia('(pointer: coarse)')
+  const finger = window.matchMedia(FINGER_MQ)
   let width = window.innerWidth
   let height = window.innerHeight
   let fullHeight = height

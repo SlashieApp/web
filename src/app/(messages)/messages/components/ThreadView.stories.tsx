@@ -31,6 +31,7 @@ import {
   storyTaskQuote,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { FINGER_MQ } from '@/theme/breakpoints'
 import {
   boxOf,
   expectPx,
@@ -1299,7 +1300,7 @@ export const ShortScreen: Story = {
     thread: taskThread('owner', {}, ownerItems),
     items: ownerItems,
     task: bookedTask,
-    height: '190px',
+    height: '200px',
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -1327,6 +1328,36 @@ export const ShortScreen: Story = {
     await expect(composer.getBoundingClientRect().height).toBeGreaterThan(80)
     await expect(getComputedStyle(composer).maxHeight).toBe('88px')
     await expect(bottomOf(send)).toBeLessThanOrEqual(bottomOf(column))
+  },
+}
+
+/**
+ * The same phone with a taller keyboard: the box stops at two lines, so that
+ * it and Send stay above the keyboard however long the message is.
+ */
+export const TightScreen: Story = {
+  ...ShortScreen,
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread('owner', {}, ownerItems),
+    items: ownerItems,
+    task: bookedTask,
+    height: '181px',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const composer = await canvas.findByRole('textbox', {
+      name: 'Message Jordan Lee',
+    })
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-thread-pin="pin.booking"]'),
+      ).toBeVisible(),
+    )
+    await userEvent.type(composer, THREE_LINES)
+    expectPx(composer.getBoundingClientRect().height, 64)
+    for (const part of [composer, canvas.getByRole('button', { name: 'Send' })])
+      await expect(part.getBoundingClientRect().bottom).toBeLessThanOrEqual(181)
   },
 }
 
@@ -1816,6 +1847,46 @@ export const ReadingBackStaysPut: Story = {
   },
 }
 
+const sideways = liveThread(historyThread, history)
+
+/**
+ * A phone held sideways with its keyboard open leaves the messages less tall
+ * than "New message" is: it waits for the keyboard to close, and never covers
+ * the booking.
+ */
+export const NewMessageWaitsForRoom: Story = {
+  ...viewportAt(844, 390),
+  decorators: [
+    sideways.decorator,
+    ...messagesStory({
+      viewer: 'owner',
+      thread: historyThread,
+      items: history,
+      task: bookedTask,
+      height: 'var(--story-h, 390px)',
+      threadRequest: 'loading',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    sideways.arrive()
+    const timeline = timelineOf(await canvas.findByRole('log'))
+    const button = () => canvas.queryByRole('button', { name: 'New message' })
+    await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+    timeline.scrollTop = 1000
+    await frame()
+    await frame()
+    canvasElement.style.setProperty('--story-h', '181px')
+    await waitFor(() => expect(timeline.clientHeight).toBeLessThan(56))
+    sideways.receive(fromThem('in-1', 'Running late'))
+    await within(timeline).findByText('Running late')
+    await frame()
+    await expect(button()).toBeNull()
+    canvasElement.style.removeProperty('--story-h')
+    await waitFor(() => expect(button()).toBeVisible())
+  },
+}
+
 const paging = liveThread(historyThread, history, {
   older: [1, 2, 3].map((n) =>
     conversationMessage(
@@ -1881,6 +1952,62 @@ export const LoadsEarlierQuietly: Story = {
     await expect(
       canvas.queryByRole('button', { name: 'New message' }),
     ).toBeNull()
+  },
+}
+
+/** Presses Load earlier at the top of the thread; the older page stays away. */
+async function askForEarlier(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  paging.arrive()
+  const log = await canvas.findByRole('log')
+  const timeline = timelineOf(log)
+  await waitFor(() =>
+    expect(log.parentElement?.getAnimations()).toHaveLength(0),
+  )
+  await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+  timeline.scrollTop = 0
+  await frame()
+  await userEvent.click(canvas.getByRole('button', { name: 'Load earlier' }))
+  await waitFor(() => expect(log).toHaveAttribute('aria-live', 'off'))
+  return { canvas, log, timeline }
+}
+
+/**
+ * A message lands while the older page is on its way: who reads back keeps the
+ * line they are on, when it lands and when the page does.
+ */
+export const TheyWriteWhileEarlierLoads: Story = {
+  decorators: LoadsEarlierQuietly.decorators,
+  play: async ({ canvasElement }) => {
+    const { log } = await askForEarlier(canvasElement)
+    const first = log.querySelector(':scope > :not([data-day])') as HTMLElement
+    const top = () => first.getBoundingClientRect().top
+    const before = top()
+    paging.receive(fromThem('in-1', 'A long line for them.\n'.repeat(5)))
+    await within(log).findByText(/A long line for them/)
+    expectPx(top(), before, 'as their message lands')
+    paging.arriveOlder()
+    await within(log).findByText('From long ago 1')
+    await frame()
+    expectPx(top(), before, 'as the older page lands')
+  },
+}
+
+/** Your own message sent meanwhile took you to the end: the older page leaves you there. */
+export const YouWriteWhileEarlierLoads: Story = {
+  decorators: LoadsEarlierQuietly.decorators,
+  play: async ({ canvasElement }) => {
+    const { canvas, log, timeline } = await askForEarlier(canvasElement)
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Message Jordan Lee' }),
+      'See you at two{Enter}',
+    )
+    await within(log).findByText('See you at two')
+    await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+    paging.arriveOlder()
+    await within(log).findByText('From long ago 1')
+    await frame()
+    await expect(fromEndOf(timeline)).toBeLessThanOrEqual(1)
   },
 }
 
@@ -2041,7 +2168,7 @@ function asAPhone() {
   const real = window.matchMedia
   window.matchMedia = (query) => {
     const list = real.call(window, query)
-    return query === '(hover: none) and (pointer: coarse)'
+    return query === FINGER_MQ
       ? Object.defineProperty(list, 'matches', { value: true })
       : list
   }
@@ -2072,5 +2199,34 @@ export const EnterOnAPhone: Story = {
     await within(log).findByText(/One\s+two/)
     await expect(composer).toHaveValue('')
     await expect(composer).toHaveFocus()
+  },
+}
+
+/**
+ * The Enter that picks a word while writing Chinese is not Send. Safari sends
+ * it after the word is in, marked only by its key code.
+ */
+export const EnterThatPicksAWord: Story = {
+  decorators: EnterOnAPhone.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const log = await canvas.findByRole('log')
+    const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+    await userEvent.type(composer, '你好')
+    const enter = (keyCode: number) =>
+      composer.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          keyCode,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    enter(229)
+    await frame()
+    await expect(composer).toHaveValue('你好')
+    enter(13)
+    await within(log).findByText('你好')
+    await expect(composer).toHaveValue('')
   },
 }

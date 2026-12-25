@@ -68,6 +68,8 @@ export const ThreadOpen: Story = {
     await expect(
       canvas.getByRole('textbox', { name: 'Message Jordan Lee' }),
     ).toBeVisible()
+    // The page opened on it, so nothing moves in.
+    await expect(canvasElement.querySelector('[data-arrives]')).toBeNull()
   },
 }
 
@@ -505,6 +507,7 @@ export const PhoneThreadCoversTheBar: Story = {
     await expect(back).toHaveFocus()
     await expect(bar).toHaveProperty('inert', true)
     await expect(heights()).toEqual(atRest)
+    await expect(panes[1].getAnimations()).not.toEqual([])
     await waitFor(() => expect(bar).not.toBeVisible())
     await waitFor(() => expect(panes[0]).not.toBeVisible())
     const box = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
@@ -533,6 +536,99 @@ export const PhoneThreadByItsAddress: Story = {
     await expect(bar.getAnimations({ subtree: true })).toEqual([])
     await expect(pane.getAnimations()).toEqual([])
     await expect(pane).toBeVisible()
+    await expect(document.body).toHaveFocus()
+    // At rest a new place is taken at once, as when the window crosses `lg`.
+    await expect(getComputedStyle(pane).transitionProperty).toBe('none')
+  },
+}
+
+/** Desktop: a conversation chosen from the inbox moves into its pane. */
+export const ChosenThreadArrives: Story = {
+  ...phoneShell,
+  ...viewportAt(1280),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('link', { name: /Jordan Lee/ }),
+    )
+    await canvas.findByRole('log')
+    await expect(canvasElement.querySelector('[data-arrives]')).not.toBeNull()
+  },
+}
+
+/**
+ * A phone held sideways, a keyboard and a long inbox: Back goes to the row of
+ * the thread that was left, and the list scrolls until it shows.
+ */
+export const PhoneBackToARowOutOfSight: Story = {
+  ...phoneShell,
+  ...viewportAt(844, 390),
+  decorators: messagesStory({
+    viewer: 'owner',
+    inbox: longInbox,
+    threadRequest: 'loading',
+    height: '100vh',
+  }),
+  render: () => <ScreenInShell startId="long-21" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const back = await canvas.findByRole('link', { name: 'Back to messages' })
+    back.focus()
+    await userEvent.keyboard('{Enter}')
+    const inboxPane = inboxPaneOf(canvasElement)
+    const row = inboxPane.querySelector(
+      '[data-thread-row="long-21"]',
+    ) as HTMLElement
+    await expect(row).toHaveFocus()
+    const [view, at] = [inboxPane, row].map((el) => el.getBoundingClientRect())
+    await expect(at.top).toBeGreaterThanOrEqual(view.top)
+    await expect(at.bottom).toBeLessThanOrEqual(view.bottom)
+    // The list alone moved: neither pane went sideways.
+    await expect(inboxPane.parentElement).toHaveProperty('scrollLeft', 0)
+  },
+}
+
+/** The thread's request fails after a while, and again after Try again. */
+const failsLate = messagesStory({
+  viewer: 'owner',
+  inbox,
+  threadRequest: 'loading',
+  responses: { MessageThread: { kind: 'networkError', afterMs: 300 } },
+  height: '100vh',
+})
+
+/**
+ * A thread opened from the inbox has the focus on Back. When it can't load,
+ * Back goes with the header and the focus is on Try again, each time.
+ */
+export const PhoneThreadThatFailsKeepsFocus: Story = {
+  ...phoneShell,
+  decorators: failsLate,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('link', { name: /Jordan Lee/ }),
+    )
+    await expect(
+      canvas.getByRole('link', { name: 'Back to messages' }),
+    ).toHaveFocus()
+    const again = await canvas.findByRole('button', { name: 'Try again' })
+    await expect(again).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(again).not.toBeInTheDocument())
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Try again' })).toHaveFocus(),
+    )
+  },
+}
+
+/** Opened by its address, a thread that can't load moves no focus either. */
+export const ThreadByItsAddressFails: Story = {
+  ...phoneShell,
+  decorators: failsLate,
+  render: () => <ScreenInShell startId={STORY_THREAD_ID} />,
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: 'Try again' })
     await expect(document.body).toHaveFocus()
   },
 }

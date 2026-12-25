@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { FINGER_MQ } from '@/theme/breakpoints'
+
 import { createWorkersAreaMapController } from './workersAreaMap'
 
 /** The options each map was made with. */
@@ -27,7 +29,7 @@ async function mapFor(finger: boolean) {
   made.length = 0
   vi.stubGlobal('window', {
     matchMedia: (query: string) => ({
-      matches: finger && query === '(pointer: coarse)',
+      matches: finger && query === FINGER_MQ,
     }),
   })
   createWorkersAreaMapController({

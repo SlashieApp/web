@@ -377,6 +377,8 @@ function InboxResultStatus({ noMatches, t }: { noMatches: boolean; t: Copy }) {
     )
     return () => clearTimeout(timer)
   }, [searchText, filter])
+  // Something matches again: the next time nothing does has to settle too.
+  if (settledEmpty && !noMatches) setSettledEmpty(false)
 
   return (
     <VisuallyHidden aria-live="polite" data-inbox-status="">

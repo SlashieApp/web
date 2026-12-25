@@ -26,18 +26,21 @@ const FADE_MS = sdlMotion.duration.base
  * ends, so it takes no focus and is not read out. A slide that is interrupted
  * turns round from where it is (a CSS transition). Reduced motion: the thread
  * fades in and out where it is. From `lg` up the panes sit side by side and
- * none of this applies.
+ * none of this applies. At rest there is no transition, so a window dragged
+ * across `lg` puts each pane in its place at once.
  *
  * The bottom bar is over both panes, so it is covered by the same slide
  * (`MobileBottomNav`), and the inbox keeps the bar's room itself: neither pane
  * changes height as a thread opens or closes (FE-747).
  */
 const phonePaneCss = {
-  inbox: (open: boolean) => ({
+  inbox: (open: boolean, sliding: boolean) => ({
     [ONE_PANE]: {
       visibility: open ? 'hidden' : 'visible',
       // Stay visible under the thread until it has covered the inbox.
-      transition: `visibility 0s linear ${open ? sdlMotion.duration.push : '0s'}`,
+      transition: sliding
+        ? `visibility 0s linear ${open ? sdlMotion.duration.push : '0s'}`
+        : 'none',
       '@media (prefers-reduced-motion: reduce)': {
         transitionDelay: open ? FADE_MS : '0s',
       },
@@ -45,7 +48,7 @@ const phonePaneCss = {
     // The bar steps aside for the keyboard, and so does its room.
     [WHILE_TYPING]: { marginBottom: 0 },
   }),
-  thread: (open: boolean) => ({
+  thread: (open: boolean, sliding: boolean) => ({
     [ONE_PANE]: {
       position: 'absolute',
       inset: 0,
@@ -53,11 +56,15 @@ const phonePaneCss = {
       background: 'var(--chakra-colors-bg-surface)',
       transform: open ? 'translateX(0)' : 'translateX(100%)',
       visibility: open ? 'visible' : 'hidden',
-      transition: `transform ${PUSH}, visibility 0s linear ${open ? '0s' : sdlMotion.duration.push}`,
+      transition: sliding
+        ? `transform ${PUSH}, visibility 0s linear ${open ? '0s' : sdlMotion.duration.push}`
+        : 'none',
       '@media (prefers-reduced-motion: reduce)': {
         transform: 'none',
         opacity: open ? 1 : 0,
-        transition: `opacity ${FADE_MS} ${sdlMotion.easing.standard}, visibility 0s linear ${open ? '0s' : FADE_MS}`,
+        transition: sliding
+          ? `opacity ${FADE_MS} ${sdlMotion.easing.standard}, visibility 0s linear ${open ? '0s' : FADE_MS}`
+          : 'none',
       },
     },
   }),
@@ -100,10 +107,13 @@ function useFocusFollowsPane(threadId: string | null) {
       pane.tabIndex = -1
       target = pane
     }
+    const byKeyboard = !pointerRef.current
     target.focus({
       preventScroll: true,
-      focusVisible: !pointerRef.current,
+      focusVisible: byKeyboard,
     } as FocusOptions)
+    // A message sent from the thread has moved its row to the top of the list.
+    if (byKeyboard && !threadId) target.scrollIntoView({ block: 'nearest' })
   }, [threadId])
 
   return {
@@ -132,15 +142,22 @@ export function MessagesScreen({ threadId }: { threadId: string | null }) {
   // On a phone the thread you leave stays in its pane while it slides away.
   const [leavingId, setLeavingId] = useState<string | null>(null)
   const [lastId, setLastId] = useState(threadId)
+  // Which move this is; 0 is the page as it opened, where nothing moves.
+  const [move, setMove] = useState(0)
+  const [restedAt, setRestedAt] = useState(0)
   if (threadId !== lastId) {
     setLastId(threadId)
     setLeavingId(threadId == null && isPhone ? lastId : null)
+    setMove(move + 1)
   }
+  const sliding = move !== restedAt
   useEffect(() => {
-    if (leavingId == null) return
-    const timer = setTimeout(() => setLeavingId(null), PUSH_MS)
+    const timer = setTimeout(() => {
+      setLeavingId(null)
+      setRestedAt(move)
+    }, PUSH_MS)
     return () => clearTimeout(timer)
-  }, [leavingId])
+  }, [move])
   const paneId = threadId ?? leavingId
   const focusFollowsPane = useFocusFollowsPane(threadId)
 
@@ -174,7 +191,7 @@ export function MessagesScreen({ threadId }: { threadId: string | null }) {
           _focusVisible={{ outline: 'none' }}
           borderRightWidth={{ base: 0, lg: '1px' }}
           borderColor="border.default"
-          css={{ ...phonePaneCss.inbox(open), ...inboxScrollCss }}
+          css={{ ...phonePaneCss.inbox(open, sliding), ...inboxScrollCss }}
         >
           <ThreadList selectedId={threadId} />
         </Box>
@@ -185,9 +202,13 @@ export function MessagesScreen({ threadId }: { threadId: string | null }) {
           minH={0}
           minW={0}
           _focusVisible={{ outline: 'none' }}
-          css={phonePaneCss.thread(open)}
+          css={phonePaneCss.thread(open, sliding)}
         >
-          <ThreadView key={paneId ?? 'none'} threadId={paneId} />
+          <ThreadView
+            key={paneId ?? 'none'}
+            threadId={paneId}
+            arrives={move > 0}
+          />
         </Box>
       </Box>
     </PageContainer>

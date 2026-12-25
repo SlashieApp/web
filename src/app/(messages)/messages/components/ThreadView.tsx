@@ -6,6 +6,7 @@ import {
   HStack,
   Skeleton,
   Stack,
+  type StackProps,
   Text,
   VisuallyHidden,
 } from '@chakra-ui/react'
@@ -45,15 +46,17 @@ import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetail
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { WEB_MQ } from '@/theme/breakpoints'
+import { FINGER_MQ, WEB_MQ } from '@/theme/breakpoints'
 import { messageBoxField, sdlFocusRing, sdlMotion } from '@/theme/styles'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
+import { isComposing } from '@/utils/isComposing'
 import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import { Button, Link, Textarea } from '@ui'
 
 import {
   SHORT_THREAD,
+  SHORT_THREAD_STEPS,
   lastRowPb,
   rowPx,
   threadColumn,
@@ -91,13 +94,11 @@ type Copy = (typeof bag)['en']
 const MESSAGE_MAX = 2000
 
 /**
- * The tallest the message box gets before it scrolls: about seven lines, or
- * three in a short thread, where the rest is for the messages.
+ * The tallest the message box gets before it scrolls: about seven lines, three
+ * in a short thread, where the rest is for the messages, and two in a tight
+ * one, where a third would go behind the keyboard.
  */
-const BOX_MAX_H = { rest: '160px', short: '88px' } as const
-
-/** A finger is the main way in: a phone, or a tablet on its own. */
-const FINGER_MQ = '(hover: none) and (pointer: coarse)'
+const BOX_MAX_H = { rest: '160px', short: '88px', tight: '64px' } as const
 
 /** Asked when a key or a tap arrives, so a trackpad plugged in since counts. */
 const mainPointerIsFinger = () => window.matchMedia(FINGER_MQ).matches
@@ -166,8 +167,11 @@ function Composer({
         minW={0}
         minH="var(--box-h, 0px)"
         css={{
-          [SHORT_THREAD]: {
+          [SHORT_THREAD_STEPS.short]: {
             minH: `min(var(--box-h, 0px), ${BOX_MAX_H.short})`,
+          },
+          [SHORT_THREAD_STEPS.tight]: {
+            minH: `min(var(--box-h, 0px), ${BOX_MAX_H.tight})`,
           },
         }}
       >
@@ -180,8 +184,7 @@ function Composer({
           // not suit this box, and would flash as the thread lands.
           _disabled={{ cursor: 'default' }}
           onKeyDown={(e: KeyboardEvent<HTMLTextAreaElement>) => {
-            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing)
-              return
+            if (e.key !== 'Enter' || e.shiftKey || isComposing(e)) return
             // On a phone Enter makes a line, and only Send sends (FE-753).
             if (mainPointerIsFinger()) return
             e.preventDefault()
@@ -195,7 +198,8 @@ function Composer({
           css={{
             // The field's own rule, which this prop would take away.
             fieldSizing: 'content',
-            [SHORT_THREAD]: { maxH: BOX_MAX_H.short },
+            [SHORT_THREAD_STEPS.short]: { maxH: BOX_MAX_H.short },
+            [SHORT_THREAD_STEPS.tight]: { maxH: BOX_MAX_H.tight },
           }}
           autoresize
           {...messageBoxField}
@@ -331,6 +335,7 @@ function placeIn(timeline: HTMLElement) {
  *
  * From `lg` only: on a phone the whole pane slides in. `markArrival` decides
  * once, as the element mounts, so a window dragged across `lg` replays nothing.
+ * A page that opens on a conversation has it there from the start.
  */
 const threadArriveCss = {
   header: {
@@ -425,7 +430,7 @@ function focusItem(item: HTMLElement | null | undefined) {
   item.focus({ preventScroll: true })
 }
 
-function Centered({ children }: { children: ReactNode }) {
+function Centered(props: StackProps) {
   return (
     <Stack
       flex={1}
@@ -434,16 +439,50 @@ function Centered({ children }: { children: ReactNode }) {
       gap={3}
       px={rowPx(6)}
       textAlign="center"
-    >
-      {children}
-    </Stack>
+      {...props}
+    />
   )
 }
 
 /**
+ * A thread that had the focus and then could not load hands it on to Try again,
+ * not to the top of the page (FE-747). One opened by its address never had it,
+ * so nothing moves.
+ */
+function useFocusToRetry() {
+  const insideRef = useRef(false)
+  const retryRef = useCallback((button: HTMLButtonElement | null) => {
+    const lost = document.activeElement === document.body
+    if (button && insideRef.current && lost)
+      button.focus({ preventScroll: true })
+  }, [])
+  /** For whatever the thread shows. */
+  const watched = {
+    onFocus: () => {
+      insideRef.current = true
+    },
+    // Not heard for what React takes off the page itself.
+    onBlur: () => {
+      insideRef.current = false
+    },
+  }
+  return { retryRef, watched }
+}
+
+/** On the timeline's frame, so that the button over it can ask {@link NO_ROOM}. */
+const timelineFrame = {
+  containerType: 'size',
+  containerName: 'timeline',
+} as const
+
+/** For `css`: the messages are not as tall as the button. */
+const NO_ROOM = '@container timeline (height < 3.5rem)'
+
+/**
  * Over the foot of the timeline while something has arrived below the reader
  * (FE-747). It fades in and out and takes no room. It is not read out: the log
- * has read the message already.
+ * has read the message already. With no room for it (a phone held sideways, its
+ * keyboard open) it would cover the pin, so it waits.
  */
 function NewMessageButton({
   ref,
@@ -466,6 +505,7 @@ function NewMessageButton({
       pointerEvents="none"
       opacity={shown ? 1 : 0}
       visibility={shown ? 'visible' : 'hidden'}
+      css={{ [NO_ROOM]: { display: 'none' } }}
       // Hidden only once it has faded out.
       transition={
         shown
@@ -495,7 +535,14 @@ function NewMessageButton({
  * composer with a quote's or the booking's detail and actions. What shows is
  * the thread's named view (`getThreadView`, views/README.md).
  */
-export function ThreadView({ threadId }: { threadId: string | null }) {
+export function ThreadView({
+  threadId,
+  arrives = true,
+}: {
+  threadId: string | null
+  /** It takes the place of what the pane showed, and moves in. */
+  arrives?: boolean
+}) {
   const t = useI11n(bag)
   const errorMessage = useApiErrorMessage(t.serverErrors)
   const locale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
@@ -532,6 +579,8 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
     outboxStore.get,
     outboxStore.getServer,
   )
+
+  const { retryRef, watched } = useFocusToRetry()
 
   const thread = data?.thread ?? null
   const items = data?.threadItems ?? []
@@ -689,8 +738,10 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
       placeRef.current?.atEnd ?? true,
     )
     tailRef.current = next
-    if (move === 'end') el.scrollTop = el.scrollHeight
-    else if (move === 'offer') setNewBelow(true)
+    if (move === 'end') {
+      el.scrollTop = el.scrollHeight
+      placeRef.current = placeIn(el)
+    } else if (move === 'offer') setNewBelow(true)
   }, [threadId, newestId, newestIsMine, unsentKey])
 
   const goToEnd = () => {
@@ -742,8 +793,15 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
     const el = scrollRef.current
     if (!oldest || earlier === 'loading') return
     setEarlier('loading')
-    const fromBottom = el ? el.scrollHeight - el.scrollTop : 0
     const wasFirst = logRef.current?.querySelector<HTMLElement>(LOG_ITEM)
+    /** How far down the conversation that row is, wherever it is scrolled to. */
+    const firstAt = () =>
+      el && wasFirst
+        ? el.scrollTop +
+          wasFirst.getBoundingClientRect().top -
+          el.getBoundingClientRect().top
+        : 0
+    const firstWasAt = firstAt()
     // Apollo puts the older rows on screen some time after `fetchMore` answers.
     const olderShown = new Promise<void>((resolve) => {
       olderShownRef.current = resolve
@@ -760,8 +818,13 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
         // Gone now, so that the reader is put back without it.
         flushSync(() => setExhausted(true))
       }
-      // Keep the reader where they were after older items land on top.
-      if (el) el.scrollTop = el.scrollHeight - fromBottom
+      // Keep the reader where they were as the older items landed on top. They
+      // may have scrolled, sent or been sent something in the meantime.
+      const place = placeRef.current
+      if (el && place)
+        el.scrollTop = place.atEnd
+          ? el.scrollHeight
+          : place.foot - place.height + firstAt() - firstWasAt
     } catch (error) {
       // The button stays, to try again.
       showAppToast({ title: errorMessage(error, t.loadError), type: 'error' })
@@ -807,7 +870,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
 
   if (config.layout === 'status') {
     return (
-      <Centered>
+      <Centered {...watched}>
         <Stack gap={1} role={config.retry ? 'alert' : undefined}>
           <Text fontSize="sm" fontWeight={config.body ? 500 : 400}>
             {t[config.title]}
@@ -820,7 +883,12 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
         </Stack>
         <HStack gap={3}>
           {config.retry ? (
-            <Button size="sm" variant="secondary" onClick={() => refetch()}>
+            <Button
+              ref={retryRef}
+              size="sm"
+              variant="secondary"
+              onClick={() => refetch()}
+            >
               {t.retry}
             </Button>
           ) : null}
@@ -852,14 +920,15 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
     (item) => item.flashKind === FlashKind.InvoiceSent,
   )?.id
 
+  const arrivalRef = arrives ? markArrival : undefined
   const conversation = (
     <>
       {pins ? <ThreadAttentionRefresh key={shown.task?.id} /> : null}
-      <Box ref={markArrival} css={threadArriveCss.header}>
+      <Box ref={arrivalRef} css={threadArriveCss.header}>
         <ThreadHeader thread={shown} onToggleBlock={() => void toggleBlock()} />
       </Box>
 
-      <Stack flex={1} minH={0} gap={0} position="relative">
+      <Stack flex={1} minH={0} gap={0} position="relative" {...timelineFrame}>
         <Box
           ref={timelineRef}
           css={TIMELINE_TOP_FADE}
@@ -883,7 +952,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
               very short thread it would push the message box off the screen. */}
           <Box py={4}>
             {thread ? (
-              <Stack gap={3} ref={markArrival} css={threadArriveCss.body}>
+              <Stack gap={3} ref={arrivalRef} css={threadArriveCss.body}>
                 {items.length >= THREAD_PAGE_SIZE && !exhausted ? (
                   <Button
                     ref={earlierRef}
@@ -968,7 +1037,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
 
   if (!pins || !shown.task) {
     return (
-      <Stack flex={1} minH={0} gap={0} {...threadColumn}>
+      <Stack flex={1} minH={0} gap={0} {...threadColumn} {...watched}>
         {conversation}
       </Stack>
     )
@@ -990,6 +1059,7 @@ export function ThreadView({ threadId }: { threadId: string | null }) {
         position="relative"
         overflow="hidden"
         {...threadColumn}
+        {...watched}
       >
         <ThreadSheetProvider
           container={columnRef}

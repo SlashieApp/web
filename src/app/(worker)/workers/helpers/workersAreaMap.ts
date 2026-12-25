@@ -1,10 +1,10 @@
 import type { MapOptions, Map as MapboxMap } from 'mapbox-gl'
 
-import { FINGER_POINTER_MQ } from '@/app/(stepflow)/tasks/create/helpers/mapGestures'
 import {
   syncZoneCircle,
   zoneCirclePolygon,
 } from '@/app/(task)/helpers/taskMap/zoneCircle'
+import { FINGER_MQ } from '@/theme/breakpoints'
 import { ensureMapboxStyles } from '@/utils/ensureMapboxStyles'
 
 const DEFAULT_STYLE = 'mapbox://styles/mapbox/streets-v12'
@@ -97,7 +97,7 @@ export function createWorkersAreaMapController(args: {
         center: [lng, lat],
         zoom: 11,
         attributionControl: false,
-        cooperativeGestures: window.matchMedia(FINGER_POINTER_MQ).matches,
+        cooperativeGestures: window.matchMedia(FINGER_MQ).matches,
         locale: args.locale,
       })
       m.scrollZoom.disable()

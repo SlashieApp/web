@@ -528,8 +528,22 @@ export const NoResultsIsSaidOnce: Story = {
     await waitFor(() =>
       expect(status).toHaveTextContent('No conversations match'),
     )
-    observer.disconnect()
     await expect(said).toEqual(['No conversations match'])
+
+    // Rows, then none again within the pause: that has to settle too.
+    await userEvent.clear(within(canvasElement).getByRole('searchbox'))
+    await typeSearch(canvasElement, 'garden')
+    await typeSearch(canvasElement, 'q')
+    await expect(status).toBeEmptyDOMElement()
+    await waitFor(() =>
+      expect(status).toHaveTextContent('No conversations match'),
+    )
+    observer.disconnect()
+    await expect(said).toEqual([
+      'No conversations match',
+      '',
+      'No conversations match',
+    ])
 
     await userEvent.click(
       within(canvasElement).getByRole('button', { name: 'Clear search' }),
