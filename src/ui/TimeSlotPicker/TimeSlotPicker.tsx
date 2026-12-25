@@ -1,7 +1,14 @@
 'use client'
 
 import { Box, Flex, HStack, Stack, Text, chakra } from '@chakra-ui/react'
-import { type ChangeEvent, useCallback, useRef } from 'react'
+import {
+  type ChangeEvent,
+  type MouseEvent,
+  useCallback,
+  useId,
+  useRef,
+} from 'react'
+import { flushSync } from 'react-dom'
 import { LuPlus, LuX } from 'react-icons/lu'
 
 import { useLocale } from '@/i18n/LocaleProvider'
@@ -73,6 +80,7 @@ function DayStrip({
   locale,
   now,
   missing,
+  errorId,
 }: {
   value: string
   onChange: (ymd: string) => void
@@ -80,6 +88,8 @@ function DayStrip({
   now: Date
   /** No day is picked and one is needed: where the focus goes. */
   missing: boolean
+  /** The line that says so, once it shows. */
+  errorId?: string
 }) {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const chosen = value ? new Date(`${value}T12:00:00`) : null
@@ -146,6 +156,7 @@ function DayStrip({
             {month.map((d) => {
               const ymd = toYmd(d)
               const selected = value === ymd
+              const takesFocus = missing && d.getTime() === start.getTime()
               return (
                 <DayButton
                   key={ymd}
@@ -156,9 +167,8 @@ function DayStrip({
                     day: 'numeric',
                     month: 'long',
                   })}
-                  data-slot-missing={
-                    missing && d.getTime() === start.getTime() ? '' : undefined
-                  }
+                  data-slot-missing={takesFocus ? '' : undefined}
+                  aria-describedby={takesFocus ? errorId : undefined}
                   className="group"
                   display="flex"
                   flexDirection="column"
@@ -263,12 +273,22 @@ export function TimeSlotPicker({
     )
   }
 
+  /** On to the new time's days: at the most times, the button goes. */
+  const addSlot = (event: MouseEvent<HTMLElement>) => {
+    const picker = event.currentTarget.closest('[data-focus-group]')
+    flushSync(() => onChange([...slots, emptyTimeSlotDraft()]))
+    picker
+      ?.querySelector<HTMLElement>('fieldset:last-of-type [aria-pressed]')
+      ?.focus()
+  }
+
   const several = slots.length > 1
   // Each time's own key, by position: a removal takes its key with it, so the
   // time that is left keeps its block and where its days are scrolled to. A
   // draft has no id of its own.
   const keys = useRef<number[]>([])
   const nextKey = useRef(0)
+  const id = useId()
   while (keys.current.length < slots.length) {
     keys.current.push(nextKey.current++)
   }
@@ -281,6 +301,7 @@ export function TimeSlotPicker({
           const error = showErrors ? problem : null
           const heading = copy.slotHeading.replace('{n}', String(index + 1))
           const needsDay = problem != null && !slot.date
+          const errorId = error ? `${id}-${keys.current[index]}` : undefined
           return (
             <Box
               key={keys.current[index]}
@@ -320,6 +341,7 @@ export function TimeSlotPicker({
                   locale={locale}
                   now={now}
                   missing={needsDay}
+                  errorId={errorId}
                 />
                 <Stack gap="form.controlToHelper">
                   <Flex
@@ -336,6 +358,7 @@ export function TimeSlotPicker({
                           data-slot-missing={
                             problem != null && !needsDay ? '' : undefined
                           }
+                          aria-describedby={needsDay ? undefined : errorId}
                           onChange={(e: ChangeEvent<HTMLInputElement>) =>
                             update(index, { time: e.target.value })
                           }
@@ -373,7 +396,9 @@ export function TimeSlotPicker({
                     </Box>
                   </Flex>
                   {error ? (
-                    <FormErrorText>{copy.errors[error]}</FormErrorText>
+                    <FormErrorText id={errorId}>
+                      {copy.errors[error]}
+                    </FormErrorText>
                   ) : null}
                 </Stack>
               </FormStack>
@@ -387,7 +412,7 @@ export function TimeSlotPicker({
           variant="secondary"
           alignSelf="flex-start"
           data-focus-add=""
-          onClick={() => onChange([...slots, emptyTimeSlotDraft()])}
+          onClick={addSlot}
         >
           <LuPlus aria-hidden />
           {copy.addSlot}

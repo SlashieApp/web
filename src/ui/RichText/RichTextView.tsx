@@ -13,6 +13,8 @@ import {
 /** A description's paragraphs and lists: one look while it is written and read. */
 export const richTextCss = {
   '& p': { margin: 0 },
+  // The page's reset sets the font of `i` and `em` back too.
+  '& i, & em': { fontStyle: 'italic' },
   '& ul, & ol': { margin: 0, paddingInlineStart: '1.25rem' },
   // The page's reset takes the bullets and numbers away; the app shows them.
   '& ul': { listStyleType: 'disc' },

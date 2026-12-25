@@ -16,6 +16,7 @@ type Context = Format & { keepsLines: boolean }
 const SKIPPED = new Set([
   'script',
   'style',
+  'title',
   'template',
   'noscript',
   'iframe',
@@ -25,12 +26,16 @@ const SKIPPED = new Set([
   'select',
 ])
 
-/** Elements that start a line and end it: a table's cells count. */
+/** Elements that start a line and end it. A table's row is one line. */
 const BLOCKS = new Set(
-  'address article aside blockquote caption center dd div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav p pre section table tbody td tfoot th thead tr'.split(
+  'address article aside blockquote caption center dd div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav p pre section table tbody tfoot thead tr'.split(
     ' ',
   ),
 )
+
+const BOLD = /^(bold|bolder|[6-9]\d\d)$/
+const NOT_BOLD = /^(normal|lighter|[1-5]\d\d)$/
+const ITALIC = /^(italic|oblique)/
 
 function escapeText(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -39,17 +44,19 @@ function escapeText(text: string): string {
 /**
  * The format inside an element. A style wins over the tag: Google Docs wraps a
  * whole copy in a `<b>` that is not bold, and marks bold words with a style.
+ * One that names no format ("inherit", as in the box's own list) says nothing.
  */
 function formatInside(element: HTMLElement, around: Context): Context {
   const tag = element.localName
   const { fontWeight, fontStyle, textDecoration, whiteSpace } = element.style
   return {
-    b: fontWeight
-      ? /^(bold|bolder|[6-9]00)$/.test(fontWeight)
-      : around.b || tag === 'b' || tag === 'strong',
-    i: fontStyle
-      ? fontStyle !== 'normal'
-      : around.i || tag === 'i' || tag === 'em',
+    b:
+      BOLD.test(fontWeight) ||
+      (!NOT_BOLD.test(fontWeight) &&
+        (around.b || tag === 'b' || tag === 'strong')),
+    i:
+      ITALIC.test(fontStyle) ||
+      (fontStyle !== 'normal' && (around.i || tag === 'i' || tag === 'em')),
     u: around.u || tag === 'u' || textDecoration.includes('underline'),
     keepsLines:
       around.keepsLines || tag === 'pre' || whiteSpace.startsWith('pre'),
@@ -59,26 +66,24 @@ function formatInside(element: HTMLElement, around: Context): Context {
 /** The page's HTML as lines, lists and bold, italic or underlined words. */
 function fromHtml(html: string): string {
   let out = ''
-  /** A block started or ended: the next words go on a new line. */
-  let lineEnded = false
-  /** White space in the source, kept only if a word follows on the line. */
-  let space = false
+  /** What parts the words so far from the next: a line, a space, nothing. */
+  let gap = '' as '<br>' | ' ' | ''
+  /** In a table's cell, until its first words: no block starts a line there. */
+  let cellOpens = false
 
   const atLineStart = () =>
-    !out || ['<br>', '<li>', '</ul>', '</ol>'].some((tag) => out.endsWith(tag))
+    ['<br>', '<li>', '</ul>', '</ol>'].some((tag) => out.endsWith(tag))
   const put = (piece: string) => {
-    if (!atLineStart()) {
-      if (lineEnded) out += '<br>'
-      else if (space) out += ' '
-    }
-    lineEnded = false
-    space = false
+    // Before the first words only the copy's own space counts, not a line.
+    if ((out || gap === ' ') && !atLineStart()) out += gap
+    gap = ''
+    cellOpens = false
     out += piece
   }
   /** A list's own tags start their line by themselves. */
   const putListTag = (tag: string) => {
-    lineEnded = false
-    space = false
+    gap = ''
+    cellOpens = false
     out += tag
   }
 
@@ -86,14 +91,14 @@ function fromHtml(html: string): string {
     const collapsed = text.replace(/[ \t\r\n\f]+/g, ' ')
     // Spaces only: a non-breaking space is a word's own and stays.
     const core = collapsed.replace(/^ | $/g, '')
-    if (collapsed.startsWith(' ')) space = true
+    if (collapsed.startsWith(' ')) gap ||= ' '
     if (!core) return
     let piece = escapeText(core)
     if (format.u) piece = `<u>${piece}</u>`
     if (format.i) piece = `<i>${piece}</i>`
     if (format.b) piece = `<b>${piece}</b>`
     put(piece)
-    if (collapsed.endsWith(' ')) space = true
+    if (collapsed.endsWith(' ')) gap = ' '
   }
 
   const walk = (node: Node, context: Context) => {
@@ -105,10 +110,19 @@ function fromHtml(html: string): string {
       })
       return
     }
+    if (node instanceof Comment) {
+      // Windows marks what was copied: the white space around it was not.
+      if (node.data === 'StartFragment') gap = ''
+      if (node.data === 'EndFragment') gap ||= '<br>'
+      return
+    }
     if (!(node instanceof Element)) return
     const element = node as HTMLElement
     const tag = element.localName
+    const style = element.getAttribute('style') ?? ''
     if (SKIPPED.has(tag) || element.style.display === 'none') return
+    // The bullet or number Word writes out in front of a list's item.
+    if (/mso-list:\s*ignore/i.test(style)) return
     if (tag === 'br') {
       put('<br>')
       return
@@ -127,35 +141,71 @@ function fromHtml(html: string): string {
       putListTag(`</${tag}>`)
       return
     }
+    // Word's list is paragraphs in a row, each with its own mark.
+    if (/mso-list:\s*l\d/i.test(style)) {
+      const mark = element.querySelector('[style*="Ignore"]')?.textContent ?? ''
+      const list = /^\s*\w+[.)]/.test(mark) ? 'ol' : 'ul'
+      putListTag(`<${list}><li>`)
+      children()
+      putListTag(`</li></${list}>`)
+      return
+    }
+    if (tag === 'td' || tag === 'th') {
+      cellOpens = true
+      children()
+      // An empty cell leaves the row as it was.
+      if (!cellOpens) gap = ' '
+      cellOpens = false
+      return
+    }
     const block = BLOCKS.has(tag)
-    if (block) {
-      lineEnded = true
-      space = false
-    }
+    if (block && !cellOpens) gap = '<br>'
     children()
-    if (block) {
-      lineEnded = true
-      space = false
-    }
+    if (block && !cellOpens) gap = '<br>'
   }
 
-  walk(new DOMParser().parseFromString(html, 'text/html').body, {
+  // Without a `<body>` of its own the parser drops a space the copy starts with.
+  const page = /<(html|body)\b/i.test(html) ? html : `<body>${html}`
+  walk(new DOMParser().parseFromString(page, 'text/html').body, {
     b: false,
     i: false,
     u: false,
     keepsLines: false,
   })
-  return out.replace(/(?:<br>)+$/, '')
+  // The space the copy ends with.
+  if (out && gap === ' ') put('')
+  return out.replace(/<\/(ul|ol)><\1>/g, '').replace(/(?:<br>)+$/, '')
 }
 
+/** Plain text as it was written: markup stays words, and spaces in a row show. */
 function fromText(text: string): string {
-  return escapeText(text.replace(/[\r\n]+$/, '')).replace(/\r\n?|\n/g, '<br>')
+  return escapeText(text)
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n+$/, '')
+    .replace(/ (?= )/g, '\u00a0')
+    .replace(/\n/g, '<br>')
 }
 
-/** The clipboard's or a drag's content, ready for the box. Empty: nothing. */
-export function richTextFromClipboard(data: DataTransfer): string {
-  const html = data.getData('text/html')
-  return sanitizeRichText(
-    (html && fromHtml(html)) || fromText(data.getData('text/plain')),
-  )
+/** With the caret in a list each line is an item, as it is when typed. */
+function forTheCaret(html: string): string {
+  const at = window.getSelection()?.anchorNode
+  const element = at instanceof Element ? at : at?.parentElement
+  const inList = element?.closest('[contenteditable] li') != null
+  if (!inList || !html.includes('<br>') || /<[uo]l>/.test(html)) return html
+  return html
+    .split('<br>')
+    .filter((line) => line.trim())
+    .map((line) => `<li>${line}</li>`)
+    .join('')
+}
+
+/**
+ * Puts the clipboard's or a drag's content where the caret is, as one Undo
+ * step, which writing `innerHTML` would not be.
+ */
+export function insertFromClipboard(data: DataTransfer) {
+  const html =
+    sanitizeRichText(fromHtml(data.getData('text/html'))) ||
+    fromText(data.getData('text/plain'))
+  if (html) document.execCommand('insertHTML', false, forTheCaret(html))
 }

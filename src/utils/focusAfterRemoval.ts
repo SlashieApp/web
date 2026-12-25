@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { SyntheticEvent } from 'react'
 import { flushSync } from 'react-dom'
 
 import { isTextField } from '@/utils/watchKeyboard'
@@ -14,7 +14,7 @@ import { isTextField } from '@/utils/watchKeyboard'
  * and the control that adds one `data-focus-add`.
  */
 export function removeKeepingFocus(
-  event: MouseEvent<HTMLElement>,
+  event: SyntheticEvent<HTMLElement>,
   remove: () => void,
 ) {
   const pressed = event.currentTarget
@@ -33,7 +33,8 @@ export function removeKeepingFocus(
   )
   // A tap never goes to a text field: it would open the keyboard. A press made
   // with the keyboard has no click count.
-  const addable = add && (event.detail === 0 || !isTextField(add))
+  const byKeyboard = (event.nativeEvent as UIEvent).detail === 0
+  const addable = add && (byKeyboard || !isTextField(add))
   const next = left[at] ?? left[at - 1] ?? (addable ? add : group)
   next?.focus({ preventScroll: true })
 }

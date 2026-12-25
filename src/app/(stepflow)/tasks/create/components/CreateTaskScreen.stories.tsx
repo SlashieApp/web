@@ -804,6 +804,21 @@ export const ReviewKeepsProChoicesWithPro: Story = {
   },
 }
 
+/** The two lines of the description that show are words, not the gap between them. */
+export const ReviewShowsTwoLinesOfWords: Story = {
+  decorators: [
+    atStep('review', {
+      ...answers,
+      description:
+        '<div>Fix the kitchen tap</div><div><br></div><div>Bring a washer</div>',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const words = await within(canvasElement).findByText(/Fix the kitchen tap/)
+    await expect(words.innerText).toBe('Fix the kitchen tap\nBring a washer')
+  },
+}
+
 /**
  * create.timingBudget on a new task: neither answer is picked and nothing shows
  * under them. Continue asks for one, brings the question into view, and stays

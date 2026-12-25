@@ -160,6 +160,11 @@ export function CreateTaskSummarySection({
     ? units.open
     : budgetPhrase(price, budgetUnitFromText(summary.budgetUnit), units)
   const payment = paymentMethodsLine(summary, paymentCopy)
+  // Two lines show: an empty one would take the place of words.
+  const description = richTextToPlain(summary.description).replace(
+    /\n{2,}/g,
+    '\n',
+  )
   const photos =
     summary.photoCount === 0
       ? s.noPhotos
@@ -214,9 +219,9 @@ export function CreateTaskSummarySection({
           editLabel={editLabel('photos')}
           onEdit={() => onEdit('photos')}
         >
-          {richTextToPlain(summary.description) ? (
+          {description ? (
             <Text color="text.muted" lineClamp={2} whiteSpace="pre-line">
-              {richTextToPlain(summary.description)}
+              {description}
             </Text>
           ) : null}
           {photos}

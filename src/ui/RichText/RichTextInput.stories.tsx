@@ -48,12 +48,19 @@ export const Empty: Story = {
   },
 }
 
-/** A saved description, with bold and a list, whose bullets show (FE-749). */
+/** A saved description: its bold, its italics and its bullets show (FE-749). */
 export const Filled: Story = {
-  args: { value: '<p>Fix the <b>tap</b></p><ul><li>Bring a washer</li></ul>' },
+  args: {
+    value:
+      '<p>Fix the <b>tap</b> <i>today</i></p><ul><li>Bring a washer</li></ul>',
+  },
   play: async ({ canvasElement }) => {
-    const item = within(canvasElement).getByText('Bring a washer')
+    const canvas = within(canvasElement)
+    const item = canvas.getByText('Bring a washer')
     await expect(getComputedStyle(item).listStyleType).toBe('disc')
+    await expect(getComputedStyle(canvas.getByText('today')).fontStyle).toBe(
+      'italic',
+    )
   },
 }
 
@@ -127,6 +134,12 @@ function emptyOut(editor: HTMLElement) {
   editor.focus()
   document.execCommand('selectAll')
   document.execCommand('delete')
+}
+
+/** A box nothing was written in: emptying a list leaves its last bullet. */
+function startAgain(editor: HTMLElement) {
+  emptyOut(editor)
+  editor.replaceChildren()
 }
 
 const lastValue = (onValue: unknown) =>
@@ -214,6 +227,11 @@ export const HintComesBack: Story = {
     await expect(hint()?.getBoundingClientRect().top).toBe(
       editor.getBoundingClientRect().top,
     )
+    // Enter takes the caret off that line, and the hint with it.
+    document.execCommand('insertParagraph')
+    await waitFor(() => expect(hint()).toBeNull())
+    emptyOut(editor)
+    await waitFor(() => expect(hint()).toBeVisible())
 
     await userEvent.click(canvas.getByRole('button', { name: 'Bullet list' }))
     await waitFor(() => expect(hint()).toBeNull())
@@ -246,7 +264,7 @@ export const PasteShowsWhatIsSaved: Story = {
     emptyOut(editor)
     pasteInto(editor, page)
     const expected =
-      'Big heading<br>Two<br>Some link words and <b>bold</b> <i>slanted</i> words 🔧<br>cell1<br>cell2<ul><li>One</li><li>Two &amp; &lt;b&gt;</li></ul>a<br><br>b'
+      'Big heading<br>Two<br>Some link words and <b>bold</b> <i>slanted</i> words 🔧<br>cell1 cell2<ul><li>One</li><li>Two &amp; &lt;b&gt;</li></ul>a<br><br>b'
     await waitFor(() => expect(editor.innerHTML).toBe(expected))
     await expect(lastValue(args.onValue)).toBe(expected)
     await expect(
@@ -290,21 +308,107 @@ style='font-style:italic'>the</span> <u>tap</u><o:p></o:p></p>
     emptyOut(editor)
     pasteInto(editor, docs)
     await waitFor(() => expect(editor.innerHTML).toBe('Plain and <b>heavy</b>'))
+
+    // Word's list is paragraphs, each with its bullet or number written out.
+    const item = (mark: string, words: string) =>
+      `<p class=MsoListParagraph style='mso-list:l0 level1 lfo1'><span style='mso-list:Ignore'>${mark}<span>&nbsp;&nbsp;</span></span>${words}</p>`
+    startAgain(editor)
+    pasteInto(editor, item('·', 'Washer') + item('·', 'Spanner'))
+    await waitFor(() =>
+      expect(editor.innerHTML).toBe('<ul><li>Washer</li><li>Spanner</li></ul>'),
+    )
+    startAgain(editor)
+    pasteInto(editor, item('1.', 'Drain') + item('2.', 'Replace'))
+    await waitFor(() =>
+      expect(editor.innerHTML).toBe('<ol><li>Drain</li><li>Replace</li></ol>'),
+    )
+
+    // Its table's cells hold paragraphs: a row is still one line.
+    const row = (...cells: string[]) =>
+      `<tr>${cells.map((cell) => `<td><p class=MsoNormal>${cell}</p></td>`).join('')}</tr>`
+    startAgain(editor)
+    pasteInto(
+      editor,
+      `<table>${row('Tap', 'leaks')}${row('Sink', 'fine')}</table>`,
+    )
+    await waitFor(() => expect(editor.innerHTML).toBe('Tap leaks<br>Sink fine'))
   },
 }
 
-/** Plain text keeps its lines, and markup typed as words stays words. */
+/** Puts the caret in the words of the box's first item or line. */
+function caretAfter(editor: HTMLElement, words: string) {
+  const text = document
+    .createNodeIterator(editor, NodeFilter.SHOW_TEXT)
+    .nextNode() as Text
+  editor.focus()
+  document
+    .getSelection()
+    ?.collapse(text, text.data.indexOf(words) + words.length)
+}
+
+/**
+ * A few words copied from a page go in as they stand: with the space at their
+ * edge, and with no format their style does not name.
+ */
+export const PasteWordsIntoALine: Story = {
+  args: { value: 'Fix the tap', onValue: fn() },
+  play: async ({ canvasElement, args }) => {
+    const editor = within(canvasElement).getByRole('textbox')
+    caretAfter(editor, 'Fix the ')
+    pasteInto(
+      editor,
+      '<meta charset="utf-8"><span style="font-style: inherit; font-weight: inherit">garden </span>',
+    )
+    await waitFor(() => expect(editor.innerHTML).toBe('Fix the garden tap'))
+    caretAfter(editor, 'garden tap')
+    pasteInto(editor, '<!--StartFragment--> today<!--EndFragment-->\r\n')
+    await waitFor(() =>
+      expect(editor.innerText.replace(/\u00a0/g, ' ')).toBe(
+        'Fix the garden tap today',
+      ),
+    )
+    await expect(lastValue(args.onValue)).toBe(editor.innerHTML)
+  },
+}
+
+/** Lines pasted into a list are items of it, and one Undo takes them back. */
+export const PasteLinesIntoAList: Story = {
+  args: { value: '<ul><li>Bring a washer</li></ul>', onValue: fn() },
+  play: async ({ canvasElement, args }) => {
+    const editor = within(canvasElement).getByRole('textbox')
+    const start = editor.innerHTML
+    const items = () =>
+      [...editor.querySelectorAll('ul > li')].map((item) => item.innerHTML)
+
+    caretAfter(editor, 'washer')
+    pasteInto(editor, '', 'a spanner\n\ntape\n')
+    await waitFor(() =>
+      expect(items()).toEqual(['Bring a washer', 'a spanner', 'tape']),
+    )
+    await expect(lastValue(args.onValue)).toBe(editor.innerHTML)
+    document.execCommand('undo')
+    await expect(editor.innerHTML).toBe(start)
+
+    caretAfter(editor, 'washer')
+    pasteInto(editor, '<p>a <b>spanner</b></p><p>tape</p>')
+    await waitFor(() =>
+      expect(items()).toEqual(['Bring a washer', 'a <b>spanner</b>', 'tape']),
+    )
+  },
+}
+
+/** Plain text keeps its lines and spaces, and markup in it stays words. */
 export const PasteLongPlainText: Story = {
   args: { onValue: fn() },
   play: async ({ canvasElement, args }) => {
     const editor = within(canvasElement).getByRole('textbox')
     const long = 'a'.repeat(5000)
     emptyOut(editor)
-    pasteInto(editor, '', `<img src=x onerror=alert(1)>\r\n2 < 3\n${long}\n`)
+    pasteInto(editor, '', `<img src=x onerror=alert(1)>\r\n2  <   3\n${long}\n`)
     await waitFor(() => expect(editor.querySelectorAll('br')).toHaveLength(2))
     await expect(editor.querySelector('img')).toBeNull()
-    await expect(editor.innerText).toBe(
-      `<img src=x onerror=alert(1)>\n2 < 3\n${long}`,
+    await expect(editor.innerText.replace(/\u00a0/g, ' ')).toBe(
+      `<img src=x onerror=alert(1)>\n2  <   3\n${long}`,
     )
     await expect(lastValue(args.onValue)).toBe(editor.innerHTML)
   },

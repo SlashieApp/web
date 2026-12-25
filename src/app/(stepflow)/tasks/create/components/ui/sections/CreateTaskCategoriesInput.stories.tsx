@@ -103,6 +103,31 @@ export const TooLong: Story = {
   },
 }
 
+/**
+ * A typed category goes when it is let go: the focus goes on to the next one,
+ * the one before, then Others, never to the top of the page (FE-749).
+ */
+export const LettingGoOfTypedOnes: Story = {
+  args: { value: ['Piano tuning', 'Plumbing', 'Cat sitting', 'Ironing'] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const pin = (name: string) => canvas.getByRole('checkbox', { name })
+    pin('Cat sitting').focus()
+    await userEvent.keyboard(' ')
+    await expect(canvas.queryByText('Cat sitting')).toBeNull()
+    await expect(pin('Ironing')).toHaveFocus()
+    await userEvent.keyboard(' ')
+    await expect(pin('Piano tuning')).toHaveFocus()
+    await userEvent.keyboard(' ')
+    await expect(pin('Others')).toHaveFocus()
+    // A suggestion stays, so the focus does too.
+    pin('Plumbing').focus()
+    await userEvent.keyboard(' ')
+    await expect(pin('Plumbing')).not.toBeChecked()
+    await expect(pin('Plumbing')).toHaveFocus()
+  },
+}
+
 /** Pasting two when only one slot is left adds one and warns about the cap. */
 export const TooMany: Story = {
   args: { value: NINE },

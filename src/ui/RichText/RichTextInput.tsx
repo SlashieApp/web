@@ -21,7 +21,7 @@ import {
 } from '../FormField/formFieldContext'
 import { IconButton } from '../IconButton'
 import { richTextCss } from './RichTextView'
-import { richTextFromClipboard } from './clipboard'
+import { insertFromClipboard } from './clipboard'
 import bag from './i11n.json'
 import { richTextForEditor, sanitizeRichText } from './richText'
 
@@ -52,9 +52,13 @@ const pressedStyles = {
   _hover: { bg: 'status.success.soft' },
 } as const
 
-/** No words and no list item: an emptied box can keep a `<br>`. */
+/** No words, no list item and no second line: an emptied box keeps a `<br>`. */
 function isBlank(editor: HTMLElement): boolean {
-  return !editor.textContent && !editor.querySelector('li')
+  return (
+    !editor.textContent &&
+    !editor.querySelector('li') &&
+    editor.querySelectorAll('br').length < 2
+  )
 }
 
 /** Puts the caret where a drag was let go. */
@@ -143,15 +147,9 @@ export function RichTextInput({
     readFormats()
   }
 
-  /** As one Undo step, which writing `innerHTML` would not be. */
-  const insert = (data: DataTransfer) => {
-    const html = richTextFromClipboard(data)
-    if (html) document.execCommand('insertHTML', false, html)
-  }
-
   const paste = (event: ClipboardEvent<HTMLDivElement>) => {
     event.preventDefault()
-    insert(event.clipboardData)
+    insertFromClipboard(event.clipboardData)
   }
 
   const drop = (event: DragEvent<HTMLDivElement>) => {
@@ -159,7 +157,7 @@ export function RichTextInput({
     event.preventDefault()
     editorRef.current?.focus()
     moveCaretTo(event.clientX, event.clientY)
-    insert(event.dataTransfer)
+    insertFromClipboard(event.dataTransfer)
   }
 
   return (
