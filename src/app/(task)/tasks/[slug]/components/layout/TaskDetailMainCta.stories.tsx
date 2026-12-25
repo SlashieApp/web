@@ -953,8 +953,9 @@ function pinHeightPx(): number {
 
 /**
  * A phone held sideways: the pinned card gives the page its height back. It is
- * 8 inside its edge and 4 off the foot of the screen, its wash ends 16 above
- * it, and the page still clears it.
+ * 8 inside its edge and 4 off the foot of the screen, it has no note line (a
+ * screen reader still says the note), its wash ends 16 above it, and the page
+ * still clears it.
  */
 export const SidewaysPinnedCard: Story = {
   ...viewportAt(844, 390),
@@ -975,6 +976,8 @@ export const SidewaysPinnedCard: Story = {
     await expect(shown).toHaveLength(1)
     const card = shown[0].parentElement as HTMLElement
     await expect(getComputedStyle(card).padding).toBe('8px')
+    const note = within(card).getByText(/asked you to quote/)
+    await expect(note.getBoundingClientRect().height).toBe(1)
     await expect(window.innerHeight - card.getBoundingClientRect().bottom).toBe(
       4,
     )

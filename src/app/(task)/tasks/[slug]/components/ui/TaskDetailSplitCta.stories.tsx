@@ -2,6 +2,8 @@ import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+
 import { TaskDetailSplitCta } from './TaskDetailSplitCta'
 
 /** The main action with its context: a label and a value, then the button. */
@@ -94,6 +96,33 @@ export const FullWidth: Story = {
     await expect(box.right - pill.right).toBe(13)
     await expect(pill.top - box.top).toBeCloseTo(box.bottom - pill.bottom, 0)
     await expect(getComputedStyle(button, '::before').minHeight).toBe('44px')
+  },
+}
+
+const NOTE = 'Alex Chen asked you to quote'
+
+/**
+ * Pinned on a phone held sideways the card drops its note line, to give the
+ * page its height back. A screen reader still says it.
+ */
+export const SidewaysNoNoteLine: Story = {
+  ...viewportAt(844, 390),
+  args: { note: NOTE, fullWidth: true },
+  play: async ({ canvasElement }) => {
+    const note = await within(canvasElement).findByText(NOTE)
+    await expect(note.getBoundingClientRect().height).toBe(1)
+    await expect(getComputedStyle(note).display).not.toBe('none')
+    await expect(getComputedStyle(note).visibility).toBe('visible')
+  },
+}
+
+/** Upright, and beside the title on a desktop (flat), the note is a line. */
+export const NoteLine: Story = {
+  ...viewportAt(390, 844),
+  args: { note: NOTE, fullWidth: true },
+  play: async ({ canvasElement }) => {
+    const note = await within(canvasElement).findByText(NOTE)
+    await expect(note.getBoundingClientRect().height).toBeGreaterThan(12)
   },
 }
 
