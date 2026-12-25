@@ -6,13 +6,15 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { KEYBOARD_VAR } from '@/theme/safeArea'
 import { formSpace } from '@/theme/styles'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import { Button } from '../Button'
 import { FormField } from '../FormField/FormField'
 import { gapBelow, gapBeside, heightOf } from '../FormField/formGap.testing'
 import { FormStack } from '../FormStack/FormStack'
 import { Input } from '../Input/Input'
-import { Modal } from './Modal'
+import { Modal, ModalActions, ModalButton } from './Modal'
+import { errorSayer, useDialogError } from './useDialogError'
 
 const meta = {
   title: 'UI/Modal',
@@ -99,8 +101,8 @@ function ModalDemo({
           args.onBack?.()
           setOpen(false)
         }}
-        onSubmit={() => {
-          args.onSubmit?.()
+        onSubmit={(form) => {
+          args.onSubmit?.(form)
           setOpen(false)
         }}
       >
@@ -1745,5 +1747,186 @@ export const OpenLongDescriptionShrinkBeforeNextFrame: Story = {
     view.dispatchEvent(new Event('resize'))
     await expect(body.contains(description())).toBe(false)
     await expect(barInside()).toBe(true)
+  },
+}
+
+const REFUSAL = 'We couldn’t cancel this task. Try again.'
+
+/** An action the API refuses a moment after it was asked. */
+function refusedAction() {
+  const sayError = errorSayer()
+  return new Promise<void>((resolve) => {
+    setTimeout(() => {
+      sayError(REFUSAL)
+      resolve()
+    }, 200)
+  })
+}
+
+/** A confirm whose action is refused, built as the app's confirm dialogs are. */
+function RefusedDialog({
+  open,
+  onOpenChange,
+  customFooter,
+  onRefused,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  customFooter: boolean
+  onRefused?: () => void
+}) {
+  const failure = useDialogError(open)
+  const act = () => void failure.run(refusedAction).then(onRefused)
+
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Cancel this task?"
+      size="sm"
+      error={failure.error}
+      {...(customFooter
+        ? {
+            footer: (
+              <ModalActions>
+                <ModalButton variant="danger" onClick={act}>
+                  Cancel task
+                </ModalButton>
+              </ModalActions>
+            ),
+          }
+        : {
+            submitLabel: 'Cancel task',
+            submitVariant: 'danger',
+            onSubmit: act,
+          })}
+    />
+  )
+}
+
+/**
+ * `removeAfter` takes the dialog off the page once the reason is in it, as a
+ * data refresh can.
+ */
+function RefusedDemo({
+  customFooter = false,
+  removeAfter = false,
+}: {
+  customFooter?: boolean
+  removeAfter?: boolean
+}) {
+  const [open, setOpen] = useState(true)
+  const [removed, setRemoved] = useState(false)
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Ask again</Button>
+      {removed ? null : (
+        <RefusedDialog
+          open={open}
+          onOpenChange={setOpen}
+          customFooter={customFooter}
+          onRefused={
+            removeAfter
+              ? () => setTimeout(() => setRemoved(true), 200)
+              : undefined
+          }
+        />
+      )}
+      <AppToastHost />
+    </>
+  )
+}
+
+const toasts = (canvasElement: HTMLElement) =>
+  canvasElement.ownerDocument.querySelectorAll(
+    '[data-scope="toast"][data-part="root"]',
+  )
+
+async function refusedDialog(canvasElement: HTMLElement) {
+  appToaster.remove()
+  await waitFor(() => expect(toasts(canvasElement)).toHaveLength(0))
+  const { dialog } = await openFrame(canvasElement, 'Cancel this task?')
+  const confirm = within(dialog).getByRole('button', { name: 'Cancel task' })
+  return { dialog, confirm }
+}
+
+/** The reason sits above the buttons, said once: no pop-up as well. */
+async function expectReasonAbove(
+  canvasElement: HTMLElement,
+  dialog: HTMLElement,
+  confirm: HTMLElement,
+) {
+  const alert = await within(dialog).findByRole('alert')
+  await expect(alert).toHaveTextContent(REFUSAL)
+  await expect(within(dialog).getAllByRole('alert')).toHaveLength(1)
+  await expect(alert.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    confirm.getBoundingClientRect().top,
+  )
+  await expect(toasts(canvasElement)).toHaveLength(0)
+}
+
+/** A refused action says why in the dialog; trying again and reopening clear it. */
+export const ActionRefused: Story = {
+  parameters: overlayDocs,
+  render: () => <RefusedDemo />,
+  play: async ({ canvasElement }) => {
+    const { dialog, confirm } = await refusedDialog(canvasElement)
+    await userEvent.click(confirm)
+    await expectReasonAbove(canvasElement, dialog, confirm)
+    await expect(confirm).toHaveFocus()
+
+    // Tried again: the old reason goes while the new try runs.
+    await userEvent.click(confirm)
+    await expect(within(dialog).queryByRole('alert')).toBeNull()
+    await expectReasonAbove(canvasElement, dialog, confirm)
+
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Cancel' }),
+    )
+    const page = within(canvasElement.ownerDocument.body)
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await userEvent.click(page.getByRole('button', { name: 'Ask again' }))
+    const reopened = await openFrame(canvasElement, 'Cancel this task?')
+    await expect(within(reopened.dialog).queryByRole('alert')).toBeNull()
+  },
+}
+
+/** A custom footer: the reason is above its buttons too. */
+export const ActionRefusedCustomFooter: Story = {
+  parameters: overlayDocs,
+  render: () => <RefusedDemo customFooter />,
+  play: async ({ canvasElement }) => {
+    const { dialog, confirm } = await refusedDialog(canvasElement)
+    await userEvent.click(confirm)
+    await expectReasonAbove(canvasElement, dialog, confirm)
+  },
+}
+
+/** Closed before the answer came: the reason is a pop-up, so it is not lost. */
+export const ActionRefusedAfterClosing: Story = {
+  parameters: overlayDocs,
+  render: () => <RefusedDemo />,
+  play: async ({ canvasElement }) => {
+    const { dialog, confirm } = await refusedDialog(canvasElement)
+    await userEvent.click(confirm)
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Cancel' }),
+    )
+    await waitFor(() => expect(toasts(canvasElement)).toHaveLength(1))
+    await expect(toasts(canvasElement)[0]).toHaveTextContent(REFUSAL)
+  },
+}
+
+/** Taken off the page while showing the reason: a pop-up carries it on. */
+export const ActionRefusedThenRemoved: Story = {
+  parameters: overlayDocs,
+  render: () => <RefusedDemo removeAfter />,
+  play: async ({ canvasElement }) => {
+    const { dialog, confirm } = await refusedDialog(canvasElement)
+    await userEvent.click(confirm)
+    await expectReasonAbove(canvasElement, dialog, confirm)
+    await waitFor(() => expect(toasts(canvasElement)).toHaveLength(1))
+    await expect(toasts(canvasElement)[0]).toHaveTextContent(REFUSAL)
   },
 }

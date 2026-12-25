@@ -1,8 +1,7 @@
 'use client'
 
-import { Text } from '@chakra-ui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback } from 'react'
+import { type ReactNode, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
@@ -28,7 +27,7 @@ export type FeedbackDialogProps = {
   onOpenChange: (open: boolean) => void
   onSubmit: (values: FeedbackFormValues) => Promise<boolean>
   submitting?: boolean
-  submitError?: string
+  submitError?: ReactNode
   defaultEmail?: string
   defaultName?: string
   emailLocked?: boolean
@@ -114,6 +113,7 @@ export function FeedbackDialog({
       submitLabel={t.submit}
       submitLoading={submitting}
       submitDisabled={submitting}
+      error={submitError}
       onSubmit={() => void form.handleSubmit(handleSubmit)()}
     >
       <FormStack>
@@ -167,11 +167,6 @@ export function FeedbackDialog({
             readOnly={emailLocked}
           />
         </FormField>
-        {submitError ? (
-          <Text fontSize="sm" color="status.danger.fg" role="alert">
-            {submitError}
-          </Text>
-        ) : null}
       </FormStack>
     </Modal>
   )

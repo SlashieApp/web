@@ -9,11 +9,11 @@ import { useUserStore } from '@/app/(auth)/store/user'
 import RequestEmailChange from '@/app/(dashboard)/account/graphql/RequestEmailChange.gql'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import { FormField, FormStack, Input, Modal } from '@ui'
 
-import { focusFirstInvalid } from './focusFirstInvalid'
 import bag from './i11n.json'
 import { verificationErrorText } from './verificationError'
 
@@ -59,22 +59,22 @@ export function EmailChangeModal({
     onOpenChange(next)
   }
 
-  const submit = async () => {
+  const submit = async (form: HTMLFormElement) => {
     const email = newEmail.trim().toLowerCase()
     setError(null)
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setFieldErrors({ email: t.invalidEmail })
-      focusFirstInvalid()
+      focusFirstInvalid(form)
       return
     }
     if (email === me?.email.trim().toLowerCase()) {
       setFieldErrors({ email: t.sameEmail })
-      focusFirstInvalid()
+      focusFirstInvalid(form)
       return
     }
     if (!password) {
       setFieldErrors({ password: t.needPassword })
-      focusFirstInvalid()
+      focusFirstInvalid(form)
       return
     }
 
@@ -124,7 +124,7 @@ export function EmailChangeModal({
       sheetOnPhones
       cancelLabel={cancel}
       submitLabel={t.submit}
-      onSubmit={() => void submit()}
+      onSubmit={(form) => void submit(form)}
       submitLoading={loading}
     >
       <FormStack>

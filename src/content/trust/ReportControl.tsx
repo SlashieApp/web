@@ -7,6 +7,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useUserStore } from '@/app/(auth)/store/user'
 import CreateReport from '@/graphql/CreateReport.graphql'
 import { useI11n } from '@/i18n/useI11n'
+import { errorSayer } from '@/ui/Modal/useDialogError'
 import {
   ReportControl as UiReportControl,
   type ReportControlProps as UiReportControlProps,
@@ -35,12 +36,7 @@ import {
 
 export type ReportControlProps = Omit<
   UiReportControlProps,
-  | 'onSubmit'
-  | 'submitting'
-  | 'submitError'
-  | 'onRequestOpen'
-  | 'open'
-  | 'onOpenChange'
+  'onSubmit' | 'submitting' | 'onRequestOpen' | 'open' | 'onOpenChange'
 >
 
 /**
@@ -57,7 +53,6 @@ export function ReportControl({
   const router = useRouter()
   const user = useUserStore((s) => s.user)
   const [open, setOpen] = useState(false)
-  const [submitError, setSubmitError] = useState<string>()
   const autoOpenedRef = useRef(false)
   const inFlightRef = useRef(false)
   const [createReport, { loading }] = useMutation<
@@ -82,7 +77,6 @@ export function ReportControl({
       redirectToLogin()
       return false
     }
-    setSubmitError(undefined)
     return true
   }, [isSignedIn, redirectToLogin])
 
@@ -91,10 +85,7 @@ export function ReportControl({
       if (!node || autoOpenedRef.current) return
       autoOpenedRef.current = true
       if (!getAuthToken()) return
-      if (consumeReportQueryParam(targetId)) {
-        setSubmitError(undefined)
-        setOpen(true)
-      }
+      if (consumeReportQueryParam(targetId)) setOpen(true)
     },
     [targetId],
   )
@@ -107,7 +98,7 @@ export function ReportControl({
         return false
       }
       inFlightRef.current = true
-      setSubmitError(undefined)
+      const sayError = errorSayer()
       const targetType = reportTargetType(kind)
       const details = values.details.trim()
       try {
@@ -144,13 +135,7 @@ export function ReportControl({
         if (isUnauthenticatedError(error)) {
           redirectToLogin()
         }
-        const message = getReportErrorMessage(error, t)
-        setSubmitError(message)
-        showAppToast({
-          title: t.errorFallback,
-          description: message,
-          type: 'error',
-        })
+        sayError(getReportErrorMessage(error, t))
         return false
       } finally {
         inFlightRef.current = false
@@ -168,14 +153,10 @@ export function ReportControl({
         targetId={targetId}
         onOpened={onOpened}
         open={open}
-        onOpenChange={(next) => {
-          if (!next) setSubmitError(undefined)
-          setOpen(next)
-        }}
+        onOpenChange={setOpen}
         onRequestOpen={onRequestOpen}
         onSubmit={onSubmit}
         submitting={loading}
-        submitError={submitError}
       />
     </>
   )

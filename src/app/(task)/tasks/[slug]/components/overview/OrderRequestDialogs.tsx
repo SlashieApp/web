@@ -6,10 +6,11 @@ import { OrderStatus } from '@codegen/schema'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { orderRequestView } from '@/utils/orderHelpers'
 import type { TimeSlotDraft } from '@/utils/timeSlots'
 import { validateTimeSlotDrafts } from '@/utils/timeSlots'
-import { Modal, TimeSlotPicker } from '@ui'
+import { Modal, TimeSlotPicker, focusMissingTime } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
 import { orderCounterpart } from '../../helpers/taskDetailUtils'
@@ -101,6 +102,7 @@ export function OrderRescheduleDialog({
   const r = useI11n(bag).requests
   const [slots, setSlots] = useState<TimeSlotDraft[]>([])
   const [showErrors, setShowErrors] = useState(false)
+  const failure = useDialogError(open)
 
   return (
     <Modal
@@ -118,23 +120,27 @@ export function OrderRescheduleDialog({
       cancelLabel={r.keepBooking}
       submitLabel={r.rescheduleSubmit}
       submitLoading={orderActionPending === 'requestReschedule'}
-      onSubmit={() => {
+      error={failure.error}
+      onSubmit={(form) => {
         const drafts = slots.length > 0 ? slots : []
         if (
           drafts.length === 0 ||
           validateTimeSlotDrafts(drafts).some((error) => error != null)
         ) {
           setShowErrors(true)
+          focusMissingTime(form)
           return
         }
-        void runOrderAction({ type: 'requestReschedule', slots: drafts }).then(
-          (ok) => {
+        void failure
+          .run(() =>
+            runOrderAction({ type: 'requestReschedule', slots: drafts }),
+          )
+          .then((ok) => {
             if (!ok) return
             setSlots([])
             setShowErrors(false)
             onOpenChange(false)
-          },
-        )
+          })
       }}
     >
       <TimeSlotPicker

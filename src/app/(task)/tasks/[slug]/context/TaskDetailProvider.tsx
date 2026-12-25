@@ -92,6 +92,7 @@ import {
 } from '@/app/(task)/tasks/[slug]/views'
 import { accountHasPro } from '@/content/pro/accountPro'
 import Me from '@/graphql/Me.gql'
+import { errorSayer } from '@/ui/Modal/useDialogError'
 import {
   EVENTS,
   capture,
@@ -863,6 +864,7 @@ export function TaskDetailProvider({
           : permissions.showOrderActions
       if (!myOrder || !allowed || orderActionBusyRef.current) return false
       orderActionBusyRef.current = true
+      const sayError = errorSayer()
       const c = t.close
       const spec = orderActionSpec(action, myOrder.id)
       const failEvent =
@@ -933,7 +935,7 @@ export function TaskDetailProvider({
         })
         const message = serverError(error, c.actionFailed)
         setJobActionError(message)
-        showAppToast({ title: message, type: 'error' })
+        sayError(message)
         // Someone else changed the order first, or it was frozen by a
         // suspension: show its latest state.
         if (isStaleTaskError(error)) void refetchClientTask()
@@ -959,10 +961,11 @@ export function TaskDetailProvider({
   )
 
   // Cancel the task, once `CancelTaskDialog` has asked. Resolves true once
-  // cancelled; a failure shows in a toast and keeps the dialog open.
+  // cancelled; a failure is said in the dialog, which stays open.
   const onCancelTask = useCallback(async () => {
     if (!task || !permissions.canCancelTask) return false
     const p = t.provider
+    const sayError = errorSayer()
 
     setCancelError(null)
     try {
@@ -977,7 +980,7 @@ export function TaskDetailProvider({
     } catch (error: unknown) {
       const message = serverError(error, p.cancelFailed)
       setCancelError(message)
-      showAppToast({ title: message, type: 'error' })
+      sayError(message)
       if (isStaleTaskError(error)) void refetchClientTask()
       return false
     }
@@ -998,6 +1001,7 @@ export function TaskDetailProvider({
   const onReopenTask = useCallback(async () => {
     if (!task || !permissions.canReopen) return false
     const from = taskReopenFrom({ taskStatus: task.status, order: myOrder })
+    const sayError = errorSayer()
     try {
       const result = await reopenTask({
         variables: { taskId: task.id },
@@ -1024,10 +1028,7 @@ export function TaskDetailProvider({
           error_code: getGraphQLErrorCode(error) ?? 'unknown',
         },
       })
-      showAppToast({
-        title: serverError(error, t.close.actionFailed),
-        type: 'error',
-      })
+      sayError(serverError(error, t.close.actionFailed))
       // Whatever stopped it (a suspension, already open), show it as it is.
       void refetchClientTask()
       return false
@@ -1047,12 +1048,13 @@ export function TaskDetailProvider({
   ])
 
   // Withdraw the viewer's quote, once `WithdrawQuoteDialog` has asked. Resolves
-  // true once withdrawn; a failure shows in a toast and keeps the dialog open.
+  // true once withdrawn; a failure is said in the dialog, which stays open.
   const onWithdrawQuote = useCallback(async () => {
     // Any pending quote can go, even once someone else is booked (BE-113),
     // but nothing on a suspended task can change (BE-108).
     if (!myQuote || !permissions.canWithdrawQuote) return false
     const p = t.provider
+    const sayError = errorSayer()
 
     setQuoteError(null)
     try {
@@ -1073,7 +1075,7 @@ export function TaskDetailProvider({
     } catch (error: unknown) {
       const message = serverError(error, p.withdrawQuoteFailed)
       setQuoteError(message)
-      showAppToast({ title: message, type: 'error' })
+      sayError(message)
       return false
     }
   }, [

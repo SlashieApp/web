@@ -177,7 +177,7 @@ export const Sending: Story = {
   play: async ({ canvasElement }) => {
     const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
     const send = dialog.querySelector('button[type="submit"]') as HTMLElement
-    await expect(send).toBeDisabled()
+    await expect(send).toHaveAttribute('aria-disabled', 'true')
     await expect(send).toHaveAttribute('data-loading')
     await expect(barButton(dialog, 'Cancel')).toBeEnabled()
   },

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   cardParts,
@@ -11,6 +11,7 @@ import {
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { formSpace, minHitArea } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import { getAuthToken } from '@/utils/auth'
 
 import { ResetLinkMissing, ResetPasswordScreen } from './ResetPasswordScreen'
 
@@ -183,6 +184,44 @@ export const LinkExpired: Story = {
     ).toBe(true)
     // The keyboard ring hugs the text line, not the 44.
     await expectRingHugsLabel(link)
+  },
+}
+
+/**
+ * The password is saved but the account is still being read: the button stays
+ * busy, so a second press can't use the spent link and report it.
+ */
+export const BusyAfterThePasswordIsSaved: Story = {
+  decorators: [
+    withSession({
+      authLoading: true,
+      responses: {
+        ResetPassword: {
+          kind: 'data',
+          data: {
+            resetPassword: {
+              __typename: 'AuthPayload',
+              token: 'story-new-password',
+              user: {
+                __typename: 'User',
+                id: 'user-1',
+                email: 'alex@example.com',
+              },
+            },
+          },
+        },
+      },
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await submit(canvas, 'password1')
+    await waitFor(() => expect(getAuthToken()).toBe('story-new-password'))
+    // The reset call has answered; the account read has not.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(
+      canvas.getByRole('button', { name: 'Reset password' }),
+    ).toHaveAttribute('aria-busy', 'true')
   },
 }
 

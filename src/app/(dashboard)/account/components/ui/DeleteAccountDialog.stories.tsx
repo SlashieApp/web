@@ -142,7 +142,7 @@ export const Deleting: Story = {
     await waitFor(() =>
       expect(
         canvasElement.ownerDocument.querySelector('button[data-loading]'),
-      ).toBeDisabled(),
+      ).toHaveAttribute('aria-disabled', 'true'),
     )
   },
 }

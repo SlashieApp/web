@@ -41,7 +41,9 @@ import { useIsBrowser } from '@/utils/useIsBrowser'
 
 import { Button } from '../Button'
 import type { UiButtonProps } from '../Button/Button'
+import { FormErrorText } from '../FormField/FormErrorText'
 import { IconButton as UiIconButton } from '../IconButton/IconButton'
+import { errorLineProps } from './errorLineProps'
 import bag from './i11n.json'
 import { useDescriptionPin } from './useDescriptionPin'
 
@@ -232,7 +234,8 @@ export type ModalProps = {
   submitLabel?: string
   /** `danger` is the red button, for an action that cancels or removes. */
   submitVariant?: 'primary' | 'danger'
-  onSubmit?: () => void
+  /** Gets the dialog's form, for `focusFirstInvalid` after a failed check. */
+  onSubmit?: (form: HTMLFormElement) => void
   submitLoading?: boolean
   submitDisabled?: boolean
   /** When set, shows a back-style secondary action instead of cancel. */
@@ -241,6 +244,11 @@ export type ModalProps = {
   /** Hide default footer (use for custom footers in children). */
   hideFooter?: boolean
   footer?: ReactNode
+  /**
+   * Why the action failed: a line of its own above the footer's buttons (also
+   * a custom `footer`), read out as it appears. `useDialogError` holds it.
+   */
+  error?: ReactNode
 }
 
 export function Modal({
@@ -263,6 +271,7 @@ export function Modal({
   onBack,
   hideFooter = false,
   footer,
+  error,
 }: ModalProps) {
   const t = useI11n(bag)
   const showFooter = !hideFooter && (footer != null || submitLabel != null)
@@ -302,9 +311,9 @@ export function Modal({
     else handleCancel()
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!submitDisabled && !submitLoading) onSubmit?.()
+    if (!submitDisabled && !submitLoading) onSubmit?.(event.currentTarget)
   }
 
   // One description, drawn under the title or, when the dialog has no room for
@@ -361,6 +370,7 @@ export function Modal({
           flexShrink={0}
           gap={3}
           justifyContent="flex-end"
+          {...errorLineProps(error)}
           // No line at rest. While the body scrolls under the bar a hairline
           // marks its edge, so a block cut off by it reads as "more below".
           boxShadow={moreBelow ? BAR_SCROLL_EDGE : 'none'}
@@ -368,6 +378,7 @@ export function Modal({
           transitionDuration={sdlMotion.duration.moderate}
           transitionTimingFunction={sdlMotion.easing.standard}
         >
+          {error ? <FormErrorText w="full">{error}</FormErrorText> : null}
           {footer ?? (
             <ModalActions>
               {backLabel ? (

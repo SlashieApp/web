@@ -2,7 +2,7 @@
 
 import { HStack, Stack, Text } from '@chakra-ui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback } from 'react'
+import { type ReactNode, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
@@ -37,7 +37,7 @@ export type ReportDialogProps = {
   targetImageSrc?: string
   onSubmit: (values: ReportFormValues) => Promise<boolean>
   submitting?: boolean
-  submitError?: string
+  submitError?: ReactNode
 }
 
 export function ReportDialog({
@@ -86,6 +86,7 @@ export function ReportDialog({
       submitLabel={t.submit}
       submitLoading={submitting}
       submitDisabled={submitting}
+      error={submitError}
       onSubmit={() => void form.handleSubmit(handleSubmit)()}
     >
       <FormStack>
@@ -153,11 +154,6 @@ export function ReportDialog({
             minH="120px"
           />
         </FormField>
-        {submitError ? (
-          <Text fontSize="sm" color="status.danger.fg" role="alert">
-            {submitError}
-          </Text>
-        ) : null}
       </FormStack>
     </Modal>
   )

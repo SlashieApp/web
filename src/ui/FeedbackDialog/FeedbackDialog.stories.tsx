@@ -384,20 +384,18 @@ export const SpacingRatingError: Story = {
   },
 }
 
-/** A failed send is one more block: 20 under the email, 20 above the buttons. */
+/** A failed send is said above the buttons, where it stays in view. */
 export const SpacingSubmitError: Story = {
   args: { submitError: 'We couldn’t send your feedback. Try again.' },
   play: async ({ canvasElement }) => {
     const { dialog, body } = await openDialog(canvasElement, 'Send feedback')
-    const column = bodyColumn(body)
-    const email = column.children[4] as HTMLElement
-    const error = within(column).getByText(
+    const alert = within(dialog).getByRole('alert')
+    await expect(alert).toHaveTextContent(
       'We couldn’t send your feedback. Try again.',
     )
-
-    await expect(gapBelow(email, error)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(error, barButton(dialog, 'Send feedback'))).toBe(
-      formSpace.bodyToAction,
-    )
+    await expect(body.contains(alert)).toBe(false)
+    await expect(
+      gapBelow(alert, barButton(dialog, 'Send feedback')),
+    ).toBeGreaterThan(0)
   },
 }

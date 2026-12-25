@@ -1,6 +1,6 @@
 import { QuoteStatus, TaskStatus } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   barButton,
@@ -17,6 +17,7 @@ import { gapBelow, gapBeside } from '@/ui/FormField/formGap.testing'
 import { expectField, scrollToEnd } from '@/ui/Modal/taskDialogSpacing.testing'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { partsOf, timeOf } from '@/ui/TimeSlotPicker/timeSlotPicker.testing'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
 import {
@@ -63,6 +64,28 @@ export const RescheduleMissingTime: Story = {
     )
     await userEvent.click(dialog.getByRole('button', { name: 'Send request' }))
     await dialog.findByText('Pick a day and a start time.')
+  },
+}
+
+/**
+ * A time with no start: Send request takes the person to what is missing, not
+ * leaving them on the button with the field scrolled away.
+ */
+export const RescheduleFocusesMissing: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = within(
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Propose new times',
+      }),
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Send request' }))
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.activeElement?.hasAttribute(
+          'data-slot-missing',
+        ),
+      ).toBe(true),
+    )
   },
 }
 
@@ -143,6 +166,41 @@ export const CancelOnOwnPhone: Story = {
       'This ends the booking for you and Jordan, and it can’t be undone. Jordan is told straight away.',
       'Cancel booking',
     )
+  },
+}
+
+/** An order action the API refuses is said in the dialog, not in a pop-up. */
+export const CancelRefused: Story = {
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'customer',
+      order,
+      responses: {
+        RequestOrderCancellation: {
+          kind: 'graphqlError',
+          code: 'TASK_SUSPENDED',
+        },
+      },
+    }),
+  ],
+  render: (args) => (
+    <>
+      <OrderCancelDialog {...args} />
+      <AppToastHost />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    // The story before may have left its reason behind as a pop-up.
+    appToaster.remove()
+    const dialog = within(
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Ask to cancel this booking?',
+      }),
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Ask to cancel' }))
+    const reason = 'This task is suspended, so it can’t be changed.'
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    await expect(page(canvasElement).getAllByText(reason)).toHaveLength(1)
   },
 }
 

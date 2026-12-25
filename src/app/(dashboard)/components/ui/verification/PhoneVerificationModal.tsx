@@ -29,6 +29,7 @@ import {
   hitAreaLabel,
   hitAreaLinkFocusRing,
 } from '@/theme/styles'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import {
@@ -47,7 +48,6 @@ import {
   formControlHelperTextProps,
 } from '@ui'
 
-import { focusFirstInvalid } from './focusFirstInvalid'
 import bag from './i11n.json'
 import { verificationErrorText } from './verificationError'
 
@@ -202,12 +202,13 @@ export function PhoneVerificationModal({
     onOpenChange(next)
   }
 
-  const saveAndSendCode = async () => {
+  // `form` is absent for a resend, which has no field to go back to.
+  const saveAndSendCode = async (form?: HTMLFormElement) => {
     setError(null)
     const reject = (field: 'phone' | 'password', message: string) => {
       if (step === 'phone') {
         setFieldErrors({ [field]: message })
-        focusFirstInvalid()
+        focusFirstInvalid(form ?? null)
       } else {
         setError(message)
       }
@@ -279,14 +280,17 @@ export function PhoneVerificationModal({
     }
   }
 
-  const confirmCode = async (submittedCode?: string) => {
+  const confirmCode = async (
+    submittedCode?: string,
+    form?: HTMLFormElement,
+  ) => {
     if (verifying) return
 
     const trimmed = (submittedCode ?? code).trim()
     setError(null)
     if (!/^\d{6}$/.test(trimmed)) {
       setFieldErrors({ code: t.needCode })
-      focusFirstInvalid()
+      focusFirstInvalid(form ?? null)
       return
     }
 
@@ -339,7 +343,7 @@ export function PhoneVerificationModal({
           sheetOnPhones
           cancelLabel={cancel}
           submitLabel={t.sendCode}
-          onSubmit={() => void saveAndSendCode()}
+          onSubmit={(form) => void saveAndSendCode(form)}
           submitLoading={saving || sending}
           submitDisabled={rateLimited}
         >
@@ -405,7 +409,7 @@ export function PhoneVerificationModal({
             setError(null)
           }}
           submitLabel={t.verify}
-          onSubmit={() => void confirmCode()}
+          onSubmit={(form) => void confirmCode(undefined, form)}
           submitLoading={verifying}
         >
           <FormStack>

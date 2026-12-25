@@ -12,6 +12,9 @@ import { useForm } from 'react-hook-form'
 import { useUserStore } from '@/app/(auth)/store/user'
 import UpdateMyProfile from '@/app/(dashboard)/profile/graphql/UpdateMyProfile.gql'
 import { useI11n } from '@/i18n/useI11n'
+import { FormErrorText } from '@/ui/FormField/FormErrorText'
+import { errorLineProps } from '@/ui/Modal/errorLineProps'
+import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import { Button, Drawer, DrawerBar, FormField, FormStack, Input } from '@ui'
@@ -95,6 +98,9 @@ function PersonalInfoEditor({
   const me = useUserStore((s) => s.me)
   const patchMe = useUserStore((s) => s.patchMe)
   const schema = useMemo(() => createProfileApiFormSchema(t.errors), [t.errors])
+  // Said by the Save button. Closing the drawer takes this form off the page,
+  // and what was read there is not repeated.
+  const failure = useDialogError(true, { popUpIfRemoved: false })
 
   const values = useMemo<ProfileApiFormValues>(
     () => ({
@@ -121,6 +127,7 @@ function PersonalInfoEditor({
   if (!me) return null
 
   const onSubmit = async (next: ProfileApiFormValues) => {
+    const sayError = errorSayer()
     try {
       const result = await updateMyProfile({
         variables: { input: profileFormToMutationInput(next) },
@@ -146,18 +153,14 @@ function PersonalInfoEditor({
         route: '/profile',
         extra: { section: 'personal' },
       })
-      showAppToast({
-        title: t.saveFailed,
-        description: t.tryAgain,
-        type: 'error',
-      })
+      sayError(t.saveFailed, t.tryAgain)
     }
   }
 
   return (
     <form
       onSubmit={(event) => {
-        void handleSubmit(onSubmit)(event)
+        void handleSubmit((next) => failure.run(() => onSubmit(next)))(event)
       }}
       noValidate
     >
@@ -181,7 +184,13 @@ function PersonalInfoEditor({
             max={new Date().toISOString().slice(0, 10)}
           />
         </FormField>
-        <DrawerBar>
+        <DrawerBar
+          {...errorLineProps(failure.error)}
+          pt={failure.error ? 'form.alternativesGap' : undefined}
+        >
+          {failure.error ? (
+            <FormErrorText w="full">{failure.error}</FormErrorText>
+          ) : null}
           <Button
             type="button"
             variant="ghost"

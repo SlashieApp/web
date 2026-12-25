@@ -9,6 +9,7 @@ import { useI11n } from '@/i18n/useI11n'
 import { Button } from '../Button/Button'
 import { Dropdown, useDropdownClose } from '../Dropdown/Dropdown'
 import { IconButton } from '../IconButton/IconButton'
+import { useDialogError } from '../Modal/useDialogError'
 import { ReportDialog } from './ReportDialog'
 import bag from './i11n.json'
 import type { ReportFormValues, ReportTargetKind } from './reportFormSchema'
@@ -34,7 +35,6 @@ export type ReportControlProps = {
   onRequestOpen?: () => boolean
   onSubmit: (values: ReportFormValues) => Promise<boolean>
   submitting?: boolean
-  submitError?: string
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }
@@ -104,7 +104,6 @@ export function ReportControl({
   onRequestOpen,
   onSubmit,
   submitting,
-  submitError,
   open: openProp,
   onOpenChange,
 }: ReportControlProps) {
@@ -117,6 +116,7 @@ export function ReportControl({
     if (!isControlled) setUncontrolledOpen(next)
     onOpenChange?.(next)
   }
+  const failure = useDialogError(open)
 
   const openDialog = () => {
     if (onRequestOpen && !onRequestOpen()) return
@@ -133,9 +133,9 @@ export function ReportControl({
       targetTitle={targetTitle}
       targetMeta={targetMeta}
       targetImageSrc={targetImageSrc}
-      onSubmit={onSubmit}
+      onSubmit={(values) => failure.run(() => onSubmit(values))}
       submitting={submitting}
-      submitError={submitError}
+      submitError={failure.error}
     />
   )
 

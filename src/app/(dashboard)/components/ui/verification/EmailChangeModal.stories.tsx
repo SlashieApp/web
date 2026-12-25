@@ -155,7 +155,7 @@ export const Sending: Story = {
     await waitFor(() =>
       expect(
         canvasElement.ownerDocument.querySelector('button[data-loading]'),
-      ).toBeDisabled(),
+      ).toHaveAttribute('aria-disabled', 'true'),
     )
   },
 }
