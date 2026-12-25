@@ -16,6 +16,7 @@ import {
   VisuallyHidden,
   chakra,
 } from '@chakra-ui/react'
+import type { KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { LuCheck } from 'react-icons/lu'
 
@@ -34,6 +35,14 @@ import { IconButton } from '../IconButton'
 import bag from './i11n.json'
 
 const LanguageOptionLabel = chakra('label')
+
+/** How far along the list each arrow key moves focus. */
+const ARROW_STEP: Record<string, number> = {
+  ArrowUp: -1,
+  ArrowLeft: -1,
+  ArrowDown: 1,
+  ArrowRight: 1,
+}
 
 export type LanguageSwitcherProps = {
   /** Active locale (URL / provider). */
@@ -57,6 +66,37 @@ export function LanguageSwitcher({
 }: LanguageSwitcherProps) {
   const t = useI11n(bag)
   const isBrowser = useIsBrowser()
+
+  const choose = (code: AppLocale) => {
+    onSelect(code)
+    onOpenChange(false)
+  }
+
+  // Picking a language reloads the page in it, so the arrow keys only move
+  // focus (WCAG 3.2.2): left to the browser, they would pick as they go.
+  const onRadioKeyDown = (
+    event: KeyboardEvent<HTMLInputElement>,
+    index: number,
+  ) => {
+    // With a modifier the arrow is the browser's, as Alt and Left is Back.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    const step = ARROW_STEP[event.key]
+    if (step) {
+      event.preventDefault()
+      const radios =
+        event.currentTarget
+          .closest('fieldset')
+          ?.querySelectorAll<HTMLInputElement>('input[type="radio"]') ?? []
+      radios[(index + step + radios.length) % radios.length]?.focus()
+      return
+    }
+    // Space picks a radio by itself. Prevented, or Enter's click would land on
+    // the control that gets focus back as the list closes.
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      choose(LOCALES[index])
+    }
+  }
 
   const overlay = (
     <>
@@ -147,7 +187,7 @@ export function LanguageSwitcher({
                 gap="form.alternativesGap"
               >
                 <VisuallyHidden as="legend">{t.listLabel}</VisuallyHidden>
-                {LOCALES.map((code) => {
+                {LOCALES.map((code, index) => {
                   const selected = code === locale
                   const meta = LOCALE_LABELS[code]
                   return (
@@ -197,10 +237,8 @@ export function LanguageSwitcher({
                           name="slashie-locale"
                           value={code}
                           checked={selected}
-                          onChange={() => {
-                            onSelect(code)
-                            onOpenChange(false)
-                          }}
+                          onChange={() => choose(code)}
+                          onKeyDown={(event) => onRadioKeyDown(event, index)}
                           boxSize="18px"
                           cursor="pointer"
                         />

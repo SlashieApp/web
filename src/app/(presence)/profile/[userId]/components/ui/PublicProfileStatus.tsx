@@ -16,10 +16,13 @@ import type { PublicProfileStatusConfig } from '../../views'
 export function PublicProfileStatus({
   config,
   onRetry,
+  retrying = false,
 }: {
   config: PublicProfileStatusConfig
   /** Without it, the error screen has no button. */
   onRetry?: () => void
+  /** The retry is on its way: the button is busy. */
+  retrying?: boolean
 }) {
   const t = useI11n(bag).status
   const copy = t[config.copy]
@@ -32,7 +35,12 @@ export function PublicProfileStatus({
       actions={
         config.action === 'retry' ? (
           onRetry ? (
-            <Button type="button" size="form" onClick={onRetry}>
+            <Button
+              type="button"
+              size="form"
+              loading={retrying}
+              onClick={onRetry}
+            >
               {label}
             </Button>
           ) : null
