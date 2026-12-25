@@ -120,6 +120,7 @@ describe('session cache', () => {
       'slashie.last-search-pick',
       'slashie.last-tasks-href',
       'slashie.places',
+      'slashie.search-list-open',
     ])
   })
 

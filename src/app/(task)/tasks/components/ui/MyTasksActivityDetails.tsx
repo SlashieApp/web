@@ -11,6 +11,8 @@ import {
   LuWallet,
 } from 'react-icons/lu'
 
+import { shownTaskCategory } from '@/app/(task)/helpers/taskCategories'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure } from '@/theme/styles'
@@ -166,8 +168,10 @@ function ActivityStatGrid({ panel }: { panel: AchievementPanel }) {
 /** One bar per kind of work; the name, count and percent say it in text. */
 function CategoryBars({ panel }: { panel: AchievementPanel }) {
   const t = useI11n(bag)
+  const locale = useLocale()
   const shares = categoryMixShares(panel.categoryMix)
   if (shares.length === 0) return null
+  const labels = shares.map((share) => share.label)
   return (
     <Stack gap={3}>
       <Text fontSize="sm" fontWeight={500} color="text.default">
@@ -184,7 +188,7 @@ function CategoryBars({ panel }: { panel: AchievementPanel }) {
               flex={1}
               minW={0}
             >
-              {share.label}
+              {shownTaskCategory(share.label, locale, labels)}
             </Text>
             <Text
               fontSize="sm"

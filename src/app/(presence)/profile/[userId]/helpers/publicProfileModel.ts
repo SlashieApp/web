@@ -42,7 +42,9 @@ export type PublicWorkHistoryItem = {
   taskId: string
   role: PublicProfileWorkRole
   title: string
+  /** The categories as saved, so a search in English still finds the job. */
   category: string
+  /** The categories as the reader sees them (FE-755). */
   categoryLabel: string
   areaLabel: string | null
   completedAt: string
@@ -279,7 +281,13 @@ export function filterWorkHistory(
     const at = new Date(item.completedAt)
     if (Number.isNaN(at.getTime()) || at < start || at >= end) return false
     if (!query) return true
-    const haystack = [item.title, item.categoryLabel, item.areaLabel, item.role]
+    const haystack = [
+      item.title,
+      item.categoryLabel,
+      item.areaLabel,
+      item.role,
+      item.category,
+    ]
       .filter(Boolean)
       .join(' ')
       .toLowerCase()
@@ -317,8 +325,9 @@ export function toPublicProfileModel(
           taskId: item.taskId,
           role: item.role,
           title: item.title,
-          category: item.categories[0] ?? '',
-          categoryLabel: taskCategoriesSummary(item.categories, 2) ?? '',
+          category: taskCategoriesSummary(item.categories, 2) ?? '',
+          categoryLabel:
+            taskCategoriesSummary(item.categories, 2, locale) ?? '',
           areaLabel: item.areaLabel?.trim() || null,
           completedAt: String(item.completedAt),
         }))
@@ -365,7 +374,7 @@ export function toPublicProfileModel(
       ? worker.completedJobs.map((job) => ({
           id: job.taskId,
           title: job.title,
-          category: taskCategoriesSummary(job.categories, 2) ?? '',
+          category: taskCategoriesSummary(job.categories, 2, locale) ?? '',
           areaLabel: job.areaLabel?.trim() || null,
           completedLabel: formatDate(job.completedAt, locale, {
             month: 'long',

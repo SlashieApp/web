@@ -1,8 +1,10 @@
+import type { AppLocale } from '@/i18n/locales'
 import type {
   FeedbackCategoryValue,
   FeedbackFormValues,
 } from '@/ui/FeedbackDialog/feedbackFormSchema'
 import { getGraphQLErrorCode, pickGraphQLError } from '@/utils/graphqlErrors'
+import { waitInWords } from '@/utils/waitInWords'
 
 /** BE-48 `FeedbackCategory` — local so builds do not require codegen enums. */
 export type FeedbackCategory = FeedbackCategoryValue
@@ -114,11 +116,14 @@ const RATE_LIMIT_CODES = new Set([
 export function getFeedbackErrorMessage(
   error: unknown,
   copy: FeedbackCopy,
+  locale: AppLocale,
 ): string {
   const code = getGraphQLErrorCode(error)
   if (code && RATE_LIMIT_CODES.has(code)) {
     const seconds = getFeedbackRetryAfterSeconds(error)
-    if (seconds) return copy.rateLimited.replace('{seconds}', String(seconds))
+    if (seconds) {
+      return copy.rateLimited.replace('{time}', waitInWords(seconds, locale))
+    }
     return copy.rateLimitedGeneric
   }
   return copy.errorFallback

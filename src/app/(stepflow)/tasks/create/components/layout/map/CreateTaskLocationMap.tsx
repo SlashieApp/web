@@ -2,7 +2,7 @@
 
 import { Box, Text } from '@chakra-ui/react'
 import type { Map as MapboxMap } from 'mapbox-gl'
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 
 import {
   MAPBOX_CTRL_Z_INDEX,
@@ -17,6 +17,7 @@ import {
 } from '@/app/(task)/helpers/taskMap/centerOffset'
 import { useIsTouchMobileDevice } from '@/app/(task)/helpers/touchMobileDevice'
 import { FINGER_MQ, WEB_MQ } from '@/theme/breakpoints'
+import { useMatches } from '@/utils/useMatches'
 import { PageContainer } from '@ui'
 
 import { mapGestureHintCss } from '../../../helpers/mapGestures'
@@ -28,23 +29,6 @@ import {
   TaskLocationSearchBar,
 } from './TaskLocationMapPicker'
 import { useTaskLocationMap } from './useTaskLocationMap'
-
-/** Whether the screen matches `query`, kept up to date. False on the server. */
-function useMatches(query: string) {
-  const subscribe = useCallback(
-    (onChange: () => void) => {
-      const media = window.matchMedia(query)
-      media.addEventListener('change', onChange)
-      return () => media.removeEventListener('change', onChange)
-    },
-    [query],
-  )
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(query).matches,
-    () => false,
-  )
-}
 
 /**
  * Two fingers to move the map, or one. Set on a live map, as a tablet turned

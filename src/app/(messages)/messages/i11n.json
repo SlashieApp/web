@@ -73,6 +73,8 @@
         "slashie": "Slashie updates"
       },
       "noMatchTitle": "No conversations match",
+      "matchOne": "1 conversation matches",
+      "matchMany": "{count} conversations match",
       "clearSearchAndFilter": "Clear search and filter"
     },
     "quote": {
@@ -208,6 +210,8 @@
         "slashie": "Slashie 通知"
       },
       "noMatchTitle": "沒有相符的對話",
+      "matchOne": "{count} 個對話符合",
+      "matchMany": "{count} 個對話符合",
       "clearSearchAndFilter": "清除搜尋和篩選"
     },
     "quote": {

@@ -6,6 +6,7 @@ type GraphQLErrorLike = {
   message?: string
   extensions?: {
     code?: string
+    reason?: unknown
     missing?: unknown
     retryAfterSeconds?: unknown
     retryAfter?: unknown

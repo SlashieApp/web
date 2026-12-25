@@ -1,4 +1,5 @@
 import { capture } from './capture'
+import { getCookieConsent } from './consent'
 import { EVENTS } from './events'
 
 const SESSION_VIEW_KEY_PREFIX = 'ph_worker_view_'
@@ -37,12 +38,17 @@ function inferWorkerProfileViewSource(): WorkerProfileViewSource {
   return 'direct'
 }
 
-/** UBA: non-self views only; once per browser session per worker (sessionStorage debounce). */
+/**
+ * UBA: non-self views only; once per browser session per worker (sessionStorage
+ * debounce). Only with consent: without it nothing is counted, and nothing is
+ * marked in the browser.
+ */
 export function captureWorkerProfileView(
   input: CaptureWorkerProfileViewInput,
 ): void {
   try {
     if (typeof window === 'undefined') return
+    if (getCookieConsent() !== 'accepted') return
     if (input.viewerUserId && input.viewerUserId === input.workerUserId) {
       return
     }

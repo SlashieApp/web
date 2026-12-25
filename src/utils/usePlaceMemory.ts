@@ -17,7 +17,8 @@ const PASSING_KEYS = ['Tab', 'Shift', 'Control', 'Alt', 'Meta']
 /** The path being gone back to. An arrival anywhere else is a fresh visit. */
 let backTo: string | null = null
 
-type Place = [address: string, top: number]
+/** `width`: the window's, as it was kept. Older ones have none. */
+type Place = [address: string, top: number, width?: number]
 
 const pathOf = (href: string) => new URL(href, window.location.origin).pathname
 
@@ -37,9 +38,18 @@ export function readPlace(address: string): number {
   return readPlaces().find(([saved]) => saved === address)?.[1] ?? 0
 }
 
-export function savePlace(address: string, top: number) {
+/** Kept with the phone the other way up: other rows are at that place now. */
+function wasTurned(address: string): boolean {
+  const width = readPlaces().find(([saved]) => saved === address)?.[2]
+  return width !== undefined && width !== window.innerWidth
+}
+
+/** The top is not kept, as it is where a page starts, unless `evenTop`. */
+export function savePlace(address: string, top: number, evenTop = false) {
   const places = readPlaces().filter(([saved]) => saved !== address)
-  if (top > 0) places.push([address, Math.round(top)])
+  if (top > 0 || evenTop) {
+    places.push([address, Math.round(top), window.innerWidth])
+  }
   try {
     sessionStorage.setItem(
       STORE_KEY,
@@ -124,6 +134,17 @@ type PageState = {
   ready: boolean
   /** A card says they couldn't load. It is a `role="alert"`. */
   failed: boolean
+  /**
+   * For a pane that is not the page's own, such as a list in a sheet over it:
+   * its place is kept under this name, beside the page's. Unless by Back it
+   * opens where the page puts it.
+   */
+  name?: string
+  /**
+   * Back at a place that was kept with the phone the other way up: puts what
+   * they left from in view. The same function on every draw.
+   */
+  onTurned?: () => void
 }
 
 /**
@@ -132,23 +153,25 @@ type PageState = {
  * element inside the pane (the nearest scrolling ancestor). A page that failed
  * keeps the place it was going back to, so Try again still leads there.
  */
-export function usePlaceMemory({ ready, failed }: PageState) {
+export function usePlaceMemory({ ready, failed, name, onTurned }: PageState) {
   // The page as it arrived. `restore` is the place still to go back to: unset
   // until it is known whether this is a Back, null when there is none.
   const arrival = useRef<{
     path: string
     address: string
     restore?: number | null
+    turned?: boolean
   } | null>(null)
 
   return useCallback(
     (node: HTMLElement | null) => {
       if (!node) return
       const pane = findScrollParent(node) ?? document.documentElement
+      const addressNow = () => currentAddress() + (name ? `#${name}` : '')
       // Read now: the page may rewrite its own address once it has drawn.
       arrival.current ??= {
         path: window.location.pathname,
-        address: currentAddress(),
+        address: addressNow(),
       }
       const place = arrival.current
 
@@ -157,7 +180,7 @@ export function usePlaceMemory({ ready, failed }: PageState) {
       const save = () => {
         if (place.restore !== null) return
         if (window.location.pathname !== place.path) return
-        savePlace(currentAddress(), pane.scrollTop)
+        savePlace(addressNow(), pane.scrollTop, Boolean(onTurned))
       }
       let frame = 0
       const takeOver = (event: Event) => {
@@ -182,7 +205,8 @@ export function usePlaceMemory({ ready, failed }: PageState) {
         if (place.restore === undefined) {
           const back = backTo === place.path
           place.restore = back ? readPlace(place.address) : null
-          if (!back) {
+          place.turned = back && wasTurned(place.address)
+          if (!back && !name) {
             pane.scrollTop = 0
             savePlace(place.address, 0)
           }
@@ -192,8 +216,12 @@ export function usePlaceMemory({ ready, failed }: PageState) {
         until ||= performance.now() + SETTLE_MS
         pane.scrollTop = target
         const there = Math.abs(pane.scrollTop - target) < 1
-        if (there || performance.now() > until) place.restore = null
-        else frame = requestAnimationFrame(settle)
+        if (!there && performance.now() < until) {
+          frame = requestAnimationFrame(settle)
+          return
+        }
+        place.restore = null
+        if (place.turned) onTurned?.()
       }
       frame = requestAnimationFrame(settle)
 
@@ -205,6 +233,6 @@ export function usePlaceMemory({ ready, failed }: PageState) {
         }
       }
     },
-    [ready, failed],
+    [ready, failed, name, onTurned],
   )
 }

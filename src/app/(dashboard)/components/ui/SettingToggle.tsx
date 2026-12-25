@@ -1,6 +1,7 @@
 'use client'
 
 import { Switch } from '@chakra-ui/react'
+import type { ReactNode } from 'react'
 
 import { touchTargetCss } from '@/theme/styles'
 
@@ -8,8 +9,11 @@ import { SettingRow } from './SettingRow'
 
 export type SettingToggleProps = {
   label: string
-  /** One line under the label: what it does, or why it can't change now. */
-  description: string
+  /**
+   * One line under the label: what it does, or why it can't change now, with
+   * a button that may put that right. It sits outside the switch's label.
+   */
+  description: ReactNode
   checked: boolean
   disabled?: boolean
   onChange: (next: boolean) => void

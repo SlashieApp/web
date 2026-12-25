@@ -13,14 +13,16 @@ export const timeOf = (root: HTMLElement, n: number) =>
 /** The parts of one time: the day strip, the pair of fields, and its error (if any). */
 export function partsOf(time: HTMLElement) {
   const fields = time.lastElementChild as HTMLElement
-  const [strip, pairBlock] = [...fields.children] as HTMLElement[]
-  const [pair, error] = [...pairBlock.children] as HTMLElement[]
+  const [dayBlock, pairBlock] = [...fields.children] as HTMLElement[]
+  const [strip, dayError] = [...dayBlock.children] as HTMLElement[]
+  const [pair, timeError] = [...pairBlock.children] as HTMLElement[]
   const [startBox, durationBox] = [...pair.children] as HTMLElement[]
   return {
     fields,
     strip,
     pair,
-    error: error ?? null,
+    // Under the days while there is no day, then under the fields.
+    error: dayError ?? timeError ?? null,
     start: startBox.firstElementChild as HTMLElement,
     duration: durationBox.firstElementChild as HTMLElement,
   }

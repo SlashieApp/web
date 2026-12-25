@@ -170,6 +170,12 @@ export type DrawerProps = {
    * element must be positioned and clip its overflow.
    */
   container?: RefObject<HTMLElement | null>
+  /**
+   * A sheet that belongs to where the reader goes back to: if it is `open` as
+   * the page arrives, it stands there at once. Opened later, it moves in as
+   * always.
+   */
+  openOnArrival?: boolean
 }
 
 const scrollsAsOne = {
@@ -241,6 +247,7 @@ export function Drawer({
   contentProps,
   finalFocusEl,
   container,
+  openOnArrival = false,
 }: DrawerProps) {
   const t = useI11n(bag)
   const radius = drawerPanelRadius(placement)
@@ -250,6 +257,7 @@ export function Drawer({
     open,
     placement,
     onOpenChange,
+    openOnArrival,
   })
 
   const overlay = (

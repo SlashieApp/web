@@ -142,7 +142,6 @@ export function MyTasksFiltersRail({
             type="button"
             variant="ghost"
             size="sm"
-            h="36px"
             my={-1}
             onClick={clearAll}
           >

@@ -1,7 +1,11 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import { StorySeed, withSession } from '@/app/(auth)/helpers/authStoryDecorator'
+import {
+  type StoryResponse,
+  StorySeed,
+  withSession,
+} from '@/app/(auth)/helpers/authStoryDecorator'
 
 import { WebPushControl } from './WebPushControl'
 import { STORY_VAPID_KEY, seedVapidKey } from './accountStoryFixtures'
@@ -76,6 +80,44 @@ function withBrowserPush(
 const toggle = (canvas: ReturnType<typeof within>) =>
   canvas.findByRole('checkbox', { name: 'Browser notifications' })
 
+const UNAVAILABLE = 'Browser notifications aren’t available right now.'
+
+const tryAgain = (canvas: ReturnType<typeof within>) =>
+  canvas.queryByRole('button', { name: 'Try again' })
+
+/**
+ * A story API for the push key whose answer the story can change, as a
+ * connection that comes back would.
+ */
+function keyApi(first: StoryResponse) {
+  const api = { answer: first, asked: 0 }
+  const story: Story = {
+    beforeEach: () => {
+      api.answer = first
+      api.asked = 0
+    },
+    decorators: [
+      withSession({
+        responses: {
+          get WebPushVapidPublicKey() {
+            api.asked += 1
+            return api.answer
+          },
+        },
+      }),
+    ],
+  }
+  return { api, story }
+}
+
+const keyAnswer = (key: string | null): StoryResponse => ({
+  kind: 'data',
+  data: { webPushVapidPublicKey: key },
+  afterMs: 100,
+})
+
+const offline: StoryResponse = { kind: 'networkError' }
+
 /** Server and browser both support push, notifications off: the switch is ready. */
 export const Available: Story = {
   decorators: [withSession({ seed: seedVapidKey(STORY_VAPID_KEY) })],
@@ -111,12 +153,125 @@ export const ServerNotConfigured: Story = {
   decorators: [withSession({ seed: seedVapidKey(null) })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(
-      await canvas.findByText(
-        'Browser notifications aren’t available right now.',
-      ),
-    ).toBeVisible()
+    await expect(await canvas.findByText(UNAVAILABLE)).toBeVisible()
     await expect(await toggle(canvas)).toBeDisabled()
+    await expect(tryAgain(canvas)).toBeNull()
+  },
+}
+
+const lost = keyApi(offline)
+
+/**
+ * The key couldn't be loaded: Try again, outside the switch's label. The line
+ * stays as it is while it asks, is read out if it fails again, and the switch
+ * takes the focus once it works.
+ */
+export const LoadFailed: Story = {
+  ...lost.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText(UNAVAILABLE)).toBeVisible()
+    const retry = canvas.getByRole('button', { name: 'Try again' })
+    await expect(retry.closest('label')).toBeNull()
+    await expect(await toggle(canvas)).toBeDisabled()
+    await expect(canvas.queryByRole('alert')).toBeNull()
+
+    const said: boolean[] = []
+    const observer = new MutationObserver(() =>
+      said.push(canvas.queryByText(UNAVAILABLE) !== null),
+    )
+    observer.observe(canvasElement, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    lost.api.answer = { kind: 'graphqlError', code: 'INTERNAL', afterMs: 100 }
+    await userEvent.click(retry)
+    await expect(retry).toHaveAttribute('aria-disabled', 'true')
+    await expect(retry).toHaveAccessibleName('Try again')
+    await waitFor(() =>
+      expect(retry).not.toHaveAttribute('aria-disabled', 'true'),
+    )
+    observer.disconnect()
+    await expect(said.length).toBeGreaterThan(0)
+    await expect(said).not.toContain(false)
+    await expect(canvas.getByRole('alert')).toHaveTextContent(UNAVAILABLE)
+    await expect(retry).toHaveFocus()
+
+    lost.api.answer = keyAnswer(STORY_VAPID_KEY)
+    await userEvent.keyboard('{Enter}')
+    const input = await toggle(canvas)
+    await waitFor(() => expect(input).toHaveFocus())
+    await expect(input).toBeEnabled()
+    await expect(tryAgain(canvas)).toBeNull()
+    await expect(canvas.queryByText(UNAVAILABLE)).toBeNull()
+  },
+}
+
+const noKey = keyApi(offline)
+
+/** Asked again, the server has no key: the button goes, the row has the focus. */
+export const LoadFailedThenNoKey: Story = {
+  ...noKey.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const retry = await canvas.findByRole('button', { name: 'Try again' })
+    noKey.api.answer = keyAnswer(null)
+    await userEvent.click(retry)
+    await waitFor(() => expect(tryAgain(canvas)).toBeNull())
+    await expect(canvas.getByText(UNAVAILABLE)).toBeVisible()
+    await waitFor(async () =>
+      expect((await toggle(canvas)).closest('[tabindex="-1"]')).toHaveFocus(),
+    )
+  },
+}
+
+const older = keyApi({
+  kind: 'graphqlError',
+  code: 'GRAPHQL_VALIDATION_FAILED',
+  message: 'Cannot query field "webPushVapidPublicKey" on type "Query".',
+})
+
+/** An API older than the website can't be asked: no Try again. */
+export const OlderApi: Story = {
+  ...older.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText(UNAVAILABLE)).toBeVisible()
+    await expect(tryAgain(canvas)).toBeNull()
+  },
+}
+
+const suspended = keyApi(offline)
+
+/** Suspended, the switch can't be used whatever the answer: no Try again. */
+export const LoadFailedSuspended: Story = {
+  ...suspended.story,
+  args: { disabled: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText(UNAVAILABLE)).toBeVisible()
+    await expect(tryAgain(canvas)).toBeNull()
+  },
+}
+
+const unsupported = keyApi(offline)
+
+/** No browser support: nothing to try, whatever the request does. */
+export const LoadFailedUnsupported: Story = {
+  ...unsupported.story,
+  decorators: [
+    withBrowserPush('unsupported'),
+    ...(unsupported.story.decorators as Decorator[]),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(unsupported.api.asked).toBeGreaterThan(0))
+    await expect(
+      await canvas.findByText('This browser doesn’t support notifications.'),
+    ).toBeVisible()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(tryAgain(canvas)).toBeNull()
   },
 }
 

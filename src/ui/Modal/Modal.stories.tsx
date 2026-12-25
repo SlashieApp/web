@@ -1,6 +1,6 @@
 import { Stack, Text } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
@@ -1752,15 +1752,17 @@ export const OpenLongDescriptionShrinkBeforeNextFrame: Story = {
 
 const REFUSAL = 'We couldn’t cancel this task. Try again.'
 
-/** An action the API refuses a moment after it was asked. */
-function refusedAction() {
+/** Sends the refusal now, so that a story does not race a clock. */
+let refuse = () => {}
+
+/** An action the API refuses: when the story says so, or by hand after 3 seconds. */
+async function refusedAction() {
   const sayError = errorSayer()
-  return new Promise<void>((resolve) => {
-    setTimeout(() => {
-      sayError(REFUSAL)
-      resolve()
-    }, 200)
+  await new Promise<void>((resolve) => {
+    refuse = resolve
+    setTimeout(resolve, 3000)
   })
+  sayError(REFUSAL)
 }
 
 /** A confirm whose action is refused, built as the app's confirm dialogs are. */
@@ -1768,15 +1770,13 @@ function RefusedDialog({
   open,
   onOpenChange,
   customFooter,
-  onRefused,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   customFooter: boolean
-  onRefused?: () => void
 }) {
   const failure = useDialogError(open)
-  const act = () => void failure.run(refusedAction).then(onRefused)
+  const act = () => void failure.run(refusedAction)
 
   return (
     <Modal
@@ -1804,19 +1804,15 @@ function RefusedDialog({
   )
 }
 
-/**
- * `removeAfter` takes the dialog off the page once the reason is in it, as a
- * data refresh can.
- */
-function RefusedDemo({
-  customFooter = false,
-  removeAfter = false,
-}: {
-  customFooter?: boolean
-  removeAfter?: boolean
-}) {
+/** Takes the dialog off the page, as a data refresh can. */
+let takeAway = () => {}
+
+function RefusedDemo({ customFooter = false }: { customFooter?: boolean }) {
   const [open, setOpen] = useState(true)
   const [removed, setRemoved] = useState(false)
+  useEffect(() => {
+    takeAway = () => setRemoved(true)
+  }, [])
 
   return (
     <>
@@ -1826,11 +1822,6 @@ function RefusedDemo({
           open={open}
           onOpenChange={setOpen}
           customFooter={customFooter}
-          onRefused={
-            removeAfter
-              ? () => setTimeout(() => setRemoved(true), 200)
-              : undefined
-          }
         />
       )}
       <AppToastHost />
@@ -1873,12 +1864,14 @@ export const ActionRefused: Story = {
   play: async ({ canvasElement }) => {
     const { dialog, confirm } = await refusedDialog(canvasElement)
     await userEvent.click(confirm)
+    refuse()
     await expectReasonAbove(canvasElement, dialog, confirm)
     await expect(confirm).toHaveFocus()
 
     // Tried again: the old reason goes while the new try runs.
     await userEvent.click(confirm)
     await expect(within(dialog).queryByRole('alert')).toBeNull()
+    refuse()
     await expectReasonAbove(canvasElement, dialog, confirm)
 
     await userEvent.click(
@@ -1899,6 +1892,7 @@ export const ActionRefusedCustomFooter: Story = {
   play: async ({ canvasElement }) => {
     const { dialog, confirm } = await refusedDialog(canvasElement)
     await userEvent.click(confirm)
+    refuse()
     await expectReasonAbove(canvasElement, dialog, confirm)
   },
 }
@@ -1913,6 +1907,7 @@ export const ActionRefusedAfterClosing: Story = {
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Cancel' }),
     )
+    refuse()
     await waitFor(() => expect(toasts(canvasElement)).toHaveLength(1))
     await expect(toasts(canvasElement)[0]).toHaveTextContent(REFUSAL)
   },
@@ -1921,11 +1916,13 @@ export const ActionRefusedAfterClosing: Story = {
 /** Taken off the page while showing the reason: a pop-up carries it on. */
 export const ActionRefusedThenRemoved: Story = {
   parameters: overlayDocs,
-  render: () => <RefusedDemo removeAfter />,
+  render: () => <RefusedDemo />,
   play: async ({ canvasElement }) => {
     const { dialog, confirm } = await refusedDialog(canvasElement)
     await userEvent.click(confirm)
+    refuse()
     await expectReasonAbove(canvasElement, dialog, confirm)
+    takeAway()
     await waitFor(() => expect(toasts(canvasElement)).toHaveLength(1))
     await expect(toasts(canvasElement)[0]).toHaveTextContent(REFUSAL)
   },

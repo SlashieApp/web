@@ -141,10 +141,12 @@ export function useDrawerSheet({
   open,
   placement,
   onOpenChange,
+  openOnArrival,
 }: {
   open: boolean
   placement: DrawerPlacement
   onOpenChange: (open: boolean) => void
+  openOnArrival: boolean
 }) {
   const [present, setPresent] = useState(open)
   const [seenOpen, setSeenOpen] = useState(open)
@@ -162,7 +164,8 @@ export function useDrawerSheet({
   const dirRef = useRef<SheetDir>('ltr')
   const travelRef = useRef(0)
   const intentRef = useRef<'open' | 'closed'>(open ? 'open' : 'closed')
-  const enteredRef = useRef(false)
+  // One that stands there from the start has already come in.
+  const enteredRef = useRef(openOnArrival && open)
   const sessionRef = useRef<PointerSession | null>(null)
   const generationRef = useRef(0)
   const animRef = useRef<{ stop: () => void } | null>(null)

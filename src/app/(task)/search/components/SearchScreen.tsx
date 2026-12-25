@@ -2,13 +2,17 @@
 
 import { Box, useBreakpointValue } from '@chakra-ui/react'
 import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { isGoingBack } from '@/utils/usePlaceMemory'
 
 import { BrowseGeolocationInit } from '../../components/analytics/BrowseGeolocationInit'
 import { TaskBrowseProvider } from '../../context/TaskBrowseProvider'
-import { readSearchPick } from '../../helpers/openTaskDetailFromBrowse'
+import {
+  readSearchPick,
+  rememberListOpen,
+  wasListOpen,
+} from '../../helpers/openTaskDetailFromBrowse'
 import {
   parseSearchUrlState,
   referenceFromSearchUrlState,
@@ -25,7 +29,8 @@ import { SearchMapLayer } from './map/SearchMapLayer'
  * It opens on the address as it is now, not on what the server read: the
  * browser's Back draws the page again as it first came, before the search was
  * typed, while the address has it (`SearchUrlSync`). Back also picks the card
- * that was picked; any other arrival picks none (FE-746).
+ * that was picked, and on a phone opens the list again if the task was opened
+ * there; any other arrival picks none and shows the map (FE-746).
  */
 export function SearchScreen() {
   const isDesktopSplit =
@@ -35,9 +40,14 @@ export function SearchScreen() {
   const [initial] = useState(() =>
     parseSearchUrlState(Object.fromEntries(searchParams)),
   )
-  const [pickedTaskId] = useState(() =>
-    isGoingBack() ? readSearchPick() : null,
+  const [back] = useState(() =>
+    isGoingBack()
+      ? { selectedTaskId: readSearchPick(), listOpen: wasListOpen() }
+      : null,
   )
+  useEffect(() => {
+    if (!back) rememberListOpen(false)
+  }, [back])
   const seededReference = referenceFromSearchUrlState(initial)
 
   return (
@@ -50,7 +60,7 @@ export function SearchScreen() {
         searchText: initial.taskSearchText,
         dateFilter: initial.dateFilter,
         budget: initial.budget,
-        selectedTaskId: pickedTaskId,
+        ...back,
       }}
     >
       {seededReference ? null : <BrowseGeolocationInit />}

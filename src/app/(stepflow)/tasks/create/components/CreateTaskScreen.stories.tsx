@@ -1187,6 +1187,8 @@ export const ZhHk: Story = {
     await expect(
       await canvas.findByRole('heading', { name: '檢查並發佈' }),
     ).toBeVisible()
+    // The draft's "Plumbing", in Chinese (FE-755).
+    await expect(canvas.getByText('水喉')).toBeVisible()
     await expect(canvas.getByRole('button', { name: '發佈任務' })).toBeVisible()
   },
 }

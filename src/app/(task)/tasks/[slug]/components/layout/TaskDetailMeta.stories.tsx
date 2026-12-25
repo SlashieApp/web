@@ -3,6 +3,8 @@ import { TaskDateTimeType } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
+
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
 import { storyTaskDetail } from '../../helpers/taskDetailStoryFixtures'
 import { TaskDetailMeta } from './TaskDetailMeta'
@@ -161,5 +163,26 @@ export const NoPlaceName: Story = {
   ],
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('Approximate area')
+  },
+}
+
+/** On a Chinese page the starter categories read in Chinese (FE-755). */
+export const CategoriesInChinese: Story = {
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/task-1' } } },
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'visitor',
+      task: storyTaskDetail({ categories: ['CLEANING', 'Dog walking'] }),
+    }),
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('清潔')
+    await canvas.findByText('Dog walking')
   },
 }

@@ -730,6 +730,44 @@ export const ClosesQuicklyAndOpensAgain: Story = {
   },
 }
 
+/** The page behind the button has a sheet that is open as it arrives. */
+function ArrivingPage(args: Partial<ComponentProps<typeof Drawer>>) {
+  const [here, setHere] = useState(false)
+  return here ? (
+    <DrawerDemo {...args} initialOpen />
+  ) : (
+    <Button type="button" onClick={() => setHere(true)}>
+      Go back
+    </Button>
+  )
+}
+
+/**
+ * `openOnArrival`: the sheet of a page gone back to stands there from the first
+ * frame. Closed and opened again, it moves in like any other.
+ */
+export const StandsThereOnArrival: Story = {
+  args: controlled,
+  render: () => <ArrivingPage placement="bottom" openOnArrival />,
+  play: async ({ canvasElement }) => {
+    const page = canvasElement.ownerDocument
+    const canvas = within(canvasElement)
+    canvas.getByRole('button', { name: 'Go back' }).click()
+    const arriving = await watchSheet(page)
+    const rest = arriving[arriving.length - 1].top
+    await expect(
+      arriving.filter((f) => f.top !== rest || f.scrim < 1 || f.panel < 1),
+    ).toEqual([])
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(page.querySelector('[role="dialog"]')).toBeNull(),
+    )
+    canvas.getByRole('button', { name: 'Open drawer' }).click()
+    await expect((await watchSheet(page))[0].top).toBeGreaterThan(rest)
+  },
+}
+
 /** Reduced motion: the sheet and its scrim fade in and out, and nothing moves. */
 export const ReducedMotionFades: Story = {
   tags: ['!autodocs'],

@@ -21,10 +21,14 @@ const here = window.location.pathname + window.location.search
 let pane: HTMLElement
 let root: Root
 
-function Page({ shows }: { shows: Shows }) {
+type Pane = { name?: string; onTurned?: () => void }
+
+function Page({ shows, name, onTurned }: { shows: Shows } & Pane) {
   const ref = usePlaceMemory({
     ready: shows !== 'loading',
     failed: shows === 'failure',
+    name,
+    onTurned,
   })
   const height = shows === 'failure' ? '80px' : '2000px'
   return createElement(
@@ -39,8 +43,8 @@ function Page({ shows }: { shows: Shows }) {
   )
 }
 
-const show = (shows: Shows) =>
-  flushSync(() => root.render(createElement(Page, { shows })))
+const show = (shows: Shows, pane?: Pane) =>
+  flushSync(() => root.render(createElement(Page, { shows, ...pane })))
 
 const frames = (count: number) =>
   new Promise<void>((done) => {
@@ -136,5 +140,47 @@ describe('going back to a page', () => {
     await frames(5)
     expect(pane.scrollTop).toBe(120)
     expect(readPlace(here)).toBe(120)
+  })
+
+  it('keeps the place of a pane with a name beside the page’s', async () => {
+    savePlace(`${here}#sheet`, 120)
+    show('rows', { name: 'sheet' })
+    await vi.waitFor(() => expect(pane.scrollTop).toBe(120))
+    pane.scrollTop = 200
+    await frames(3)
+    expect(readPlace(`${here}#sheet`)).toBe(200)
+    expect(readPlace(here)).toBe(PLACE)
+  })
+
+  it.each([
+    ['the other way up: it says so, once it is there', 1, 1],
+    ['this way up: it does not', 0, 0],
+  ])('kept with the phone %s', async (_what, wider, times) => {
+    const width = vi.spyOn(window, 'innerWidth', 'get')
+    width.mockReturnValue(document.documentElement.clientWidth + wider)
+    // The top counts too, where others are not kept.
+    savePlace(here, 0, true)
+    width.mockReturnValue(document.documentElement.clientWidth)
+    const onTurned = vi.fn()
+    show('loading', { onTurned })
+    await frames(3)
+    expect(onTurned).not.toHaveBeenCalled()
+    show('rows', { onTurned })
+    await frames(5)
+    expect(onTurned).toHaveBeenCalledTimes(times)
+    width.mockRestore()
+  })
+})
+
+describe('any other way to a page', () => {
+  it.each([
+    ['the page', undefined, 0],
+    ['a sheet, which its page puts somewhere', 'sheet', 80],
+  ])('%s', async (_what, name, top) => {
+    key('Enter')
+    show('rows', { name })
+    pane.scrollTop = 80
+    await frames(3)
+    expect(pane.scrollTop).toBe(top)
   })
 })

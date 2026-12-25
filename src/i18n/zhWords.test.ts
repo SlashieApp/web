@@ -46,7 +46,7 @@ describe('zh-HK copy', () => {
     const now = strings.map(({ where, text }) => ({
       where,
       text: text.replace(
-        /(稍後|秒後|小時後|明天|稍等片刻|幾分鐘|可以)再試/g,
+        /(稍後|秒後|\{time\}後|小時後|明天|稍等片刻|幾分鐘|可以)再試/g,
         '',
       ),
     }))

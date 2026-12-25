@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import {
   expectGaps,
@@ -9,6 +9,7 @@ import {
   fieldByLabel,
   labelIn,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { formSpace } from '@/theme/styles'
 import { gapBelow } from '@/ui/FormField/formGap.testing'
 import {
@@ -20,12 +21,18 @@ import {
   type CreateTaskCategoriesInputProps,
 } from './CreateTaskCategoriesInput'
 
-function ControlledCategories(
-  props: Omit<CreateTaskCategoriesInputProps, 'onChange'>,
-) {
+/** Holds the choice as the form does, and reports what would be saved. */
+function ControlledCategories(props: CreateTaskCategoriesInputProps) {
   const [value, setValue] = useState(props.value)
   return (
-    <CreateTaskCategoriesInput {...props} value={value} onChange={setValue} />
+    <CreateTaskCategoriesInput
+      {...props}
+      value={value}
+      onChange={(next) => {
+        setValue(next)
+        props.onChange(next)
+      }}
+    />
   )
 }
 
@@ -185,5 +192,56 @@ export const Spacing: Story = {
       within(canvasElement).queryByRole('textbox', { name: /add a category/i }),
     ).toBeNull()
     await expectLineUnder(control, field, /Tap a suggestion/)
+  },
+}
+
+/**
+ * A starter that is popular as its Chinese word is the starter itself
+ * (FE-755): one pin, which saves the English word. Any other word is added as
+ * it was saved.
+ */
+export const PopularInChinese: Story = {
+  args: { onChange: fn() },
+  decorators: [withPopularCategories(['遛狗', '清潔'])],
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByText('清潔')).toBeNull()
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Cleaning' }))
+    await userEvent.click(canvas.getByRole('checkbox', { name: '遛狗' }))
+    await expect(args.onChange).toHaveBeenLastCalledWith(['Cleaning', '遛狗'])
+  },
+}
+
+/**
+ * On a Chinese page the starters read in Chinese (FE-755). A starter typed in
+ * Chinese or English, also in a list, picks its pin and saves the English word.
+ */
+export const StartersInChinese: Story = {
+  args: { onChange: fn() },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/create' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const pin = (name: string) => canvas.getByRole('checkbox', { name })
+    await userEvent.click(pin('其他'))
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: '加入類別' }),
+      '清潔，水喉、gardening{Enter}',
+    )
+    for (const name of ['清潔', '水喉', '園藝']) {
+      await expect(pin(name)).toBeChecked()
+    }
+    await expect(args.onChange).toHaveBeenLastCalledWith([
+      'Cleaning',
+      'Plumbing',
+      'Gardening',
+    ])
+    await expect(canvas.queryByText('gardening')).toBeNull()
   },
 }

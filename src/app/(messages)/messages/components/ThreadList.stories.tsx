@@ -552,6 +552,54 @@ export const NoResultsIsSaidOnce: Story = {
   },
 }
 
+const statusOf = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('[data-inbox-status]') as HTMLElement
+
+/** Waits for the typing to have settled, and for a moment more. */
+const pause = () => new Promise((resolve) => setTimeout(resolve, 700))
+
+/**
+ * FE-747: a screen reader hears how many match, by a search, a filter or both.
+ * With neither it hears nothing, and the same number twice is said twice.
+ */
+export const MatchCountIsSaid: Story = {
+  ...mixed,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectRows(canvasElement, allRows)
+    const status = statusOf(canvasElement)
+    await pause()
+    await expect(status).toBeEmptyDOMElement()
+    const says = (words: string) =>
+      waitFor(() => expect(status.textContent).toBe(words))
+
+    await typeSearch(canvasElement, 'garden')
+    await expect(status).toBeEmptyDOMElement()
+    await says('2 conversations match')
+
+    // One more letter, the same two rows: said again, after the pause.
+    await userEvent.type(canvas.getByRole('searchbox'), ' ')
+    await expect(status).toBeEmptyDOMElement()
+    await says('2 conversations match')
+
+    await userEvent.clear(canvas.getByRole('searchbox'))
+    await pause()
+    await expect(status).toBeEmptyDOMElement()
+
+    await typeSearch(canvasElement, 'drill')
+    await says('1 conversation matches')
+
+    await userEvent.clear(canvas.getByRole('searchbox'))
+    await pickFilter(canvasElement, 'Posted by you')
+    await waitFor(() =>
+      expect(status.textContent).toMatch(/^\d conversations match$/),
+    )
+    await expect(status.textContent).toBe(
+      `${canvasElement.querySelectorAll('[data-thread-row]').length} conversations match`,
+    )
+  },
+}
+
 /** Clear search and filter: every conversation is back, the text is empty and the filter is off. */
 export const ClearSearchAndFilter: Story = {
   ...mixed,
@@ -717,5 +765,41 @@ export const NewMessageLiftsItsRow: Story = {
 
     flushSync(() => showThreads([second, third]))
     await expect(travelling(canvasElement)).toEqual({})
+  },
+}
+
+/**
+ * A new message that changes what matches is not read out: the old number
+ * goes, without a word about the new one.
+ */
+export const MatchCountIsQuietForNewMessages: Story = {
+  render: () => <LiveInbox />,
+  play: async ({ canvasElement }) => {
+    const [first, second, third] = travellers
+    await within(canvasElement).findByRole('searchbox')
+    const status = statusOf(canvasElement)
+    await typeSearch(canvasElement, 'works')
+    await waitFor(() =>
+      expect(status.textContent).toBe('3 conversations match'),
+    )
+
+    // The same three in another order: nothing changes in what was said.
+    const said: string[] = []
+    const observer = new MutationObserver(() =>
+      said.push(status.textContent ?? ''),
+    )
+    observer.observe(status, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    flushSync(() => showThreads([third, first, second]))
+    await pause()
+    await expect(said).toEqual([])
+
+    flushSync(() => showThreads([second, third]))
+    await pause()
+    await expect(said).toEqual([''])
+    observer.disconnect()
   },
 }

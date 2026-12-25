@@ -28,13 +28,12 @@ export type TaskDetailSplitCtaProps = {
 }
 
 /**
- * The action's button: a pill, as every button is. It is 36 tall, so the text
- * beside it has room on a small phone, and 44 to tap.
+ * The action's button: a pill, as every button is. It is the small one (36), so
+ * the text beside it has room on a small phone, and 44 to tap.
  */
 const ACTION = {
   variant: 'primary',
   size: 'sm',
-  h: '36px',
   flexShrink: 0,
   css: hitAreaOverlayCss,
 } as const

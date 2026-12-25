@@ -16,7 +16,6 @@ import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlFocusRing, sdlMotion } from '@/theme/styles'
 import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
-import { showFieldMessage } from '@/utils/showFieldMessage'
 import {
   TIME_SLOT_DURATION_PRESETS,
   TIME_SLOT_MAX,
@@ -123,11 +122,12 @@ function DayStrip({
       gap={3}
       align="flex-start"
       overflowX="auto"
-      // Room for the focus ring, which the scroller would cut, and the thin
-      // scroll bar under the days.
+      // Room for the focus ring, which the scroller would cut. Under the days
+      // it is also the 4 above the words for a missing day, so no negative
+      // margin there: a scroll bar that takes space would overlap the words.
       p={1}
-      m={-1}
-      pb={2}
+      mt={-1}
+      mx={-1}
       css={{ scrollbarWidth: 'thin' }}
     >
       {byMonth(days).map((month) => (
@@ -225,15 +225,27 @@ function DayStrip({
 
 /**
  * Puts the focus on the first thing a time still needs inside `root`: a day,
- * or the start time (missing, past, or the same as the other), with the words
- * that say so in view. False when every time is complete. The form calls it
- * when it can't be sent.
+ * or the start time (missing, past, or the same as the other). False when
+ * every time is complete. The form calls it when it can't be sent.
+ *
+ * On a short phone the form's buttons cover what is under the control, so the
+ * words come into view too, and the start time, which is next after a day.
  */
 export function focusMissingTime(root: HTMLElement | null): boolean {
   const control = root?.querySelector<HTMLElement>('[data-slot-missing]')
   if (!control) return false
   control.focus()
-  showFieldMessage(control)
+  // Once the words are drawn. What has the focus goes last: it has to show.
+  window.setTimeout(() => {
+    const words = control.getAttribute('aria-describedby') ?? ''
+    for (const part of [
+      control.closest('fieldset')?.querySelector('[type="time"]'),
+      document.getElementById(words),
+      control,
+    ]) {
+      part?.scrollIntoView({ block: 'nearest' })
+    }
+  }, 0)
   return true
 }
 
@@ -251,7 +263,8 @@ export function focusMissingTime(root: HTMLElement | null): boolean {
  * is `sectionTitleToField` (12) above the days, the days and the fields 20
  * apart, and Start time and Duration are labelled FormFields side by side
  * `inlineGap` (12) apart, which stack (20) when there is no room for both. A
- * time's error sits `controlToHelper` (4) under them.
+ * time's error sits `controlToHelper` (4) under what needs changing: under the
+ * days while none is picked, then under Start time and Duration (FE-748).
  */
 export function TimeSlotPicker({
   value,
@@ -296,6 +309,9 @@ export function TimeSlotPicker({
   while (keys.current.length < slots.length) {
     keys.current.push(nextKey.current++)
   }
+  // The times (by key) that have said "Pick a day and a start time." under the
+  // days. With a day picked the words move, and are not news a second time.
+  const saidNoDay = useRef(new Set<number>())
 
   return (
     <FormStack data-focus-group="">
@@ -305,10 +321,24 @@ export function TimeSlotPicker({
           const error = showErrors ? problem : null
           const heading = copy.slotHeading.replace('{n}', String(index + 1))
           const needsDay = problem != null && !slot.date
-          const errorId = error ? `${id}-${keys.current[index]}` : undefined
+          const key = keys.current[index]
+          const errorId = error ? `${id}-${key}` : undefined
+          if (error !== 'incomplete') saidNoDay.current.delete(key)
+          else if (needsDay) saidNoDay.current.add(key)
+          const moved = !needsDay && saidNoDay.current.has(key)
+          const words = error ? (
+            <FormErrorText
+              // Another problem is another line, so that it is read out.
+              key={error}
+              id={errorId}
+              role={moved ? undefined : 'alert'}
+            >
+              {copy.errors[error]}
+            </FormErrorText>
+          ) : null
           return (
             <Box
-              key={keys.current[index]}
+              key={key}
               // Names the day, start time and duration as one time.
               as="fieldset"
               aria-label={heading}
@@ -339,14 +369,18 @@ export function TimeSlotPicker({
                 </HStack>
               ) : null}
               <FormStack>
-                <DayStrip
-                  value={slot.date}
-                  onChange={(date) => update(index, { date })}
-                  locale={locale}
-                  now={now}
-                  missing={needsDay}
-                  errorId={errorId}
-                />
+                {/* No gap: the days' scroller already ends 4 under them. */}
+                <Stack gap={0}>
+                  <DayStrip
+                    value={slot.date}
+                    onChange={(date) => update(index, { date })}
+                    locale={locale}
+                    now={now}
+                    missing={needsDay}
+                    errorId={errorId}
+                  />
+                  {needsDay ? words : null}
+                </Stack>
                 <Stack gap="form.controlToHelper">
                   <Flex
                     columnGap="form.inlineGap"
@@ -399,11 +433,7 @@ export function TimeSlotPicker({
                       </FormField>
                     </Box>
                   </Flex>
-                  {error ? (
-                    <FormErrorText id={errorId}>
-                      {copy.errors[error]}
-                    </FormErrorText>
-                  ) : null}
+                  {needsDay ? null : words}
                 </Stack>
               </FormStack>
             </Box>

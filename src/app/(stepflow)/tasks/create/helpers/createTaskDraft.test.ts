@@ -127,6 +127,24 @@ describe('create task draft', () => {
     })
   })
 
+  it('a draft from before FE-755: a Chinese starter is the English one', () => {
+    const storage = memoryStorage()
+    saveCreateTaskDraft(
+      storage,
+      KEY,
+      {
+        step: 'details',
+        done: ['location'],
+        values: { ...values, categories: ['清潔', '遛狗', 'Cleaning'] },
+      },
+      NOW,
+    )
+    expect(readCreateTaskDraft(storage, KEY, NOW)?.values.categories).toEqual([
+      'Cleaning',
+      '遛狗',
+    ])
+  })
+
   it('has nothing to restore at first', () => {
     expect(readCreateTaskDraft(memoryStorage(), KEY, NOW)).toBeNull()
   })
