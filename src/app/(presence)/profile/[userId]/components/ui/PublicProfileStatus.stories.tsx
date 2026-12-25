@@ -48,9 +48,17 @@ export const LoadError: Story = {
   },
 }
 
-/** A retry on its way: the button is busy. */
+/** A retry on its way: the button is busy, and pressing it again does nothing. */
 export const Retrying: Story = {
   args: { retrying: true },
+  play: async ({ canvasElement, args }) => {
+    const button = await within(canvasElement).findByRole('button', {
+      name: 'Try again',
+    })
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
+    await expect(args.onRetry).not.toHaveBeenCalled()
+  },
 }
 
 /** Without a retry callback the error screen has no button. */

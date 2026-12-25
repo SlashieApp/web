@@ -12,6 +12,7 @@ import { SessionLoading } from '@/app/(auth)/components/ui/SessionLoading'
 import { useAskWorkerToQuote } from '@/content/quoteInvitations/useAskWorkerToQuote'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { getAuthToken } from '@/utils/auth'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
 
@@ -31,7 +32,9 @@ export default function FindWorkerPage() {
   const { slug } = useParams<{ slug: string }>()
   const taskId = String(slug ?? '')
   const t = useI11n(bag)
-  const { ask, loading: asking, error: askError } = useAskWorkerToQuote()
+  const { ask, loading: asking } = useAskWorkerToQuote()
+  // Said on the row that asked. Leaving the page is how it is closed.
+  const failure = useDialogError(true, { popUpIfRemoved: false })
   const [session, setSession] = useState<'guest' | 'ready' | null>(null)
   const gateRef = useRef(false)
   // Browser only: the server has no session, and `router.replace` needs
@@ -74,15 +77,17 @@ export default function FindWorkerPage() {
       matches={query.data?.taskWorkerMatches ?? null}
       onRetry={() => void query.refetch()}
       asking={asking}
-      askError={askError}
+      askError={failure.error}
       onAsk={async (row) => {
-        const sent = await ask({
-          taskId,
-          taskTitle: query.data?.task?.title?.trim() || t.taskFallback,
-          workerUserId: row.workerUserId,
-          workerName: row.firstName,
-          surface: 'find_worker',
-        })
+        const sent = await failure.run(() =>
+          ask({
+            taskId,
+            taskTitle: query.data?.task?.title?.trim() || t.taskFallback,
+            workerUserId: row.workerUserId,
+            workerName: row.firstName,
+            surface: 'find_worker',
+          }),
+        )
         // Read the list and the count again: who was asked, how many are left.
         if (sent) void query.refetch()
         return sent

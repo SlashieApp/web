@@ -75,12 +75,7 @@ export function usePublicProfileActions(
     onAsked?.()
     return ok
   }
-  const ask = {
-    onSubmit: askTask,
-    submitting: invite.loading,
-    error: invite.error,
-    onClose: invite.clearError,
-  }
+  const ask = { onSubmit: askTask, submitting: invite.loading }
 
   return { saved, reviewHref, onSave, onBack, ask }
 }

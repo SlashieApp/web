@@ -1,9 +1,8 @@
 'use client'
 
-import { Text } from '@chakra-ui/react'
-
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { Modal } from '@ui'
 
 import bag from './i11n.json'
@@ -17,7 +16,6 @@ export type AskAfterPostPromptProps = {
   /** Sends the invitation; true once it went through. */
   onAsk: () => Promise<boolean>
   asking?: boolean
-  error?: string | null
 }
 
 /**
@@ -30,30 +28,30 @@ export function AskAfterPostPrompt({
   workerName,
   onAsk,
   asking = false,
-  error = null,
 }: AskAfterPostPromptProps) {
   const t = useI11n(bag).prompt
+  const failure = useDialogError(open)
   const vars = { name: workerName }
+  // The page takes the prompt away: a reason they have read is not said again.
+  const skip = () => {
+    failure.clear()
+    onSkip()
+  }
   return (
     <Modal
       open={open}
       onOpenChange={(next) => {
-        if (!next && !asking) onSkip()
+        if (!next && !asking) skip()
       }}
       title={formatMessage(t.title, vars)}
       description={formatMessage(t.description, vars)}
       cancelLabel={t.notNow}
-      onCancel={onSkip}
+      onCancel={skip}
       submitLabel={formatMessage(t.submit, vars)}
       submitLoading={asking}
       submitDisabled={asking}
-      onSubmit={() => void onAsk()}
-    >
-      {error ? (
-        <Text fontSize="sm" color="status.danger.fg" role="alert">
-          {error}
-        </Text>
-      ) : null}
-    </Modal>
+      error={failure.error}
+      onSubmit={() => void failure.run(onAsk)}
+    />
   )
 }

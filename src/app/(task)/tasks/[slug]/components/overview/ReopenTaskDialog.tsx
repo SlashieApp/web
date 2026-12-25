@@ -2,6 +2,7 @@
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { Modal } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
@@ -12,7 +13,8 @@ import bag from '../../i11n.json'
  * description says what happens: a live booking with a suspended worker is
  * cancelled, or the task (cancelled, or booked with a booking that was
  * cancelled) takes quotes again and the workers with pending quotes are
- * told. It closes once reopened; a failure shows a toast and keeps it open.
+ * told. It closes once reopened; a failure is said above the buttons and keeps
+ * it open.
  */
 export function ReopenTaskDialog({
   open,
@@ -23,6 +25,7 @@ export function ReopenTaskDialog({
 }) {
   const { myOrder, onReopenTask, reopeningTask } = useTaskDetail()
   const r = useI11n(bag).reopen
+  const failure = useDialogError(open)
   // Only a live booking with a suspended worker is cancelled by reopening:
   // the API sets `canReopen` there, and nowhere else on an order.
   const body = myOrder?.counterpartySuspension?.canReopen
@@ -41,8 +44,9 @@ export function ReopenTaskDialog({
       cancelLabel={r.dismiss}
       submitLabel={r.confirm}
       submitLoading={reopeningTask}
+      error={failure.error}
       onSubmit={() => {
-        void onReopenTask().then((reopened) => {
+        void failure.run(onReopenTask).then((reopened) => {
           if (reopened) onOpenChange(false)
         })
       }}

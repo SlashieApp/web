@@ -240,26 +240,6 @@ function TaskThreadMenu({ thread, onToggleBlock }: HeaderProps) {
   )
 }
 
-/** Errors from menu actions; task detail shows these on its own page. */
-function TaskActionError() {
-  const { quoteError, cancelError, jobActionError } = useTaskDetail()
-  const error = quoteError || cancelError || jobActionError
-  if (!error) return null
-  return (
-    <Text
-      role="alert"
-      px={rowPx(4, 5)}
-      py={2}
-      fontSize="sm"
-      color="status.danger.fg"
-      borderBottomWidth="1px"
-      borderColor="border.default"
-    >
-      {error}
-    </Text>
-  )
-}
-
 /** The title (a link to their profile when it names one person) over the task. */
 function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
   const t = useI11n(bag)
@@ -397,7 +377,6 @@ export function ThreadHeader({ thread, onToggleBlock }: HeaderProps) {
         menu={<TaskThreadMenu thread={thread} onToggleBlock={onToggleBlock} />}
       />
       <ThreadPin attention={thread.attention} />
-      <TaskActionError />
     </>
   )
 }

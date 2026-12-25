@@ -16,6 +16,7 @@ import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlFocusRing, sdlMotion } from '@/theme/styles'
 import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
+import { showFieldMessage } from '@/utils/showFieldMessage'
 import {
   TIME_SLOT_DURATION_PRESETS,
   TIME_SLOT_MAX,
@@ -224,13 +225,16 @@ function DayStrip({
 
 /**
  * Puts the focus on the first thing a time still needs inside `root`: a day,
- * or the start time (missing, past, or the same as the other). False when
- * every time is complete. The form calls it when it can't be sent.
+ * or the start time (missing, past, or the same as the other), with the words
+ * that say so in view. False when every time is complete. The form calls it
+ * when it can't be sent.
  */
 export function focusMissingTime(root: HTMLElement | null): boolean {
   const control = root?.querySelector<HTMLElement>('[data-slot-missing]')
-  control?.focus()
-  return Boolean(control)
+  if (!control) return false
+  control.focus()
+  showFieldMessage(control)
+  return true
 }
 
 /**

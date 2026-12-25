@@ -83,6 +83,7 @@ export function RegisterScreen() {
   const next = searchParams.get('next')
   const getUser = useUserStore((s) => s.getUser)
   const [message, setMessage] = useState<RegisterMessage | null>(null)
+  const [leaving, setLeaving] = useState(false)
   const captcha = useProgressiveCaptcha({
     initialFailCount: getRegisterFailCount(),
   })
@@ -93,7 +94,7 @@ export function RegisterScreen() {
     handleSubmit,
     control,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
     defaultValues: {
@@ -109,8 +110,7 @@ export function RegisterScreen() {
 
   const marketingOptIn = watch('marketingOptIn')
   const [updateSettings] = useMutation(UpdateMySettings)
-  const [registerMutation, { loading }] =
-    useMutation<RegisterMutation>(Register)
+  const [registerMutation] = useMutation<RegisterMutation>(Register)
 
   /** BE-65: accounts start opted out; apply an explicit opt-in once signed in. */
   const applyMarketingOptIn = async () => {
@@ -158,6 +158,8 @@ export function RegisterScreen() {
         had_captcha: hadCaptcha,
         fail_count_client: failCountAtSubmit,
       })
+      // Keep the button busy until the next page takes over.
+      setLeaving(true)
       router.push(
         next
           ? `/verify-email/sent?${new URLSearchParams({ next })}`
@@ -303,7 +305,9 @@ export function RegisterScreen() {
                 </Reveal>
                 <Button
                   type="submit"
-                  loading={loading}
+                  // The whole send, not only the sign-up call: reading the
+                  // account and the opt-in still run after it.
+                  loading={isSubmitting || leaving}
                   disabled={waiting || checkPending}
                   w="full"
                   size="form"

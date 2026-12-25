@@ -10,6 +10,8 @@ import {
 } from '@/app/(task)/helpers/taskPayment/taskPayment'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import {
   formatOrderAgreedPrice,
   formatOrderInvoiceTotal,
@@ -78,6 +80,7 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
     setWasOpen(open)
     if (open) setChanging(hasInvoice)
   }
+  const failure = useDialogError(open)
   if (!myOrder) return null
 
   const initial = invoiceDraftFor({
@@ -112,20 +115,27 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
       submitLabel={changing ? inv.submitChange : inv.submit}
       submitDisabled={atLimit}
       submitLoading={orderActionPending === 'sendInvoice'}
-      onSubmit={() => {
+      error={failure.error}
+      onSubmit={(form) => {
         const parsed = parseInvoiceAmount(value.amount)
         if ('problem' in parsed || problems.paymentMethods || problems.note) {
+          failure.clear()
           setShowErrors(true)
+          focusFirstInvalid(form)
           return
         }
-        void runOrderAction({
-          type: 'sendInvoice',
-          amount: parsed.amount,
-          note: value.note.trim(),
-          paymentMethods: value.paymentMethods,
-        }).then((ok) => {
-          if (ok) close(false)
-        })
+        void failure
+          .run(() =>
+            runOrderAction({
+              type: 'sendInvoice',
+              amount: parsed.amount,
+              note: value.note.trim(),
+              paymentMethods: value.paymentMethods,
+            }),
+          )
+          .then((ok) => {
+            if (ok) close(false)
+          })
       }}
     >
       {atLimit ? null : (
@@ -196,6 +206,7 @@ export function MarkInvoicePaidDialog({ open, onOpenChange }: DialogProps) {
   const { myOrder, runOrderAction, orderActionPending } = useTaskDetail()
   const inv = useI11n(bag).invoice
   const name = useCounterpartName()
+  const failure = useDialogError(open)
   if (!myOrder?.invoice) return null
 
   return (
@@ -211,10 +222,13 @@ export function MarkInvoicePaidDialog({ open, onOpenChange }: DialogProps) {
       cancelLabel={inv.keep}
       submitLabel={inv.markPaid}
       submitLoading={orderActionPending === 'markInvoicePaid'}
+      error={failure.error}
       onSubmit={() => {
-        void runOrderAction({ type: 'markInvoicePaid' }).then((ok) => {
-          if (ok) onOpenChange(false)
-        })
+        void failure
+          .run(() => runOrderAction({ type: 'markInvoicePaid' }))
+          .then((ok) => {
+            if (ok) onOpenChange(false)
+          })
       }}
     />
   )
@@ -231,6 +245,7 @@ export function DisputeInvoiceDialog({ open, onOpenChange }: DialogProps) {
   const name = useCounterpartName()
   const [reason, setReason] = useState('')
   const [showErrors, setShowErrors] = useState(false)
+  const failure = useDialogError(open)
   if (!myOrder?.invoice) return null
   const problem = disputeReasonProblem(reason)
   const close = (next: boolean) => {
@@ -253,17 +268,21 @@ export function DisputeInvoiceDialog({ open, onOpenChange }: DialogProps) {
       submitLabel={inv.dispute}
       submitVariant="danger"
       submitLoading={orderActionPending === 'disputeInvoice'}
-      onSubmit={() => {
+      error={failure.error}
+      onSubmit={(form) => {
         if (problem) {
+          failure.clear()
           setShowErrors(true)
+          focusFirstInvalid(form)
           return
         }
-        void runOrderAction({
-          type: 'disputeInvoice',
-          reason: reason.trim(),
-        }).then((ok) => {
-          if (ok) close(false)
-        })
+        void failure
+          .run(() =>
+            runOrderAction({ type: 'disputeInvoice', reason: reason.trim() }),
+          )
+          .then((ok) => {
+            if (ok) close(false)
+          })
       }}
     >
       <FormStack>

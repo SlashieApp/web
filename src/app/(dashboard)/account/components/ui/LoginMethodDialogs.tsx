@@ -1,7 +1,6 @@
 'use client'
 
 import { useMutation } from '@apollo/client/react'
-import { Text } from '@chakra-ui/react'
 import {
   type LinkLoginMethodInput,
   type LinkLoginMethodMutation,
@@ -10,7 +9,6 @@ import {
   type UnlinkLoginMethodMutation,
   type UnlinkLoginMethodMutationVariables,
 } from '@codegen/schema'
-import { useState } from 'react'
 
 import { AppleAuthButton } from '@/app/(auth)/components/ui/AppleAuthButton'
 import { GoogleAuthButton } from '@/app/(auth)/components/ui/GoogleAuthButton'
@@ -20,6 +18,7 @@ import UnlinkLoginMethod from '@/app/(dashboard)/account/graphql/UnlinkLoginMeth
 import { verificationErrorText } from '@/app/(dashboard)/components/ui/verification/verificationError'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { showAppToast } from '@/utils/appToast'
 import { FormStack, Modal, ModalButton } from '@ui'
 
@@ -83,20 +82,15 @@ export function LinkLoginMethodDialog({
 }: LinkLoginMethodDialogProps) {
   const t = useI11n(bag).methods
   const apply = useApplyLoginMethods()
-  const [error, setError] = useState<string | null>(null)
+  const failure = useDialogError(method !== null)
   const [linkLoginMethod, { loading }] = useMutation<
     LinkLoginMethodMutation,
     LinkLoginMethodMutationVariables
   >(LinkLoginMethod)
   const provider = method ? PROVIDER_NAME[method] : ''
 
-  const close = () => {
-    setError(null)
-    onClose()
-  }
-
   const link = async (input: LinkLoginMethodInput) => {
-    setError(null)
+    const sayError = errorSayer()
     try {
       const result = await linkLoginMethod({ variables: { input } })
       apply(result.data?.linkLoginMethod)
@@ -104,9 +98,9 @@ export function LinkLoginMethodDialog({
         title: formatMessage(t.linkDone, { provider }),
         type: 'success',
       })
-      close()
+      onClose()
     } catch (err) {
-      setError(errorText(t, err, provider))
+      sayError(errorText(t, err, provider))
     }
   }
 
@@ -114,12 +108,13 @@ export function LinkLoginMethodDialog({
     <Modal
       open={method !== null}
       onOpenChange={(next) => {
-        if (!next) close()
+        if (!next) onClose()
       }}
       title={formatMessage(t.linkTitle, { provider })}
       description={formatMessage(t.linkBody, { provider, email })}
+      error={failure.error}
       footer={
-        <ModalButton type="button" variant="secondary" onClick={close}>
+        <ModalButton type="button" variant="secondary" onClick={onClose}>
           {t.cancel}
         </ModalButton>
       }
@@ -132,7 +127,9 @@ export function LinkLoginMethodDialog({
           <GoogleAuthButton
             busy={loading}
             onToken={(oauthToken) =>
-              link({ method: LoginMethod.Google, oauthToken })
+              failure.run(() =>
+                link({ method: LoginMethod.Google, oauthToken }),
+              )
             }
           />
         ) : null}
@@ -140,14 +137,15 @@ export function LinkLoginMethodDialog({
           <AppleAuthButton
             busy={loading}
             onToken={({ idToken, ...apple }) =>
-              link({ method: LoginMethod.Apple, oauthToken: idToken, ...apple })
+              failure.run(() =>
+                link({
+                  method: LoginMethod.Apple,
+                  oauthToken: idToken,
+                  ...apple,
+                }),
+              )
             }
           />
-        ) : null}
-        {error ? (
-          <Text color="status.danger.fg" fontSize="sm" role="alert">
-            {error}
-          </Text>
         ) : null}
       </FormStack>
     </Modal>
@@ -170,21 +168,16 @@ export function UnlinkLoginMethodDialog({
 }: UnlinkLoginMethodDialogProps) {
   const t = useI11n(bag).methods
   const apply = useApplyLoginMethods()
-  const [error, setError] = useState<string | null>(null)
+  const failure = useDialogError(method !== null)
   const [unlinkLoginMethod, { loading }] = useMutation<
     UnlinkLoginMethodMutation,
     UnlinkLoginMethodMutationVariables
   >(UnlinkLoginMethod)
   const provider = method ? PROVIDER_NAME[method] : ''
 
-  const close = () => {
-    setError(null)
-    onClose()
-  }
-
   const unlink = async () => {
     if (!method) return
-    setError(null)
+    const sayError = errorSayer()
     try {
       const result = await unlinkLoginMethod({ variables: { method } })
       apply(result.data?.unlinkLoginMethod)
@@ -192,34 +185,27 @@ export function UnlinkLoginMethodDialog({
         title: formatMessage(t.unlinkDone, { provider }),
         type: 'success',
       })
-      close()
+      onClose()
     } catch (err) {
-      setError(errorText(t, err, provider))
+      sayError(errorText(t, err, provider))
     }
   }
 
+  // A confirm with no field: the sentence is the description (8 under the
+  // title, the dialog's accessible description) and the buttons are 24 under it.
   return (
     <Modal
       open={method !== null}
       onOpenChange={(next) => {
-        if (!next) close()
+        if (!next) onClose()
       }}
       title={formatMessage(t.unlinkTitle, { provider })}
       description={formatMessage(t.unlinkBody, { provider })}
       cancelLabel={t.cancel}
       submitLabel={t.unlink}
-      onSubmit={() => void unlink()}
+      onSubmit={() => void failure.run(unlink)}
       submitLoading={loading}
-    >
-      {/* A confirm with no field: the sentence is the description (8 under
-          the title, the dialog's accessible description) and the buttons are
-          24 under it. A failed unlink is the one thing in the body: 24 under
-          the description and 20 above the buttons. */}
-      {error ? (
-        <Text color="status.danger.fg" fontSize="sm" role="alert">
-          {error}
-        </Text>
-      ) : null}
-    </Modal>
+      error={failure.error}
+    />
   )
 }

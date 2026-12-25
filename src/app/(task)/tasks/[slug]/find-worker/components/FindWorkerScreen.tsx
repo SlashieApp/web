@@ -9,7 +9,7 @@ import {
   Text,
 } from '@chakra-ui/react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { LuCheck } from 'react-icons/lu'
 
 import { publicProfilePath } from '@/app/helpers/publicProfilePath'
@@ -60,7 +60,7 @@ export type FindWorkerScreenProps = {
   /** An invitation is on its way: every Ask button waits. */
   asking?: boolean
   /** Why the last one was not sent, shown on its row. */
-  askError?: string | null
+  askError?: ReactNode
 }
 
 const LOADING_ROWS = ['a', 'b', 'c', 'd'] as const

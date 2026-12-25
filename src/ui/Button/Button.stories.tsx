@@ -1,7 +1,7 @@
 import { HStack, Stack } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { LuPlus } from 'react-icons/lu'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { Button, type UiButtonVariant } from './Button'
 
@@ -171,8 +171,84 @@ export const States: Story = {
   ),
 }
 
-/** Loading: spinner replaces the label and the button stops taking clicks. */
+/** Loading: a spinner covers the label and the button stops taking clicks. */
 export const Loading: Story = { args: { loading: true } }
+
+const busyPress = fn()
+const busySubmit = fn()
+
+/**
+ * Busy in a form: the button keeps its name, its focus and its colours, and no
+ * press, Enter on it or Enter in a field gets through. `disabled` for the same
+ * request changes nothing.
+ */
+export const BusyIgnoresPresses: Story = {
+  render: () => (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        busySubmit()
+      }}
+    >
+      <Stack gap={3} maxW="240px">
+        <input aria-label="Reason" />
+        <Button
+          type="submit"
+          variant="danger"
+          loading
+          disabled
+          onClick={busyPress}
+        >
+          Cancel task
+        </Button>
+      </Stack>
+    </form>
+  ),
+  play: async ({ canvasElement }) => {
+    busyPress.mockClear()
+    busySubmit.mockClear()
+    const canvas = within(canvasElement)
+    const button = canvas.getByRole('button', { name: 'Cancel task' })
+    await expect(button).not.toHaveAttribute('disabled')
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await expect(button).toHaveAttribute('aria-busy', 'true')
+    await expect(button).toHaveAttribute('data-loading')
+
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard(' ')
+    await userEvent.click(button)
+    await expect(button).toHaveFocus()
+    await userEvent.type(canvas.getByRole('textbox'), 'late{Enter}')
+    await expect(busyPress).not.toHaveBeenCalled()
+    await expect(busySubmit).not.toHaveBeenCalled()
+
+    // Still the red button, not the grey of a disabled one.
+    await expect(getComputedStyle(button).backgroundColor).not.toBe(
+      'rgb(244, 244, 245)',
+    )
+    await expect(getComputedStyle(button).color).not.toBe('rgb(107, 107, 116)')
+  },
+}
+
+/** Busy keeps its width: the unseen label still holds it. */
+export const BusyKeepsItsWidth: Story = {
+  render: () => (
+    <HStack gap={3}>
+      <Button>Send my quote</Button>
+      <Button loading>Send my quote</Button>
+    </HStack>
+  ),
+  play: async ({ canvasElement }) => {
+    const [idle, busy] = within(canvasElement).getAllByRole('button', {
+      name: 'Send my quote',
+    })
+    await expect(busy.getBoundingClientRect().width).toBe(
+      idle.getBoundingClientRect().width,
+    )
+    await expect(busy.querySelector('.chakra-spinner')).not.toBeNull()
+  },
+}
 
 /** Loading premium: the plum stays (a loading button is not a disabled one), as primary keeps its green. */
 export const PremiumLoading: Story = {

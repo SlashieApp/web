@@ -299,13 +299,13 @@ export const LongNameSmallPhone: Story = {
   },
 }
 
-/** Accept in progress: the button is disabled and shows its spinner. */
+/** Accept in progress: the button is busy and shows its spinner. */
 export const AcceptLoading: Story = {
   args: { onAccept: fn(), acceptLoading: true },
   play: async ({ canvasElement }) => {
     await expect(
       canvasElement.querySelector('button[data-loading]'),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
   },
 }
 

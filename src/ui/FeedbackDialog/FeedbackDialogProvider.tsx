@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react'
 
+import { useDialogError } from '../Modal/useDialogError'
 import { FeedbackDialog } from './FeedbackDialog'
 import type { FeedbackFormValues } from './feedbackFormSchema'
 
@@ -34,29 +35,24 @@ export type FeedbackDialogProviderProps = {
   children?: ReactNode
   onSubmit: (values: FeedbackFormValues) => Promise<boolean>
   submitting?: boolean
-  submitError?: string
   defaultEmail?: string
   defaultName?: string
   emailLocked?: boolean
-  onOpen?: () => void
 }
 
 export function FeedbackDialogProvider({
   children,
   onSubmit,
   submitting,
-  submitError,
   defaultEmail,
   defaultName,
   emailLocked,
-  onOpen,
 }: FeedbackDialogProviderProps) {
   const [open, setOpen] = useState(false)
+  // Held here: the dialog below is made afresh each time it opens or closes.
+  const failure = useDialogError(open)
 
-  const openDialog = useCallback(() => {
-    onOpen?.()
-    setOpen(true)
-  }, [onOpen])
+  const openDialog = useCallback(() => setOpen(true), [])
 
   const value = useMemo(() => ({ open: openDialog }), [openDialog])
 
@@ -68,13 +64,11 @@ export function FeedbackDialogProvider({
           open ? `open:${defaultEmail ?? ''}:${defaultName ?? ''}` : 'closed'
         }
         open={open}
-        onOpenChange={(next) => {
-          if (!next) onOpen?.()
-          setOpen(next)
-        }}
-        onSubmit={onSubmit}
+        onOpenChange={setOpen}
+        onSubmit={(values) => failure.run(() => onSubmit(values))}
         submitting={submitting}
-        submitError={submitError}
+        submitError={failure.error}
+        onInvalid={failure.clear}
         defaultEmail={defaultEmail}
         defaultName={defaultName}
         emailLocked={emailLocked}

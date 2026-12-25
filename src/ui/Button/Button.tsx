@@ -1,11 +1,14 @@
 'use client'
 
 import {
+  AbsoluteCenter,
   type ButtonProps,
-  Button as ChakraButton,
+  Span,
+  Spinner,
   type SystemStyleObject,
+  createRecipeContext,
 } from '@chakra-ui/react'
-import type { Ref } from 'react'
+import type { MouseEvent, ReactNode, Ref } from 'react'
 
 import {
   mergeSdlPressCss,
@@ -24,6 +27,12 @@ import {
  * GREEN-INK + AA: solid fills (primary/danger) pair with `text.onGreen` ink, which
  * is mode-invariant and passes WCAG AA on green (10.2:1) and red (4.95:1). Premium
  * (plum) uses white (6.1:1). White on green/red fails AA and is never used.
+ *
+ * BUSY (`loading`): the button keeps its colours, width, name and focus. A
+ * spinner covers the label (or sits beside `loadingText`), presses, Enter and
+ * form submits do nothing, and it says `aria-busy` and `aria-disabled` rather
+ * than `disabled`. Busy wins over `disabled`: callers often pass both for one
+ * request, and a native `disabled` would drop the focus and grey the button.
  */
 export type UiButtonVariant =
   | 'primary'
@@ -49,6 +58,16 @@ export type UiButtonProps = Omit<ButtonProps, 'variant' | 'size'> & {
   /** Reaches the `<button>` (React 19 passes `ref` as a prop). */
   ref?: Ref<HTMLButtonElement>
 }
+
+/**
+ * Chakra's button recipe without the `loading` of Chakra's `Button`, which
+ * disables the button (focus falls to the page) and hides the label from screen
+ * readers.
+ */
+const RecipeButton = createRecipeContext({ key: 'button' }).withContext<
+  HTMLButtonElement,
+  Omit<ButtonProps, 'loading' | 'loadingText' | 'spinner' | 'spinnerPlacement'>
+>('button')
 
 type SdlVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'premium'
 
@@ -105,7 +124,6 @@ function variantStyles(variant: SdlVariant): SystemStyleObject {
         _active: { bg: 'action.primaryPressed' },
         _focusVisible: sdlFocusRing,
         _disabled: disabledSolid,
-        _loading: { bg: 'action.primary', opacity: 0.85 },
       }
     case 'secondary':
       return {
@@ -154,10 +172,68 @@ function variantStyles(variant: SdlVariant): SystemStyleObject {
         _active: { filter: 'brightness(0.96)' },
         _focusVisible: sdlFocusRing,
         _disabled: disabledSolid,
-        // Loading keeps the plum with its spinner, as primary keeps its green.
-        _loading: { bg: 'accent.premium', color: 'white', opacity: 0.85 },
       }
   }
+}
+
+/**
+ * What a busy button changes: it takes no hover or press look, and its
+ * `aria-disabled` must not turn it grey.
+ */
+const busyProps = {
+  'aria-busy': true,
+  'aria-disabled': true,
+  'data-loading': '',
+  _hover: undefined,
+  _active: undefined,
+  _disabled: { opacity: 0.85, cursor: 'default' },
+} as const
+
+/** A press on a busy button does nothing: no handler, no submit, no link. */
+function swallowPress(event: MouseEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+type BusyContentProps = Pick<
+  UiButtonProps,
+  'loadingText' | 'spinner' | 'spinnerPlacement'
+> & { children: ReactNode }
+
+function BusyContent({
+  children,
+  loadingText,
+  spinner = (
+    <Spinner size="inherit" borderWidth="0.125em" color="inherit" aria-hidden />
+  ),
+  spinnerPlacement = 'start',
+}: BusyContentProps) {
+  if (loadingText) {
+    return (
+      <>
+        {spinnerPlacement === 'start' ? spinner : null}
+        {loadingText}
+        {spinnerPlacement === 'end' ? spinner : null}
+      </>
+    )
+  }
+  return (
+    <>
+      <AbsoluteCenter display="inline-flex">{spinner}</AbsoluteCenter>
+      {/* Unseen, not hidden: it still holds the width and names the button.
+          A box of its own, laid out as the button lays out its children. */}
+      <Span
+        display="inline-flex"
+        flexDirection="inherit"
+        alignItems="inherit"
+        justifyContent="inherit"
+        gap="inherit"
+        opacity={0}
+      >
+        {children}
+      </Span>
+    </>
+  )
 }
 
 const toLayers = (css: UiButtonProps['css']) =>
@@ -171,13 +247,21 @@ export function Button(props: UiButtonProps) {
     fontFamily = 'body',
     fontWeight = 500,
     css,
+    loading,
+    loadingText,
+    spinner,
+    spinnerPlacement,
+    disabled,
+    onClick,
+    children,
     ...restProps
   } = props
 
   const small = sizeAlias[size] === 'sm'
+  const busy = Boolean(loading)
 
   return (
-    <ChakraButton
+    <RecipeButton
       type="button"
       variant="plain"
       pointerEvents="auto"
@@ -195,6 +279,22 @@ export function Button(props: UiButtonProps) {
         'color, background-color, border-color, box-shadow, filter',
       )}
       css={mergeSdlPressCss(small ? [touchTargetCss, ...toLayers(css)] : css)}
-    />
+      disabled={busy ? undefined : disabled}
+      onClick={busy ? swallowPress : onClick}
+      {...(busy ? busyProps : null)}
+    >
+      {/* `asChild` keeps the caller's one element, which takes no spinner. */}
+      {busy && !restProps.asChild ? (
+        <BusyContent
+          loadingText={loadingText}
+          spinner={spinner}
+          spinnerPlacement={spinnerPlacement}
+        >
+          {children}
+        </BusyContent>
+      ) : (
+        children
+      )}
+    </RecipeButton>
   )
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useApolloClient, useMutation } from '@apollo/client/react'
-import { Text } from '@chakra-ui/react'
 import { type TaskPaymentMethod, WorkerPublishState } from '@codegen/schema'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useMemo, useState } from 'react'
@@ -30,6 +29,10 @@ import {
   taskPaymentBag,
 } from '@/app/(task)/helpers/taskPayment/taskPayment'
 import { useI11n } from '@/i18n/useI11n'
+import { FormErrorText } from '@/ui/FormField/FormErrorText'
+import { errorLineProps } from '@/ui/Modal/errorLineProps'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
+import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import {
@@ -83,7 +86,9 @@ export function ProfileWorkerForm({
   const [saving, setSaving] = useState(false)
   // Save waits for portfolio photos that are still uploading (FE-548).
   const [photosUploading, setPhotosUploading] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  // Said by the Save button. Closing the drawer takes this form off the page,
+  // and what was read there is not repeated.
+  const failure = useDialogError(true, { popUpIfRemoved: false })
   // BE-130: the title saves on its own (setWorkerTitle), after the profile.
   const savedTitle = categorySlugFromEnum(me?.worker?.titleChoice)
   const [title, setTitle] = useState<WorkerTradeSlug | ''>(savedTitle)
@@ -120,6 +125,8 @@ export function ProfileWorkerForm({
   } = useForm<WorkerFormValues>({
     resolver: zodResolver(schema),
     values: formValues ?? undefined,
+    // It knows only the plain inputs: `focusFirstInvalid` finds any field.
+    shouldFocusError: false,
   })
 
   if (!me?.worker?.id || !formValues) return null
@@ -127,7 +134,7 @@ export function ProfileWorkerForm({
   const onSubmit = async (values: WorkerFormValues) => {
     // Enter in a field while photos upload: wait, as the Save button does.
     if (photosUploading) return
-    setSubmitError(null)
+    const sayError = errorSayer()
     setSaving(true)
     try {
       if (isDirty) {
@@ -184,8 +191,7 @@ export function ProfileWorkerForm({
                     WORKER_SETUP_INCOMPLETE: t.setupIncomplete,
                   },
                 })
-      setSubmitError(message)
-      showAppToast({ title: message, type: 'error' })
+      sayError(message)
     } finally {
       setSaving(false)
     }
@@ -195,17 +201,18 @@ export function ProfileWorkerForm({
     <form
       id="profile-worker"
       onSubmit={(event) => {
-        void handleSubmit(onSubmit)(event)
+        const form = event.currentTarget
+        void handleSubmit(
+          (values) => failure.run(() => onSubmit(values)),
+          () => {
+            failure.clear()
+            focusFirstInvalid(form)
+          },
+        )(event)
       }}
       noValidate
     >
       <FormStack>
-        {submitError ? (
-          <Text color="status.danger.fg" fontSize="sm" role="alert">
-            {submitError}
-          </Text>
-        ) : null}
-
         <FormField
           label={t.legalName}
           helperText={t.legalNameHelp}
@@ -344,7 +351,14 @@ export function ProfileWorkerForm({
           }
         />
 
-        <DrawerBar>
+        <DrawerBar
+          {...errorLineProps(failure.error)}
+          pt={failure.error ? 'form.alternativesGap' : undefined}
+        >
+          {/* Inside the pinned bar: in view from anywhere in the form. */}
+          {failure.error ? (
+            <FormErrorText w="full">{failure.error}</FormErrorText>
+          ) : null}
           <Button
             type="button"
             variant="ghost"

@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, HStack, Stack, Text, Wrap } from '@chakra-ui/react'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { LuImagePlus, LuLink, LuX } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
@@ -17,6 +17,7 @@ import {
   IconButton,
   PhotoSourcePicker,
   PhotoTile,
+  useFormField,
 } from '@ui'
 
 import {
@@ -158,7 +159,7 @@ export function WorkerSetupPortfolioInput({
       }
       errorText={errorText}
     >
-      <Stack gap="form.labelToControl" w="full" data-focus-group="">
+      <PortfolioBox label={copy.label}>
         {/* A photo's remove button hangs 8 above it, so with photos the row
             starts 8 lower (the task photos' rule). */}
         <Wrap gap={3} align="flex-start" pt={photos.length > 0 ? 2 : 0}>
@@ -298,7 +299,32 @@ export function WorkerSetupPortfolioInput({
             </Stack>
           </Stack>
         ) : null}
-      </Stack>
+      </PortfolioBox>
     </FormField>
+  )
+}
+
+/** Takes the focus, and says why, when Save finds an entry that can't be kept. */
+function PortfolioBox({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  const field = useFormField()
+  return (
+    <Stack
+      as="fieldset"
+      gap="form.labelToControl"
+      w="full"
+      minW={0}
+      aria-label={label}
+      aria-describedby={field?.describedBy}
+      tabIndex={-1}
+      data-focus-group=""
+    >
+      {children}
+    </Stack>
   )
 }

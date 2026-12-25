@@ -20,6 +20,7 @@ import SetPassword from '@/app/(dashboard)/account/graphql/SetPassword.gql'
 import { verificationErrorText } from '@/app/(dashboard)/components/ui/verification/verificationError'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { showAppToast } from '@/utils/appToast'
 import { duringTokenSwap, setAuthToken } from '@/utils/auth'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
@@ -72,7 +73,7 @@ export function AccountPasswordDialog({
 }: AccountPasswordDialogProps) {
   const t = useI11n(bag).password
   const patchMe = useUserStore((s) => s.patchMe)
-  const [error, setError] = useState<string | null>(null)
+  const failure = useDialogError(open)
   const [needsReauth, setNeedsReauth] = useState(false)
   const [signedInAgain, setSignedInAgain] = useState(reauthed)
   const {
@@ -100,14 +101,13 @@ export function AccountPasswordDialog({
   const close = (next: boolean) => {
     if (!next) {
       reset(EMPTY)
-      setError(null)
       setNeedsReauth(false)
     }
     onOpenChange(next)
   }
 
   const onValid = async (values: AccountPasswordValues) => {
-    setError(null)
+    const sayError = errorSayer()
     try {
       const methods =
         mode === 'change'
@@ -142,7 +142,7 @@ export function AccountPasswordDialog({
         setNeedsReauth(true)
         setSignedInAgain(false)
       }
-      setError(verificationErrorText(t.errors, err, t.failed))
+      sayError(verificationErrorText(t.errors, err, t.failed))
     }
   }
 
@@ -150,7 +150,7 @@ export function AccountPasswordDialog({
   const onSignedInAgain = () => {
     setNeedsReauth(false)
     setSignedInAgain(true)
-    setError(null)
+    failure.clear()
   }
 
   return (
@@ -164,9 +164,16 @@ export function AccountPasswordDialog({
       sheetOnPhones
       cancelLabel={t.cancel}
       submitLabel={t.save}
-      onSubmit={() => void handleSubmit(onValid)()}
+      onSubmit={() =>
+        void handleSubmit(
+          (values) => failure.run(() => onValid(values)),
+          failure.clear,
+        )()
+      }
       submitLoading={loading}
       submitDisabled={needsReauth}
+      // The block below says it, with the way to do it.
+      error={needsReauth ? null : failure.error}
     >
       <FormStack>
         {mode === 'change' ? (
@@ -200,17 +207,12 @@ export function AccountPasswordDialog({
           />
         </FormField>
 
-        {error ? (
-          <Text color="status.danger.fg" fontSize="sm" role="alert">
-            {error}
-          </Text>
-        ) : null}
-
         {mode === 'set' && needsReauth ? (
           <ReauthPrompt
             enabledLoginMethods={enabledLoginMethods}
             next={PASSWORD_REAUTH_RETURN}
             onSignedIn={onSignedInAgain}
+            announced
           >
             {t.reauthBody}
           </ReauthPrompt>

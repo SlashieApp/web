@@ -9,8 +9,16 @@ import {
   withSession,
 } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
+import { useUserStore } from '@/app/(auth)/store/user'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
+import { expectOnScreen } from '@/ui/Modal/onScreen.testing'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import {
   barButton,
@@ -142,32 +150,66 @@ export const Deleting: Story = {
     await waitFor(() =>
       expect(
         canvasElement.ownerDocument.querySelector('button[data-loading]'),
-      ).toBeDisabled(),
+      ).toHaveAttribute('aria-disabled', 'true'),
     )
   },
 }
 
-/** The password is wrong: an inline error on the field. */
+/**
+ * The password is wrong: an inline error on the field, which takes the focus.
+ * On the smallest phone it is not left under the buttons.
+ */
 export const WrongPassword: Story = {
+  ...viewportAt(320, 568),
   decorators: [api({ kind: 'graphqlError', code: 'INVALID_CREDENTIALS' })],
   play: async ({ canvasElement }) => {
     await confirmWithPassword(canvasElement)
+    const error = await page(canvasElement).findByText(
+      'That password isn’t right.',
+    )
+    await waitFor(() => expectOnScreen(error))
     await expect(
-      await page(canvasElement).findByText('That password isn’t right.'),
-    ).toBeInTheDocument()
+      page(canvasElement).getByLabelText('Your password'),
+    ).toHaveFocus()
   },
 }
 
-/** An active booking blocks deletion: an alert with a link to My tasks. */
+/** Closed before the API answered: a pop-up says why nothing was deleted. */
+export const FailsAfterClosing: Story = {
+  decorators: [
+    api({ kind: 'graphqlError', code: 'INVALID_CREDENTIALS', ...LATE }),
+  ],
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <DeleteAccountDialog {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await confirmWithPassword(canvasElement)
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Delete your account?',
+      reason: 'That password isn’t right.',
+    })
+  },
+}
+
+/**
+ * An active booking blocks deletion: an alert with a link to My tasks, on the
+ * screen of the smallest phone too.
+ */
 export const LiveOrders: Story = {
+  ...viewportAt(320, 568),
   decorators: [api({ kind: 'graphqlError', code: 'ACCOUNT_HAS_LIVE_ORDERS' })],
   play: async ({ canvasElement }) => {
     await confirmWithPassword(canvasElement)
     const alert = await page(canvasElement).findByRole('alert')
     await expect(alert).toHaveTextContent('You have an active booking')
+    await waitFor(() => expectOnScreen(alert))
     await expect(
       within(alert).getByRole('link', { name: 'Go to My tasks' }),
-    ).toBeInTheDocument()
+    ).toBeVisible()
   },
 }
 
@@ -190,6 +232,70 @@ export const ReauthExpired: Story = {
     await expect(
       page(canvasElement).getByText(/log in again first/),
     ).toBeInTheDocument()
+  },
+}
+
+/**
+ * The same answer once it was closed: open again, it still asks to log in, and
+ * logging in is all it takes.
+ */
+export const ReauthExpiredAfterClosing: Story = {
+  args: {
+    enabledLoginMethods: [LoginMethod.Google, LoginMethod.Apple],
+    reauthed: true,
+  },
+  beforeEach: () => {
+    const { loginWithApple } = useUserStore.getState()
+    useUserStore.setState({
+      loginWithApple: async () => useUserStore.getState().user,
+    })
+    return () => useUserStore.setState({ loginWithApple })
+  },
+  decorators: [
+    api({ kind: 'graphqlError', code: 'REAUTH_REQUIRED', ...LATE }),
+    withAuthWidgets(),
+  ],
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <DeleteAccountDialog {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await page(canvasElement).findByRole('button', {
+        name: 'Delete my account',
+      }),
+    )
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Delete your account?',
+      reason:
+        'You logged in more than 10 minutes ago. Log in again to continue.',
+    })
+    await expect(
+      page(canvasElement).getByText(/log in again first/),
+    ).toBeVisible()
+    const confirm = page(canvasElement).getByRole('button', {
+      name: 'Delete my account',
+    })
+    await expect(confirm).toBeDisabled()
+
+    // Apple's button only renders when a Services ID is configured.
+    if (!isAppleAuthConfigured()) return
+    window.AppleID = {
+      auth: {
+        init: () => {},
+        signIn: async () => ({ authorization: { id_token: 'story' } }),
+      },
+    }
+    await userEvent.click(
+      page(canvasElement).getByRole('button', { name: 'Continue with Apple' }),
+    )
+    await expect(
+      await page(canvasElement).findByText(/You can confirm now/),
+    ).toBeVisible()
+    await expect(confirm).toBeEnabled()
   },
 }
 
@@ -371,7 +477,7 @@ export const WrongPasswordSpacing: Story = {
   },
 }
 
-/** The alert box (an active booking) is one more field group: 20 under the field, 20 above the buttons. */
+/** Why it failed (an active booking) is in the bar: 20 under the field, 8 above the buttons. */
 export const LiveOrdersSpacing: Story = {
   decorators: [api({ kind: 'graphqlError', code: 'ACCOUNT_HAS_LIVE_ORDERS' })],
   play: async ({ canvasElement }) => {
@@ -380,9 +486,9 @@ export const LiveOrdersSpacing: Story = {
     const alert = await within(dialog).findByRole('alert')
     const field = fieldOf(dialog, 'Your password')
 
-    await expect(gapBelow(field, alert)).toBe(formSpace.fieldGap)
+    await expect(gapBelow(field, alert)).toBe(formSpace.bodyToAction)
     await expect(gapBelow(alert, barButton(dialog, 'Delete my account'))).toBe(
-      formSpace.bodyToAction,
+      formSpace.alternativesGap,
     )
   },
 }

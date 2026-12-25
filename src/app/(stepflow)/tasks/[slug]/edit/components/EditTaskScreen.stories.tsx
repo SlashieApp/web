@@ -232,7 +232,7 @@ export const SaveWaitsForPhoto: Story = {
     await userEvent.upload(library, await storyHeicPhoto())
     await expect(
       await canvas.findByRole('button', { name: 'Converting photos…' }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
     await expect(
       await canvas.findByRole(
         'button',

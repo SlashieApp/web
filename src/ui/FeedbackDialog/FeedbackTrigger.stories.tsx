@@ -2,6 +2,9 @@ import { Box, Stack, Text } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { AppToastHost, appToaster } from '@/utils/appToast'
+
+import { errorSayer } from '../Modal/useDialogError'
 import { FeedbackDialogProvider } from './FeedbackDialogProvider'
 import { FeedbackTrigger, type FeedbackTriggerVariant } from './FeedbackTrigger'
 
@@ -88,4 +91,53 @@ export const AllVariants: Story = {
       ))}
     </Stack>
   ),
+}
+
+const REFUSAL = 'We couldn’t send your feedback. Try again.'
+
+/** A send the API refuses. */
+async function refusedSend() {
+  errorSayer()(REFUSAL)
+  return false
+}
+
+/**
+ * A refused send is said in the dialog only, and closing it says nothing more:
+ * no pop-up repeats what was just read.
+ */
+export const SendRefused: Story = {
+  decorators: [
+    () => (
+      <FeedbackDialogProvider onSubmit={refusedSend}>
+        <FeedbackTrigger variant="button" />
+        <AppToastHost />
+      </FeedbackDialogProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    appToaster.remove()
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Send feedback' }),
+    )
+    const dialog = within(
+      await page.findByRole('dialog', { name: 'Send feedback' }),
+    )
+    await userEvent.type(
+      dialog.getByRole('textbox', { name: /message/i }),
+      'The map is slow.',
+    )
+    await userEvent.type(
+      dialog.getByRole('textbox', { name: /email/i }),
+      'sam@example.com',
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Send feedback' }))
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(REFUSAL)
+    await expect(page.getAllByText(REFUSAL)).toHaveLength(1)
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await expect(page.queryByText(REFUSAL)).toBeNull()
+  },
 }

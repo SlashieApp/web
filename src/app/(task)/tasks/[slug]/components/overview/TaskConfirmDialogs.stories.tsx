@@ -9,6 +9,7 @@ import {
   phone390,
 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
 import {
@@ -90,13 +91,51 @@ export const CancelTaskBusy: Story = {
     )
     const confirm = dialog.getByRole('button', { name: 'Cancel task' })
     await userEvent.click(confirm)
-    await waitFor(() => expect(confirm).toBeDisabled())
+    await waitFor(() =>
+      expect(confirm).toHaveAttribute('aria-disabled', 'true'),
+    )
     await expect(confirm).toHaveAttribute('data-loading')
     await waitFor(() =>
       expect(
         page(canvasElement).getByRole('dialog', { name: 'Cancel this task?' }),
       ).toBeVisible(),
     )
+  },
+}
+
+/**
+ * Refused: the dialog says why, above its buttons, with no pop-up as well, and
+ * the focus stays on the button.
+ */
+export const CancelTaskRefused: Story = {
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'owner',
+      responses: {
+        CancelTask: { kind: 'graphqlError', code: 'TASK_SUSPENDED' },
+      },
+    }),
+  ],
+  render: (args) => (
+    <>
+      <CancelTaskDialog {...args} />
+      <AppToastHost />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    // The story before may have left its reason behind as a pop-up.
+    appToaster.remove()
+    const dialog = within(
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Cancel this task?',
+      }),
+    )
+    const confirm = dialog.getByRole('button', { name: 'Cancel task' })
+    await userEvent.click(confirm)
+    const reason = 'This task is suspended, so it can’t be changed.'
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    await expect(page(canvasElement).getAllByText(reason)).toHaveLength(1)
+    await expect(confirm).toHaveFocus()
   },
 }
 
@@ -157,7 +196,9 @@ export const WithdrawQuoteBusy: Story = {
     )
     const confirm = dialog.getByRole('button', { name: 'Withdraw quote' })
     await userEvent.click(confirm)
-    await waitFor(() => expect(confirm).toBeDisabled())
+    await waitFor(() =>
+      expect(confirm).toHaveAttribute('aria-disabled', 'true'),
+    )
     await expect(confirm).toHaveAttribute('data-loading')
     await waitFor(() =>
       expect(
@@ -166,6 +207,42 @@ export const WithdrawQuoteBusy: Story = {
         }),
       ).toBeVisible(),
     )
+  },
+}
+
+/** Refused: said in the dialog, with no pop-up as well. */
+export const WithdrawQuoteRefused: Story = {
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'worker',
+      task: storyTaskDetail({
+        quotes: [storyTaskQuote({ status: QuoteStatus.Pending })],
+      }),
+      responses: {
+        WithdrawQuote: { kind: 'graphqlError', code: 'TASK_SUSPENDED' },
+      },
+    }),
+  ],
+  render: (args) => (
+    <>
+      <WithdrawQuoteDialog {...args} />
+      <AppToastHost />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    // The story before may have left its reason behind as a pop-up.
+    appToaster.remove()
+    const dialog = within(
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Withdraw your quote?',
+      }),
+    )
+    await userEvent.click(
+      dialog.getByRole('button', { name: 'Withdraw quote' }),
+    )
+    const reason = 'This task is suspended, so it can’t be changed.'
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    await expect(page(canvasElement).getAllByText(reason)).toHaveLength(1)
   },
 }
 

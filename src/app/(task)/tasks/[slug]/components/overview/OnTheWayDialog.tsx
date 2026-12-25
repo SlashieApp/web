@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { Button, Modal, ModalActions, ModalButton } from '@ui'
 
 // From the context module, not the provider: the provider mounts this.
@@ -22,8 +23,8 @@ import bag from '../../i11n.json'
  * Mounted once per task by the provider, like the invoice dialogs: the main
  * button, Help & actions and the Messages booking drawer open the same one.
  * It closes when the API says it can no longer be said: that is what a choice
- * that went through does, and so does one made on another device. A refusal
- * says why in a toast and leaves it open.
+ * that went through does, and so does one made on another device. A refusal is
+ * said in the dialog and leaves it open.
  */
 export function OnTheWayDialog() {
   const {
@@ -38,6 +39,7 @@ export function OnTheWayDialog() {
   const t = useI11n(bag)
   // Which row was tapped, for its spinner.
   const [chosen, setChosen] = useState<number | null>(null)
+  const failure = useDialogError(onTheWayOpen)
   const { canMarkOnTheWay } = permissions
 
   useEffect(() => {
@@ -55,6 +57,7 @@ export function OnTheWayDialog() {
       size="sm"
       title={t.onTheWay.title}
       description={formatMessage(t.onTheWay.intro, { name })}
+      error={failure.error}
       footer={
         <ModalActions>
           <ModalButton
@@ -87,7 +90,9 @@ export function OnTheWayDialog() {
             disabled={orderActionPending !== null || !canMarkOnTheWay}
             onClick={() => {
               setChosen(minutes)
-              void runOrderAction({ type: 'markOnTheWay', minutes })
+              void failure.run(() =>
+                runOrderAction({ type: 'markOnTheWay', minutes }),
+              )
             }}
           >
             {minutes === null

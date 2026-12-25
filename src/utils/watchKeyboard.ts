@@ -3,6 +3,7 @@ import {
   KEYBOARD_OPEN_ATTR,
   KEYBOARD_VAR,
 } from '@/theme/safeArea'
+import { showFieldMessage } from './showFieldMessage'
 
 /**
  * A keyboard is taller than this. What a browser hides as you scroll, and the
@@ -132,11 +133,13 @@ export function watchKeyboard(): () => void {
     if (open) root.setAttribute(KEYBOARD_OPEN_ATTR, tight ? 'tight' : '')
     else root.removeAttribute(KEYBOARD_OPEN_ATTR)
 
-    // The frame round the field got shorter: keep the field in view.
+    // The frame round the field got shorter: keep the field in view, with what
+    // is wrong with it.
     if (framed) {
       requestAnimationFrame(() => {
-        if (document.activeElement === field)
-          field.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        if (document.activeElement !== field) return
+        field.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        showFieldMessage(field)
       })
     }
   }

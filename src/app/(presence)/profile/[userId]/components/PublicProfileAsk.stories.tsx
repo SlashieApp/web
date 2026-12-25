@@ -14,6 +14,7 @@ import {
 } from '@/app/(worker)/workers/components/storyApollo'
 import type { AskableTaskChoice } from '@/content/quoteInvitations/types'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { errorSayer } from '@/ui/Modal/useDialogError'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { usePublicProfileActions } from '../helpers/usePublicProfileActions'
 
@@ -64,7 +65,7 @@ const meta = {
     onRetry: fn(),
     onBack: fn(),
     now: STORY_NOW,
-    ask: { onSubmit: fn(async () => true), submitting: false, error: null },
+    ask: { onSubmit: fn(async () => true), submitting: false },
   },
 } satisfies Meta<typeof PublicProfileScreen>
 
@@ -164,15 +165,19 @@ export const NoTaskCanBeAsked: Story = {
 export const Refused: Story = {
   args: {
     ask: {
-      onSubmit: fn(async () => false),
+      onSubmit: fn(async () => {
+        errorSayer()('Alex can’t be asked to quote right now.')
+        return false
+      }),
       submitting: false,
-      error: 'Alex can’t be asked to quote right now.',
     },
   },
   play: async ({ canvasElement }) => {
     await userEvent.click(await visibleMain(canvasElement, 'Ask Alex to quote'))
     const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
-    await expect(within(dialog).getByRole('alert')).toBeVisible()
+    await userEvent.click(within(dialog).getAllByRole('radio')[0])
+    await userEvent.click(barButton(dialog, 'Ask Alex to quote'))
+    await expect(await within(dialog).findByRole('alert')).toBeVisible()
   },
 }
 

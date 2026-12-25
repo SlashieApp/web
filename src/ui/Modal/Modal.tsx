@@ -41,7 +41,9 @@ import { useIsBrowser } from '@/utils/useIsBrowser'
 
 import { Button } from '../Button'
 import type { UiButtonProps } from '../Button/Button'
+import { FormErrorText } from '../FormField/FormErrorText'
 import { IconButton as UiIconButton } from '../IconButton/IconButton'
+import { errorLineProps } from './errorLineProps'
 import bag from './i11n.json'
 import { useDescriptionPin } from './useDescriptionPin'
 
@@ -123,6 +125,17 @@ const sheetPanelCss = (last: 'body' | 'footer') => ({
     },
   },
 })
+
+/**
+ * What is wrong with a field (`showFieldMessage`) comes in right down to the
+ * bar, not clear of it as a field does: in a short window that leaves more of
+ * the field itself in view above it.
+ */
+const wordsAtTheBarCss = {
+  '& [role=alert]': {
+    scrollMarginBottom: 'calc(-1 * {spacing.form.bodyToAction})',
+  },
+}
 
 export type ModalSize = 'sm' | 'md' | 'lg'
 
@@ -232,7 +245,8 @@ export type ModalProps = {
   submitLabel?: string
   /** `danger` is the red button, for an action that cancels or removes. */
   submitVariant?: 'primary' | 'danger'
-  onSubmit?: () => void
+  /** Gets the dialog's form, for `focusFirstInvalid` after a failed check. */
+  onSubmit?: (form: HTMLFormElement) => void
   submitLoading?: boolean
   submitDisabled?: boolean
   /** When set, shows a back-style secondary action instead of cancel. */
@@ -241,6 +255,11 @@ export type ModalProps = {
   /** Hide default footer (use for custom footers in children). */
   hideFooter?: boolean
   footer?: ReactNode
+  /**
+   * Why the action failed: a line of its own above the footer's buttons (also
+   * a custom `footer`), read out as it appears. `useDialogError` holds it.
+   */
+  error?: ReactNode
   /**
    * Where the focus goes as it closes, for a dialog with no control to go back
    * to. Left out, it goes back to the one that opened it.
@@ -268,6 +287,7 @@ export function Modal({
   onBack,
   hideFooter = false,
   footer,
+  error,
   finalFocusEl,
 }: ModalProps) {
   const t = useI11n(bag)
@@ -308,9 +328,9 @@ export function Modal({
     else handleCancel()
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!submitDisabled && !submitLoading) onSubmit?.()
+    if (!submitDisabled && !submitLoading) onSubmit?.(event.currentTarget)
   }
 
   // One description, drawn under the title or, when the dialog has no room for
@@ -340,6 +360,7 @@ export function Modal({
         // the body would have no height left.
         flex={scrollsWhole ? '0 0 auto' : undefined}
         overflow={scrollsWhole ? 'visible' : undefined}
+        css={scrollsWhole ? undefined : wordsAtTheBarCss}
       >
         {/* Direct children are one field apart (20), like a FormStack's: a
             second block next to a form does not drift to the old 24. With no
@@ -367,6 +388,7 @@ export function Modal({
           flexShrink={0}
           gap={3}
           justifyContent="flex-end"
+          {...errorLineProps(error)}
           // No line at rest. While the body scrolls under the bar a hairline
           // marks its edge, so a block cut off by it reads as "more below".
           boxShadow={moreBelow ? BAR_SCROLL_EDGE : 'none'}
@@ -374,6 +396,7 @@ export function Modal({
           transitionDuration={sdlMotion.duration.moderate}
           transitionTimingFunction={sdlMotion.easing.standard}
         >
+          {error ? <FormErrorText w="full">{error}</FormErrorText> : null}
           {footer ?? (
             <ModalActions>
               {backLabel ? (

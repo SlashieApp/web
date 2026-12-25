@@ -7,6 +7,12 @@ import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace, minHitArea } from '@/theme/styles'
 import { gapBelow, heightOf, hitExtent } from '@/ui/FormField/formGap.testing'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
+import { expectOnScreen } from '@/ui/Modal/onScreen.testing'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import {
@@ -22,6 +28,7 @@ import {
 import { PhoneVerificationModal } from './PhoneVerificationModal'
 
 const PHONE = '+447700900123'
+const RATE_LIMITED = 'Too many attempts. Try again in about an hour.'
 
 const meta = {
   title: 'Dashboard/Shared/PhoneVerificationModal',
@@ -85,8 +92,12 @@ export const ChangeVerifiedNumber: Story = {
   },
 }
 
-/** Changing without the password: asks for it before anything is sent. */
+/**
+ * Changing without the password: asks for it before anything is sent, in view on
+ * the smallest phone.
+ */
 export const ChangeNeedsPassword: Story = {
+  ...viewportAt(320, 568),
   decorators: [
     withSession({
       me: storyMe({ phoneVerified: true, profile: { contactNumber: PHONE } }),
@@ -100,9 +111,10 @@ export const ChangeNeedsPassword: Story = {
     await userEvent.click(
       page(canvasElement).getByRole('button', { name: 'Send code' }),
     )
-    await expect(
-      await page(canvasElement).findByText('Enter your current password.'),
-    ).toBeInTheDocument()
+    const error = await page(canvasElement).findByText(
+      'Enter your current password.',
+    )
+    await waitFor(() => expectOnScreen(error))
     // It is Current password's own error.
     await expect(
       page(canvasElement).getByLabelText('Current password'),
@@ -369,8 +381,8 @@ export const PhoneErrorSpacing: Story = {
 }
 
 /**
- * A failed request is one more field group: 20 under the last field, 20 above
- * the buttons, announced as an alert.
+ * Why the request failed: 20 under the last field, 8 above the buttons it came
+ * from, announced as an alert.
  */
 export const RequestErrorSpacing: Story = {
   decorators: [
@@ -401,8 +413,48 @@ export const RequestErrorSpacing: Story = {
     const phone = fieldOf(dialog, 'Mobile number')
     const send = barButton(dialog, 'Send code')
 
-    await expect(gapBelow(phone, alert)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(alert, send)).toBe(formSpace.bodyToAction)
+    await expect(gapBelow(phone, alert)).toBe(formSpace.bodyToAction)
+    await expect(gapBelow(alert, send)).toBe(formSpace.alternativesGap)
+  },
+}
+
+/** Closed before the API answered: a pop-up says why no code was sent. */
+export const FailsAfterClosing: Story = {
+  decorators: [
+    withSession({
+      me: storyMe({
+        phoneVerified: true,
+        enabledLoginMethods: [LoginMethod.Google],
+        profile: { contactNumber: PHONE },
+      }),
+      responses: {
+        SendPhoneVerification: {
+          kind: 'graphqlError',
+          code: 'PHONE_VERIFICATION_RATE_LIMITED',
+          ...LATE,
+        },
+      },
+    }),
+  ],
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <PhoneVerificationModal {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await userEvent.type(
+      await page(canvasElement).findByLabelText('Mobile number'),
+      '7700900456',
+    )
+    await userEvent.click(
+      page(canvasElement).getByRole('button', { name: 'Send code' }),
+    )
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Change phone number',
+      reason: RATE_LIMITED,
+    })
   },
 }
 

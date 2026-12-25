@@ -195,6 +195,17 @@ export const ValidationError: Story = {
   },
 }
 
+/** Details longer than the API takes stop at the limit, and the count says so. */
+export const LongDetails: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = await findDialog(canvasElement, 'Report this task')
+    await waitFor(() => expect(dialog.getByText('0/2000')).toBeVisible())
+    await userEvent.click(dialog.getByRole('textbox'))
+    await userEvent.paste('Asked for money first. '.repeat(100))
+    await expect(dialog.getAllByText('2000/2000')[0]).toBeVisible()
+  },
+}
+
 /** Submitting: the send button shows its spinner and is disabled. */
 export const Submitting: Story = {
   args: { submitting: true },
@@ -355,20 +366,18 @@ export const SpacingReasonError: Story = {
   },
 }
 
-/** A failed send is one more block: 20 under the details, 20 above the buttons. */
+/** A failed send is said above the buttons, where it stays in view. */
 export const SpacingSubmitError: Story = {
   args: { submitError: 'We couldn’t send your report. Try again.' },
   play: async ({ canvasElement }) => {
     const { dialog, body } = await openDialog(canvasElement, 'Report this task')
-    const column = bodyColumn(body)
-    const details = column.children[2] as HTMLElement
-    const error = within(column).getByText(
+    const alert = within(dialog).getByRole('alert')
+    await expect(alert).toHaveTextContent(
       'We couldn’t send your report. Try again.',
     )
-
-    await expect(gapBelow(details, error)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(error, barButton(dialog, 'Send report'))).toBe(
-      formSpace.bodyToAction,
+    await expect(body.contains(alert)).toBe(false)
+    await expect(gapBelow(alert, barButton(dialog, 'Send report'))).toBe(
+      formSpace.alternativesGap,
     )
   },
 }

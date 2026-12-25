@@ -715,7 +715,7 @@ export const PhotosConvertingPhoto: Story = {
     await expect(await canvas.findByText('Converting photo…')).toBeVisible()
     await expect(
       await canvas.findByRole('button', { name: 'Converting photos…' }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
     await expect(
       await canvas.findByRole(
         'button',

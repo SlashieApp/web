@@ -283,7 +283,7 @@ function useTaskMoment(
  * there is no pop-up as well; later visits read as usual.
  */
 export function TaskSummary() {
-  const { view, jobActionError, task, permissions } = useTaskDetail()
+  const { view, task, permissions } = useTaskDetail()
   const config = TASK_DETAIL_VIEWS[view]
   const lines = useSummaryLines(config)
   const t = useI11n(bag)
@@ -358,11 +358,6 @@ export function TaskSummary() {
         </Stack>
       }
     >
-      {jobActionError ? (
-        <Text fontSize="sm" color="status.danger.fg" role="alert">
-          {jobActionError}
-        </Text>
-      ) : null}
       {layout.lead.map((fact) => {
         const Fact = SUMMARY_FACTS[fact]
         return <Fact key={fact} />

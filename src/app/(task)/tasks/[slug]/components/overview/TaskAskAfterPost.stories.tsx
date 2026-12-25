@@ -6,7 +6,7 @@ import {
   barButton,
   openDialog,
 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
-import { AppToastHost } from '@/utils/appToast'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
 import {
@@ -185,6 +185,27 @@ export const RefusedDailyLimit: Story = {
     await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'You’ve asked 10 workers in the last 24 hours. Try again later.',
     )
+  },
+}
+
+/** The reason was read in the prompt: Not now doesn't say it again in a pop-up. */
+export const RefusedThenNotNow: Story = {
+  ...story(WORKER_ID, {
+    ask: { kind: 'graphqlError', code: 'QUOTE_INVITE_DAILY_LIMIT' },
+  }),
+  play: async ({ canvasElement }) => {
+    appToaster.remove()
+    const reason =
+      'You’ve asked 10 workers in the last 24 hours. Try again later.'
+    const body = within(canvasElement.ownerDocument.body)
+    const { dialog } = await openDialog(canvasElement, promptName)
+    await userEvent.click(barButton(dialog, 'Ask Priya'))
+    await within(dialog).findByText(reason)
+    await userEvent.click(barButton(dialog, 'Not now'))
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    // Time for a pop-up to come up.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await expect(body.queryByText(reason)).toBeNull()
   },
 }
 
