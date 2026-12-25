@@ -1,6 +1,6 @@
 'use client'
 
-import { HStack, Stack, Text, Wrap, chakra } from '@chakra-ui/react'
+import { HStack, Skeleton, Stack, Text, Wrap, chakra } from '@chakra-ui/react'
 import { useContext } from 'react'
 import { LuChevronRight, LuReceiptText } from 'react-icons/lu'
 
@@ -27,6 +27,15 @@ const STATE_BADGE = {
   paid: 'success',
 } as const
 
+const FRAME = {
+  w: 'full',
+  p: 3,
+  bg: 'bg.surface',
+  borderRadius: 'lg',
+  borderWidth: '1px',
+  borderColor: 'border.default',
+} as const
+
 /**
  * The booking's invoice as a card in the conversation (FE-641), under the
  * newest "Invoice sent" line: the total, where it stands (sent, disputed or
@@ -34,15 +43,27 @@ const STATE_BADGE = {
  * sheet, which shows the invoice in full with its actions (Mark as paid,
  * Change invoice, Dispute invoice). Earlier "Invoice sent" lines stay lines:
  * a booking has one live invoice, and a new one replaced theirs. Nothing
- * outside a task thread, or once the booking has no invoice.
+ * outside a task thread, or once the booking has no invoice. While the task
+ * loads the card is there, empty, as tall as it will be (FE-747).
  */
 export function ThreadInvoice() {
   const t = useI11n(bag)
   const inv = useI11n(taskBag).invoice
   const payment = useI11n(taskPaymentBag)
   const sheet = useThreadSheet()
-  const myOrder = useContext(TaskDetailContext)?.myOrder ?? null
+  const detail = useContext(TaskDetailContext)
+  const myOrder = detail?.myOrder ?? null
   const state = orderInvoiceState(myOrder)
+  if (detail?.viewerLoading) {
+    return (
+      <Stack gap={2.5} aria-hidden data-thread-invoice="loading" {...FRAME}>
+        <HStack h="24px">
+          <Skeleton h="16px" w="50%" borderRadius="md" />
+        </HStack>
+        <Skeleton h="26px" w="72px" borderRadius="full" />
+      </Stack>
+    )
+  }
   if (!myOrder?.invoice || !state) return null
 
   const total = formatOrderInvoiceTotal(myOrder)
@@ -84,20 +105,9 @@ export function ThreadInvoice() {
       </Wrap>
     </Stack>
   )
-  const frame = {
-    display: 'block',
-    w: 'full',
-    p: 3,
-    textAlign: 'start',
-    bg: 'bg.surface',
-    borderRadius: 'lg',
-    borderWidth: '1px',
-    borderColor: 'border.default',
-  } as const
-
   if (!sheet) {
     return (
-      <Stack gap={0} data-thread-invoice={state} {...frame}>
+      <Stack gap={0} data-thread-invoice={state} {...FRAME}>
         {body}
       </Stack>
     )
@@ -112,6 +122,8 @@ export function ThreadInvoice() {
       })}
       onClick={() => sheet.open({ kind: 'booking' })}
       cursor="pointer"
+      display="block"
+      textAlign="start"
       position="relative"
       transitionProperty="border-color"
       transitionDuration={sdlMotion.duration.moderate}
@@ -121,7 +133,7 @@ export function ThreadInvoice() {
         '&:focus-visible': sdlFocusRing,
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}
-      {...frame}
+      {...FRAME}
     >
       {body}
       <chakra.span

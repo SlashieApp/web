@@ -121,15 +121,17 @@ export function ThreadWorkerCard({
 /**
  * The task a worker was asked to quote on, under their "Asked to quote" line
  * (FE-608, Ryan 23 Nov): the app's own task card, as the home list draws it.
- * It opens the task. Renders inside the thread's `TaskDetailProvider`.
+ * It opens the task. Renders inside the thread's `TaskDetailProvider`; while
+ * the task loads, the card's own placeholder holds its room (FE-747).
  */
 export function ThreadTaskCard() {
   const t = useI11n(bag)
   const words = useTaskCardWords()
   const router = useRouter()
   const localize = useLocalizedHref()
-  const task = useContext(TaskDetailContext)?.task ?? null
-  if (!task) return null
+  const detail = useContext(TaskDetailContext)
+  const task = detail?.task ?? null
+  if (!task) return detail?.pending ? <TaskCard loading /> : null
   return (
     <Stack data-thread-task-card={task.id} gap={0} w="full">
       <TaskCard

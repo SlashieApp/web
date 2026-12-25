@@ -195,7 +195,7 @@ function InvitationItem({ item, time }: { item: Item; time: string }) {
   const t = useI11n(bag)
   const sheet = useThreadSheet()
   // Null outside a task thread: then there is no task to show a card of.
-  const task = useContext(TaskDetailContext)?.task ?? null
+  const detail = useContext(TaskDetailContext)
   if (item.isMine) {
     const worker = item.invitedWorker ?? null
     return (
@@ -213,7 +213,9 @@ function InvitationItem({ item, time }: { item: Item; time: string }) {
       </Stack>
     )
   }
-  const mine = task != null && item.taskId === task.id
+  // From the thread's own id while the task loads, so the card holds its room.
+  const mine =
+    detail != null && item.taskId === (detail.task?.id ?? detail.taskId)
   return (
     <Stack
       data-flash-invitation="invited"

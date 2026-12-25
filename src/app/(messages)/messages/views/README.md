@@ -55,6 +55,10 @@ A search box and a filter icon button sit under the Messages title, on phones
 and in the desktop left pane. `me.threads` already returns every conversation,
 so both work on the device, instantly, with no request. A conversation must
 pass both. `filterThreads` (`../helpers/messagesInbox.ts`) does the matching.
+When nothing matches, a screen reader hears it once the typing has stopped
+(`InboxResultStatus`), not when a new message changes the list. A new message
+lifts its conversation to its new place over the rows it passes; a search or a
+filter shows its rows at once (`useReorderTravel`, `sameItems`).
 
 **Search.** Every word typed must be found, in any order, in the other
 person's name, the thread's title (the task's, or Slashie for the Slashie
@@ -139,7 +143,9 @@ bottom edge stays there instead.
   the panel sits in the page's gutters, which do it already.
 - A conversation under 30rem tall (a phone held sideways, a keyboard open, a
   page zoomed in) has less space above and below the header, the pin and the
-  message box (`SHORT_THREAD`). No row is folded away and the buttons stay 44px.
+  message box (`SHORT_THREAD`), and the booked pin is one line: the status, the
+  day and time, then "Needs you", cut at the end where there is no room (FE-753).
+  No row is folded away and the buttons stay 44px.
   It asks the conversation's own height, because an iPhone's keyboard makes the
   conversation shorter but not the window.
 - In a short window the whole inbox scrolls, title and search included, instead
@@ -186,8 +192,10 @@ is in the header, not here.
 | `pin.status` | `worker.open.closed` | The pill and headline |
 | `pin.closed` | `*.completed`, `*.bookingCancelled`, `owner.cancelled`, `worker.bookedByOther`, `worker.completedByOther`, `worker.otherBookingEnded`, `visitor.*` | The status: pill and headline ("Booked by someone else", "Task completed", "Booking cancelled" for a worker whose quote is still pending) |
 
-A placeholder row while the task loads; no pin for `customer.open` and
-`guest.open` (they can't be in a task thread) or on Slashie threads.
+While the task loads a placeholder as tall as the pin holds its room, worked
+out from the thread's row in the inbox (`getPendingPin`); there is none when
+there will be no pin. The invoice card holds its room the same way. No pin for
+`customer.open` and `guest.open` (they can't be in a task thread) or on Slashie threads.
 
 No pin either while an open task has no quote and no booking
 (`owner.open.noQuotes`, `worker.open.notQuoted`; Ryan 23 Nov, FE-608): there

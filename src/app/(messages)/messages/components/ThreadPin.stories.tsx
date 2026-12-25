@@ -1,3 +1,4 @@
+import { Box } from '@chakra-ui/react'
 import {
   OrderRequestKind,
   OrderStatus,
@@ -12,6 +13,7 @@ import { expect, fn, waitFor, within } from 'storybook/test'
 
 import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import {
+  STORY_OWNER_ID,
   STORY_TASK_ID,
   STORY_WORKER_ID,
   storyTaskDetail,
@@ -22,6 +24,7 @@ import { LocaleProvider } from '@/i18n/LocaleProvider'
 
 import { boxOf, viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
+import { threadColumn } from '../helpers/messagesFrame'
 import { ThreadPin } from './ThreadPin'
 import { ThreadSheetContext } from './ThreadSheetContext'
 import { messagesStory } from './messagesStoryDecorator'
@@ -30,6 +33,7 @@ import {
   FUTURE_START,
   LONG_NAME,
   type MessagesViewer,
+  STORY_THREAD_TITLE,
   bookedTask,
   invoicedTask,
   longNameWorker,
@@ -37,6 +41,7 @@ import {
   needs,
   requestedOrder,
   storyQuotes,
+  taskThread,
 } from './messagesStoryFixtures'
 
 /**
@@ -443,5 +448,121 @@ export const PosterOneQuoteClosed: Story = {
     await expect(canvas.getByText('Live quotes')).toBeVisible()
     await expect(canvas.getAllByRole('listitem')).toHaveLength(1)
     await expect(canvas.queryByText('Sam Taylor')).toBeNull()
+  },
+}
+
+const WAITING_TASK_ID = 'task-waiting'
+
+/**
+ * FE-747: the pin of a task that has loaded, over the placeholder of one that
+ * has not, whose thread reads the same in the inbox. They are as tall as each
+ * other, so the conversation does not move when a pin lands.
+ */
+function waits(
+  viewer: MessagesViewer,
+  task: TaskDetailRecord,
+  kind: string,
+  thread: Partial<ThreadFieldsFragment> = {},
+): Story {
+  const waiting = taskThread(viewer, thread)
+  return {
+    args: { attention: thread.attention ?? null },
+    render: (args) => (
+      <>
+        {meta.render(args)}
+        <TaskDetailProvider taskId={WAITING_TASK_ID} captureView={false}>
+          <ThreadPin {...args} />
+        </TaskDetailProvider>
+      </>
+    ),
+    decorators: messagesStory({
+      viewer,
+      task,
+      inbox: {
+        threads: [
+          {
+            ...waiting,
+            task: waiting.task && { ...waiting.task, id: WAITING_TASK_ID },
+          },
+        ],
+      },
+    }),
+    play: async ({ canvasElement }) => {
+      const height = (selector: string) =>
+        canvasElement.querySelector(selector)?.getBoundingClientRect().height
+      await waitFor(() =>
+        expect(height('[data-thread-pin]')).toBeGreaterThan(0),
+      )
+      await expect(height(`[data-thread-pin-loading="${kind}"]`)).toBe(
+        height('[data-thread-pin]'),
+      )
+    },
+  }
+}
+
+/** Five quotes: three rows and "+2 more". */
+export const WaitsForQuotes: Story = waits(
+  'owner',
+  storyTaskDetail({ quotes: manyLiveQuotes(5) }),
+  'quotes',
+  {
+    otherParty: null,
+    attention: needs(ThreadAttentionKind.CompareQuotes, 5),
+  },
+)
+
+/** The worker's own quote, over its times. */
+export const WaitsForMyQuote: Story = waits(
+  'worker',
+  storyTaskDetail(),
+  'myQuote',
+  {
+    task: {
+      id: WAITING_TASK_ID,
+      title: STORY_THREAD_TITLE,
+      status: TaskStatus.Open,
+      poster: { id: STORY_OWNER_ID },
+    },
+  },
+)
+
+const waitsForARequest = waits(
+  'owner',
+  bookedTask(requestedOrder(OrderRequestKind.Reschedule, STORY_WORKER_ID)),
+  'booking',
+  { attention: needs(ThreadAttentionKind.AnswerReschedule) },
+)
+
+/** A request on a phone, where its words take two lines. */
+export const WaitsForARequest: Story = {
+  ...viewportAt(390),
+  ...waitsForARequest,
+}
+
+/**
+ * FE-753, a phone held sideways: the booking is one line, what needs the
+ * viewer included, and so is its placeholder. Nothing is cut at this width.
+ */
+export const ShortBookingWhileAsked: Story = {
+  ...viewportAt(844, 390),
+  ...waitsForARequest,
+  render: (args, context) => (
+    <Box h="390px" {...threadColumn}>
+      {waitsForARequest.render?.(args, context)}
+    </Box>
+  ),
+  play: async (context) => {
+    await waitsForARequest.play?.(context)
+    const band = within(context.canvasElement).getByRole('button', {
+      name: 'Your booking with Jordan Lee. Needs you: Jordan Lee wants to move the booking',
+    })
+    const middles = ['Booked', /14:00/, 'Needs you'].map((text) => {
+      const words = within(band).getByText(text).getBoundingClientRect()
+      return (words.top + words.bottom) / 2
+    })
+    await expect(
+      Math.max(...middles) - Math.min(...middles),
+    ).toBeLessThanOrEqual(2)
+    await expect(band.offsetHeight).toBeLessThanOrEqual(45)
   },
 }

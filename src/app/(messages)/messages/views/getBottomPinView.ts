@@ -54,6 +54,15 @@ const BOTTOM_PIN_BY_ASK: Partial<
   },
 }
 
+/** Task detail's view for this side while `kind` waits on them; null if it asks nothing of a booking. */
+export function askView(
+  kind: ThreadAttentionKind,
+  party: 'owner' | 'worker',
+): TaskDetailViewName | null {
+  const views = BOTTOM_PIN_BY_ASK[kind]?.views ?? []
+  return views.find((view) => view.startsWith(`${party}.booked.`)) ?? null
+}
+
 /**
  * The one thing that needs the viewer now, above the composer. Shown only
  * when the API's `thread.attention` and task detail's view agree, so it hides

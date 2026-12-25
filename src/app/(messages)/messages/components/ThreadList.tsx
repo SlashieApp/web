@@ -23,6 +23,7 @@ import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { SHORT_MQ } from '@/theme/breakpoints'
 import { sdlFigure, sdlMotion } from '@/theme/styles'
+import { useReorderTravel } from '@/utils/useReorderTravel'
 import {
   Avatar,
   Button,
@@ -82,7 +83,7 @@ function ThreadRow({
     <Link
       href={`/messages/${thread.id}`}
       aria-current={selected ? 'page' : undefined}
-      data-thread-row=""
+      data-thread-row={thread.id}
       display="flex"
       gap={3}
       px={INBOX_PX}
@@ -108,6 +109,16 @@ function ThreadRow({
       // A press answers at once (motion group B), as the app's row does: a
       // finger never sees the hover fill. A full-width row does not scale.
       _active={{ _before: { bg: 'bg.subtle' } }}
+      // On its way to a new place in the list a row hides the ones it passes,
+      // so it brings its own fill if it is the selected one.
+      css={{
+        '&[data-travels]': { bg: 'bg.surface' },
+        '&[data-travels="up"]': { zIndex: 1 },
+        '&[data-travels][aria-current]::before': {
+          bg: 'bg.subtle',
+          transition: 'none',
+        },
+      }}
     >
       <Avatar
         name={system ? t.slashie : (thread.otherParty?.name ?? thread.title)}
@@ -163,7 +174,8 @@ function ThreadRow({
  * The selected row's fill: one shape that slides to the selected row and
  * keeps its momentum when the selection moves again mid-slide (a CSS
  * transition retargets from where it is). It is placed without a slide when
- * it first appears. Reduced motion: it is placed, never slid.
+ * it first appears. When its row travels to a new place in the list it goes
+ * with the row. Reduced motion: it is placed, never slid.
  */
 function SelectedRowFill({
   nav,
@@ -230,6 +242,10 @@ function SelectedRowFill({
       transitionDuration={slideRef.current ? sdlMotion.duration.moderate : '0s'}
       transitionTimingFunction={sdlMotion.easing.standard}
       css={{
+        '&:has(+ * > [data-travels][aria-current])': {
+          transitionDuration: sdlMotion.duration.travel,
+          transitionTimingFunction: sdlMotion.easing.travel,
+        },
         '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
       }}
     />
@@ -340,6 +356,37 @@ function InboxSearch({ t }: { t: Copy }) {
   )
 }
 
+/** A pause in typing this long is the end of a search, for the words below. */
+const SEARCH_SETTLES_MS = 500
+
+/**
+ * What a screen reader hears of a search or a filter (FE-747): that nothing
+ * matches, once it has settled. Always in the page, since a region that
+ * arrives with its words is often not read. Quiet while typing, and when a new
+ * message changes the list.
+ */
+function InboxResultStatus({ noMatches, t }: { noMatches: boolean; t: Copy }) {
+  const { searchText, filter } = useInboxSearch()
+  const [settledEmpty, setSettledEmpty] = useState(false)
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new search or filter settles, not a change in the threads
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setSettledEmpty(noMatches),
+      SEARCH_SETTLES_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [searchText, filter])
+  // Something matches again: the next time nothing does has to settle too.
+  if (settledEmpty && !noMatches) setSettledEmpty(false)
+
+  return (
+    <VisuallyHidden aria-live="polite" data-inbox-status="">
+      {settledEmpty && noMatches ? t.inbox.noMatchTitle : ''}
+    </VisuallyHidden>
+  )
+}
+
 /** First load: rows shaped like threads. */
 function InboxSkeleton({ label }: { label: string }) {
   return (
@@ -387,6 +434,8 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
   const [nav, setNav] = useState<HTMLElement | null>(null)
   const [fillPlaced, setFillPlaced] = useState(false)
   const rowsKey = matches.map((thread) => thread.id).join(' ')
+  const rowsRef = useRef<HTMLDivElement>(null)
+  useReorderTravel(rowsRef, rowsKey, { sameItems: true })
   const { body, search } =
     INBOX_VIEWS[
       getInboxView({
@@ -409,6 +458,7 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
           {t.title}
         </Heading>
         {search ? <InboxSearch t={t} /> : null}
+        <InboxResultStatus noMatches={body === 'noMatches'} t={t} />
       </Stack>
       <Box
         flex={1}
@@ -437,9 +487,7 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
           </Stack>
         ) : body === 'noMatches' ? (
           <Stack px={INBOX_PX} py={8} gap={3} align="flex-start">
-            <Text as="output" display="block" fontWeight={500}>
-              {t.inbox.noMatchTitle}
-            </Text>
+            <Text fontWeight={500}>{t.inbox.noMatchTitle}</Text>
             <Button
               type="button"
               size="sm"
@@ -460,16 +508,18 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
               rowsKey={rowsKey}
               onPlaced={setFillPlaced}
             />
-            {matches.map((thread) => (
-              <ThreadRow
-                key={thread.id}
-                thread={thread}
-                selected={thread.id === selectedId}
-                ownFill={thread.id === selectedId && !fillPlaced}
-                locale={locale}
-                t={t}
-              />
-            ))}
+            <Box ref={rowsRef}>
+              {matches.map((thread) => (
+                <ThreadRow
+                  key={thread.id}
+                  thread={thread}
+                  selected={thread.id === selectedId}
+                  ownFill={thread.id === selectedId && !fillPlaced}
+                  locale={locale}
+                  t={t}
+                />
+              ))}
+            </Box>
           </Box>
         )}
       </Box>

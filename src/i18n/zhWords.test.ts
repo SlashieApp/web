@@ -31,6 +31,7 @@ describe('zh-HK copy', () => {
     ['發佈', /發布/],
     ['甚麼', /什麼/],
     ['身份', /身分/],
+    ['再試', /重試/],
     ['郵遞區號', /郵政編碼|郵編/],
   ])('says %s, and not its second word', (_word, second) => {
     expect(linesMatching(strings, second)).toEqual([])

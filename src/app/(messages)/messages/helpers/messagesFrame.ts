@@ -33,3 +33,13 @@ export const threadColumn = {
  * iPhone's keyboard makes only the column shorter, not the window.
  */
 export const SHORT_THREAD = '@container thread-column (height < 30rem)'
+
+/**
+ * For `css`: {@link SHORT_THREAD} in two steps, for what changes at both. Under
+ * 192 the header, the pin and the message box fill the column. The steps don't
+ * overlap: Chakra sorts such rules by length, so the wider of two would win.
+ */
+export const SHORT_THREAD_STEPS = {
+  short: '@container thread-column (12rem <= height < 30rem)',
+  tight: '@container thread-column (height < 12rem)',
+} as const
