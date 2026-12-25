@@ -12,6 +12,7 @@ import {
   LATE,
   expectPopUpAfterClosing,
 } from '@/ui/Modal/closedWhileAsking.testing'
+import { expectOnScreen } from '@/ui/Modal/onScreen.testing'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import {
@@ -91,8 +92,12 @@ export const ChangeVerifiedNumber: Story = {
   },
 }
 
-/** Changing without the password: asks for it before anything is sent. */
+/**
+ * Changing without the password: asks for it before anything is sent, in view on
+ * the smallest phone.
+ */
 export const ChangeNeedsPassword: Story = {
+  ...viewportAt(320, 568),
   decorators: [
     withSession({
       me: storyMe({ phoneVerified: true, profile: { contactNumber: PHONE } }),
@@ -106,9 +111,10 @@ export const ChangeNeedsPassword: Story = {
     await userEvent.click(
       page(canvasElement).getByRole('button', { name: 'Send code' }),
     )
-    await expect(
-      await page(canvasElement).findByText('Enter your current password.'),
-    ).toBeInTheDocument()
+    const error = await page(canvasElement).findByText(
+      'Enter your current password.',
+    )
+    await waitFor(() => expectOnScreen(error))
     // It is Current password's own error.
     await expect(
       page(canvasElement).getByLabelText('Current password'),

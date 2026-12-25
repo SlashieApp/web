@@ -199,10 +199,10 @@ export const ValidationError: Story = {
 export const LongDetails: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await findDialog(canvasElement, 'Report this task')
-    await expect(dialog.getByText('0/2000')).toBeVisible()
+    await waitFor(() => expect(dialog.getByText('0/2000')).toBeVisible())
     await userEvent.click(dialog.getByRole('textbox'))
     await userEvent.paste('Asked for money first. '.repeat(100))
-    await expect(dialog.getByText('2000/2000')).toBeVisible()
+    await expect(dialog.getAllByText('2000/2000')[0]).toBeVisible()
   },
 }
 

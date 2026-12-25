@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, Text } from '@chakra-ui/react'
-import type { Ref } from 'react'
+import { type Ref, useId } from 'react'
 
 import { Textarea, type TextareaProps } from './Textarea'
 
@@ -19,15 +19,19 @@ export type CountedTextareaProps = Omit<
 /**
  * A {@link Textarea} that says how much of its limit is used, in the corner a
  * resize grip would take, so the line under it is free for a helper. The box
- * grows with its text.
+ * grows with its text. A screen reader hears the count with the box, and once
+ * more when it is full: a longer paste is cut there.
  */
 export function CountedTextarea({
   value,
   onChange,
   maxLength,
   ref,
+  'aria-describedby': describedBy,
   ...props
 }: CountedTextareaProps) {
+  const countId = useId()
+  const count = `${value.length}/${maxLength}`
   return (
     <Box position="relative" w="full">
       <Textarea
@@ -37,9 +41,11 @@ export function CountedTextarea({
         pb={10}
         resize="none"
         onChange={(event) => onChange(event.target.value)}
+        aria-describedby={[countId, describedBy].filter(Boolean).join(' ')}
         {...props}
       />
       <Text
+        id={countId}
         position="absolute"
         bottom={3}
         right={0}
@@ -47,8 +53,11 @@ export function CountedTextarea({
         color="text.muted"
         pointerEvents="none"
       >
-        {value.length}/{maxLength}
+        {count}
       </Text>
+      <Box srOnly aria-live="polite">
+        {value.length >= maxLength ? count : null}
+      </Box>
     </Box>
   )
 }

@@ -29,6 +29,7 @@ import { useLocale, useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { touchTargetCss } from '@/theme/styles'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
 import { MY_TASKS_HREF } from '@/utils/appRoutes'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
@@ -206,6 +207,11 @@ function DeleteConfirmDialog({
     if (isOpen.current) setError({ kind, text })
     else showAppToast({ title: text, type: 'error' })
   }
+  // A wrong password is its field's error: back there, with it in view.
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (error?.kind === 'password') focusFirstInvalid(formRef.current)
+  }, [error])
 
   const confirm = async (event?: FormEvent) => {
     event?.preventDefault()
@@ -318,7 +324,12 @@ function DeleteConfirmDialog({
           ))}
         </BulletList>
 
-        <form id="delete-account-form" onSubmit={confirm} noValidate>
+        <form
+          ref={formRef}
+          id="delete-account-form"
+          onSubmit={confirm}
+          noValidate
+        >
           {hasPassword ? (
             <FormField
               label={t.deletePasswordLabel}

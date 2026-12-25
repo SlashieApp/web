@@ -155,14 +155,22 @@ export const Deleting: Story = {
   },
 }
 
-/** The password is wrong: an inline error on the field. */
+/**
+ * The password is wrong: an inline error on the field, which takes the focus.
+ * On the smallest phone it is not left under the buttons.
+ */
 export const WrongPassword: Story = {
+  ...viewportAt(320, 568),
   decorators: [api({ kind: 'graphqlError', code: 'INVALID_CREDENTIALS' })],
   play: async ({ canvasElement }) => {
     await confirmWithPassword(canvasElement)
+    const error = await page(canvasElement).findByText(
+      'That password isn’t right.',
+    )
+    await waitFor(() => expectOnScreen(error))
     await expect(
-      await page(canvasElement).findByText('That password isn’t right.'),
-    ).toBeInTheDocument()
+      page(canvasElement).getByLabelText('Your password'),
+    ).toHaveFocus()
   },
 }
 

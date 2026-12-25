@@ -10,6 +10,7 @@ import { FormField } from '../FormField/FormField'
 import { FormStack } from '../FormStack/FormStack'
 import { Input } from '../Input/Input'
 import { Modal } from '../Modal/Modal'
+import { focusFirstInvalid } from '../Modal/focusFirstInvalid'
 import { Select } from '../Select/Select'
 import { CountedTextarea } from '../Textarea/CountedTextarea'
 import { StarRatingInput } from './StarRatingInput'
@@ -63,6 +64,9 @@ export function FeedbackDialog({
       email: defaultEmail,
       name: defaultName,
     },
+    // It goes by the order fields register in, and knows no rating:
+    // `focusFirstInvalid` goes by the screen.
+    shouldFocusError: false,
   })
 
   const category = form.watch('category')
@@ -119,7 +123,12 @@ export function FeedbackDialog({
       submitLoading={submitting}
       submitDisabled={submitting}
       error={submitError}
-      onSubmit={() => void form.handleSubmit(handleSubmit, onInvalid)()}
+      onSubmit={(element) =>
+        void form.handleSubmit(handleSubmit, () => {
+          onInvalid?.()
+          focusFirstInvalid(element)
+        })()
+      }
     >
       <FormStack>
         <FormField label={t.categoryLabel} required errorText={categoryError}>

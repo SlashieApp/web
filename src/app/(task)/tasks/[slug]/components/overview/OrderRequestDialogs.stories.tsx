@@ -14,6 +14,7 @@ import {
 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, gapBeside } from '@/ui/FormField/formGap.testing'
+import { expectOnScreen } from '@/ui/Modal/onScreen.testing'
 import { expectField, scrollToEnd } from '@/ui/Modal/taskDialogSpacing.testing'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { partsOf, timeOf } from '@/ui/TimeSlotPicker/timeSlotPicker.testing'
@@ -69,9 +70,11 @@ export const RescheduleMissingTime: Story = {
 
 /**
  * A time with no start: Send request takes the person to what is missing, not
- * leaving them on the button with the field scrolled away.
+ * leaving them on the button with the field scrolled away. On a phone held
+ * sideways the words that say so are in view too.
  */
 export const RescheduleFocusesMissing: Story = {
+  ...viewportAt(667, 375),
   play: async ({ canvasElement }) => {
     const dialog = within(
       await page(canvasElement).findByRole('dialog', {
@@ -85,6 +88,9 @@ export const RescheduleFocusesMissing: Story = {
           'data-slot-missing',
         ),
       ).toBe(true),
+    )
+    await waitFor(() =>
+      expectOnScreen(dialog.getByText('Pick a day and a start time.')),
     )
   },
 }

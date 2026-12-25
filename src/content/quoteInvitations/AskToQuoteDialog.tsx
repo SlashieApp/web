@@ -132,7 +132,12 @@ export function AskToQuoteDialog({
             />
           ))}
         </Stack>
-        <Link href={createTaskAskingHref(workerUserId)} alignSelf="flex-start">
+        <Link
+          href={createTaskAskingHref(workerUserId)}
+          // Read here: it is not said again on the next page.
+          onClick={failure.clear}
+          alignSelf="flex-start"
+        >
           {t.dialog.postNew}
         </Link>
       </FormStack>

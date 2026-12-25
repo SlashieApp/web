@@ -254,6 +254,18 @@ export const RefusedDailyLimit: Story = {
   },
 }
 
+/** Refused, then on to a new task: the reason they have read stays behind. */
+export const RefusedThenNewTask: Story = {
+  ...RefusedAlreadySent,
+  play: async ({ canvasElement }) => {
+    const dialog = await askAboutTheFirst(canvasElement)
+    const d = within(dialog)
+    await d.findByRole('alert')
+    await userEvent.click(d.getByRole('link', { name: 'Post a new task' }))
+    await waitFor(() => expect(d.queryByRole('alert')).toBeNull())
+  },
+}
+
 /** Closed before the answer came: a pop-up says why Alex was not asked. */
 export const RefusedAfterClosing: Story = {
   args: {

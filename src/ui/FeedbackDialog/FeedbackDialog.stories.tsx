@@ -17,6 +17,7 @@ import { formSpace } from '@/theme/styles'
 
 import { Button } from '../Button/Button'
 import { gapBelow, heightOf } from '../FormField/formGap.testing'
+import { expectOnScreen } from '../Modal/onScreen.testing'
 import {
   controlOf,
   expectField,
@@ -24,6 +25,7 @@ import {
   scrollToEnd,
   starTilesOf,
 } from '../Modal/taskDialogSpacing.testing'
+import { viewportAt } from '../PageContainer/pageLines.testing'
 import { FeedbackDialog, type FeedbackDialogProps } from './FeedbackDialog'
 import { FeedbackDialogProvider } from './FeedbackDialogProvider'
 import { FeedbackTrigger } from './FeedbackTrigger'
@@ -164,11 +166,21 @@ export const ValidationErrors: Story = {
       },
       { timeout: 3000 },
     )
+    // The first of the two on the screen.
+    await waitFor(() =>
+      expect(
+        dialog.getByRole('textbox', { name: /your message/i }),
+      ).toHaveFocus(),
+    )
   },
 }
 
-/** Validation: a malformed email is rejected with its own error. */
+/**
+ * Validation: a malformed email is rejected with its own error. On the smallest
+ * phone too, where the email's helper would push it under the buttons.
+ */
 export const InvalidEmail: Story = {
+  ...viewportAt(320, 568),
   play: async ({ canvasElement }) => {
     const dialog = await findDialog(canvasElement)
     await userEvent.type(
@@ -184,11 +196,19 @@ export const InvalidEmail: Story = {
       () => expect(dialog.getByText('Enter a valid email.')).toBeVisible(),
       { timeout: 3000 },
     )
+    await waitFor(() =>
+      expectOnScreen(dialog.getByText('Enter a valid email.')),
+    )
+    await expect(dialog.getByRole('textbox', { name: /^email/i })).toHaveFocus()
   },
 }
 
-/** Validation: the Rating category cannot be sent without a star rating. */
+/**
+ * Validation: the Rating category cannot be sent without a star rating. The
+ * smallest phone goes back up to the stars.
+ */
 export const RatingRequired: Story = {
+  ...viewportAt(320, 568),
   play: async ({ canvasElement }) => {
     const dialog = await findDialog(canvasElement)
     await userEvent.selectOptions(dialog.getByRole('combobox'), 'RATING')
@@ -199,6 +219,12 @@ export const RatingRequired: Story = {
         expect(dialog.getByText('Choose a rating from 1 to 5.')).toBeVisible(),
       { timeout: 3000 },
     )
+    await waitFor(() =>
+      expectOnScreen(dialog.getByText('Choose a rating from 1 to 5.')),
+    )
+    await expect(
+      dialog.getByRole('radio', { name: '1 out of 5 stars' }),
+    ).toHaveFocus()
   },
 }
 
@@ -206,12 +232,15 @@ export const RatingRequired: Story = {
 export const LongMessage: Story = {
   play: async ({ canvasElement }) => {
     const dialog = await findDialog(canvasElement)
-    await expect(dialog.getByText('0/2000')).toBeVisible()
-    await userEvent.click(
-      dialog.getByRole('textbox', { name: /your message/i }),
-    )
+    const message = dialog.getByRole('textbox', { name: /your message/i })
+    await waitFor(() => expect(dialog.getByText('0/2000')).toBeVisible())
+    await expect(message).toHaveAccessibleDescription('0/2000')
+    await userEvent.click(message)
     await userEvent.paste('The map is slow. '.repeat(150))
-    await expect(dialog.getByText('2000/2000')).toBeVisible()
+    await expect(message).toHaveAccessibleDescription('2000/2000')
+    const [drawn, announced] = dialog.getAllByText('2000/2000')
+    await expect(drawn).toBeVisible()
+    await expect(announced).toHaveAttribute('aria-live', 'polite')
   },
 }
 

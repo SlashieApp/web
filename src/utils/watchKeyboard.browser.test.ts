@@ -178,6 +178,25 @@ describe('watchKeyboard', () => {
     )
   })
 
+  it('brings what is wrong with the field into view with it', async () => {
+    putInFrame()
+    field.setAttribute('aria-describedby', 'its-helper its-error')
+    const [helper, error] = ['its-helper', 'its-error'].map((id) => {
+      const line = document.createElement('p')
+      line.id = id
+      field.parentElement?.append(line)
+      return vi.spyOn(line, 'scrollIntoView')
+    })
+    document.getElementById('its-error')?.setAttribute('role', 'alert')
+    field.focus()
+    await reported()
+    show(FULL - 336)
+    await vi.waitFor(() =>
+      expect(error).toHaveBeenCalledWith({ block: 'nearest' }),
+    )
+    expect(helper).not.toHaveBeenCalled()
+  })
+
   it('slides a frame one screen tall back when Safari has moved it', async () => {
     putInFrame()
     field.focus()
