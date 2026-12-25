@@ -6,6 +6,7 @@
 # two from overwriting each other.
 query MyOrders($filter: MyOrdersFilter) {
   me {
+    id
     orders(filter: $filter) {
       ...OrderFields
       reviewState {

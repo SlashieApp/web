@@ -1,13 +1,15 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { useState } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { clearPlaces, markBack, savePlace } from '@/utils/usePlaceMemory'
 
 import { MY_TASKS_VIEWS } from '../../views'
 import { allSections, emptySections, storyRows } from '../myTasksStoryFixtures'
 import { MyTasksListSkeleton } from './MyTaskCard'
-import { MyTasksList } from './MyTasksList'
+import { MyTasksList, type MyTasksListProps } from './MyTasksList'
 
 const meta = {
   title: 'My tasks/MyTasksList',
@@ -264,5 +266,62 @@ export const TraditionalChinese: Story = {
       '開放中',
       '過往',
     ])
+  },
+}
+
+/** Story-only: leaving the list and coming back to it, by Back or by a link. */
+function LeaveAndReturn(props: MyTasksListProps) {
+  const [visit, setVisit] = useState(0)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          markBack('/tasks')
+          setVisit(visit + 1)
+        }}
+      >
+        Back here
+      </button>
+      <button type="button" onClick={() => setVisit(visit + 1)}>
+        Open from the menu
+      </button>
+      <MyTasksList key={visit} {...props} />
+    </>
+  )
+}
+
+/** Past left showing all is still open after a Back, and closed on a new visit. */
+export const PastStaysOpenAfterBack: Story = {
+  render: (args) => <LeaveAndReturn {...args} />,
+  beforeEach: () => clearPlaces,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const past = () =>
+      within(canvas.getByRole('region', { name: 'Past' })).getAllByRole(
+        'listitem',
+      )
+    await userEvent.click(canvas.getByRole('button', { name: 'Show all (4)' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Back here' }))
+    await waitFor(() => expect(past()).toHaveLength(4))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Open from the menu' }),
+    )
+    await expect(past()).toHaveLength(3)
+  },
+}
+
+/** And after a Back from another site: the tab remembers, the page doesn't. */
+export const PastOpensAgainFromAnotherSite: Story = {
+  beforeEach: () => {
+    savePlace('/tasks#past', 1)
+    markBack('/tasks')
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const past = within(canvasElement).getByRole('region', { name: 'Past' })
+    await waitFor(() =>
+      expect(within(past).getAllByRole('listitem')).toHaveLength(4),
+    )
   },
 }

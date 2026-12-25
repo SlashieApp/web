@@ -1,6 +1,6 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, waitFor } from 'storybook/test'
+import { expect, waitFor, within } from 'storybook/test'
 
 import {
   boxOf,
@@ -10,6 +10,7 @@ import {
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
 
+import { useWorkerSearch } from '../../context/WorkerSearchProvider'
 import { withWorkersStory } from '../workersStoryDecorator'
 import { WorkersStickySearch } from './WorkersStickySearch'
 
@@ -152,6 +153,45 @@ export const FloatingOnTheLines1920: Story = {
     const { logo, menu } = lines(canvasElement)
     expectPx(boxOf(card).left, logo)
     expectPx(boxOf(card).right, menu)
+  },
+}
+
+/** Story-only: a change of filters, as the drawer's would make one. */
+function ChangeSearch() {
+  const { clearWorkerFilters } = useWorkerSearch()
+  return (
+    <Box as="button" onClick={clearWorkerFilters}>
+      Change the search
+    </Box>
+  )
+}
+
+/**
+ * A new search from further down the list goes back to where the bar docks, so
+ * the results start right under it (FE-746).
+ */
+export const NewSearchStartsUnderTheBar: Story = {
+  ...viewportAt(390),
+  decorators: [
+    (Story) => (
+      <>
+        <ChangeSearch />
+        <Story />
+      </>
+    ),
+    withWorkersStory({ searchText: 'plumbing' }),
+  ],
+  play: async ({ canvasElement }) => {
+    const main = await dock(canvasElement)
+    main.scrollTop = 700
+    within(canvasElement)
+      .getByRole('button', { name: 'Change the search' })
+      .click()
+    // The map above the bar is 160 tall, and the line that docks it 1.
+    await waitFor(() => expect(main.scrollTop).toBe(161))
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-stuck="true"]')).not.toBeNull(),
+    )
   },
 }
 

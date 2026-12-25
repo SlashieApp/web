@@ -4,7 +4,7 @@ import type { TaskCoreQuery } from '@codegen/schema'
 
 import TaskCore from '@/app/(task)/tasks/[slug]/graphql/TaskCore.gql'
 import { fetch } from '@/utils/api'
-import { isGraphqlTaskNotFound } from '@/utils/graphqlResponse'
+import { readTaskResponse } from '@/utils/graphqlResponse'
 
 import { taskQueryVariables } from './taskQueryVariables'
 
@@ -13,6 +13,8 @@ export type TaskCoreRecord = NonNullable<TaskCoreQuery['task']>
 
 export type TaskPageData = {
   task: TaskCoreRecord | null
+  /** The API did not answer, or not with a task: there may well be one (FE-746). */
+  failed: boolean
 }
 
 /**
@@ -29,7 +31,6 @@ export const getTaskForTaskDetailPage = cache(
       variables: taskQueryVariables(taskId),
     })
 
-    const notFound = isGraphqlTaskNotFound(json?.errors)
-    return { task: notFound ? null : (json?.data?.task ?? null) }
+    return readTaskResponse(json)
   },
 )

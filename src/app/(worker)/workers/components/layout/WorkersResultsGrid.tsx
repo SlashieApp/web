@@ -8,6 +8,7 @@ import {
   type SimpleGridProps,
   Skeleton,
   Stack,
+  VisuallyHidden,
 } from '@chakra-ui/react'
 
 import {
@@ -16,11 +17,13 @@ import {
   useIsWorker,
 } from '@/app/(task)/components/ui/EmptyArea'
 import { LoadFailedNotice } from '@/app/(task)/components/ui/LoadFailedNotice'
+import { RefreshingBar } from '@/app/(task)/components/ui/RefreshingBar'
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { browseNearPlaceLabel } from '@/app/(task)/search/helpers/searchResultsListTitle'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlStaggerChildrenCss } from '@/theme/styles'
+import { usePlaceMemory } from '@/utils/usePlaceMemory'
 import { Button } from '@ui'
 
 import { workerTitleLabel } from '@/app/(stepflow)/worker/setup/helpers/workerSetupCategories'
@@ -72,22 +75,28 @@ const TWO_ROWS_WITH_PHOTO = {
   [`&:has([${WORK_PHOTO_ATTR}])`]: { gridRow: 'span 2' },
 }
 
+function useNoWorkersTitle(): string {
+  const t = useI11n(bag)
+  const { referenceLocation } = useTaskBrowseData()
+  return formatMessage(t.noWorkersTitle, {
+    area: browseNearPlaceLabel(referenceLocation.label, {
+      nearYou: t.nearYou,
+      thisArea: t.nearThisArea,
+      defaultPlace: t.defaultPlace,
+    }),
+  })
+}
+
 /** Nobody covers the area yet: say so, and invite people to be first (FE-697). */
 function NoWorkersYet() {
   const t = useI11n(bag)
-  const { referenceLocation } = useTaskBrowseData()
   const isWorker = useIsWorker()
+  const title = useNoWorkersTitle()
 
   return (
     <EmptyArea
       art="quotes"
-      title={formatMessage(t.noWorkersTitle, {
-        area: browseNearPlaceLabel(referenceLocation.label, {
-          nearYou: t.nearYou,
-          thisArea: t.nearThisArea,
-          defaultPlace: t.defaultPlace,
-        }),
-      })}
+      title={title}
       body={isWorker ? t.noWorkersDescriptionWorker : t.noWorkersDescription}
     >
       <BeFirstActions />
@@ -197,15 +206,50 @@ function WorkersResultsTitle() {
   )
 }
 
+/**
+ * Says how many workers there are each time a new set settles, for a screen
+ * reader. A failure is said by its own notice.
+ */
+function ResultsAnnouncer() {
+  const t = useI11n(bag)
+  const { workers, listState, isRefreshing } = useWorkerSearch()
+  const { referenceLocation } = useTaskBrowseData()
+  const noWorkersTitle = useNoWorkersTitle()
+
+  // Empty while loading, so the same count is said again for a new search.
+  let text = ''
+  if (!isRefreshing) {
+    if (listState === 'results') {
+      text = formatWorkersListTitle(workers.length, referenceLocation.label, t)
+    } else if (listState === 'noMatch') text = t.emptyTitle
+    else if (listState === 'empty') text = noWorkersTitle
+  }
+
+  return <VisuallyHidden aria-live="polite">{text}</VisuallyHidden>
+}
+
 export function WorkersResultsGrid() {
-  const { workers, listState, retryWorkers } = useWorkerSearch()
+  const { workers, listState, isRefreshing, retryWorkers } = useWorkerSearch()
   const { referenceLocation } = useTaskBrowseData()
   const t = useI11n(bag)
   const trades = useI11n(setupBag).trades
   const card = t.card
+  const placeRef = usePlaceMemory({
+    ready: listState !== 'loading',
+    failed: listState === 'error',
+  })
 
   return (
-    <Stack gap={4} w="full" containerType="inline-size">
+    <Stack
+      gap={4}
+      w="full"
+      position="relative"
+      containerType="inline-size"
+      aria-busy={isRefreshing || undefined}
+    >
+      <span hidden ref={placeRef} />
+      {isRefreshing ? <RefreshingBar top={-2} /> : null}
+      <ResultsAnnouncer />
       {listState === 'loading' ? (
         <Skeleton h="28px" w="14rem" borderRadius="md" />
       ) : (

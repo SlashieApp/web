@@ -39,6 +39,7 @@ export function MobileTaskCarousel() {
     error,
     loading,
     retryTasks,
+    resultsSearchKey,
   } = useTaskBrowseData()
   const viewerId = useUserStore((state) => state.user?.id)
   const words = useTaskCardWords()
@@ -112,6 +113,8 @@ export function MobileTaskCarousel() {
 
   return (
     <MobileCarousel
+      // A new search is a new row, which starts at its first card.
+      key={resultsSearchKey}
       items={tasks}
       selectedId={selectedTaskId}
       onSnapSelect={setSelectedTaskId}

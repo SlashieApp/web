@@ -17,7 +17,7 @@ export type ReviewViewInput = {
   /** The task, the account or the review is still on its way. */
   loading: boolean
   isAuthenticated: boolean
-  /** The task or the review could not be fetched. */
+  /** The task, the account or the review could not be fetched. */
   loadFailed: boolean
   /** The customer, or the worker who was booked. */
   isParty: boolean

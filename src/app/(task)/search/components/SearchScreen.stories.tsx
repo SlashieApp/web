@@ -1,7 +1,13 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { clearPlaces, markBack } from '@/utils/usePlaceMemory'
+
+import {
+  forgetListHrefs,
+  rememberSearchPick,
+} from '../../helpers/openTaskDetailFromBrowse'
 import { withTaskBrowseQuery } from '../../helpers/taskBrowseStoryDecorator'
 import { storyBrowseTasks } from '../../helpers/taskBrowseStoryFixtures'
 import { SearchScreen } from './SearchScreen'
@@ -18,7 +24,6 @@ const meta = {
     layout: 'fullscreen',
     nextjs: { navigation: { pathname: '/search' } },
   },
-  args: { initialUrlState: {} },
   decorators: [
     (Story) => (
       <Box
@@ -47,6 +52,41 @@ async function expectShown(find: () => HTMLElement[]) {
   )
 }
 
+/** The phone's row stands at this task: its card is picked and in the middle. */
+async function expectRowAt(canvasElement: HTMLElement, title: string) {
+  await waitFor(
+    () => {
+      const card = within(canvasElement)
+        .queryAllByLabelText(`${title}. View task details.`)
+        .find((el) => el.checkVisibility())
+      expect(card).toHaveAttribute('aria-current', 'true')
+      const box = card?.getBoundingClientRect() ?? new DOMRect()
+      expect(
+        Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
+      ).toBeLessThan(2)
+    },
+    // The row slides to its card, slower on a busy machine.
+    { timeout: 3000 },
+  )
+}
+
+/** Phone: the field on the map opens the sheet, and its own takes the words. */
+async function searchOnPhone(canvasElement: HTMLElement, words: string) {
+  await userEvent.click(
+    within(canvasElement).getByRole('textbox', { name: 'Search a task' }),
+  )
+  const field = await within(canvasElement.ownerDocument.body).findByRole(
+    'searchbox',
+    { name: 'Search a task' },
+  )
+  await userEvent.type(field, words)
+}
+
+/** The address the screen opens on. */
+const openedAt = (query: Record<string, string>) => ({
+  nextjs: { navigation: { pathname: '/search', query } },
+})
+
 const desktop = { globals: { viewport: { value: 'desktop' } } } as const
 const phone = { globals: { viewport: { value: 'mobile1' } } } as const
 
@@ -69,6 +109,19 @@ export const Desktop: Story = {
   },
 }
 
+/** Desktop, back from a task: its card is still the open one (FE-746). */
+export const DesktopBackToTheSameCard: Story = {
+  ...desktop,
+  decorators: [withTaskBrowseQuery()],
+  beforeEach: backFromTheThirdTask,
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole('button', {
+      name: `${storyBrowseTasks[2].title}. View task details.`,
+    })
+    await expect(card).toHaveAttribute('aria-current', 'true')
+  },
+}
+
 /** Desktop while the first page loads: skeleton title and cards. */
 export const DesktopLoading: Story = {
   ...desktop,
@@ -83,7 +136,7 @@ export const DesktopLoading: Story = {
 /** Desktop, nothing matches the search: the empty state with Clear filters. */
 export const DesktopNoResults: Story = {
   ...desktop,
-  args: { initialUrlState: { taskSearchText: 'chandelier' } },
+  parameters: openedAt({ q: 'chandelier' }),
   decorators: [withTaskBrowseQuery({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -116,22 +169,58 @@ export const DesktopLoadFailed: Story = {
   },
 }
 
-/** A shared link: centre, radius and search come from the URL. */
+/**
+ * Laptop: a second search that fails leaves none of the first one's tasks
+ * (FE-746). They don't come back while it is tried again either.
+ */
+export const DesktopSearchFailed: Story = {
+  ...desktop,
+  decorators: [withTaskBrowseQuery({ query: 'refreshFailed' })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() => canvas.queryAllByText(storyBrowseTasks[0].title))
+    await userEvent.type(canvas.getByRole('searchbox'), 'tap')
+    const again = await canvas.findByRole(
+      'button',
+      { name: 'Try again' },
+      { timeout: 3000 },
+    )
+    await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
+    await expect(canvas.queryByText(/\d+ tasks? /)).toBeNull()
+
+    await userEvent.click(again)
+    await waitFor(() =>
+      expect(canvas.queryByRole('button', { name: 'Try again' })).toBeNull(),
+    )
+    await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
+  },
+}
+
+/**
+ * A shared link, and a search gone back to: the centre, radius, words, date and
+ * budget come from the URL.
+ */
 export const DesktopSharedLink: Story = {
   ...desktop,
-  args: {
-    initialUrlState: {
-      lat: 51.5362,
-      lng: -0.1033,
-      radiusMiles: 5,
-      taskSearchText: 'tap',
-    },
-  },
+  parameters: openedAt({
+    lat: '51.5362',
+    lng: '-0.1033',
+    radius: '5',
+    q: 'tap',
+    date: 'week',
+    max: '100',
+  }),
   decorators: [withTaskBrowseQuery()],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: '5 tasks near this area' })
     await expectShown(() => canvas.queryAllByDisplayValue('tap'))
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'This week' }),
+    )
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'Up to £100' }),
+    )
   },
 }
 
@@ -149,6 +238,38 @@ export const Mobile: Story = {
         .queryAllByLabelText(`${storyBrowseTasks[0].title}. View task details.`)
         .filter((el) => el.getAttribute('aria-current') === 'true'),
     )
+  },
+}
+
+/** Arriving by Back from the third task, whose card is remembered. */
+function backFromTheThirdTask() {
+  rememberSearchPick(storyBrowseTasks[2].id)
+  markBack('/search')
+  return () => {
+    clearPlaces()
+    forgetListHrefs()
+  }
+}
+
+/** Phone, back from a task: the row is where it was, at that task's card (FE-746). */
+export const MobileBackToTheSameCard: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery()],
+  beforeEach: backFromTheThirdTask,
+  play: async ({ canvasElement }) => {
+    await expectRowAt(canvasElement, storyBrowseTasks[2].title)
+  },
+}
+
+/** Phone: a new search starts the row at its first card (FE-746). */
+export const MobileNewSearchStartsAtFirstCard: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery()],
+  beforeEach: backFromTheThirdTask,
+  play: async ({ canvasElement }) => {
+    await expectRowAt(canvasElement, storyBrowseTasks[2].title)
+    await searchOnPhone(canvasElement, 'tap')
+    await expectRowAt(canvasElement, storyBrowseTasks[0].title)
   },
 }
 
@@ -187,10 +308,36 @@ export const MobileLoadFailed: Story = {
   },
 }
 
+/**
+ * Phone: a second search that fails. The row says so, with Try again: the first
+ * search's cards would look like its answer (FE-746).
+ */
+export const MobileSearchFailed: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery({ query: 'refreshFailed' })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() => canvas.queryAllByText(storyBrowseTasks[0].title))
+    await searchOnPhone(canvasElement, 'tap')
+    const page = within(canvasElement.ownerDocument.body)
+    const sheet = await page.findByRole('dialog')
+    await within(sheet).findByRole(
+      'button',
+      { name: 'Try again' },
+      { timeout: 3000 },
+    )
+    await userEvent.keyboard('{Escape}')
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'Try again' }),
+    )
+    await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
+  },
+}
+
 /** Phone, nothing matches the search: the empty-state card replaces the cards. */
 export const MobileNoResults: Story = {
   ...phone,
-  args: { initialUrlState: { taskSearchText: 'chandelier' } },
+  parameters: openedAt({ q: 'chandelier' }),
   decorators: [withTaskBrowseQuery({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

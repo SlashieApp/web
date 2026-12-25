@@ -1,3 +1,4 @@
+import { Box } from '@chakra-ui/react'
 import {
   Currency,
   OrderCloseKind,
@@ -8,16 +9,25 @@ import {
   TaskStatus,
 } from '@codegen/schema'
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectTaskDetailOnLines } from '@/app/(task)/helpers/taskPageRules.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { openPopover } from '@/ui/Dropdown/menuSpacing.testing'
 import {
   expectWindowWidth,
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
 import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
-import { AppToastHost } from '@/utils/appToast'
+import { AppToastHost, appToaster } from '@/utils/appToast'
+import {
+  clearPlaces,
+  isGoingBack,
+  markBack,
+  readPlace,
+  savePlace,
+} from '@/utils/usePlaceMemory'
 import { HEADER_BAR_H } from '@ui'
 
 import { TaskDetailProvider } from '../../context/TaskDetailProvider'
@@ -174,6 +184,37 @@ export const LoadErrorPhone: Story = {
   },
 }
 
+/** Try again asks for what failed: the card goes, and the page loads. */
+async function expectTryAgainLoads(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const card = await canvas.findByRole('alert', {
+    name: 'Couldn’t load this task',
+  })
+  await expect(canvas.queryByText('Task not found')).toBeNull()
+  await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(card).not.toBeInTheDocument())
+}
+
+/**
+ * The task came, and the viewer's part of it did not (FE-746): what they can do
+ * here is unknown, so the page says so instead of loading for ever.
+ */
+export const ViewerLoadError: Story = {
+  ...desktop,
+  decorators: [withTaskDetailPending('viewerError')],
+  play: ({ canvasElement }) => expectTryAgainLoads(canvasElement),
+}
+
+/**
+ * Someone signed in whose account did not load (FE-746): the same card, and
+ * never the page a stranger would get.
+ */
+export const AccountLoadError: Story = {
+  ...desktop,
+  decorators: [withTaskDetailPending('accountError')],
+  play: ({ canvasElement }) => expectTryAgainLoads(canvasElement),
+}
+
 /**
  * No such task (or no access): the "Task not found" status card (R6), centred
  * in the container at the one card width.
@@ -300,6 +341,90 @@ export const WorkerBookedReady: Story = {
   ...page({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
   play: async ({ canvasElement }) =>
     expectView(canvasElement, 'Job time has started'),
+}
+
+/** The page, with somewhere for a pop-up to show. */
+const withPopUps: Decorator = (Story) => (
+  <>
+    <Story />
+    <AppToastHost />
+  </>
+)
+
+/**
+ * A refusal is said once, in the dialog that asked (FE-748): not on the page
+ * behind it, nor in a pop-up, then or after the dialog is closed.
+ */
+async function expectSaidOnce(
+  canvasElement: HTMLElement,
+  { option, dialog, confirm, keep }: Record<string, string>,
+) {
+  // The story before may have left its reason behind as a pop-up.
+  appToaster.remove()
+  const page = within(canvasElement.ownerDocument.body)
+  const options = await openPopover(
+    await page.findByRole('button', { name: 'Task options' }),
+  )
+  await userEvent.click(
+    await within(options).findByRole('button', { name: option }),
+  )
+  const asks = within(await page.findByRole('dialog', { name: dialog }))
+  await userEvent.click(asks.getByRole('button', { name: confirm }))
+  const reason = 'This task is suspended, so it can’t be changed.'
+  await expect(await asks.findByRole('alert')).toHaveTextContent(reason)
+  await expect(page.getAllByText(reason)).toHaveLength(1)
+
+  await userEvent.click(asks.getByRole('button', { name: keep }))
+  await waitFor(() => expect(page.queryByRole('dialog')).toBeNull(), {
+    timeout: 3000,
+  })
+  await expect(page.queryAllByText(reason)).toHaveLength(0)
+}
+
+const refused = { kind: 'graphqlError', code: 'TASK_SUSPENDED' } as const
+
+export const OwnerCancelRefused: Story = {
+  ...desktop,
+  decorators: [
+    withPopUps,
+    withTaskDetailStory(
+      { viewer: 'owner', responses: { CancelTask: refused } },
+      { maxWidth: '100%' },
+    ),
+  ],
+  play: ({ canvasElement }) =>
+    expectSaidOnce(canvasElement, {
+      option: 'Cancel task',
+      dialog: 'Cancel this task?',
+      confirm: 'Cancel task',
+      keep: 'Keep task',
+    }),
+}
+
+export const WorkerCancelRefused: Story = {
+  ...desktop,
+  decorators: [
+    withPopUps,
+    withTaskDetailStory(
+      {
+        viewer: 'worker',
+        task: bookedTask,
+        order: storyTaskOrder({
+          bookedStart: '2030-06-10T09:00:00.000Z',
+          bookedEnd: '2030-06-10T11:00:00.000Z',
+        }),
+        responses: { RequestOrderCancellation: refused },
+      },
+      { maxWidth: '100%' },
+    ),
+  ],
+  play: ({ canvasElement }) =>
+    expectSaidOnce(canvasElement, {
+      option: 'Cancel booking',
+      dialog: 'Ask to cancel this booking?',
+      confirm: 'Ask to cancel',
+      keep: 'Keep booking',
+    }),
 }
 
 /** Finished job, owner's side: the record, reviews and Review. */
@@ -741,5 +866,135 @@ export const PhoneNotFound: Story = {
   ...page({ viewer: 'visitor', task: undefined }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('Task not found')
+  },
+}
+
+/** Story-only: the page scrolls in a pane, as in the app's `main`. */
+const withPane: Decorator = (Story) => (
+  <Box data-pane="" h="480px" overflowY="auto">
+    <Story />
+  </Box>
+)
+
+const here = () => window.location.pathname + window.location.search
+
+function paneOf(canvasElement: HTMLElement) {
+  return canvasElement.querySelector('[data-pane]') as HTMLElement
+}
+
+/** Back from a worker's profile: the task is where it was, once it is in. */
+export const BackToTheSamePlace: Story = {
+  decorators: [withPane, withTaskDetailStory({}, { maxWidth: '100%' })],
+  beforeEach: () => {
+    savePlace(here(), 300)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
+  },
+}
+
+/** Story-only: a parent's ref runs after the page's own, in the same draw. */
+const hearBackLate = (node: HTMLDivElement | null) => {
+  if (node) window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
+/**
+ * The router draws the page it goes back to before `popstate` reaches a
+ * listener added after its own: the place is still restored.
+ */
+export const BackHeardAfterThePageIsDrawn: Story = {
+  decorators: [
+    withPane,
+    withTaskDetailStory({}, { maxWidth: '100%' }),
+    (Story) => (
+      <Box ref={hearBackLate}>
+        <Story />
+      </Box>
+    ),
+  ],
+  beforeEach: () => {
+    clearPlaces()
+    savePlace(here(), 300)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
+  },
+}
+
+/**
+ * Back with the connection down, then Try again: still where it was (FE-746).
+ * The card that said it couldn't load was not the page.
+ */
+export const BackThenTryAgain: Story = {
+  decorators: [withPane, withTaskDetailPending('viewerErrorOnce')],
+  beforeEach: BackToTheSamePlace.beforeEach,
+  play: async ({ canvasElement }) => {
+    await expectTryAgainLoads(canvasElement)
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
+  },
+}
+
+/** Any other arrival starts at the top, and the old place is forgotten. */
+export const AFreshVisitStartsAtTheTop: Story = {
+  decorators: [withPane, withTaskDetailStory({}, { maxWidth: '100%' })],
+  beforeEach: () => {
+    clearPlaces()
+    savePlace(here(), 300)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(readPlace(here())).toBe(0))
+    await expect(paneOf(canvasElement).scrollTop).toBe(0)
+  },
+}
+
+/** The page's own Back says it is one, so the list it opens keeps its place. */
+export const BackSaysItIsBack: Story = {
+  ...page({ viewer: 'visitor' }),
+  beforeEach: () => clearPlaces,
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Go back' }),
+    )
+    await expect(getRouter().push).toHaveBeenCalled()
+    await expect(isGoingBack()).toBe(true)
+  },
+}
+
+/** The owner's preview was opened from the task: its Back returns there. */
+export const PreviewBackGoesToThePageBefore: Story = {
+  ...page({ viewer: 'visitor' }),
+  beforeEach: () => {
+    const before = window.location.href
+    // A second entry, so there is a page to go back to.
+    window.history.pushState(null, '', '/tasks/task-1/preview')
+    return () => window.history.replaceState(null, '', before)
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Go back' }),
+    )
+    await expect(getRouter().back).toHaveBeenCalledTimes(1)
+    await expect(getRouter().push).not.toHaveBeenCalled()
+  },
+}
+
+/** A row in My tasks seeded the page, then it could not load: say so. */
+export const LoadErrorFromARow: Story = {
+  ...desktop,
+  decorators: [withTaskDetailPending('seededError')],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('alert', { name: 'Couldn’t load this task' })
+    expect(canvas.queryByText('Task not found')).toBeNull()
   },
 }

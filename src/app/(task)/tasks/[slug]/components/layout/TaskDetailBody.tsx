@@ -2,7 +2,7 @@
 
 import { useI11n } from '@/i18n/useI11n'
 import { APP_HOME } from '@/utils/appRoutes'
-import { findScrollParent } from '@/utils/findScrollParent'
+import { usePlaceMemory } from '@/utils/usePlaceMemory'
 import { Button, Link, StatusCard } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
@@ -11,22 +11,24 @@ import { TaskNotFoundCard } from '../ui/TaskNotFoundCard'
 import { TaskDetailView } from './TaskDetailView'
 
 /**
- * Reset the app-shell pane (not the window — it never scrolls in this
- * layout) when the task id changes.
+ * Whether the page is the "couldn't load" card. A row's title and price (the
+ * seed) do not hide a failed load: with no task the page would read "not
+ * found".
  */
-function TaskDetailScrollReset({ taskId }: { taskId: string }) {
-  return (
-    <span
-      hidden
-      key={taskId}
-      ref={(node) => {
-        if (!node) return
-        const scroller = findScrollParent(node)
-        if (scroller) scroller.scrollTop = 0
-        else window.scrollTo(0, 0)
-      }}
-    />
-  )
+function useTaskLoadFailed() {
+  const { task, error, viewerLoadFailed } = useTaskDetail()
+  return Boolean(error && !task) || viewerLoadFailed
+}
+
+/**
+ * The task opens at the top, and comes back to where it was after a Back (from
+ * a worker's profile, say), once the quotes are in.
+ */
+function TaskDetailPlace() {
+  const { pending, viewerLoading } = useTaskDetail()
+  const failed = useTaskLoadFailed()
+  const ref = usePlaceMemory({ ready: !pending && !viewerLoading, failed })
+  return <span hidden ref={ref} />
 }
 
 /**
@@ -36,7 +38,7 @@ function TaskDetailScrollReset({ taskId }: { taskId: string }) {
 export function TaskDetailBody({ taskId }: { taskId: string }) {
   return (
     <>
-      <TaskDetailScrollReset taskId={taskId} />
+      <TaskDetailPlace key={taskId} />
       <TaskDetailContent />
     </>
   )
@@ -44,9 +46,10 @@ export function TaskDetailBody({ taskId }: { taskId: string }) {
 
 function TaskDetailContent() {
   const t = useI11n(bag)
-  const { task, pending, error, refetch, seed } = useTaskDetail()
+  const { task, pending, refetch } = useTaskDetail()
+  const failed = useTaskLoadFailed()
 
-  if (error && !task && !seed) {
+  if (failed) {
     return (
       <StatusCard
         role="alert"

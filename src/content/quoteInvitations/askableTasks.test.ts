@@ -13,7 +13,7 @@ const row = (
   task: {
     id,
     title: `Task ${id}`,
-    quotes: quotes.map((status) => ({ status })),
+    quotes: quotes.map((status, at) => ({ id: `${id}-${at}`, status })),
   },
 })
 

@@ -1,11 +1,14 @@
-import { Container } from '@chakra-ui/react'
+import { Box, Container } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import { findScrollParent } from '@/utils/findScrollParent'
+import { clearPlaces, markBack, savePlace } from '@/utils/usePlaceMemory'
 
+import { useWorkerSearch } from '../../context/WorkerSearchProvider'
 import { withWorkersStory } from '../workersStoryDecorator'
 import { storyWorkers } from '../workersStoryFixtures'
 import { WorkersResultsGrid } from './WorkersResultsGrid'
@@ -310,5 +313,105 @@ export const TwoColumns: Story = {
       .map((card) => card.getBoundingClientRect())
     await expect(second.top).toBe(first.top)
     await expect(second.left).toBeGreaterThan(first.right)
+  },
+}
+
+/** Story-only: a change of filters, as the drawer's would make one. */
+function ChangeSearch() {
+  const { clearWorkerFilters } = useWorkerSearch()
+  return (
+    <Box as="button" onClick={clearWorkerFilters}>
+      Change the search
+    </Box>
+  )
+}
+
+const withSearchChange = (later: 'loading' | 'failed'): Story['decorators'] => [
+  (Story) => (
+    <>
+      <ChangeSearch />
+      <Story />
+    </>
+  ),
+  withWorkersStory({ searchText: 'plumbing', later }),
+]
+
+/** The count is said, once the results are in (the heading changes silently). */
+export const CountIsAnnounced: Story = {
+  decorators: [withWorkersStory()],
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[aria-live="polite"]'),
+      ).toHaveTextContent('8 workers near London'),
+    )
+  },
+}
+
+/**
+ * A new search: the cards stay under the running line while it loads, and
+ * nothing is said until it has answered.
+ */
+export const KeepsCardsWhileSearching: Story = {
+  decorators: withSearchChange('loading'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Maya Okafor')
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Change the search' }),
+    )
+    await canvas.findByRole('progressbar', { name: 'Updating results…' })
+    await expect(canvas.getByText('Maya Okafor')).toBeVisible()
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(8)
+    await expect(canvasElement.querySelector('[aria-busy="true"]')).toBeTruthy()
+    await expect(
+      canvasElement.querySelector('[aria-live="polite"]'),
+    ).toHaveTextContent('')
+  },
+}
+
+/** Arriving by Back from a profile: the list is where it was left (FE-746). */
+export const BackToTheSamePlace: Story = {
+  ...viewportAt(390),
+  decorators: [
+    (Story) => (
+      <Box h="100dvh" overflowY="auto">
+        <Story />
+      </Box>
+    ),
+    withWorkersStory(),
+  ],
+  beforeEach: () => {
+    savePlace(window.location.pathname + window.location.search, 600)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByText('Maya Okafor')
+    const pane = findScrollParent(card)
+    await waitFor(() => expect(pane?.scrollTop).toBe(600))
+  },
+}
+
+/**
+ * A new search that fails shows the failure, not the cards from before. They
+ * don't come back while it is tried again either.
+ */
+export const FailedSearchShowsError: Story = {
+  decorators: withSearchChange('failed'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Maya Okafor')
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Change the search' }),
+    )
+    await expect(await canvas.findByRole('alert')).toHaveTextContent(
+      'Couldn’t load workers.',
+    )
+    expect(canvas.queryByText('Maya Okafor')).toBeNull()
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(canvas.queryByRole('alert')).toBeNull())
+    expect(canvas.queryByText('Maya Okafor')).toBeNull()
   },
 }

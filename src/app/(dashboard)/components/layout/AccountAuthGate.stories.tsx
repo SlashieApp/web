@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
@@ -94,6 +94,23 @@ export const LoadFailed: Story = {
     ).toBeVisible()
     await expect(canvas.getByRole('button', { name: 'Log out' })).toBeVisible()
     await expect(canvas.queryByText('Signed-in page')).toBeNull()
+  },
+}
+
+/** Log out on that card leads to log in, though there was no account to lose. */
+export const LogOutAfterLoadFailed: Story = {
+  decorators: [withSession({ token: true })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Log out' }),
+    )
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenCalledWith(
+        '/login?next=%2Faccount',
+      ),
+    )
+    await expect(canvas.queryByRole('alert')).toBeNull()
   },
 }
 

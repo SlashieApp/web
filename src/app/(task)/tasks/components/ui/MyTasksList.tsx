@@ -1,12 +1,14 @@
 'use client'
 
 import { Box, HStack, Heading, Stack, Text } from '@chakra-ui/react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { isGoingBack, readPlace, savePlace } from '@/utils/usePlaceMemory'
 import { Button, Link } from '@ui'
 
+import { RefreshingBar } from '../../../components/ui/RefreshingBar'
 import type { MyTaskHubSection } from '../../helpers/myTasksHub'
 import bag from '../../i11n.json'
 import type { MyTasksAction, MyTasksViewConfig } from '../../views'
@@ -14,6 +16,9 @@ import { MyTaskCard, MyTasksListSkeleton } from './MyTaskCard'
 
 /** Past shows the newest few until asked for the rest. */
 const PAST_PREVIEW = 3
+
+/** Past left showing all is kept with the places, for the way back to it. */
+const PAST_OPEN = '/tasks#past'
 
 export type MyTasksListProps = {
   config: MyTasksViewConfig
@@ -23,6 +28,8 @@ export type MyTasksListProps = {
   filtered: boolean
   /** The last load or refresh failed: the note and Try again. */
   failed: boolean
+  /** A new search is loading; the rows on screen are the ones before it. */
+  busy?: boolean
   onRetry: () => void
   onClearFilters: () => void
 }
@@ -81,6 +88,16 @@ function Section({
 }) {
   const t = useI11n(bag)
   const [showAll, setShowAll] = useState(false)
+  // Past is as it was left after a Back: the place in the list means nothing
+  // otherwise. A frame later, when the browser's Back has been heard.
+  const onPastRef = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return
+    const frame = requestAnimationFrame(() => {
+      if (!isGoingBack()) savePlace(PAST_OPEN, 0)
+      else if (readPlace(PAST_OPEN)) setShowAll(true)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
   const label = t.sections[section.id]
   const collapsible =
     section.id === 'past' && !filtered && section.rows.length > PAST_PREVIEW
@@ -90,6 +107,7 @@ function Section({
   return (
     <Stack
       as="section"
+      ref={section.id === 'past' ? onPastRef : undefined}
       gap={3}
       aria-label={label}
       data-my-tasks-section={section.id}
@@ -131,7 +149,10 @@ function Section({
           type="button"
           variant="ghost"
           alignSelf="flex-start"
-          onClick={() => setShowAll(!showAll)}
+          onClick={() => {
+            savePlace(PAST_OPEN, showAll ? 0 : 1)
+            setShowAll(!showAll)
+          }}
         >
           {showAll
             ? t.showFewer
@@ -153,6 +174,7 @@ export function MyTasksList({
   sections,
   filtered,
   failed,
+  busy = false,
   onRetry,
   onClearFilters,
 }: MyTasksListProps) {
@@ -210,7 +232,8 @@ export function MyTasksList({
     : sections
 
   return (
-    <Stack gap={8}>
+    <Stack gap={8} position="relative" aria-busy={busy || undefined}>
+      {busy ? <RefreshingBar top={-2} /> : null}
       {failed ? (
         <HStack
           gap={3}

@@ -13,8 +13,7 @@ import graphqlLoader from 'vite-plugin-graphql-loader'
  * requests to the API in `.env`, the live one. Port 9 on this machine refuses
  * at once, so such a request fails fast and locally. Set here, before the
  * Next.js plugin reads the environment: a value already in `process.env` wins
- * over `.env` files. `NEXT_PUBLIC_STORYBOOK` lets the app skip what only makes
- * sense on a real page (sending the page to `/home` when the API is down).
+ * over `.env` files. `NEXT_PUBLIC_STORYBOOK` tells code that it runs in a story.
  */
 export const STORYBOOK_API_URL = 'http://127.0.0.1:9'
 process.env.NEXT_PUBLIC_GRAPHQL_URL = STORYBOOK_API_URL

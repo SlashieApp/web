@@ -263,6 +263,11 @@ Every feature section should follow the same shape:
 
 - Colocate `.gql` beside the owning `page.tsx` (`graphql/` subfolder). One operation per file.
 - Shared/global ops (e.g. `Me`) may live under `src/graphql/`.
+- A query asks for the `id` of whatever has one: `me`, its `worker`, a task's `quotes`
+  (`src/graphql/asksForIds.test.ts`). Apollo keeps the thing under it. Without it the answer replaces what every other
+  query had of it in memory, and Back shows an empty list until the API has answered again (FE-746).
+- A part that has no `id` and is asked for with different fields in different places (`Profile`, `TaskLocation`, …) gets
+  `{ merge: true }` in `src/utils/apolloClient.ts`, for the same reason.
 - Run `bun run codegen` after operation changes (needs `.env` schema access).
 - Do not commit `.codegen/**` or a local `schema.graphql`.
 - See Cursor rules: `graphql-route-colocation`, `graphql-codegen`.
@@ -307,9 +312,16 @@ import { Button, Link } from '@ui'
 **Back (FE-746)**
 
 - A page people come back to keeps its place with `usePlaceMemory({ ready, failed })`: the ref goes on an element inside
-  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load, so
-  Try again still leads back to the place. A page's own Back that pushes an address calls `markBack(href)` first. Any
+  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card or a line says they couldn't
+  load. A page made of several lists is ready when none is still to come, and failed while one is missing (My tasks):
+  rows that come later push the place away. What says it failed is a `role="alert"`, also when it stands in for the whole
+  page (the account couldn't load): Try again in it still leads back to the place, and a press or a key anywhere else
+  ends it (not Tab, or a key only held down). A page's own Back that pushes an address calls `markBack(href)` first. Any
   other arrival starts at the top.
+- What was opened on the page and changes its height is kept with the places, or the place means nothing: Past in My
+  tasks, as `savePlace('/tasks#past', 1)`.
+- A list that keeps its rows while the next ones load takes them from `useShownData(result)`, never from `previousData`
+  itself: once a search has failed, the rows from before it don't come back, not even while it is tried again.
 - `isGoingBack()` is right from the first render in the browser, but the server can't know it: use it only for something
   the first HTML doesn't show, such as which card is picked once the results are in.
 - A pick, like a place, moves a list once. Don't scroll to it from a render or a ref that runs each time the list draws.
@@ -352,6 +364,7 @@ Do **not** introduce `useEffect` by default. Prefer event-driven `useCallback` a
 - One named story per situation the component can be in (data states, viewer roles, loading / empty / error, open / closed, phone vs desktop), each with a one-line JSDoc saying which situation it shows. Phone layouts: `globals: { viewport: { value: 'mobile1' } }`.
 - No stories for hooks, providers, GraphQL, analytics view capture, trackers, URL sync, or anything else that renders nothing visible.
 - Components that read a route context get a story-only decorator that seeds the real provider with fixtures and a story-only Apollo client (a link that never resolves, plus a seeded cache), e.g. `withTaskDetailStory` in `src/app/(task)/tasks/[slug]/helpers/`. Stories must never reach the network (`.env` points at production).
+- A story's sample answer goes through `answerAsAsked(query, answer)` (`src/graphql/answerAsAsked.testing.ts`; `withSession` does it for `responses`): it sends only the fields the query asks for, as the API does. A sample with an `id` nobody asked for hides that Apollo can't keep the real one in memory.
 - Story tests: `npx vitest run --project storybook [paths]` renders every story and runs play functions (e.g. `UI/Dropdown` "Mobile Item Opens Dialog").
 - The sidebar order lives in `.storybook/preview.tsx` (`storySort`); add new areas there.
 - Don't add non-story helper files under auto-generated barrel folders (`src/ui`, `src/app/(task)/components`); keep `src/ui` story helpers inside the story file.

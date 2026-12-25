@@ -1,6 +1,6 @@
 import { OrderStatus } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   expectGateCard,
@@ -386,6 +386,25 @@ export const TaskLoadFailed: Story = {
   decorators: [withReviewStory({ taskFailed: true })],
   play: ({ canvasElement }) =>
     expectCard(canvasElement, 'Couldn’t load your review'),
+}
+
+const askForTheTask = fn()
+
+/**
+ * The server drew the task, and the connection dropped before their booking
+ * came (FE-746): the same card, where the page used to load for ever. Try again
+ * asks for the task.
+ */
+export const BookingLoadFailed: Story = {
+  decorators: [withReviewStory({ viewerFailed: true, refetch: askForTheTask })],
+  play: async ({ canvasElement }) => {
+    askForTheTask.mockClear()
+    await expectCard(canvasElement, 'Couldn’t load your review')
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Try again' }),
+    )
+    await expect(askForTheTask).toHaveBeenCalledTimes(1)
+  },
 }
 
 /** Signed out: log in, then come back to this review. */

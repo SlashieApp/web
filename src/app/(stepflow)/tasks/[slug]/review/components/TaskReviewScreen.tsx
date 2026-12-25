@@ -8,7 +8,6 @@ import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { reviewCanEdit } from '@/content/reviews/reviewModel'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { isConnectionError } from '@/utils/graphqlErrors'
 import { Button, Link, StepFlowHeader, StepFlowLayout } from '@ui'
 
 import { reviewedFirstName } from '../helpers/reviewedFirstName'
@@ -38,22 +37,26 @@ export function TaskReviewScreen({
     pending,
     permissions,
     statusReady,
+    viewerLoadFailed,
     isAuthenticated,
     refetch,
   } = useTaskDetail()
   const { order, reviewsOpen, review } = useReviewedOrder(orderIdFromLink)
   const existing = review.viewerReview
+  // The task, or who is looking at it, did not load (FE-746).
+  const taskFailed = viewerLoadFailed || (!task && Boolean(error))
 
   const view = getReviewView({
     // `pending` covers the authenticated refetch. A public `task(id)` miss
     // (typical for COMPLETED) must not fall through to a refusal while that
     // refetch is still in flight, and must not spin once it settles empty.
     loading:
-      pending ||
-      (Boolean(task) && !statusReady) ||
-      (reviewsOpen && review.loading),
+      !viewerLoadFailed &&
+      (pending ||
+        (Boolean(task) && !statusReady) ||
+        (reviewsOpen && review.loading)),
     isAuthenticated,
-    loadFailed: (!task && isConnectionError(error)) || review.failed,
+    loadFailed: taskFailed || review.failed,
     isParty: permissions.isOwner || Boolean(order),
     review: !existing
       ? 'none'
@@ -135,7 +138,7 @@ export function TaskReviewScreen({
               type="button"
               w="full"
               size="form"
-              onClick={() => (task ? void review.refetch() : refetch())}
+              onClick={() => (taskFailed ? refetch() : void review.refetch())}
             >
               {t.gate.retry}
             </Button>

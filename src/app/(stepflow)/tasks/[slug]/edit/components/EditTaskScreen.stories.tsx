@@ -1,5 +1,7 @@
+import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client/core'
 import type { TaskForEditQuery } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { throwError } from 'rxjs'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -15,6 +17,7 @@ import {
   expectStepFlowFrame,
   expectWidth,
   phone390,
+  scrollStepToEnd,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import {
   storyDateInDays,
@@ -277,6 +280,39 @@ export const PhotoNotUploaded: Story = {
   },
 }
 
+/**
+ * The connection drops at Save, pressed from the foot of the form: why it
+ * failed is up top, so it comes into view (FE-746).
+ */
+export const SaveFailedComesIntoView: Story = {
+  ...phone390,
+  decorators: [
+    withStoryApollo(
+      new ApolloClient({
+        cache: new InMemoryCache(),
+        link: new ApolloLink(() =>
+          throwError(() => new TypeError('Network request failed')),
+        ),
+      }),
+    ),
+  ],
+  beforeEach: signedInPoster,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const title = await canvas.findByLabelText(/Task title/)
+    await userEvent.type(title, ' soon')
+    await scrollStepToEnd(title)
+    await expect(title.getBoundingClientRect().bottom).toBeLessThan(0)
+    const save = canvas.getByRole('button', { name: 'Save changes' })
+    await userEvent.click(save)
+    const reason = await canvas.findByRole('alert')
+    await expect(reason).toHaveTextContent('We couldn’t save your changes.')
+    const line = reason.getBoundingClientRect()
+    await expect(line.top).toBeGreaterThanOrEqual(0)
+    await expect(line.bottom).toBeLessThan(save.getBoundingClientRect().top)
+  },
+}
+
 /** Save with a missing title: the message sits under the field and up top. */
 export const SaveNeedsFixing: Story = {
   play: async ({ canvasElement }) => {
@@ -287,6 +323,8 @@ export const SaveNeedsFixing: Story = {
     await expect(
       canvas.getByText('Some details need fixing. We’ve highlighted them.'),
     ).toBeVisible()
+    // The field has the focus, and the line up top does not pull away from it.
+    await expect(canvas.getByLabelText(/Task title/)).toHaveFocus()
   },
 }
 

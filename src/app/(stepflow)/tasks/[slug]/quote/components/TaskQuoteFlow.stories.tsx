@@ -1,12 +1,13 @@
 import { QuoteStatus, TaskStatus } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectGateCard } from '@/app/(stepflow)/stepFlowPageRules.testing'
 import {
   desktop1280,
   gapBelowContent,
 } from '@/app/(stepflow)/stepFlowSpacing.testing'
+import { withTaskDetailPending } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryExtras'
 import { storyTaskQuote } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
@@ -156,6 +157,57 @@ export const QuoteClosed: Story = {
       }),
     }),
   ],
+}
+
+/** The card for what could not be loaded, whose Try again asks once more. */
+async function expectCouldNotLoad(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  await expect(
+    await canvas.findByRole('heading', { name: 'Couldn’t load this task' }),
+  ).toBeVisible()
+  await expect(
+    canvas.getByRole('link', { name: 'Back to task' }),
+  ).toHaveAttribute('href', STORY_BACK_TO_TASK)
+  await expect(canvas.queryByText(/worker profile/i)).toBeNull()
+  await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+  await waitFor(() =>
+    expect(
+      canvas.queryByRole('heading', { name: 'Couldn’t load this task' }),
+    ).toBeNull(),
+  )
+}
+
+/**
+ * A worker whose account did not load (FE-746): the page says so, where it used
+ * to ask them to create the worker profile they already have.
+ */
+export const AccountLoadFailed: Story = {
+  decorators: [withTaskDetailPending('accountError')],
+  play: ({ canvasElement }) => expectCouldNotLoad(canvasElement),
+}
+
+/** Their own quote did not load: the page can't tell a new one from a change. */
+export const OwnQuoteLoadFailed: Story = {
+  decorators: [withTaskDetailPending('viewerError')],
+  play: ({ canvasElement }) => expectCouldNotLoad(canvasElement),
+}
+
+/** The server could not ask for the task, and neither can the page. */
+export const TaskLoadFailed: Story = {
+  decorators: [withTaskDetailPending('error')],
+  play: ({ canvasElement }) => expectCouldNotLoad(canvasElement),
+}
+
+/** The page asked for the task itself, and there is none. */
+export const TaskMissing: Story = {
+  decorators: [withQuoteStory({ viewer: 'worker', task: undefined })],
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole('heading', {
+        name: 'Task not found',
+      }),
+    ).toBeVisible()
+  },
 }
 
 /** Signed out: the gate asks them to log in, with the task summary above. */

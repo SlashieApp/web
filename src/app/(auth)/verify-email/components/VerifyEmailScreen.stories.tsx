@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   cardParts,
   gapsBetweenChildren,
 } from '@/app/(auth)/helpers/authSpacing.testing'
-import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
+import {
+  type StoryResponse,
+  withSession,
+} from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
@@ -63,6 +66,13 @@ async function expectStatusSpacing(canvas: Canvas, button: HTMLElement) {
   await expect(heightOf(button)).toBe(formSpace.controlHeight)
 }
 
+/** The line under the title. The same words are in the region that is read out. */
+async function expectLine(canvas: Canvas, line: string) {
+  const { subtitle } = await cardParts(canvas)
+  await expect(subtitle).toBeVisible()
+  await expect(subtitle).toHaveTextContent(line)
+}
+
 /** Nothing under the header: it gives no 24 of its own, so the card ends at the description. */
 async function expectNoBody(canvas: Canvas) {
   const { header, column, below } = await cardParts(canvas)
@@ -86,31 +96,27 @@ export const Verifying: Story = {
   },
 }
 
+const confirmed: StoryResponse = {
+  kind: 'data',
+  data: {
+    verifyEmail: {
+      __typename: 'AuthPayload',
+      token: 'story-token',
+      user: {
+        __typename: 'User',
+        id: 'user-story',
+        email: 'sam.carter@example.com',
+        emailVerified: true,
+        emailVerifiedAt: '2030-01-01T12:00:00.000Z',
+      },
+    },
+  },
+}
+
 /** Confirmed: on the way to the next page. */
 export const Verified: Story = {
   parameters: withToken,
-  decorators: [
-    withSession({
-      responses: {
-        VerifyEmail: {
-          kind: 'data',
-          data: {
-            verifyEmail: {
-              __typename: 'AuthPayload',
-              token: 'story-token',
-              user: {
-                __typename: 'User',
-                id: 'user-story',
-                email: 'sam.carter@example.com',
-                emailVerified: true,
-                emailVerifiedAt: '2030-01-01T12:00:00.000Z',
-              },
-            },
-          },
-        },
-      },
-    }),
-  ],
+  decorators: [withSession({ responses: { VerifyEmail: confirmed } })],
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('heading', {
       level: 1,
@@ -193,9 +199,10 @@ export const Expired: Story = {
       level: 1,
       name: 'Link expired or invalid',
     })
-    expect(
-      canvas.getByText('This verification link is invalid or has expired.'),
-    ).toBeVisible()
+    await expectLine(
+      canvas,
+      'This verification link is invalid or has expired.',
+    )
     await expectStatusSpacing(
       canvas,
       canvas.getByRole('link', { name: 'Log in to resend' }),
@@ -203,11 +210,15 @@ export const Expired: Story = {
   },
 }
 
-/** The connection dropped: nothing says the link has expired, because it may not have. */
+/** Anything else: the title says what failed, the line under it what to do. */
 export const Failed: Story = {
   parameters: withToken,
   decorators: [
-    withSession({ responses: { VerifyEmail: { kind: 'networkError' } } }),
+    withSession({
+      responses: {
+        VerifyEmail: { kind: 'graphqlError', code: 'INTERNAL_SERVER_ERROR' },
+      },
+    }),
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -215,12 +226,88 @@ export const Failed: Story = {
       level: 1,
       name: 'Couldn’t verify your email',
     })
-    await expect(
-      canvas.getByText(
-        'We couldn’t verify your email. Open the link again, or request a new one.',
-      ),
-    ).toBeVisible()
+    await expectLine(canvas, 'Open the link again, or request a new one.')
+    await expectStatusSpacing(
+      canvas,
+      canvas.getByRole('link', { name: 'Log in to resend' }),
+    )
+  },
+}
+
+const offline: StoryResponse = { kind: 'networkError', afterMs: 400 }
+/** What the API answers now: the story brings the connection back. */
+const connection: Record<string, StoryResponse> = { VerifyEmail: offline }
+
+/** What a screen reader has just been told. */
+const readOut = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('[aria-live="polite"]')
+
+/**
+ * The connection dropped: nothing says the link has expired, because it may not
+ * have. Try again asks again from the same card, keeps the focus, and each
+ * answer is read out.
+ */
+export const LostConnection: Story = {
+  parameters: withToken,
+  beforeEach: () => {
+    connection.VerifyEmail = offline
+  },
+  decorators: [withSession({ responses: connection })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', {
+      level: 1,
+      name: 'Couldn’t verify your email',
+    })
+    const line = 'Can’t reach Slashie. Check your connection and try again.'
+    await expectLine(canvas, line)
+    await expect(readOut(canvasElement)).toHaveTextContent(line)
     await expect(canvas.queryByText(/expired/)).toBeNull()
+    const button = canvas.getByRole('button', { name: 'Try again' })
+    await expectStatusSpacing(canvas, button)
+
+    await userEvent.click(button)
+    await expect(button).toHaveAttribute('aria-busy', 'true')
+    await expect(readOut(canvasElement)).toBeEmptyDOMElement()
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-busy', 'true'))
+    await expect(button).toHaveFocus()
+    await expect(readOut(canvasElement)).toHaveTextContent(line)
+
+    connection.VerifyEmail = confirmed
+    await userEvent.click(button)
+    await canvas.findByRole('heading', { level: 1, name: 'Email confirmed' })
+    await expect(readOut(canvasElement)).toHaveTextContent('Email confirmed')
+  },
+}
+
+/**
+ * The connection is back and the link turns out to be used up: Try again gives
+ * way to the way to a new link, which takes the focus.
+ */
+export const RetryFindsItExpired: Story = {
+  parameters: withToken,
+  beforeEach: () => {
+    connection.VerifyEmail = offline
+  },
+  decorators: [withSession({ responses: connection })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = await canvas.findByRole('button', { name: 'Try again' })
+    connection.VerifyEmail = {
+      kind: 'graphqlError',
+      code: 'INVALID_OR_EXPIRED_VERIFICATION',
+    }
+    await userEvent.click(button)
+    await canvas.findByRole('heading', {
+      level: 1,
+      name: 'Link expired or invalid',
+    })
+    await expect(
+      canvas.getByRole('link', { name: 'Log in to resend' }),
+    ).toHaveFocus()
+    await expect(readOut(canvasElement)).toHaveTextContent(
+      'Link expired or invalid',
+    )
   },
 }
 
@@ -240,7 +327,8 @@ export const EmailInUse: Story = {
       level: 1,
       name: 'Couldn’t verify your email',
     })
-    await canvas.findByText(
+    await expectLine(
+      canvas,
       'This email is already registered to another account.',
     )
     await expectStatusSpacing(

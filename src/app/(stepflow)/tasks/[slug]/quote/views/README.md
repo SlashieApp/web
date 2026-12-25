@@ -5,7 +5,9 @@ fits wins. `TaskQuoteFlow` draws it.
 
 | View | Who and when | What they see |
 |---|---|---|
-| `loading` | Signed in, account still loading | The brand splash |
+| `loadFailed` | The task, their account or their own quote could not be loaded | A card: check the connection, Try again |
+| `loading` | Signed in, account still loading, or the task when the server could not send it | The brand splash |
+| `notFound` | The server could not ask for the task, and there is none | The "Task not found" card |
 | `owner` | The customer who posted the task | A card: it is their task, back to it |
 | `accepted` | The worker whose quote was accepted | A card: the quote can't be edited now, back to the task |
 | `closed` | The task is booked, done or cancelled | A card: it takes no more quotes, back to the task |

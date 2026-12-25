@@ -2,18 +2,21 @@
 
 import { Box, Flex, HStack, Heading, Stack, Text } from '@chakra-ui/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { AccountAuthGate } from '@/app/(dashboard)/components/layout/AccountAuthGate'
 import { useAccountOrders } from '@/app/(dashboard)/helpers/useAccountOrders'
 import { useMyQuotes } from '@/app/(dashboard)/helpers/useMyQuotes'
 import { useMyRequests } from '@/app/(dashboard)/helpers/useMyRequests'
+import { rememberListHref } from '@/app/(task)/helpers/openTaskDetailFromBrowse'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, capture } from '@/utils/analytics'
+import { MY_TASKS_HREF } from '@/utils/appRoutes'
 import { buildTaskFilter } from '@/utils/taskListQuery'
+import { usePlaceMemory } from '@/utils/usePlaceMemory'
 import { PageBleed } from '@ui'
 
 import { buildMyTasksHub } from '../helpers/myTasksHub'
@@ -65,12 +68,17 @@ export function MyTasksScreen() {
   const applyQuery = useCallback(
     (next: MyTasksQuery) => {
       setQuery(next)
-      router.replace(`${localize('/tasks')}${myTasksQueryString(next)}`, {
+      router.replace(`${localize(MY_TASKS_HREF)}${myTasksQueryString(next)}`, {
         scroll: false,
       })
     },
     [localize, router],
   )
+
+  // Task detail's Back returns to this view (FE-210).
+  useEffect(() => {
+    rememberListHref('tasks', `${MY_TASKS_HREF}${myTasksQueryString(query)}`)
+  }, [query])
 
   const me = useUserStore((s) => s.me)
   const blocker = quoteBlocker(me)
@@ -149,6 +157,31 @@ export function MyTasksScreen() {
   // jump right when the rail appears. A message with nothing to filter
   // (no tasks, a failed load) has no rail and uses the full width.
   const railRoom = !config.search && config.body === 'skeleton'
+  // A place is only right with every list's rows in: one that comes later moves
+  // the others, and Try again brings back one that failed.
+  const missing = [
+    requests,
+    quotes,
+    orders,
+    filteredRequests,
+    filteredQuotes,
+  ].filter((list) => !list.hasData)
+  const placeRef = usePlaceMemory({
+    ready: config.body !== 'skeleton' && !missing.some((list) => list.loading),
+    failed: config.message === 'error' || missing.some((list) => list.failed),
+  })
+
+  // What the search or filter found. Empty while it loads.
+  let announced = ''
+  if (!searchLoading) {
+    if (config.message === 'noMatches') announced = t.views.noMatches.title
+    else if (config.body === 'groups') {
+      announced = formatMessage(
+        visibleCount === 1 ? t.filters.resultCountOne : t.filters.resultCount,
+        { count: visibleCount },
+      )
+    }
+  }
 
   const categories = useMemo(
     () => hubCategoryOptions(categoryCodes.hubTaskCategories),
@@ -197,6 +230,7 @@ export function MyTasksScreen() {
           py: { base: 4, md: 6 },
         }}
       >
+        <span hidden ref={placeRef} />
         <Stack gap={1}>
           <HStack justify="space-between" align="center" gap={3}>
             <Heading
@@ -248,18 +282,13 @@ export function MyTasksScreen() {
           <Stack gap={4} flex={{ lg: 1 }} minW={0}>
             {blocker ? <MyTasksQuoteBlocker blocker={blocker} /> : null}
 
-            {config.body === 'groups' ? (
-              <Text srOnly aria-live="polite">
-                {formatMessage(
-                  visibleCount === 1
-                    ? t.filters.resultCountOne
-                    : t.filters.resultCount,
-                  { count: visibleCount },
-                )}
-              </Text>
-            ) : null}
+            {/* Always here, so that what changes in it is read out. */}
+            <Text srOnly aria-live="polite">
+              {announced}
+            </Text>
             <MyTasksList
               config={config}
+              busy={searchLoading}
               sections={visibleSections}
               filtered={filtered}
               failed={failed}
