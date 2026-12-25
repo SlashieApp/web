@@ -41,6 +41,8 @@ const ACTION = {
 
 /** Pinned on a short window (a phone held sideways) it is 8px inside, not 12. */
 const PINNED_CSS = { [`@media ${SHORT_MQ}`]: { padding: 2 } } as const
+/** And it has no room for the note: a screen reader still says it. */
+const PINNED_NOTE_CSS = { [`@media ${SHORT_MQ}`]: { srOnly: true } } as const
 
 /**
  * The main action with its context: a label, then the value with its detail
@@ -107,7 +109,12 @@ export function TaskDetailSplitCta({
           ) : null}
         </HStack>
         {note ? (
-          <Text fontSize="xs" color="text.muted" lineHeight="moderate">
+          <Text
+            fontSize="xs"
+            color="text.muted"
+            lineHeight="moderate"
+            css={raised ? PINNED_NOTE_CSS : undefined}
+          >
             {note}
           </Text>
         ) : null}

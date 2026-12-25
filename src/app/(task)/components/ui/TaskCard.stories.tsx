@@ -288,6 +288,169 @@ export const HomeCardsSameHeightPhone: Story = {
   globals: { viewport: { value: 'mobile1' } },
 }
 
+const LONG_TITLE =
+  'Need someone to mount a 55-inch TV, hide the cables in the wall, and tidy the living-room plaster this weekend'
+const LONG_TITLE_ZH =
+  '需要師傅幫忙將五十五吋電視掛上牆、收好所有電線，並在本週末修補客廳牆身的灰泥'
+
+const NARROW_CASES: { name: string; task: TaskCardTask }[] = [
+  { name: 'en', task: { ...homeTask, title: LONG_TITLE } },
+  { name: 'zh', task: { ...homeTask, title: LONG_TITLE_ZH } },
+  {
+    name: 'posted',
+    task: { ...homeTask, title: LONG_TITLE, viewerRole: 'hosted' },
+  },
+  { name: 'short', task: { ...homeTask, title: 'Fix a tap' } },
+  { name: 'meta-row', task: { ...defaultTask, title: LONG_TITLE } },
+]
+
+/** Lines of text the element draws. */
+const lineCount = (el: Element) =>
+  Math.round(
+    rect(el).height / Number.parseFloat(getComputedStyle(el).lineHeight),
+  )
+
+/**
+ * A card as narrow as a 320 phone's: the title takes two lines, and the date,
+ * the ⋮ and the price stay on the card. A home card is no taller for it.
+ */
+export const NarrowTitles: Story = {
+  render: () => (
+    <Stack w="288px" gap={3}>
+      {NARROW_CASES.map(({ name, task }) => (
+        <Box key={name} data-case={name}>
+          <TaskCard task={task} detailsHref="/tasks/task-1" />
+        </Box>
+      ))}
+      <Box data-case="loading">
+        <TaskCard loading />
+      </Box>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const card = (name: string) =>
+      canvasElement.querySelector(`[data-case="${name}"]`)
+        ?.firstElementChild as HTMLElement
+    for (const { name, task } of NARROW_CASES) {
+      const host = within(card(name))
+      const title = host.getByText(task.title)
+      await expect(lineCount(title)).toBe(name === 'short' ? 1 : 2)
+      const box = rect(card(name))
+      const menu = rect(host.getByRole('button', { name: 'More actions' }))
+      await expect(rect(title).right).toBeLessThanOrEqual(menu.left + 8)
+      await expect(menu.right).toBeLessThanOrEqual(box.right)
+      const time = card(name).querySelector('[data-task-card-time]') as Element
+      await expect(rect(time).top).toBeGreaterThan(box.top)
+      for (const el of card(name).querySelectorAll(
+        '[data-task-card-tags], [data-task-card-meta]',
+      )) {
+        await expect(rect(el).bottom).toBeLessThan(box.bottom)
+      }
+    }
+    await expect(within(card('meta-row')).getByText('£120')).toBeVisible()
+    const home = ['en', 'zh', 'posted', 'short', 'loading']
+    for (const name of home) {
+      await expect(rect(card(name)).height).toBeCloseTo(98, 0)
+    }
+  },
+}
+
+/** A wide card, as the laptop search list draws it, keeps the title to one line. */
+export const WideTitleOneLine: Story = {
+  render: () => (
+    <Box w="460px">
+      <TaskCard
+        task={{ ...homeTask, title: LONG_TITLE }}
+        detailsHref="/tasks/task-1"
+        showPrice
+      />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByText(LONG_TITLE)
+    await expect(lineCount(title)).toBe(1)
+  },
+}
+
+/** What a touch screen (`hover: none`) says about the ⋮ as the card stands now. */
+function touchStyle(element: Element) {
+  const style: Partial<Record<'opacity' | 'pointerEvents', string>> = {}
+  const read = (rules: CSSRuleList, touch: boolean) => {
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule) {
+        if (touch && element.matches(rule.selectorText)) {
+          style.opacity = rule.style.opacity || style.opacity
+          style.pointerEvents = rule.style.pointerEvents || style.pointerEvents
+        }
+        read(rule.cssRules, touch)
+      } else if (rule instanceof CSSGroupingRule) {
+        const media = rule instanceof CSSMediaRule ? rule.media.mediaText : ''
+        read(rule.cssRules, touch || media.includes('hover: none'))
+      }
+    }
+  }
+  // The theme's rules are in <style> tags; a linked sheet may be closed to us.
+  for (const sheet of document.styleSheets) {
+    if (!sheet.href) read(sheet.cssRules, false)
+  }
+  return style
+}
+
+/**
+ * On touch the ⋮ takes no tap until the card shows it: when picked, or with
+ * keyboard focus. A press alone (focus without the ring) does not bring it in.
+ * A card that can't be picked shows it from the start.
+ */
+export const TouchOptionsWaitToShow: Story = {
+  render: () => (
+    <Stack maxW="360px" gap={3}>
+      <Box data-case="rest">
+        <TaskCard task={homeTask} onActivate={fn()} />
+      </Box>
+      <Box data-case="picked">
+        <TaskCard task={homeTask} onActivate={fn()} isActive />
+      </Box>
+      <Box data-case="never picked">
+        <TaskCard
+          task={defaultTask}
+          detailsHref="/tasks/task-1"
+          showDetailsCta
+        />
+      </Box>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const host = (name: string) =>
+      canvasElement.querySelector(`[data-case="${name}"]`) as HTMLElement
+    const options = (name: string) =>
+      host(name).querySelector('[data-task-card-options]') as Element
+    await expect(touchStyle(options('rest'))).toEqual({
+      opacity: '0',
+      pointerEvents: 'none',
+    })
+    for (const name of ['picked', 'never picked']) {
+      await expect(touchStyle(options(name))).toEqual({
+        opacity: '1',
+        pointerEvents: 'auto',
+      })
+    }
+    const press = within(host('rest')).getByRole('button', {
+      name: /Select to highlight on map/,
+    })
+    press.focus({ focusVisible: false } as FocusOptions)
+    await expect(touchStyle(options('rest'))).toEqual({
+      opacity: '0',
+      pointerEvents: 'none',
+    })
+    press.blur()
+    press.focus({ focusVisible: true } as FocusOptions)
+    await expect(touchStyle(options('rest'))).toEqual({
+      opacity: '1',
+      pointerEvents: 'auto',
+    })
+  },
+}
+
 /** The loading card is as tall as a home card, and its photo block as tall as the card's photo. */
 export const LoadingMatchesCard: Story = {
   render: () => (
@@ -318,7 +481,7 @@ export const LoadingMatchesCard: Story = {
   },
 }
 
-/** Long title: clamps to two lines. */
+/** Long title: one line on a wide card, two on a narrow one. */
 export const LongTitle: Story = {
   args: {
     task: {
