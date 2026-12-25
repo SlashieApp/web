@@ -90,6 +90,11 @@ export function useTaskPhotos(existing = 0) {
     setPhotos((current) => current.filter((_, i) => i !== index))
   }
 
+  const clear = () => {
+    setRejected([])
+    setPhotos([])
+  }
+
   return {
     files: photos.map((photo) => photo.file),
     tiles,
@@ -98,5 +103,7 @@ export function useTaskPhotos(existing = 0) {
     rejected,
     add,
     remove,
+    /** Start over: a photo of the old task must not end up on the next one. */
+    clear,
   }
 }

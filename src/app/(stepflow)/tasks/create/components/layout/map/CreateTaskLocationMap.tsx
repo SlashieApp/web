@@ -1,7 +1,8 @@
 'use client'
 
 import { Box, Text } from '@chakra-ui/react'
-import { useEffect, useSyncExternalStore } from 'react'
+import type { Map as MapboxMap } from 'mapbox-gl'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 
 import {
   MAPBOX_CTRL_Z_INDEX,
@@ -18,6 +19,10 @@ import { useIsTouchMobileDevice } from '@/app/(task)/helpers/touchMobileDevice'
 import { WEB_MQ } from '@/theme/breakpoints'
 import { PageContainer } from '@ui'
 
+import {
+  FINGER_POINTER_MQ,
+  mapGestureHintCss,
+} from '../../../helpers/mapGestures'
 import { TaskAreaChip } from '../../ui/TaskAreaChip'
 import {
   BELOW_TASK_LOCATION_SEARCH,
@@ -27,19 +32,32 @@ import {
 } from './TaskLocationMapPicker'
 import { useTaskLocationMap } from './useTaskLocationMap'
 
-function subscribeWebLayout(onChange: () => void) {
-  const query = window.matchMedia(WEB_MQ)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-/** Desktop (`lg`): the same split search uses for its centre offset. */
-function useWebLayout() {
+/** Whether the screen matches `query`, kept up to date. False on the server. */
+function useMatches(query: string) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const media = window.matchMedia(query)
+      media.addEventListener('change', onChange)
+      return () => media.removeEventListener('change', onChange)
+    },
+    [query],
+  )
   return useSyncExternalStore(
-    subscribeWebLayout,
-    () => window.matchMedia(WEB_MQ).matches,
+    subscribe,
+    () => window.matchMedia(query).matches,
     () => false,
   )
+}
+
+/**
+ * Two fingers to move the map, or one. Set on a live map, as a tablet turned
+ * across `lg` needs: Mapbox reads the flag at each gesture, and its class is
+ * what leaves one finger to scroll the page. (Switching the handlers off and
+ * on instead loses Mapbox's hint.)
+ */
+function setTwoFingers(map: MapboxMap, on: boolean) {
+  map.setCooperativeGestures(on)
+  map.getCanvasContainer().classList.toggle('mapboxgl-scrollable-page', on)
 }
 
 /** How far the create sheet's rounded top covers the map's foot below `lg`. */
@@ -103,7 +121,11 @@ export function CreateTaskLocationMap({
   onLocateFailed,
 }: CreateTaskLocationMapProps) {
   const hideZoomControls = useIsTouchMobileDevice()
-  const web = useWebLayout()
+  // Desktop (`lg`): the same split search uses for its centre offset.
+  const web = useMatches(WEB_MQ)
+  const finger = useMatches(FINGER_POINTER_MQ)
+  // Below `lg` the map is at the top of a page that scrolls under a finger.
+  const twoFingers = finger && !web
   // The location step on desktop: the pin sits where /search draws its
   // centre, in the open map beside the card. The band centres it.
   const band = collapsed && web
@@ -133,7 +155,11 @@ export function CreateTaskLocationMap({
     onPinAddress,
     onLocateFailed,
     centerOffset,
+    // Made with it on, so that Mapbox builds its hint, then set for this
+    // screen before the map is first touched.
+    mapOptions: { cooperativeGestures: true },
     onMapCreated: (map) => {
+      setTwoFingers(map, twoFingers)
       mountMapFadeOverlay(map.getContainer())
     },
   })
@@ -155,6 +181,11 @@ export function CreateTaskLocationMap({
       else handler.enable()
     }
   }, [band, mapReady, mapRef])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (map) setTwoFingers(map, twoFingers)
+  }, [twoFingers, mapRef])
 
   const token = accessToken?.trim()
 
@@ -194,6 +225,7 @@ export function CreateTaskLocationMap({
         // on phones and tablets the map is short, and stays clear.
         ...mapFadeOverlayCss(web && !band ? 'search' : 'taskDetail'),
         ...overlayWatermarkCss(),
+        ...mapGestureHintCss(MAP_FADE_Z_INDEX + 2),
         // Zoom buttons sit under the floating search field on phone/tablet.
         '& .mapboxgl-ctrl-top-right': {
           top: { base: BELOW_TASK_LOCATION_SEARCH, lg: 0 },

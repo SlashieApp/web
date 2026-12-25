@@ -1,7 +1,7 @@
 'use client'
 
 import { chakra } from '@chakra-ui/react'
-import { type ReactNode, useRef } from 'react'
+import { type ChangeEvent, type ReactNode, useRef } from 'react'
 
 import { TOUCH_MQ } from '@/theme/breakpoints'
 import { sdlFocusRing, sdlMotion } from '@/theme/styles'
@@ -26,7 +26,10 @@ export type ChoiceChipProps = {
    */
   name?: string
   /** `byPointer`: tapped or clicked, not reached with the arrow keys. */
-  onSelect: (byPointer: boolean) => void
+  onSelect: (byPointer: boolean, event: ChangeEvent<HTMLInputElement>) => void
+  /** For a pin that goes when it is let go: see `removeKeepingFocus`. */
+  'data-focus-item'?: string
+  'data-focus-add'?: string
 }
 
 /**
@@ -40,6 +43,7 @@ export function ChoiceChip({
   disabled = false,
   name,
   onSelect,
+  ...focusMarks
 }: ChoiceChipProps) {
   const pointer = useRef(false)
   return (
@@ -80,11 +84,12 @@ export function ChoiceChip({
         onClick={(event) => {
           pointer.current = event.detail > 0
         }}
-        onChange={() => {
+        onChange={(event) => {
           if (disabled) return
-          onSelect(pointer.current)
+          onSelect(pointer.current, event)
           pointer.current = false
         }}
+        {...focusMarks}
         position="absolute"
         inset={0}
         w="full"

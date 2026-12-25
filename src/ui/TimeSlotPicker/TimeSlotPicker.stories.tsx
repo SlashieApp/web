@@ -292,3 +292,80 @@ export const SpacingAddButton: Story = {
     ).toBe(formSpace.fieldGap)
   },
 }
+
+/**
+ * What is wrong with a time is said again on the control that needs changing:
+ * the days while there is no day, then the start time (FE-749).
+ */
+export const ErrorBelongsToItsControl: Story = {
+  args: { showErrors: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const reason = 'Pick a day and a start time.'
+    const [today] = canvas.getAllByRole('button', { pressed: false })
+    const start = canvas.getByLabelText('Start time')
+    await expect(today).toHaveAccessibleDescription(reason)
+    await expect(start).not.toHaveAccessibleDescription(reason)
+    await userEvent.click(today as HTMLElement)
+    await expect(today).not.toHaveAccessibleDescription(reason)
+    await expect(start).toHaveAccessibleDescription(reason)
+  },
+}
+
+/** Adding a second time goes on to its days: the Add button is gone by then. */
+export const AddingATimeGoesToItsDays: Story = {
+  args: { initial: [{ date: inDays(5), time: '10:30', durationMinutes: 60 }] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    canvas.getByRole('button', { name: 'Add another time' }).focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(
+      canvas.queryByRole('button', { name: 'Add another time' }),
+    ).toBeNull()
+    const { strip } = partsOf(timeOf(canvasElement, 2))
+    await expect(strip.querySelector('[aria-pressed]')).toHaveFocus()
+  },
+}
+
+/**
+ * Removing the first of two times leaves the second as it was, its chosen day
+ * still in view, and the focus on Add (FE-749).
+ */
+export const RemovingTheFirstTime: Story = {
+  args: {
+    initial: [
+      { date: inDays(3), time: '09:00', durationMinutes: 120 },
+      { date: inDays(30), time: '14:00', durationMinutes: null },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <Box maxW="340px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const chosenShows = async (n: number) => {
+      const { strip } = partsOf(timeOf(canvasElement, n))
+      const day = strip.querySelector('[aria-pressed="true"]') as HTMLElement
+      const view = strip.getBoundingClientRect()
+      const box = day.getBoundingClientRect()
+      await expect(box.left).toBeGreaterThanOrEqual(view.left)
+      await expect(box.right).toBeLessThanOrEqual(view.right)
+    }
+    await chosenShows(2)
+    const second = timeOf(canvasElement, 2)
+    canvas.getByRole('button', { name: 'Remove: Time 1' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    // The same block, now the only time.
+    await expect(timeOf(canvasElement, 1)).toBe(second)
+    await chosenShows(1)
+    await expect(canvas.getByLabelText('Start time')).toHaveValue('14:00')
+    await expect(
+      canvas.getByRole('button', { name: 'Add another time' }),
+    ).toHaveFocus()
+  },
+}

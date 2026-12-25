@@ -84,7 +84,10 @@
       "addressHelper": "Shared only with the worker you accept.",
       "usePinAddress": "Use {address}",
       "usePinAddressEmpty": "Use pin address",
-      "mapUnavailable": "The map isn’t available right now. Type the address instead."
+      "mapUnavailable": "The map isn’t available right now. Type the address instead.",
+      "twoFingers": "Use two fingers to move the map",
+      "ctrlScroll": "Use Ctrl and scroll to zoom the map",
+      "cmdScroll": "Use ⌘ and scroll to zoom the map"
     },
     "band": {
       "near": "Near {area}",
@@ -93,7 +96,10 @@
     },
     "draft": {
       "restored": "We kept your unfinished task.",
-      "startOver": "Start over"
+      "startOver": "Start over",
+      "startOverTitle": "Start over?",
+      "startOverBody": "This clears everything you’ve added to this task.",
+      "keepEditing": "Keep editing"
     },
     "fields": {
       "title": "Task title",
@@ -211,7 +217,7 @@
       "verifyPhone": "Verify your phone in Account, or choose another way to be reached.",
       "photosFailed": "Your task is posted, but {count} photos didn’t upload",
       "photoFailed": "Your task is posted, but 1 photo didn’t upload",
-      "photosFailedBody": "Add them from Edit task on your task."
+      "photosFailedBody": "You can add them to your task now or later."
     },
     "serverErrors": {
       "DATE_REQUIRED": "Pick a date for this task.",
@@ -309,7 +315,10 @@
       "addressHelper": "只會分享給你接受的工作者。",
       "usePinAddress": "使用 {address}",
       "usePinAddressEmpty": "使用地圖位置的地址",
-      "mapUnavailable": "地圖暫時未能使用，請直接輸入地址。"
+      "mapUnavailable": "地圖暫時未能使用，請直接輸入地址。",
+      "twoFingers": "用兩隻手指移動地圖",
+      "ctrlScroll": "按住 Ctrl 並捲動以縮放地圖",
+      "cmdScroll": "按住 ⌘ 並捲動以縮放地圖"
     },
     "band": {
       "near": "{area} 附近",
@@ -318,7 +327,10 @@
     },
     "draft": {
       "restored": "我們保留了你未完成的任務。",
-      "startOver": "重新開始"
+      "startOver": "重新開始",
+      "startOverTitle": "要重新開始嗎？",
+      "startOverBody": "這會清除你在此任務加入的所有內容。",
+      "keepEditing": "繼續編輯"
     },
     "fields": {
       "title": "任務標題",
@@ -436,7 +448,7 @@
       "verifyPhone": "請在帳戶中驗證電話，或選擇其他聯絡方式。",
       "photosFailed": "任務已發佈，但有 {count} 張相片未能上載",
       "photoFailed": "任務已發佈，但有 1 張相片未能上載",
-      "photosFailedBody": "請在任務頁按「編輯任務」再加入。"
+      "photosFailedBody": "你可以現在或稍後把相片加到任務。"
     },
     "serverErrors": {
       "DATE_REQUIRED": "請為這個任務選擇日期。",

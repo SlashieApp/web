@@ -6,6 +6,7 @@ import { LuCircleCheck } from 'react-icons/lu'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { isComposing } from '@/utils/isComposing'
 import { Button, FormField, Input, formControlRootProps } from '@ui'
 
 import { PROMO_CODE_MAX, promoAppliedLine } from '../../helpers/promoCode'
@@ -112,7 +113,7 @@ export function PromoCodeField({
           disabled={disabled}
           onChange={(e) => promo.setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== 'Enter') return
+            if (e.key !== 'Enter' || isComposing(e)) return
             e.preventDefault()
             void promo.apply()
           }}

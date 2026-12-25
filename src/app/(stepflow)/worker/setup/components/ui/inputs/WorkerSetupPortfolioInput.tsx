@@ -7,6 +7,7 @@ import { LuImagePlus, LuLink, LuX } from 'react-icons/lu'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { apolloClient } from '@/utils/apolloClient'
+import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
 import { type PhotoRejection, acceptPhotos } from '@/utils/photoPick'
 import { uploadPortfolioImage } from '@/utils/portfolioImageUpload'
@@ -157,7 +158,7 @@ export function WorkerSetupPortfolioInput({
       }
       errorText={errorText}
     >
-      <Stack gap="form.labelToControl" w="full">
+      <Stack gap="form.labelToControl" w="full" data-focus-group="">
         {/* A photo's remove button hangs 8 above it, so with photos the row
             starts 8 lower (the task photos' rule). */}
         <Wrap gap={3} align="flex-start" pt={photos.length > 0 ? 2 : 0}>
@@ -178,7 +179,10 @@ export function WorkerSetupPortfolioInput({
                 right={-2}
                 bg="bg.surface"
                 boxShadow="e2"
-                onClick={() => remove(url)}
+                data-focus-item="photo"
+                onClick={(event) =>
+                  removeKeepingFocus(event, () => remove(url))
+                }
               >
                 <LuX aria-hidden />
               </IconButton>
@@ -204,6 +208,7 @@ export function WorkerSetupPortfolioInput({
               {(trigger) => (
                 <AddPhotoTile
                   {...trigger}
+                  data-focus-add=""
                   tileSize={THUMB}
                   icon={<LuImagePlus size={20} aria-hidden />}
                   label={copy.add}
@@ -281,7 +286,10 @@ export function WorkerSetupPortfolioInput({
                     type="button"
                     variant="ghost"
                     aria-label={formatMessage(copy.removeLink, { item: url })}
-                    onClick={() => remove(url)}
+                    data-focus-item="link"
+                    onClick={(event) =>
+                      removeKeepingFocus(event, () => remove(url))
+                    }
                   >
                     <LuX size={16} aria-hidden />
                   </IconButton>

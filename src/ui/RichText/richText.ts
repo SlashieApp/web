@@ -69,13 +69,23 @@ export function decodeEntities(text: string): string {
     .replace(/&amp;/gi, '&')
 }
 
-/** The words of a description, for a preview or an empty check. */
+/**
+ * The words of a description, for a preview or an empty check. The lines are
+ * the app's (`richTextBlocks`): the editor writes a new line as `<div>`, so
+ * an opening block breaks too, unless the words before it have already.
+ */
 export function richTextToPlain(value: string): string {
   return decodeEntities(
     sanitizeRichText(value)
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/(p|div|li)>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
+      // A break at the foot of a line that has words is not another line.
+      .replace(/(?<!<(?:p|div|li)>)<br>(?=<\/(?:p|div|li)>)/g, '')
+      .replace(/<br>/g, '\n')
+      .replace(/<\/(p|div|li)>/g, '\n')
+      // Every other tag goes; the opening blocks stay for the next step.
+      .replace(/<(?!(?:p|div|ul|ol)>)[^>]+>/g, '')
+      .replace(/(?:<(?:p|div|ul|ol)>)+/g, (_, at: number, text: string) =>
+        at === 0 || text[at - 1] === '\n' ? '' : '\n',
+      )
       .replace(/&nbsp;/gi, ' '),
   )
     .replace(/\n{3,}/g, '\n\n')

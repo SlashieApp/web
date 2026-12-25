@@ -12,6 +12,9 @@ import {
   taskCategoryPins,
 } from '@/app/(task)/helpers/taskCategories'
 import { useI11n } from '@/i18n/useI11n'
+import { formControlUnderlineDisabled } from '@/theme/styles'
+import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
+import { isComposing } from '@/utils/isComposing'
 import { ChoiceChip, FormField, Input, Reveal, formControlRootProps } from '@ui'
 
 import PopularTaskCategories from '../../../graphql/PopularTaskCategories.gql'
@@ -105,7 +108,7 @@ export function CreateTaskCategoriesInput({
       )}
     >
       <Stack gap={0} w="full">
-        <Wrap gap="form.alternativesGap">
+        <Wrap gap="form.alternativesGap" data-focus-group="">
           {suggestions.map((category) => (
             <ChoiceChip
               key={category.toLowerCase()}
@@ -120,10 +123,13 @@ export function CreateTaskCategoriesInput({
             <ChoiceChip
               key={category.toLowerCase()}
               selected
-              onSelect={() => {
-                setLimitError(null)
-                onChange(value.filter((c) => !sameCategory(c, category)))
-              }}
+              data-focus-item="typed"
+              onSelect={(_, event) =>
+                removeKeepingFocus(event, () => {
+                  setLimitError(null)
+                  onChange(value.filter((c) => !sameCategory(c, category)))
+                })
+              }
             >
               {category}
             </ChoiceChip>
@@ -131,6 +137,7 @@ export function CreateTaskCategoriesInput({
           <ChoiceChip
             selected={othersOn}
             disabled={atCap}
+            data-focus-add=""
             onSelect={(byPointer) => {
               if (byPointer) focusInput.current = true
               setOthersOn((on) => !on)
@@ -154,15 +161,21 @@ export function CreateTaskCategoriesInput({
               setDraft(next)
             }}
             onKeyDown={(e) => {
-              if (e.key !== 'Enter') return
+              if (e.key !== 'Enter' || isComposing(e)) return
               e.preventDefault()
               commitDraft()
             }}
             onBlur={commitDraft}
             placeholder={f.categoryPlaceholder}
-            disabled={atCap}
+            // Off, but it keeps the focus: the tenth was typed in it.
+            readOnly={atCap}
+            aria-disabled={atCap || undefined}
             aria-label={f.categoryInputLabel}
-            rootProps={{ ...formControlRootProps, maxW: { md: '360px' } }}
+            rootProps={{
+              ...formControlRootProps,
+              ...(atCap ? formControlUnderlineDisabled : null),
+              maxW: { md: '360px' },
+            }}
           />
         </Reveal>
       </Stack>

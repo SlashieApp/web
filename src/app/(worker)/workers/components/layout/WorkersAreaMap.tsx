@@ -3,6 +3,7 @@
 import { Box, Text } from '@chakra-ui/react'
 import { useCallback, useRef } from 'react'
 
+import { useMapGestureLocale } from '@/app/(stepflow)/tasks/create/helpers/mapGestures'
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { useI11n } from '@/i18n/useI11n'
 import { useColorMode } from '@/ui/color-mode'
@@ -41,6 +42,9 @@ export function WorkersAreaMap() {
   const accessToken = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN?.trim()
   const markReadyRef = useRef(markMapReadyForQuery)
   markReadyRef.current = markMapReadyForQuery
+  const gestureLocale = useMapGestureLocale()
+  const gestureLocaleRef = useRef(gestureLocale)
+  gestureLocaleRef.current = gestureLocale
 
   const controllerRef = useRef<WorkersAreaMapController | null>(null)
   const areaRef = useRef({
@@ -82,6 +86,7 @@ export function WorkersAreaMap() {
           lng: area.lng,
           radiusMiles: area.miles,
           themeMode: area.themeMode === 'dark' ? 'dark' : 'light',
+          locale: gestureLocaleRef.current,
           onMapReady: () => markReadyRef.current(true),
         })
       })

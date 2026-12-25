@@ -221,6 +221,13 @@ export function EditTaskScreen({
                   : formatMessage(t.errors.photosFailed, { count: failed }),
               description: t.errors.photosFailedBody,
               type: 'warning',
+              // The poster is sent on to the task, so this waits for them
+              // and brings them back.
+              duration: Number.POSITIVE_INFINITY,
+              action: {
+                label: create.fields.addPhotos,
+                onClick: () => router.push(localize(`${taskHref}/edit`)),
+              },
             }
           : { title: t.saved, type: 'success' },
       )

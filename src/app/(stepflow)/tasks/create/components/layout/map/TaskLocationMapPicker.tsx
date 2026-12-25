@@ -9,8 +9,10 @@ import { useIsTouchMobileDevice } from '@/app/(task)/helpers/touchMobileDevice'
 import { useI11n } from '@/i18n/useI11n'
 import { BRAND_MAP_PIN, BRAND_MAP_PIN_STROKE } from '@/theme/brand'
 import { sdlFocusRing } from '@/theme/styles'
+import { isComposing } from '@/utils/isComposing'
 import { Button, Input } from '@ui'
 
+import { mapGestureHintCss } from '../../../helpers/mapGestures'
 import bag from '../../../i11n.json'
 import { useTaskLocationMap } from './useTaskLocationMap'
 
@@ -127,7 +129,7 @@ export function TaskLocationSearchBar({
       onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
       onBlur={onSearch}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Enter') return
+        if (e.key !== 'Enter' || isComposing(e)) return
         e.preventDefault()
         e.currentTarget.blur()
       }}
@@ -238,8 +240,11 @@ export function TaskLocationMapPicker({
       borderColor="border.default"
       h={{ base: '240px', md: '320px' }}
       bg="bg.surface"
+      isolation="isolate"
       css={{
         ...overlayWatermarkCss(),
+        // Over the pin (2), under the search bar.
+        ...mapGestureHintCss(3),
         // The search bar spans the card, so the zoom buttons go under it;
         // phones pinch instead.
         '& .mapboxgl-ctrl-top-right': {
@@ -254,14 +259,13 @@ export function TaskLocationMapPicker({
             ref={attachMapContainer}
             position="absolute"
             inset={0}
-            zIndex={0}
             w="full"
             h="full"
             aria-hidden
           />
           <TaskLocationAreaHalo />
           <TaskLocationCentrePin />
-          <Box position="absolute" left={3} right={3} top={3} zIndex={2}>
+          <Box position="absolute" left={3} right={3} top={3} zIndex={4}>
             <TaskLocationSearchBar
               value={location}
               onChange={onLocationInputChange}
