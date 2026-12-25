@@ -232,6 +232,14 @@ Make these states first-class and consistent:
 | **empty** | Helpful copy + next action (compose `SpotIllustration` + CTA locally) |
 | **success** | Real content |
 
+**When a request fails (FE-746)**
+
+- Nobody is sent to another page or signed out because the connection dropped. The page stays, says what it could not load, and its Try again asks for exactly that.
+- "Not found", "nothing here" and "create your profile" are only for an answer that says so. With no answer, say it couldn’t load.
+- A poll or a refresh in the background that fails keeps what is on screen: show the failure only when there is no data.
+- Something lost with the connection that no Try again asks for is loaded again with `whenApiAnswers` (`src/utils/apolloClient.ts`).
+- A new loading state needs its own way out: ask what it shows when the answer never comes.
+
 **Mapping:** GraphQL documents → minimal UI data slices in `helpers/` — not inside presentational cards.
 
 **Entities / cards:** Presentational. No Apollo. No `pathname` branching for badges/actions. One component per domain entity with `view` / `state` props — not route forks (`TaskCardBrowse` + `TaskCardOwner` forbidden).
@@ -265,6 +273,17 @@ Every feature section should follow the same shape:
 
 Multi-field submit forms: **Zod schema** colocated with the route + **react-hook-form** + **`zodResolver`**. Prefer `z.string().trim()`, `z.nativeEnum` for codegen enums, and `.superRefine` for cross-field rules. Tiny single controls may stay local.
 
+**While it is being sent, and when it fails (FE-748)**
+
+- The button that was pressed takes `loading`. It keeps its colour, width, name and focus, and ignores presses; it is `aria-disabled`, not `disabled`, so a test asks for that. Keep it busy until the next page is there, not only until the answer.
+- A failed action is said once, beside the button that was pressed: a `Modal`'s `error` (held by `useDialogError`), or the first line of a form's pinned bar (`errorLineProps`). Never on the page behind it as well. It becomes a pop-up only when that place is gone.
+- A press that finds a wrong field starts nothing, so the last reason goes: `handleSubmit(send, failure.clear)`.
+- After a failed check, focus goes to the first wrong field of the form that was sent: `focusFirstInvalid(form)` from `@/ui/Modal/focusFirstInvalid`. In a field of several parts it goes to the wrong one, or to the group, never to a button that removes something.
+- A field that acts on Enter asks `isComposing(event)` first: in a Chinese or Japanese keyboard that Enter picks a word.
+- What is pasted or dropped into the rich text box goes through `insertFromClipboard`, never `innerHTML`: it shows what
+  will be saved, runs nothing, and one Undo takes it back. Lines pasted into a list become its items.
+- Pop-ups (`showAppToast`) last 5 seconds for a success and 8 or more for a warning or an error. The same message again replaces the old one, and three show at most. One with an `action` that matters stays until it is closed.
+
 ---
 
 ## 10. Navigation & links
@@ -284,6 +303,20 @@ import { Button, Link } from '@ui'
 - Do **not** wrap Link / IconButton nav hrefs with `useLocalizedHref()` — localization lives inside `@ui` Link.
 - Keep `useLocalizedHref()` only for `router.push`, `window.location`, or non-Link APIs.
 - No bare `<a>` for internal routes; no `legacyBehavior` / `passHref`.
+
+**Back (FE-746)**
+
+- A page people come back to keeps its place with `usePlaceMemory({ ready, failed })`: the ref goes on an element inside
+  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load, so
+  Try again still leads back to the place. A page's own Back that pushes an address calls `markBack(href)` first. Any
+  other arrival starts at the top.
+- `isGoingBack()` is right from the first render in the browser, but the server can't know it: use it only for something
+  the first HTML doesn't show, such as which card is picked once the results are in.
+- A pick, like a place, moves a list once. Don't scroll to it from a render or a ref that runs each time the list draws.
+- What narrows a list (words, filters, dates) is in the address, and the screen opens on the address itself
+  (`useSearchParams`), not on a prop the server page read. The browser's Back draws the page as it first came, so a prop
+  is out of date by then.
+- What is kept for the open tab is cleared in `clearSessionCache` when the person logs out.
 
 ---
 
@@ -339,7 +372,7 @@ When touching UI:
 - Touch targets 44×44 on any touch screen. Grow the target, not the look, unless it would cover the control beside it.
 - Works from 320 to 1920 wide, on a phone held sideways and at 400% zoom, with long real words. Nothing pinned sits under the notch, the home bar or the keyboard.
 - SVG icons only (no emoji-as-icon).
-- Async > ~300ms → skeleton/progress; disable submit while loading.
+- Async > ~300ms → skeleton/progress; the pressed button takes `loading` (§9).
 - Status never by color alone (dot + label, icon + text, etc.).
 
 Details: [UI Consistency](./ui-consistency.md), `.cursor/skills/slashie-design`.
@@ -446,3 +479,9 @@ const t = useI11n(bag)
 - No mega-global product dictionary; no thin named wrappers (`useHeaderI11n`, …).
 - Prefer one owner + import over duplicating keys.
 - List required product bags in `src/i18n/locales.test.ts`.
+- **Which words:** one word per thing in each language, and how a line is written, are in the wiki (Foundations, Words).
+  `enWords.test.ts`, `zhWords.test.ts` and `marks.test.ts` in `src/i18n` read every bag, and fail on a second word for the
+  same thing, spoken Cantonese, a straight quote mark or an em dash.
+- **A failed request** gets its words from `useApiErrorMessage(own?)`: the screen's own line for that API code, then the
+  shared one (`src/utils/apiErrors/i11n.json`, one line per code in both languages), then the fallback the call passes.
+  Never show the API's own sentence. A new API code gets its two lines there first.
