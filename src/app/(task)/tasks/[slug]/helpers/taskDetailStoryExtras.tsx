@@ -67,6 +67,7 @@ export const storyListingSeed: TaskCardTask = {
  * - `viewerLoading`: the public task is in, but the viewer's slice (Task:
  *   quotes, Activity, bookings) is still in flight.
  * - `viewerError`: the public task is in, and the viewer's slice fails.
+ * - `viewerErrorOnce`: the same, and it comes when asked for again.
  * - `accountError`: the public task is in for someone signed in, and their
  *   account (Me) fails.
  */
@@ -77,6 +78,7 @@ export type TaskDetailPendingMode =
   | 'seededError'
   | 'viewerLoading'
   | 'viewerError'
+  | 'viewerErrorOnce'
   | 'accountError'
 
 /** The request that fails, by operation name. */
@@ -84,6 +86,7 @@ const FAILS: Partial<Record<TaskDetailPendingMode, string>> = {
   error: 'TaskCore',
   seededError: 'TaskCore',
   viewerError: 'Task',
+  viewerErrorOnce: 'Task',
   accountError: 'Me',
 }
 
@@ -100,14 +103,19 @@ function TaskDetailPendingRoot({
     useUserStore.getState().setMe(null)
     useUserStore.getState().setUser(null)
     const seeded = mode === 'listingSeed' || mode === 'seededError'
-    let toFail = FAILS[mode]
+    let hasFailed = false
     setTaskHandoff(seeded ? storyListingSeed : NO_HANDOFF)
     const apollo = new ApolloClient({
       link: new ApolloLink((operation) => {
-        if (!toFail || operation.operationName !== toFail) return pending()
-        toFail = undefined
+        if (operation.operationName !== FAILS[mode]) return pending()
+        if (hasFailed && mode !== 'viewerErrorOnce') return pending()
+        const answers = hasFailed
+        hasFailed = true
         return new Observable<ApolloLink.Result>((subscriber) => {
-          subscriber.error(new TypeError('Failed to fetch'))
+          if (!answers)
+            return subscriber.error(new TypeError('Failed to fetch'))
+          subscriber.next({ data: visitorTaskData(storyTaskDetail()) })
+          subscriber.complete()
         })
       }),
       cache: new InMemoryCache(),
@@ -150,6 +158,29 @@ export function withTaskDetailPending(mode: TaskDetailPendingMode): Decorator {
       <Story />
     </TaskDetailPendingRoot>
   )
+}
+
+/** The viewer's slice of a fixture task, as a visitor gets it. */
+function visitorTaskData(task: TaskDetailRecord) {
+  return {
+    task: {
+      __typename: 'Task' as const,
+      id: task.id,
+      status: task.status,
+      bookingStatus: task.bookingStatus ?? null,
+      canReopen: false,
+      location: null,
+      poster: null,
+      timeline: [],
+      suspension: null,
+      orders: [],
+      quoteInvitations: null,
+      quoteInvitationLimit: null,
+      quoteInvitationsLeft: null,
+      viewerQuoteInvitation: null,
+      quotes: [],
+    },
+  }
 }
 
 /** TaskCore cache shape for a fixture task. */

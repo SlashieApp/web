@@ -14,12 +14,13 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectTaskDetailOnLines } from '@/app/(task)/helpers/taskPageRules.testing'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { openPopover } from '@/ui/Dropdown/menuSpacing.testing'
 import {
   expectWindowWidth,
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
 import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
-import { AppToastHost } from '@/utils/appToast'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 import {
   clearPlaces,
   isGoingBack,
@@ -340,6 +341,90 @@ export const WorkerBookedReady: Story = {
   ...page({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
   play: async ({ canvasElement }) =>
     expectView(canvasElement, 'Job time has started'),
+}
+
+/** The page, with somewhere for a pop-up to show. */
+const withPopUps: Decorator = (Story) => (
+  <>
+    <Story />
+    <AppToastHost />
+  </>
+)
+
+/**
+ * A refusal is said once, in the dialog that asked (FE-748): not on the page
+ * behind it, nor in a pop-up, then or after the dialog is closed.
+ */
+async function expectSaidOnce(
+  canvasElement: HTMLElement,
+  { option, dialog, confirm, keep }: Record<string, string>,
+) {
+  // The story before may have left its reason behind as a pop-up.
+  appToaster.remove()
+  const page = within(canvasElement.ownerDocument.body)
+  const options = await openPopover(
+    await page.findByRole('button', { name: 'Task options' }),
+  )
+  await userEvent.click(
+    await within(options).findByRole('button', { name: option }),
+  )
+  const asks = within(await page.findByRole('dialog', { name: dialog }))
+  await userEvent.click(asks.getByRole('button', { name: confirm }))
+  const reason = 'This task is suspended, so it can’t be changed.'
+  await expect(await asks.findByRole('alert')).toHaveTextContent(reason)
+  await expect(page.getAllByText(reason)).toHaveLength(1)
+
+  await userEvent.click(asks.getByRole('button', { name: keep }))
+  await waitFor(() => expect(page.queryByRole('dialog')).toBeNull(), {
+    timeout: 3000,
+  })
+  await expect(page.queryAllByText(reason)).toHaveLength(0)
+}
+
+const refused = { kind: 'graphqlError', code: 'TASK_SUSPENDED' } as const
+
+export const OwnerCancelRefused: Story = {
+  ...desktop,
+  decorators: [
+    withPopUps,
+    withTaskDetailStory(
+      { viewer: 'owner', responses: { CancelTask: refused } },
+      { maxWidth: '100%' },
+    ),
+  ],
+  play: ({ canvasElement }) =>
+    expectSaidOnce(canvasElement, {
+      option: 'Cancel task',
+      dialog: 'Cancel this task?',
+      confirm: 'Cancel task',
+      keep: 'Keep task',
+    }),
+}
+
+export const WorkerCancelRefused: Story = {
+  ...desktop,
+  decorators: [
+    withPopUps,
+    withTaskDetailStory(
+      {
+        viewer: 'worker',
+        task: bookedTask,
+        order: storyTaskOrder({
+          bookedStart: '2030-06-10T09:00:00.000Z',
+          bookedEnd: '2030-06-10T11:00:00.000Z',
+        }),
+        responses: { RequestOrderCancellation: refused },
+      },
+      { maxWidth: '100%' },
+    ),
+  ],
+  play: ({ canvasElement }) =>
+    expectSaidOnce(canvasElement, {
+      option: 'Cancel booking',
+      dialog: 'Ask to cancel this booking?',
+      confirm: 'Ask to cancel',
+      keep: 'Keep booking',
+    }),
 }
 
 /** Finished job, owner's side: the record, reviews and Review. */
@@ -836,6 +921,20 @@ export const BackHeardAfterThePageIsDrawn: Story = {
     return clearPlaces
   },
   play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
+  },
+}
+
+/**
+ * Back with the connection down, then Try again: still where it was (FE-746).
+ * The card that said it couldn't load was not the page.
+ */
+export const BackThenTryAgain: Story = {
+  decorators: [withPane, withTaskDetailPending('viewerErrorOnce')],
+  beforeEach: BackToTheSamePlace.beforeEach,
+  play: async ({ canvasElement }) => {
+    await expectTryAgainLoads(canvasElement)
     await expectTitle(canvasElement, TITLE)
     await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
   },

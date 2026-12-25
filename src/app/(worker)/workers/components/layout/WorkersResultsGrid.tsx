@@ -234,7 +234,10 @@ export function WorkersResultsGrid() {
   const t = useI11n(bag)
   const trades = useI11n(setupBag).trades
   const card = t.card
-  const placeRef = usePlaceMemory(listState !== 'loading')
+  const placeRef = usePlaceMemory({
+    ready: listState !== 'loading',
+    failed: listState === 'error',
+  })
 
   return (
     <Stack

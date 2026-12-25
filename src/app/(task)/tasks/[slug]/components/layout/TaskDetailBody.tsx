@@ -11,12 +11,23 @@ import { TaskNotFoundCard } from '../ui/TaskNotFoundCard'
 import { TaskDetailView } from './TaskDetailView'
 
 /**
+ * Whether the page is the "couldn't load" card. A row's title and price (the
+ * seed) do not hide a failed load: with no task the page would read "not
+ * found".
+ */
+function useTaskLoadFailed() {
+  const { task, error, viewerLoadFailed } = useTaskDetail()
+  return Boolean(error && !task) || viewerLoadFailed
+}
+
+/**
  * The task opens at the top, and comes back to where it was after a Back (from
  * a worker's profile, say), once the quotes are in.
  */
 function TaskDetailPlace() {
   const { pending, viewerLoading } = useTaskDetail()
-  const ref = usePlaceMemory(!pending && !viewerLoading)
+  const failed = useTaskLoadFailed()
+  const ref = usePlaceMemory({ ready: !pending && !viewerLoading, failed })
   return <span hidden ref={ref} />
 }
 
@@ -35,11 +46,10 @@ export function TaskDetailBody({ taskId }: { taskId: string }) {
 
 function TaskDetailContent() {
   const t = useI11n(bag)
-  const { task, pending, error, viewerLoadFailed, refetch } = useTaskDetail()
+  const { task, pending, refetch } = useTaskDetail()
+  const failed = useTaskLoadFailed()
 
-  // A row's title and price (the seed) do not hide a failed load: with no task
-  // the page would read "not found".
-  if ((error && !task) || viewerLoadFailed) {
+  if (failed) {
     return (
       <StatusCard
         role="alert"

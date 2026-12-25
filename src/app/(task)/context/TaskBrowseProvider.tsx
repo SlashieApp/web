@@ -492,8 +492,9 @@ export function TaskBrowseProvider({
     skip: skipTasksQuery || tasksQuerySkipped,
   })
 
-  // The previous results stay on screen (list and pins) while new ones load.
-  const shown = data ?? previousData
+  // The previous results stay on screen (list and pins) while new ones load,
+  // and go if those fail: they do not answer what was asked.
+  const shown = data ?? (loading ? previousData : undefined)
   const filteredSorted = shown?.tasks ?? initialTasks
 
   const searchKey = JSON.stringify([

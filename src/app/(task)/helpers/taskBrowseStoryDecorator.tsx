@@ -32,6 +32,7 @@ import { storyBrowseTasks } from './taskBrowseStoryFixtures'
  * - `error` fails every request.
  * - `refreshing` answers once, then a filter change leaves the next request
  *   pending: the old results stay with the progress bar.
+ * - `refreshFailed` answers once, then every new search fails.
  * - `loadingMore` answers the first page; asking for the next one never answers.
  */
 export type TaskBrowseStoryQuery =
@@ -39,6 +40,7 @@ export type TaskBrowseStoryQuery =
   | 'loading'
   | 'error'
   | 'refreshing'
+  | 'refreshFailed'
   | 'loadingMore'
 
 export type TaskBrowseStoryConfig = {
@@ -137,7 +139,7 @@ function createTaskBrowseStoryClient({
   const link = new ApolloLink((operation) => {
     if (operation.operationName !== 'Tasks') return pending()
     if (query === 'loading') return pending()
-    if (query === 'error') {
+    if (query === 'error' || (query === 'refreshFailed' && answered > 0)) {
       return new Observable<ApolloLink.Result>((subscriber) => {
         subscriber.error(new Error('Failed to fetch'))
       })
@@ -182,7 +184,7 @@ function createTaskBrowseStoryClient({
   })
 }
 
-/** The "Today / This week" change that leaves a new request pending. */
+/** The "Today / This week" change that asks a second time. */
 const REFRESH_FILTER = browseDatePresetRange('week')
 
 /**
@@ -220,7 +222,9 @@ function TaskBrowseStoryScript({ config }: { config: TaskBrowseStoryConfig }) {
     if (settled.current || !data.dataLoaded) return
     settled.current = true
     if (config.selectedTaskId) data.setSelectedTaskId(config.selectedTaskId)
-    if (config.query === 'refreshing') data.setDateFilter(REFRESH_FILTER)
+    if (config.query === 'refreshing' || config.query === 'refreshFailed') {
+      data.setDateFilter(REFRESH_FILTER)
+    }
   }, [config, data])
 
   return null

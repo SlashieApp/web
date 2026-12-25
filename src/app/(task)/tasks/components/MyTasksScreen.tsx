@@ -157,7 +157,22 @@ export function MyTasksScreen() {
   // jump right when the rail appears. A message with nothing to filter
   // (no tasks, a failed load) has no rail and uses the full width.
   const railRoom = !config.search && config.body === 'skeleton'
-  const placeRef = usePlaceMemory(config.body !== 'skeleton')
+  const placeRef = usePlaceMemory({
+    ready: config.body !== 'skeleton',
+    failed: config.message === 'error',
+  })
+
+  // What the search or filter found. Empty while it loads.
+  let announced = ''
+  if (!searchLoading) {
+    if (config.message === 'noMatches') announced = t.views.noMatches.title
+    else if (config.body === 'groups') {
+      announced = formatMessage(
+        visibleCount === 1 ? t.filters.resultCountOne : t.filters.resultCount,
+        { count: visibleCount },
+      )
+    }
+  }
 
   const categories = useMemo(
     () => hubCategoryOptions(categoryCodes.hubTaskCategories),
@@ -258,16 +273,9 @@ export function MyTasksScreen() {
           <Stack gap={4} flex={{ lg: 1 }} minW={0}>
             {blocker ? <MyTasksQuoteBlocker blocker={blocker} /> : null}
 
-            {/* Always here, so it is read out. Empty while a search loads. */}
+            {/* Always here, so that what changes in it is read out. */}
             <Text srOnly aria-live="polite">
-              {config.body === 'groups' && !searchLoading
-                ? formatMessage(
-                    visibleCount === 1
-                      ? t.filters.resultCountOne
-                      : t.filters.resultCount,
-                    { count: visibleCount },
-                  )
-                : ''}
+              {announced}
             </Text>
             <MyTasksList
               config={config}

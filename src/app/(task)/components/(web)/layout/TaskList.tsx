@@ -161,7 +161,10 @@ export function TaskList({
     },
     [resultsSearchKey],
   )
-  const placeRef = usePlaceMemory(!isInitialTasksLoad)
+  const placeRef = usePlaceMemory({
+    ready: !isInitialTasksLoad,
+    failed: showError && filteredSorted.length === 0,
+  })
   // A pick brings its card into view once, not each time the list draws again.
   // The sheet opens at the picked card; the page's place is `placeRef`'s.
   const shownPickRef = useRef(sheetMode ? null : selectedTaskSelectionToken)

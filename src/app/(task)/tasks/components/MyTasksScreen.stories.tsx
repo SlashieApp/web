@@ -384,6 +384,12 @@ export const DesktopNoMatches: Story = {
     await expect(
       await canvas.findByRole('heading', { name: 'No matching tasks' }),
     ).toBeVisible()
+    // And it is read out, by the region that also says how many there are.
+    await expect(
+      canvas
+        .getAllByText('No matching tasks')
+        .filter((words) => words.getAttribute('aria-live') === 'polite'),
+    ).toHaveLength(1)
     await expect(
       canvas.getByRole('complementary', { name: 'Filter tasks' }),
     ).toBeVisible()
@@ -647,7 +653,10 @@ export const SearchKeepsRows: Story = {
   },
 }
 
-/** A search that fails says so: the rows from before are not its answer. */
+/**
+ * A search that fails says so: the rows from before are not its answer. The
+ * search box stays, with its words and the focus, to try others.
+ */
 export const SearchFailed: Story = {
   decorators: [searchThat('fails')],
   globals: { viewport: { value: 'desktop' } },
@@ -656,6 +665,11 @@ export const SearchFailed: Story = {
     await userEvent.type(canvas.getByRole('searchbox'), 'tap')
     await canvas.findByRole('alert', {}, { timeout: 3000 })
     await expect(canvas.queryAllByRole('listitem')).toHaveLength(0)
+    await expect(canvas.getByRole('searchbox')).toHaveFocus()
+    await expect(canvas.getByRole('searchbox')).toHaveValue('tap')
+    await expect(
+      canvas.getByRole('complementary', { name: 'Filter tasks' }),
+    ).toBeVisible()
   },
 }
 
@@ -676,6 +690,55 @@ export const BackToTheSamePlace: Story = {
     return clearPlaces
   },
   play: async ({ canvasElement }) => {
+    await listLoaded(canvasElement)
+    const main = canvasElement.querySelector('main') as HTMLElement
+    await waitFor(() => expect(main.scrollTop).toBe(200))
+  },
+}
+
+/** The connection is down until `line.cut` is false. */
+const line = { cut: true }
+
+/**
+ * Back with the connection down, then Try again: still the place it was left at
+ * (FE-746). The card that said it failed was not the page.
+ */
+export const BackThenTryAgain: Story = {
+  ...viewportAt(390, 500),
+  decorators: [
+    (Story) => (
+      <AppShell>
+        <Story />
+      </AppShell>
+    ),
+    session({
+      seed: (client) => {
+        mergeMe(client)
+        const plain = answers() as Record<string, { data: object }>
+        client.setLink(
+          new ApolloLink((operation) => {
+            if (line.cut) {
+              return throwError(() => new TypeError('Network request failed'))
+            }
+            const answer = plain[operation.operationName ?? '']
+            return answer ? of({ data: answer.data }) : NEVER
+          }),
+        )
+      },
+    }),
+  ],
+  beforeEach: () => {
+    line.cut = true
+    savePlace(window.location.pathname + window.location.search, 200)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const again = await within(canvasElement).findByRole('button', {
+      name: 'Try again',
+    })
+    line.cut = false
+    await userEvent.click(again)
     await listLoaded(canvasElement)
     const main = canvasElement.querySelector('main') as HTMLElement
     await waitFor(() => expect(main.scrollTop).toBe(200))

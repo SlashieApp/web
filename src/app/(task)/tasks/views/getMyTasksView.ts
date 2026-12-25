@@ -31,6 +31,6 @@ export function getMyTasksView({
   }
   if (hasMatches) return 'list'
   if (loading) return 'searching'
-  if (failed) return 'error'
+  if (failed) return 'searchFailed'
   return filtered ? 'noMatches' : 'list'
 }

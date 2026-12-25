@@ -100,13 +100,20 @@ function watchArrivals(target: Window) {
 
 if (typeof window !== 'undefined') watchArrivals(window)
 
+type PageState = {
+  /** Its rows are drawn, or it has said there are none. */
+  ready: boolean
+  /** A card says they couldn't load. */
+  failed: boolean
+}
+
 /**
  * Keeps a scroll pane's place by address, and puts the person back there when
  * they arrive by Back; any other arrival starts at the top. Give the ref to an
- * element inside the pane (the nearest scrolling ancestor), and `ready` once
- * its rows are drawn.
+ * element inside the pane (the nearest scrolling ancestor). A page that failed
+ * keeps the place it was going back to, so Try again still leads there.
  */
-export function usePlaceMemory(ready: boolean) {
+export function usePlaceMemory({ ready, failed }: PageState) {
   // The page as it arrived. `restore` is the place still to go back to: unset
   // until it is known whether this is a Back, null when there is none.
   const arrival = useRef<{
@@ -135,7 +142,8 @@ export function usePlaceMemory(ready: boolean) {
       }
       let frame = 0
       const takeOver = (event: Event) => {
-        if (isSideways(event)) return
+        // What they press on the failure card is its Try again, not the page.
+        if (failed || isSideways(event)) return
         cancelAnimationFrame(frame)
         place.restore = null
         // Where they are as they act: the tap that leaves the page is one.
@@ -162,7 +170,7 @@ export function usePlaceMemory(ready: boolean) {
           }
         }
         const target = place.restore
-        if (target === null || !ready) return
+        if (target === null || !ready || failed) return
         until ||= performance.now() + SETTLE_MS
         pane.scrollTop = target
         const there = Math.abs(pane.scrollTop - target) < 1
@@ -179,6 +187,6 @@ export function usePlaceMemory(ready: boolean) {
         }
       }
     },
-    [ready],
+    [ready, failed],
   )
 }

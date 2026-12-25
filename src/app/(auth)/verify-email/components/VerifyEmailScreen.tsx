@@ -14,6 +14,7 @@ import {
 import authBag from '@/app/(auth)/components/i11n.json'
 import { AuthAlert } from '@/app/(auth)/components/ui/AuthAlert'
 import { AuthCard } from '@/app/(auth)/components/ui/AuthCard'
+import { isNetworkFailure } from '@/app/(auth)/helpers/authMessages'
 import { getSafeNextPath } from '@/app/(auth)/helpers/authRedirect'
 import { useResendVerificationEmail } from '@/app/(auth)/helpers/useResendVerificationEmail'
 import { useUserStore } from '@/app/(auth)/store/user'
@@ -29,10 +30,22 @@ import { Button, FormStack, Link } from '@ui'
 import VerifyEmail from '../graphql/VerifyEmail.gql'
 import bag from '../i11n.json'
 
-type VerifyState = 'verifying' | 'verified' | 'invalidLink' | 'failed'
-type VerifyFailure = 'expired' | 'emailMismatch' | 'emailInUse' | 'failed'
+type VerifyState =
+  | 'verifying'
+  | 'verified'
+  | 'invalidLink'
+  | 'failed'
+  // Try again was pressed: the failed card stays, with its button busy.
+  | 'retrying'
+type VerifyFailure =
+  | 'offline'
+  | 'expired'
+  | 'emailMismatch'
+  | 'emailInUse'
+  | 'failed'
 
 function verifyFailureFor(error: unknown): VerifyFailure {
+  if (isNetworkFailure(error)) return 'offline'
   const code = getGraphQLErrorCode(error)
   if (code === 'INVALID_OR_EXPIRED_VERIFICATION') return 'expired'
   if (code === 'EMAIL_MISMATCH') return 'emailMismatch'
@@ -111,6 +124,17 @@ export function VerifyEmailScreen() {
     [runVerify, token],
   )
 
+  const retry = () => {
+    setState('retrying')
+    void runVerify()
+  }
+
+  const failureLines: Record<VerifyFailure, string> = {
+    ...t.messages,
+    offline: shared.messages.networkError,
+    expired: t.errorDescription,
+  }
+
   const signedIn = Boolean(getAuthToken())
   const resendAction = signedIn ? (
     <Button
@@ -168,14 +192,25 @@ export function VerifyEmailScreen() {
           tone="danger"
           // Only a used-up link is "expired": a lost connection says so instead.
           title={failure === 'expired' ? t.errorTitle : t.failedTitle}
-          description={
-            failure === 'expired' ? t.errorDescription : t.messages[failure]
-          }
+          description={failureLines[failure]}
         >
           {/* Form spacing (FE-481): 24 under the header, the alert, then 20 to the button. */}
           <FormStack>
-            {resendAlert}
-            {resendAction}
+            {failure === 'offline' ? (
+              <Button
+                w="full"
+                size="form"
+                loading={state === 'retrying'}
+                onClick={retry}
+              >
+                {t.retry}
+              </Button>
+            ) : (
+              <>
+                {resendAlert}
+                {resendAction}
+              </>
+            )}
           </FormStack>
         </AuthCard>
       )}

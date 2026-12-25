@@ -54,16 +54,32 @@ async function expectShown(find: () => HTMLElement[]) {
 
 /** The phone's row stands at this task: its card is picked and in the middle. */
 async function expectRowAt(canvasElement: HTMLElement, title: string) {
-  await waitFor(() => {
-    const card = within(canvasElement)
-      .queryAllByLabelText(`${title}. View task details.`)
-      .find((el) => el.checkVisibility())
-    expect(card).toHaveAttribute('aria-current', 'true')
-    const box = card?.getBoundingClientRect() ?? new DOMRect()
-    expect(
-      Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
-    ).toBeLessThan(2)
-  })
+  await waitFor(
+    () => {
+      const card = within(canvasElement)
+        .queryAllByLabelText(`${title}. View task details.`)
+        .find((el) => el.checkVisibility())
+      expect(card).toHaveAttribute('aria-current', 'true')
+      const box = card?.getBoundingClientRect() ?? new DOMRect()
+      expect(
+        Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
+      ).toBeLessThan(2)
+    },
+    // The row slides to its card, slower on a busy machine.
+    { timeout: 3000 },
+  )
+}
+
+/** Phone: the field on the map opens the sheet, and its own takes the words. */
+async function searchOnPhone(canvasElement: HTMLElement, words: string) {
+  await userEvent.click(
+    within(canvasElement).getByRole('textbox', { name: 'Search a task' }),
+  )
+  const field = await within(canvasElement.ownerDocument.body).findByRole(
+    'searchbox',
+    { name: 'Search a task' },
+  )
+  await userEvent.type(field, words)
 }
 
 /** The address the screen opens on. */
@@ -153,6 +169,20 @@ export const DesktopLoadFailed: Story = {
   },
 }
 
+/** Laptop: a second search that fails leaves none of the first one's tasks (FE-746). */
+export const DesktopSearchFailed: Story = {
+  ...desktop,
+  decorators: [withTaskBrowseQuery({ query: 'refreshFailed' })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() => canvas.queryAllByText(storyBrowseTasks[0].title))
+    await userEvent.type(canvas.getByRole('searchbox'), 'tap')
+    await canvas.findByRole('button', { name: 'Try again' }, { timeout: 3000 })
+    await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
+    await expect(canvas.queryByText(/\d+ tasks? /)).toBeNull()
+  },
+}
+
 /**
  * A shared link, and a search gone back to: the centre, radius, words, date and
  * budget come from the URL.
@@ -225,14 +255,7 @@ export const MobileNewSearchStartsAtFirstCard: Story = {
   beforeEach: backFromTheThirdTask,
   play: async ({ canvasElement }) => {
     await expectRowAt(canvasElement, storyBrowseTasks[2].title)
-    await userEvent.click(
-      within(canvasElement).getByRole('textbox', { name: 'Search a task' }),
-    )
-    const field = await within(canvasElement.ownerDocument.body).findByRole(
-      'searchbox',
-      { name: 'Search a task' },
-    )
-    await userEvent.type(field, 'tap')
+    await searchOnPhone(canvasElement, 'tap')
     await expectRowAt(canvasElement, storyBrowseTasks[0].title)
   },
 }
@@ -269,6 +292,32 @@ export const MobileLoadFailed: Story = {
     await expectShown(() =>
       canvas.queryAllByRole('button', { name: 'Try again' }),
     )
+  },
+}
+
+/**
+ * Phone: a second search that fails. The row says so, with Try again: the first
+ * search's cards would look like its answer (FE-746).
+ */
+export const MobileSearchFailed: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery({ query: 'refreshFailed' })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expectShown(() => canvas.queryAllByText(storyBrowseTasks[0].title))
+    await searchOnPhone(canvasElement, 'tap')
+    const page = within(canvasElement.ownerDocument.body)
+    const sheet = await page.findByRole('dialog')
+    await within(sheet).findByRole(
+      'button',
+      { name: 'Try again' },
+      { timeout: 3000 },
+    )
+    await userEvent.keyboard('{Escape}')
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'Try again' }),
+    )
+    await expect(canvas.queryByText(storyBrowseTasks[0].title)).toBeNull()
   },
 }
 

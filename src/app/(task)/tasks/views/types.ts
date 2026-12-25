@@ -5,6 +5,7 @@
 export type MyTasksView =
   | 'loading'
   | 'searching'
+  | 'searchFailed'
   | 'error'
   | 'empty'
   | 'emptyWorker'
