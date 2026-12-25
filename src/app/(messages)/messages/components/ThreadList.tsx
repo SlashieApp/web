@@ -360,29 +360,57 @@ function InboxSearch({ t }: { t: Copy }) {
 const SEARCH_SETTLES_MS = 500
 
 /**
- * What a screen reader hears of a search or a filter (FE-747): that nothing
- * matches, once it has settled. Always in the page, since a region that
- * arrives with its words is often not read. Quiet while typing, and when a new
- * message changes the list.
+ * What a screen reader hears of a search or a filter (FE-747): how many
+ * conversations match, once it has settled. Always in the page, since a region
+ * that arrives with its words is often not read. It empties while typing, so
+ * the same number is heard again, and when a new message changes the number.
  */
-function InboxResultStatus({ noMatches, t }: { noMatches: boolean; t: Copy }) {
+function InboxResultStatus({
+  count,
+  t,
+}: {
+  /** The rows the list shows, or null while it can't say. */
+  count: number | null
+  t: Copy
+}) {
   const { searchText, filter } = useInboxSearch()
-  const [settledEmpty, setSettledEmpty] = useState(false)
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a new search or filter settles, not a change in the threads
+  const active = filter !== 'all' || searchText.trim() !== ''
+  const search = `${filter} ${searchText}`
+  const [settled, setSettled] = useState<{
+    search: string
+    count: number
+  } | null>(null)
+  // For the timer: a message can change the number while the typing pauses.
+  const countRef = useRef(count)
   useEffect(() => {
-    const timer = setTimeout(
-      () => setSettledEmpty(noMatches),
-      SEARCH_SETTLES_MS,
-    )
+    countRef.current = count
+  }, [count])
+
+  useEffect(() => {
+    if (!active) return
+    const timer = setTimeout(() => {
+      const found = countRef.current
+      if (found !== null) setSettled({ search, count: found })
+    }, SEARCH_SETTLES_MS)
     return () => clearTimeout(timer)
-  }, [searchText, filter])
-  // Something matches again: the next time nothing does has to settle too.
-  if (settledEmpty && !noMatches) setSettledEmpty(false)
+  }, [active, search])
+  // Another search or another number: quiet until the next one settles.
+  if (settled && (settled.search !== search || settled.count !== count)) {
+    setSettled(null)
+  }
+
+  let words = ''
+  if (settled?.count === 0) words = t.inbox.noMatchTitle
+  else if (settled) {
+    words = formatMessage(
+      settled.count === 1 ? t.inbox.matchOne : t.inbox.matchMany,
+      { count: settled.count },
+    )
+  }
 
   return (
     <VisuallyHidden aria-live="polite" data-inbox-status="">
-      {settledEmpty && noMatches ? t.inbox.noMatchTitle : ''}
+      {words}
     </VisuallyHidden>
   )
 }
@@ -458,7 +486,12 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
           {t.title}
         </Heading>
         {search ? <InboxSearch t={t} /> : null}
-        <InboxResultStatus noMatches={body === 'noMatches'} t={t} />
+        <InboxResultStatus
+          count={
+            body === 'list' || body === 'noMatches' ? matches.length : null
+          }
+          t={t}
+        />
       </Stack>
       <Box
         flex={1}
