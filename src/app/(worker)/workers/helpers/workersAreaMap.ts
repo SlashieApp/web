@@ -1,5 +1,6 @@
-import type { Map as MapboxMap } from 'mapbox-gl'
+import type { MapOptions, Map as MapboxMap } from 'mapbox-gl'
 
+import { FINGER_POINTER_MQ } from '@/app/(stepflow)/tasks/create/helpers/mapGestures'
 import {
   syncZoneCircle,
   zoneCirclePolygon,
@@ -70,6 +71,8 @@ export function createWorkersAreaMapController(args: {
   lng: number
   radiusMiles: number
   themeMode: 'light' | 'dark'
+  /** Mapbox's gesture hints in the reader's words. */
+  locale: MapOptions['locale']
   onMapReady?: () => void
 }): WorkersAreaMapController {
   let cancelled = false
@@ -94,6 +97,8 @@ export function createWorkersAreaMapController(args: {
         center: [lng, lat],
         zoom: 11,
         attributionControl: false,
+        cooperativeGestures: window.matchMedia(FINGER_POINTER_MQ).matches,
+        locale: args.locale,
       })
       m.scrollZoom.disable()
       map = m

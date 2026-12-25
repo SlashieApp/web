@@ -56,7 +56,7 @@
       "fixFields": "Some details need fixing. We’ve highlighted them.",
       "photosFailed": "Saved, but {count} photos didn’t upload",
       "photoFailed": "Saved, but 1 photo didn’t upload",
-      "photosFailedBody": "Try adding them again from Edit task."
+      "photosFailedBody": "You can add them to your task now or later."
     }
   },
   "zh_hk": {
@@ -116,7 +116,7 @@
       "fixFields": "部分資料需要修改，已為你標示出來。",
       "photosFailed": "已儲存，但有 {count} 張相片未能上載",
       "photoFailed": "已儲存，但有 1 張相片未能上載",
-      "photosFailedBody": "請在編輯任務中再加入一次。"
+      "photosFailedBody": "你可以現在或稍後把相片加到任務。"
     }
   }
 }

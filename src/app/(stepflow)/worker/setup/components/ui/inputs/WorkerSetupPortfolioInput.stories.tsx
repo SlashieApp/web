@@ -84,6 +84,17 @@ export const RemovePhoto: Story = {
     )
     await expect(canvas.getByText('2 of 12')).toBeVisible()
     await expect(canvas.getAllByRole('img')).toHaveLength(2)
+    // The focus is on the photo now second, then on the one before (FE-749).
+    const second = () => canvas.getByRole('button', { name: 'Remove photo 2' })
+    await expect(second()).toHaveFocus()
+    await userEvent.click(second())
+    await expect(
+      canvas.getByRole('button', { name: 'Remove photo 1' }),
+    ).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await expect(
+      canvas.getByRole('button', { name: 'Add photos' }),
+    ).toHaveFocus()
   },
 }
 
@@ -131,6 +142,9 @@ export const RemoveOldLink: Story = {
     await expect(
       canvas.queryByText('Links are no longer shown on your profile'),
     ).toBeNull()
+    await expect(
+      canvas.getByRole('button', { name: 'Add photos' }),
+    ).toHaveFocus()
   },
 }
 

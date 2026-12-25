@@ -7,6 +7,7 @@ import { LuLocateFixed, LuSearch, LuX } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFocusRing, touchTargetCss } from '@/theme/styles'
+import { isComposing } from '@/utils/isComposing'
 
 import {
   useTaskBrowseData,
@@ -173,7 +174,7 @@ export function TaskSearchBase({
       value={value}
       onChange={(e) => onValueChange(e.target.value)}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Enter') return
+        if (e.key !== 'Enter' || isComposing(e)) return
         e.preventDefault()
         onCommit()
       }}

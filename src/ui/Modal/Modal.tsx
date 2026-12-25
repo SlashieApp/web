@@ -241,6 +241,11 @@ export type ModalProps = {
   /** Hide default footer (use for custom footers in children). */
   hideFooter?: boolean
   footer?: ReactNode
+  /**
+   * Where the focus goes as it closes, for a dialog with no control to go back
+   * to. Left out, it goes back to the one that opened it.
+   */
+  finalFocusEl?: () => HTMLElement | null
 }
 
 export function Modal({
@@ -263,6 +268,7 @@ export function Modal({
   onBack,
   hideFooter = false,
   footer,
+  finalFocusEl,
 }: ModalProps) {
   const t = useI11n(bag)
   const showFooter = !hideFooter && (footer != null || submitLabel != null)
@@ -511,6 +517,7 @@ export function Modal({
       open={open}
       ids={describedBy ? { description: descriptionId } : undefined}
       onOpenChange={(details: { open: boolean }) => onOpenChange(details.open)}
+      finalFocusEl={finalFocusEl}
       placement="center"
       motionPreset="none"
       scrollBehavior="inside"

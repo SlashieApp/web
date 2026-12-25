@@ -7,6 +7,7 @@ import { LuImagePlus, LuX } from 'react-icons/lu'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { formHelperTextStyle, sdlFocusRing } from '@/theme/styles'
+import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
 import {
   AddPhotoTile,
   Badge,
@@ -186,7 +187,12 @@ export function CreateTaskVisualsSection({
           {/* A photo's remove button hangs 8 above it, so with photos the
               row starts 8 lower: the buttons, not the tiles, are the block's
               visible top, `labelToControl` under the text above. */}
-          <Wrap gap={3} align="flex-start" pt={count > 0 ? 2 : 0}>
+          <Wrap
+            gap={3}
+            align="flex-start"
+            pt={count > 0 ? 2 : 0}
+            data-focus-group=""
+          >
             {existingImageUrls.map((src, i) => (
               <PhotoThumb
                 key={src}
@@ -219,7 +225,10 @@ export function CreateTaskVisualsSection({
                     right={-2}
                     bg="bg.surface"
                     boxShadow="e2"
-                    onClick={() => onRemoveFile(i)}
+                    data-focus-item="photo"
+                    onClick={(event) =>
+                      removeKeepingFocus(event, () => onRemoveFile(i))
+                    }
                   >
                     <LuX aria-hidden />
                   </IconButton>
@@ -236,6 +245,7 @@ export function CreateTaskVisualsSection({
                 {(trigger) => (
                   <AddPhotoTile
                     {...trigger}
+                    data-focus-add=""
                     tileSize={THUMB}
                     icon={<LuImagePlus size={20} aria-hidden />}
                     label={f.addPhotos}

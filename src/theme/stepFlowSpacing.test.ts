@@ -147,7 +147,7 @@ describe('sections and fields', () => {
     // Task categories are pins with an Others pin that opens the field
     // (24 Nov redesign): pins 8 apart, the field 8 below them, no add row.
     const categories = SURFACES.CreateTaskCategoriesInput
-    expect(categories).toContain('<Wrap gap="form.alternativesGap">')
+    expect(categories).toContain('<Wrap gap="form.alternativesGap"')
     expect(categories).toContain('spaceAbove="form.labelToControl"')
     expect(categories).not.toContain('<Button')
     expect(SURFACES.WorkerSetupBioComposer).toContain(

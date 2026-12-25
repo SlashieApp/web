@@ -13,6 +13,7 @@ import {
   sdlFocusRing,
   touchTargetCss,
 } from '@/theme/styles'
+import { isComposing } from '@/utils/isComposing'
 import { Button, Input, Slider } from '@ui'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
@@ -93,7 +94,7 @@ export function WorkersAreaInput() {
         setAreaLocationInput(e.target.value)
       }}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Enter') return
+        if (e.key !== 'Enter' || isComposing(e)) return
         e.preventDefault()
         commit()
       }}

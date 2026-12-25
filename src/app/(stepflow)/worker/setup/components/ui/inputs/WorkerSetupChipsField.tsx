@@ -6,6 +6,8 @@ import { LuPlus, LuX } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { sdlFocusRing, sdlMotion } from '@/theme/styles'
+import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
+import { isComposing } from '@/utils/isComposing'
 import { Button, FormField, Input, formControlRootProps } from '@ui'
 
 import {
@@ -16,6 +18,7 @@ import {
 
 /** Copy for one chip list (setup bag `skills` or `qualifications`). */
 export type ChipsFieldCopy = {
+  label: string
   placeholder: string
   add: string
   addItem: string
@@ -113,7 +116,16 @@ export function WorkerSetupChipsField({
 
   return (
     <FormField label={label} helperText={helperText} errorText={errorText}>
-      <Stack gap="form.labelToControl" w="full">
+      {/* Holds the focus when a tapped chip leaves none beside it. */}
+      <Stack
+        as="fieldset"
+        gap="form.labelToControl"
+        w="full"
+        minW={0}
+        aria-label={copy.label}
+        tabIndex={-1}
+        data-focus-group=""
+      >
         {value.length > 0 ? (
           <Wrap gap="form.alternativesGap">
             {value.map((item) => (
@@ -121,7 +133,12 @@ export function WorkerSetupChipsField({
                 key={item}
                 type="button"
                 aria-label={formatMessage(copy.removeItem, { item })}
-                onClick={() => onChange(value.filter((v) => v !== item))}
+                data-focus-item="chosen"
+                onClick={(event) =>
+                  removeKeepingFocus(event, () =>
+                    onChange(value.filter((v) => v !== item)),
+                  )
+                }
                 {...chipStyles}
                 pr={3}
                 bg="status.success.soft"
@@ -149,11 +166,12 @@ export function WorkerSetupChipsField({
                 setDropped(null)
               }}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter') return
+                if (e.key !== 'Enter' || isComposing(e)) return
                 e.preventDefault()
                 commitDraft()
               }}
               placeholder={copy.placeholder}
+              data-focus-add=""
               disabled={atCap}
               rootProps={{ ...formControlRootProps, flex: 1 }}
             />
@@ -208,7 +226,11 @@ export function WorkerSetupChipsField({
                   key={item}
                   type="button"
                   aria-label={formatMessage(copy.addItem, { item })}
-                  onClick={() => add(item)}
+                  data-focus-item="suggestion"
+                  // A picked suggestion goes, like a removed chip.
+                  onClick={(event) =>
+                    removeKeepingFocus(event, () => add(item))
+                  }
                   {...chipStyles}
                   pl={3}
                   borderWidth="1px"

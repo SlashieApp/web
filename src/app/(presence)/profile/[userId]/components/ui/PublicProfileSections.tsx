@@ -9,12 +9,14 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { LuAward } from 'react-icons/lu'
 
 import { TaskCard } from '@/app/(task)/components/ui/TaskCard'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { sdlFocusRing } from '@/theme/styles'
 import { Avatar, Badge, Button, Card, RatingStars } from '@ui'
 
 import type {
@@ -112,6 +114,29 @@ function ShowAll({ label, onClick }: { label: string; onClick: () => void }) {
   )
 }
 
+/**
+ * A list's "Show all": the pressed button goes, so the focus moves to the
+ * first row it brings. `firstHidden` goes on that row.
+ */
+function useShowAll() {
+  const [all, setAll] = useState(false)
+  const row = useRef<HTMLElement | null>(null)
+  return {
+    all,
+    showAll: () => {
+      flushSync(() => setAll(true))
+      row.current?.focus({ preventScroll: true })
+    },
+    firstHidden: {
+      ref: (node: HTMLElement | null) => {
+        row.current = node
+      },
+      tabIndex: -1,
+      _focusVisible: sdlFocusRing,
+    },
+  }
+}
+
 function rowBorder(index: number) {
   return index === 0
     ? { pt: 0 }
@@ -138,7 +163,7 @@ export function ProfileSkillsSection({
   qualifications: readonly string[]
 }) {
   const t = useI11n(bag).sections
-  const [open, setOpen] = useState(false)
+  const { all: open, showAll, firstHidden } = useShowAll()
   if (skills.length + qualifications.length === 0) return null
   const visible = open ? skills : skills.slice(0, VISIBLE_SKILLS)
   const hidden = skills.length - visible.length
@@ -147,13 +172,14 @@ export function ProfileSkillsSection({
     <Card layout="section" heading={t.skills}>
       {skills.length > 0 ? (
         <HStack gap={2} flexWrap="wrap">
-          {visible.map((skill) => (
+          {visible.map((skill, index) => (
             <Badge
               key={skill}
               variant="neutral"
               shape="pill"
               size="lg"
               {...WRAPPING_BADGE}
+              {...(index === VISIBLE_SKILLS ? firstHidden : null)}
             >
               {skill}
             </Badge>
@@ -164,7 +190,7 @@ export function ProfileSkillsSection({
               variant="ghost"
               size="sm"
               aria-expanded={false}
-              onClick={() => setOpen(true)}
+              onClick={showAll}
             >
               {formatMessage(t.skillsMore, { count: hidden })}
             </Button>
@@ -210,7 +236,7 @@ function ProfileWorkSection({
   total: number
 }) {
   const t = useI11n(bag).sections
-  const [all, setAll] = useState(false)
+  const { all, showAll, firstHidden } = useShowAll()
   const visible = all ? jobs : jobs.slice(0, LIST_LIMIT)
   const count = Math.max(total, jobs.length)
 
@@ -226,7 +252,12 @@ function ProfileWorkSection({
     >
       <Stack gap={3}>
         {visible.map((job, index) => (
-          <Stack key={`${job.id}-${index}`} gap={0.5} {...rowBorder(index)}>
+          <Stack
+            key={`${job.id}-${index}`}
+            gap={0.5}
+            {...rowBorder(index)}
+            {...(index === LIST_LIMIT ? firstHidden : null)}
+          >
             <Text fontWeight={500} color="text.default">
               {job.title}
             </Text>
@@ -244,7 +275,7 @@ function ProfileWorkSection({
       {jobs.length > visible.length ? (
         <ShowAll
           label={formatMessage(t.showAllJobs, { count: jobs.length })}
-          onClick={() => setAll(true)}
+          onClick={showAll}
         />
       ) : null}
     </Card>
@@ -253,7 +284,7 @@ function ProfileWorkSection({
 
 function ProfileReviewsSection({ model }: { model: PublicProfileModel }) {
   const t = useI11n(bag).sections
-  const [all, setAll] = useState(false)
+  const { all, showAll, firstHidden } = useShowAll()
   const reviews = model.reviews
   const visible = all ? reviews : reviews.slice(0, LIST_LIMIT)
   const count = model.ratingCount
@@ -302,13 +333,14 @@ function ProfileReviewsSection({ model }: { model: PublicProfileModel }) {
       )}
       {visible.length > 0 ? (
         <Stack gap={3}>
-          {visible.map((review) => (
+          {visible.map((review, index) => (
             <Stack
               key={review.id}
               gap={1}
               pt={3}
               borderTopWidth="1px"
               borderColor="border.default"
+              {...(index === LIST_LIMIT ? firstHidden : null)}
             >
               <HStack gap={3} align="center">
                 <Avatar
@@ -354,7 +386,7 @@ function ProfileReviewsSection({ model }: { model: PublicProfileModel }) {
       {reviews.length > visible.length ? (
         <ShowAll
           label={formatMessage(t.showAllReviews, { count: reviews.length })}
-          onClick={() => setAll(true)}
+          onClick={showAll}
         />
       ) : null}
     </Card>
