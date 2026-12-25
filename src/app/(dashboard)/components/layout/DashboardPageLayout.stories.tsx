@@ -1,8 +1,9 @@
 import { Box, Stack, Text } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import type { ReactNode } from 'react'
+import { usePathname } from '@storybook/nextjs-vite/navigation.mock'
+import { type ReactNode, useState } from 'react'
 import { LuInfo, LuUser } from 'react-icons/lu'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe, storyWorkerMe } from '@/app/(auth)/helpers/authStoryFixtures'
@@ -200,6 +201,53 @@ export const ZhHk: Story = {
     const open = within(canvasElement).getByRole('link', { name: '方案與帳單' })
     await expect(open).toHaveAttribute('aria-current', 'page')
     await expect(open).toHaveAttribute('href', '/zh-hk/billing')
+  },
+}
+
+/** Story-only: a button that moves the address on, as a section link does. */
+function Sections() {
+  const [path, setPath] = useState('/profile')
+  usePathname.mockImplementation(() => path)
+  return (
+    <>
+      <button type="button" onClick={() => setPath('/account')}>
+        Go to Account
+      </button>
+      <DashboardPageLayout>
+        <PageLayoutBody>
+          <Text>Body of {path}</Text>
+        </PageLayoutBody>
+      </DashboardPageLayout>
+    </>
+  )
+}
+
+/**
+ * The first body is just there; the one that replaces it fades in with a small
+ * rise, under a top that stays.
+ */
+export const SwitchingSections: Story = {
+  decorators: [withSession({ me: storyWorkerMe() })],
+  beforeEach: () => () => {
+    usePathname.mockRestore()
+  },
+  render: () => <Sections />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const heading = await canvas.findByRole('heading', { level: 1 })
+    const running = (text: string) =>
+      canvas
+        .getByText(text)
+        .closest('[data-page-layout-column]')
+        ?.parentElement?.getAnimations() ?? []
+    await expect(running('Body of /profile')).toEqual([])
+    await userEvent.click(canvas.getByRole('button', { name: 'Go to Account' }))
+    const [swap] = running('Body of /account') as CSSAnimation[]
+    await expect(swap?.animationName).toBe('thread-body-in')
+    await expect((swap?.effect as KeyframeEffect).getKeyframes()).toHaveLength(
+      2,
+    )
+    await expect(canvas.getByRole('heading', { level: 1 })).toBe(heading)
   },
 }
 

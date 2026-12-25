@@ -324,11 +324,12 @@ export const OpenState: Story = {
     if (trigger.getAttribute('aria-expanded') !== 'true') {
       await userEvent.click(trigger)
     }
-    await expect(
-      await within(canvasElement.ownerDocument.body).findByRole('menuitem', {
-        name: 'Profile',
-      }),
-    ).toBeVisible()
+    const profile = await within(canvasElement.ownerDocument.body).findByRole(
+      'menuitem',
+      { name: 'Profile' },
+    )
+    // The menu fades in: it is seen once it has started.
+    await waitFor(() => expect(profile).toBeVisible())
     // A dropdown panel is 16px, and `e3` carries its own 1px ring, so it has
     // no border of its own.
     const panel = canvasElement.ownerDocument.getElementById(
@@ -777,6 +778,42 @@ export const MobileDrawerSpacing: Story = {
     await expect(textLeft(rows[0] as Element)).toBeGreaterThan(
       title.getBoundingClientRect().left,
     )
+  },
+}
+
+/** The menu drops in and fades; a centred panel stays centred while it does. */
+export const Entrance: Story = {
+  ...desktop1280,
+  render: () => (
+    <Box display="flex" justifyContent="center" py={6} minH="180px">
+      <Dropdown
+        align="center"
+        contentLabel="Task options"
+        trigger={
+          <Button size="sm" variant="secondary">
+            More
+          </Button>
+        }
+      >
+        <PlainRows />
+      </Dropdown>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const trigger = within(canvasElement).getByRole('button', { name: 'More' })
+    await userEvent.click(trigger)
+    const panel = panelOf(trigger)
+    const [entrance] = panel.getAnimations()
+    if (!entrance) throw new Error('No entrance animation')
+    entrance.pause()
+    entrance.currentTime = 0
+    await expect(getComputedStyle(panel).opacity).toBe('0')
+    const at = panel.getBoundingClientRect()
+    const from = trigger.getBoundingClientRect()
+    await expect(
+      Math.abs(at.left + at.width / 2 - (from.left + from.width / 2)),
+    ).toBeLessThan(4)
+    entrance.finish()
   },
 }
 

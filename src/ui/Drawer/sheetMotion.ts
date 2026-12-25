@@ -1,3 +1,5 @@
+import { sdlMotion } from '@/theme/styles'
+
 import type { DrawerPlacement } from './Drawer'
 
 /** Fraction of travel past which a gentle release dismisses. */
@@ -35,8 +37,23 @@ export type SheetAxis = {
 }
 
 export type SheetTransition =
-  | { type: 'snap' }
   | { type: 'spring'; bounce: number; duration: number }
+  | {
+      type: 'tween'
+      duration: number
+      ease: 'linear' | [number, number, number, number]
+    }
+
+/** A motion token (`200ms`) in the seconds Motion counts in. */
+const seconds = (duration: string) => Number.parseFloat(duration) / 1000
+
+/** An easing token (`cubic-bezier(…)`) as Motion's four numbers. */
+function bezier(easing: string): [number, number, number, number] {
+  const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = (
+    easing.match(/-?[\d.]+/g) ?? []
+  ).map(Number)
+  return [x1, y1, x2, y2]
+}
 
 export function sheetAxis(
   placement: DrawerPlacement,
@@ -124,13 +141,31 @@ export function resolveSheetSettle(input: {
 /**
  * Motion maps `bounce: 0` to damping ratio 1 (critically damped — no overshoot).
  * A positive bounce is underdamped and reserved for flicks.
- * Reduced motion snaps; it does not spring.
+ *
+ * `dismissed`: closed with no drag (Escape, the X, the scrim, a button). There
+ * is no finger to follow, so it leaves on a short tween and the page is free
+ * again at once. Reduced motion: a short linear tween, which the sheet spends
+ * fading where it is.
  */
 export function sheetTransition(
   flick: boolean,
   reducedMotion: boolean,
+  dismissed = false,
 ): SheetTransition {
-  if (reducedMotion) return { type: 'snap' }
+  if (reducedMotion) {
+    return {
+      type: 'tween',
+      duration: seconds(sdlMotion.duration.base),
+      ease: 'linear',
+    }
+  }
+  if (dismissed) {
+    return {
+      type: 'tween',
+      duration: seconds(sdlMotion.duration.moderate),
+      ease: bezier(sdlMotion.easing.accelerate),
+    }
+  }
   if (flick) {
     return {
       type: 'spring',

@@ -80,12 +80,7 @@ const indeterminateAnimation = {
   insetBlock: 0,
   insetInline: 0,
   transformOrigin: 'left center',
-  animation: `sdl-progress-indeterminate 1.2s ${sdlMotion.easing.standard} infinite`,
-  '@keyframes sdl-progress-indeterminate': {
-    '0%': { transform: 'scaleX(0.15) translateX(0%)' },
-    '50%': { transform: 'scaleX(0.45) translateX(120%)' },
-    '100%': { transform: 'scaleX(0.15) translateX(560%)' },
-  },
+  animation: 'sdl-progress-indeterminate 1.2s linear infinite',
   '@media (prefers-reduced-motion: reduce)': {
     animation: 'none',
     transform: 'scaleX(0.4)',

@@ -32,18 +32,14 @@ import {
 } from '../Drawer'
 
 /**
- * SDL popover surface. Reduced-motion safe: animates transform/opacity only and
- * the `@media (prefers-reduced-motion: reduce)` clause disables the enter motion.
+ * SDL popover surface: it drops in and fades (the keyframes are in the theme).
+ * Reduced motion: the fade only.
  */
 const sdlPanelMotion = {
   transformOrigin: 'top',
   animation: `sdl-dropdown-in ${sdlMotion.duration.moderate} ${sdlMotion.easing.decelerate}`,
-  '@keyframes sdl-dropdown-in': {
-    from: { opacity: 0, transform: 'translateY(-4px) scale(0.98)' },
-    to: { opacity: 1, transform: 'translateY(0) scale(1)' },
-  },
   '@media (prefers-reduced-motion: reduce)': {
-    animation: 'none',
+    animation: `fade-in ${sdlMotion.duration.base} linear`,
   },
 } as const
 
@@ -75,6 +71,7 @@ const PANEL_MAX_H = 'calc({sizes.screen} - 88px)'
 /**
  * Exit motion — mirrors the enter keyframes as a transition back to hidden.
  * `alignTransform` preserves alignment transforms (e.g. centered panels).
+ * Reduced motion: the fade only.
  */
 function sdlPanelExit(alignTransform = '') {
   return {
@@ -85,7 +82,8 @@ function sdlPanelExit(alignTransform = '') {
     transitionDuration: sdlMotion.duration.base,
     transitionTimingFunction: sdlMotion.easing.accelerate,
     '@media (prefers-reduced-motion: reduce)': {
-      transition: 'none',
+      transform: alignTransform || 'none',
+      transitionProperty: 'opacity',
     },
   } as const
 }
