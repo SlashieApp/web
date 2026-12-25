@@ -222,6 +222,8 @@ export type TaskBrowseInitialState = {
   budget?: BrowseBudgetFilter | null
   /** Picked once its results are in, if it is still among them. */
   selectedTaskId?: string | null
+  /** The phone's list is open over the map from the start. */
+  listOpen?: boolean
 }
 
 type TaskBrowseProviderProps = {
@@ -303,7 +305,9 @@ export function TaskBrowseProvider({
     () => MOBILE_MAP_CENTER_LEFT_INSET_PX,
   )
 
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const [isFilterOpen, setIsFilterOpen] = useState(
+    initialStateRef.current?.listOpen ?? false,
+  )
   const [searchThisAreaUi, setSearchThisAreaUi] =
     useState<SearchThisAreaButtonProps>({
       visible: false,

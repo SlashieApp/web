@@ -9,11 +9,13 @@ import {
   readListHref,
   readSearchPick,
   rememberListHref,
+  rememberListOpen,
   rememberSearchPick,
   taskDetailBackHref,
   taskDetailHrefFromBrowse,
   taskDetailHrefFromMyTasks,
   taskIdFromDetailPath,
+  wasListOpen,
 } from './openTaskDetailFromBrowse'
 
 describe('isSearchBrowsePath', () => {
@@ -173,13 +175,33 @@ describe('the lists as they were left', () => {
     expect(readSearchPick()).toBeNull()
 
     rememberSearchPick('task-3')
+    rememberListOpen(true)
     forgetListHrefs()
     expect(kept.size).toBe(0)
+  })
+
+  it('knows they left from the phone’s list, whatever is picked since (FE-746)', () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    })
+    expect(wasListOpen()).toBe(false)
+    rememberListOpen(true)
+    // The row under the list goes on picking by itself.
+    rememberSearchPick('task-3')
+    expect(wasListOpen()).toBe(true)
+    rememberListOpen(false)
+    expect(wasListOpen()).toBe(false)
+    expect(readSearchPick()).toBe('task-3')
   })
 
   it('does without storage where it is blocked', () => {
     vi.stubGlobal('sessionStorage', undefined)
     expect(() => rememberSearchPick('task-3')).not.toThrow()
+    expect(() => rememberListOpen(true)).not.toThrow()
     expect(readSearchPick()).toBeNull()
+    expect(wasListOpen()).toBe(false)
   })
 })

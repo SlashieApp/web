@@ -3,7 +3,7 @@
 import { Box, Portal, Stack, VisuallyHidden } from '@chakra-ui/react'
 import { Button } from '@ui'
 import { motion } from 'motion/react'
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { LIST_ENTER, listEnterDelay } from '@/app/(task)/helpers/listEnter'
@@ -15,7 +15,7 @@ import { captureSearchCardImpression } from '@/app/(task)/search/components/anal
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { SHORT_MQ } from '@/theme/breakpoints'
-import { usePlaceMemory } from '@/utils/usePlaceMemory'
+import { isGoingBack, usePlaceMemory } from '@/utils/usePlaceMemory'
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
 import { formatTasksListTitle } from '../../../search/helpers/searchResultsListTitle'
 import searchBag from '../../../search/i11n.json'
@@ -60,6 +60,29 @@ const withSheet = {
     ...hiddenScrollbarCss,
     [SHORT_SHEET]: { h: 'auto', maxH: 'none', overflowY: 'visible' },
   },
+}
+
+const CARD_BUTTON = '[data-task-card-activate]'
+
+/**
+ * By Back the phone's sheet is open with nothing pressed, and a dialog would
+ * give the focus to its first control, Close: it has by the time results that
+ * had to be loaded are here. It belongs on the card they opened: a keyboard and
+ * a screen reader go on from there.
+ */
+function focusOpenedCard(card: HTMLElement) {
+  if (!isGoingBack()) return
+  const at = document.activeElement
+  const untouched =
+    at === document.body || at?.matches('[data-part="close-trigger"]')
+  if (!untouched) return
+  card.querySelector<HTMLElement>(CARD_BUTTON)?.focus({ preventScroll: true })
+}
+
+/** The card they opened has the focus: after a turn of the phone, in view too. */
+function centreOpenedCard() {
+  const at = document.activeElement
+  if (at?.matches(CARD_BUTTON)) at.scrollIntoView({ block: 'center' })
 }
 
 /**
@@ -109,7 +132,7 @@ function ResultsAnnouncer() {
  * Search results, nearest first (FE-201). Desktop: the first tap highlights
  * the pin, the second opens the task, and each card shows its pin's price
  * (FE-703). In the mobile sheet (`onOpenTask`), tapping a card opens the task
- * straight away (FE-263).
+ * straight away (FE-263). Back finds either list where it was left (FE-746).
  */
 export function TaskList({
   header,
@@ -161,13 +184,22 @@ export function TaskList({
     },
     [resultsSearchKey],
   )
+  const [byBack] = useState(isGoingBack)
+  // The laptop's list is on the page too, out of sight: the sheet's has a place
+  // of its own.
   const placeRef = usePlaceMemory({
     ready: !isInitialTasksLoad,
     failed: showError && filteredSorted.length === 0,
+    name: sheetMode ? 'sheet' : undefined,
+    onTurned: sheetMode ? centreOpenedCard : undefined,
   })
   // A pick brings its card into view once, not each time the list draws again.
-  // The sheet opens at the picked card; the page's place is `placeRef`'s.
-  const shownPickRef = useRef(sheetMode ? null : selectedTaskSelectionToken)
+  // In the sheet only the pick it opens at counts: the row under it goes on
+  // picking by itself. By Back the place is `placeRef`'s, as the page's is.
+  const pick = sheetMode ? 'opening' : selectedTaskSelectionToken
+  const shownPickRef = useRef<typeof pick | null>(
+    sheetMode && !byBack ? null : pick,
+  )
 
   const scrollTaskCardIntoView = useCallback(
     (taskId: string) => {
@@ -205,7 +237,7 @@ export function TaskList({
   const handleActivateTask = (taskId: string) => {
     if (onOpenTask) {
       onOpenTask()
-      openTaskDetail(taskId, 'list')
+      openTaskDetail(taskId, 'list', true)
       return
     }
     if (selectedTaskId === taskId) {
@@ -230,7 +262,8 @@ export function TaskList({
             )
             // Reverse morph needs this card opaque in the same commit as
             // the back navigation. An enter fade would snapshot a ghost.
-            const skipEnter = taskHandoffFor(task.id) !== null
+            // By Back the whole list stands there, as it was left.
+            const skipEnter = taskHandoffFor(task.id) !== null || isGoingBack()
             return (
               <Box
                 key={task.id}
@@ -253,6 +286,9 @@ export function TaskList({
                     ref={(node: HTMLDivElement | null) => {
                       if (node) cardRefs.current.set(task.id, node)
                       else cardRefs.current.delete(task.id)
+                      if (node && sheetMode && task.id === selectedTaskId) {
+                        focusOpenedCard(node)
+                      }
                       if (node && !seenImpressionsRef.current.has(task.id)) {
                         seenImpressionsRef.current.add(task.id)
                         captureSearchCardImpression(task.id, 'list')
@@ -260,9 +296,9 @@ export function TaskList({
                       if (
                         node &&
                         task.id === selectedTaskId &&
-                        shownPickRef.current !== selectedTaskSelectionToken
+                        shownPickRef.current !== pick
                       ) {
-                        shownPickRef.current = selectedTaskSelectionToken
+                        shownPickRef.current = pick
                         requestAnimationFrame(() => {
                           scrollTaskCardIntoView(task.id)
                         })
@@ -323,8 +359,7 @@ export function TaskList({
         scrollbarWidth="none"
         css={scrollsWithSheet ? withSheet.scroller : hiddenScrollbarCss}
       >
-        {/* The phone's sheet closes as a task opens: there is no way back to it. */}
-        <Stack ref={sheetMode ? undefined : placeRef} gap={3} py={5} pb={10}>
+        <Stack ref={placeRef} gap={3} py={5} pb={10}>
           {header ? (
             // No count, no gap: the title draws nothing over an empty list.
             <Box px={0.5} _empty={{ display: 'none' }}>

@@ -35,6 +35,7 @@ import { storyBrowseTasks } from './taskBrowseStoryFixtures'
  * - `refreshFailed` answers once, then every new search fails. Trying one of
  *   those again never answers.
  * - `loadingMore` answers the first page; asking for the next one never answers.
+ * - `slow` answers after half a second.
  */
 export type TaskBrowseStoryQuery =
   | 'ready'
@@ -43,6 +44,7 @@ export type TaskBrowseStoryQuery =
   | 'refreshing'
   | 'refreshFailed'
   | 'loadingMore'
+  | 'slow'
 
 export type TaskBrowseStoryConfig = {
   /** Tasks the query answers with. Default `storyBrowseTasks`. */
@@ -77,10 +79,15 @@ function pending() {
   return new Observable<ApolloLink.Result>(() => {})
 }
 
-function answer(data: ApolloLink.Result['data']) {
+function answer(data: ApolloLink.Result['data'], afterMs = 0) {
   return new Observable<ApolloLink.Result>((subscriber) => {
-    subscriber.next({ data })
-    subscriber.complete()
+    const send = () => {
+      subscriber.next({ data })
+      subscriber.complete()
+    }
+    if (!afterMs) return send()
+    const timer = setTimeout(send, afterMs)
+    return () => clearTimeout(timer)
   })
 }
 
@@ -158,7 +165,7 @@ function createTaskBrowseStoryClient({
     }
     if (query === 'refreshing' && answered > 0) return pending()
     answered += 1
-    return answer(tasksQueryData(tasks))
+    return answer(tasksQueryData(tasks), query === 'slow' ? 500 : 0)
   })
 
   return new ApolloClient({
