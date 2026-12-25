@@ -51,6 +51,12 @@ const sdlPanelMotion = {
 const PANEL_EXIT_MS = 160
 
 /**
+ * How long a dialog takes to leave (`sdlDialogMotion`). A panel that holds one
+ * stays on the page this long after it closes, so the exit can play.
+ */
+const DIALOG_EXIT_MS = Number.parseFloat(sdlMotion.duration.moderate)
+
+/**
  * Padding of the menu panel (Chakra step 2 = 8px), the same on every side and in
  * both modes: the rows are inset 8 from the panel's edge (Foundations-Form-Spacing,
  * menus). Rows stay rows: they keep their own height and padding and sit flush
@@ -368,9 +374,33 @@ function ClickDropdown({
   const close = useCallback(() => setOpenState(false), [setOpenState])
   const toggle = useCallback(() => setOpenState(!open), [open, setOpenState])
   // Only the phone drawer is a zag layer that would take an item's dialog
-  // down with it; the popover can close straight away.
+  // down with it, so it waits for the dialog to close first.
   const closeAfterDialogs = useCloseFromItem(close)
-  const closeFromItem = useDrawer ? closeAfterDialogs : close
+  // The popover closes straight away. A row may own the dialog it opens
+  // (Report), so the panel stays on the page, hidden, until that has gone.
+  const [holdsDialog, setHoldsDialog] = useState(false)
+  const releaseTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const releaseAfterDialogs = useCloseFromItem(
+    useCallback(() => {
+      releaseTimerRef.current = setTimeout(
+        () => setHoldsDialog(false),
+        DIALOG_EXIT_MS,
+      )
+    }, []),
+  )
+  useEffect(() => () => clearTimeout(releaseTimerRef.current), [])
+  const closePopoverFromItem = useCallback(() => {
+    // Focus goes to the menu's button before the row's action runs, so a
+    // dialog it opens has somewhere to return to: the row is about to go.
+    if (panelRef.current?.contains(document.activeElement)) {
+      triggerRef.current?.focus({ preventScroll: true })
+    }
+    clearTimeout(releaseTimerRef.current)
+    setHoldsDialog(true)
+    close()
+    releaseAfterDialogs()
+  }, [close, releaseAfterDialogs])
+  const closeFromItem = useDrawer ? closeAfterDialogs : closePopoverFromItem
 
   useEffect(() => {
     if (presentationRef.current === useDrawer) return
@@ -451,11 +481,12 @@ function ClickDropdown({
         >
           {menu}
         </DropdownMobileDrawer>
-      ) : rendered ? (
+      ) : rendered || holdsDialog ? (
         <Box
           ref={panelRef}
           id={panelId}
           aria-hidden={closing}
+          hidden={!rendered}
           position="absolute"
           top="calc(100% + 8px)"
           zIndex={50}
