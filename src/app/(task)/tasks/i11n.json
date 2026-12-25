@@ -101,7 +101,6 @@
     },
     "achievements": {
       "statEmpty": "–",
-      "agreedTotalShort": "Agreed total",
       "quotesReceivedLabel": "Quotes received",
       "worker": "Worker",
       "customer": "Customer",
@@ -115,10 +114,9 @@
       "quotesCap": "Quotes this month",
       "quotesUnlimited": "Unlimited",
       "quotesOfCap": "{used} of {cap}",
-      "quotesReceivedOne": "1 quote received",
-      "quotesReceived": "{count} quotes received",
       "streak": "Streak",
       "streakWeeks": "{count} weeks",
+      "streakWeeksOne": "1 week",
       "agreedTotals": "Agreed totals on completed jobs"
     },
     "blocker": {
@@ -237,7 +235,6 @@
     },
     "achievements": {
       "statEmpty": "–",
-      "agreedTotalShort": "協定總額",
       "quotesReceivedLabel": "收到的報價",
       "worker": "工作者",
       "customer": "顧客",
@@ -251,10 +248,9 @@
       "quotesCap": "本月報價",
       "quotesUnlimited": "無上限",
       "quotesOfCap": "{used} / {cap}",
-      "quotesReceivedOne": "收到 1 個報價",
-      "quotesReceived": "收到 {count} 個報價",
       "streak": "連續週數",
       "streakWeeks": "{count} 週",
+      "streakWeeksOne": "1 週",
       "agreedTotals": "已完成工作的協定總額"
     },
     "blocker": {

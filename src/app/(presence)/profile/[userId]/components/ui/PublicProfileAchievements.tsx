@@ -1,6 +1,13 @@
 'use client'
 
-import { Box, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import {
+  Box,
+  HStack,
+  SimpleGrid,
+  Stack,
+  Text,
+  VisuallyHidden,
+} from '@chakra-ui/react'
 import { PublicProfileWorkRole } from '@codegen/schema'
 import { useCallback, useState } from 'react'
 import { LuLock } from 'react-icons/lu'
@@ -296,12 +303,17 @@ function MonthGrid({
                 {cell.day}
               </Text>
               {jobs > 0 ? (
-                <Box
-                  boxSize="4px"
-                  borderRadius="full"
-                  bg="action.primary"
-                  aria-label={formatMessage(jobLabel, { count: jobs })}
-                />
+                <>
+                  <Box
+                    boxSize="4px"
+                    borderRadius="full"
+                    bg="action.primary"
+                    aria-hidden
+                  />
+                  <VisuallyHidden>
+                    {formatMessage(jobLabel, { count: jobs })}
+                  </VisuallyHidden>
+                </>
               ) : null}
             </Stack>
           )

@@ -27,7 +27,7 @@ const customer = {
 
 const allowance = { used: 3, cap: 5, unlimited: false }
 
-/** The owner's activity in full: stats, category pie, place, streak and totals. */
+/** The owner's activity in full: stats, a bar per category and the place. */
 const meta = {
   title: 'My tasks/MyTasksActivityDetails',
   component: MyTasksActivityDetails,
@@ -54,12 +54,19 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A worker who also posts: both panels. */
+/** A worker who also posts: both panels, each number once and in full. */
 export const WorkerAndCustomer: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText('Worker')
     await canvas.findByText('Customer')
+    for (const once of ['3 of 5', '2 weeks', '£0', '£22']) {
+      await expect(canvas.getAllByText(once)).toHaveLength(1)
+    }
+    await expect(
+      canvas.getAllByText('Agreed totals on completed jobs'),
+    ).toHaveLength(2)
+    await expect(canvas.queryByText(/Streak:|Quotes this month:/)).toBeNull()
   },
 }
 
@@ -76,7 +83,78 @@ export const WorkerFreePlan: Story = {
   },
 }
 
-/** Only works, on Slashie Pro: the quotes line says Unlimited. */
+/** A streak of one week is not "1 weeks". */
+export const OneWeekStreak: Story = {
+  args: {
+    panels: buildAchievementPanels({
+      showWorker: true,
+      showCustomer: false,
+      quoteAllowance: allowance,
+      worker: { ...worker, streakWeeks: 1 },
+      customer: null,
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('1 week')).toBeVisible()
+    await expect(canvas.queryByText('1 weeks')).toBeNull()
+  },
+}
+
+/** A 320 phone: a place name steps down to fit its tile, on one line. */
+export const LongPlaceNarrow: Story = {
+  args: {
+    panels: buildAchievementPanels({
+      showWorker: false,
+      showCustomer: true,
+      quoteAllowance: allowance,
+      worker: null,
+      customer,
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: '288px' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const place = await within(canvasElement).findByText('Westminster')
+    const style = getComputedStyle(place)
+    await expect(style.fontSize).toBe('16px')
+    await expect(place.getBoundingClientRect().height).toBeLessThan(
+      2 * Number.parseFloat(style.lineHeight),
+    )
+  },
+}
+
+/** The same tile with a longer name, which has a smaller size to step down to. */
+export const LongerPlaceNarrow: Story = {
+  ...LongPlaceNarrow,
+  args: {
+    panels: buildAchievementPanels({
+      showWorker: false,
+      showCustomer: true,
+      quoteAllowance: allowance,
+      worker: null,
+      customer: {
+        ...customer,
+        mostUsedLocation: { label: 'Rickmansworth', count: 1 },
+      },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const place = await within(canvasElement).findByText('Rickmansworth')
+    const style = getComputedStyle(place)
+    await expect(style.fontSize).toBe('12px')
+    await expect(place.getBoundingClientRect().height).toBeLessThan(
+      2 * Number.parseFloat(style.lineHeight),
+    )
+  },
+}
+
+/** Only works, on Slashie Pro: the quotes tile says Unlimited. */
 export const WorkerUnlimited: Story = {
   args: {
     panels: buildAchievementPanels({
@@ -153,8 +231,11 @@ export const NoAgreedTotals: Story = {
 
 const longCategory = 'Removals and heavy lifting'
 
-/** A 320 phone: the legend goes under the pie and the names are whole. */
-export const LongCategoriesNarrow: Story = {
+/**
+ * Eight kinds of work on a 320 phone: each has its name in full and its own
+ * bar under it, as long as its share, hidden from screen readers.
+ */
+export const EightCategoriesNarrow: Story = {
   args: {
     panels: buildAchievementPanels({
       showWorker: true,
@@ -163,8 +244,14 @@ export const LongCategoriesNarrow: Story = {
       worker: {
         ...worker,
         categoryMix: [
-          { category: longCategory, count: 2 },
-          { category: 'Furniture assembly', count: 1 },
+          { category: longCategory, count: 9 },
+          { category: 'Furniture assembly', count: 4 },
+          { category: 'Cleaning', count: 2 },
+          { category: 'Gardening', count: 1 },
+          { category: 'Painting', count: 1 },
+          { category: 'Plumbing', count: 1 },
+          { category: 'Tech setup', count: 1 },
+          { category: 'Pet care', count: 1 },
         ],
       },
       customer: null,
@@ -179,12 +266,20 @@ export const LongCategoriesNarrow: Story = {
   ],
   play: async ({ canvasElement }) => {
     const name = await within(canvasElement).findByText(longCategory)
-    const pie = [
-      ...canvasElement.querySelectorAll<HTMLElement>('div[aria-hidden]'),
-    ].find((node) => node.offsetWidth === 112) as HTMLElement
-    await expect(name.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      pie.getBoundingClientRect().bottom,
-    )
     await expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight + 2)
+    const bars = within(canvasElement).getAllByRole('progressbar', {
+      hidden: true,
+    })
+    await expect(bars).toHaveLength(8)
+    await expect(within(canvasElement).queryByRole('progressbar')).toBeNull()
+    const row = bars[0].closest('[aria-hidden]')?.parentElement as HTMLElement
+    await expect(row).toHaveTextContent(`${longCategory}9 · 45%`)
+    await expect(bars[0].getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      name.getBoundingClientRect().bottom,
+    )
+    await expect(bars[0]).toHaveAttribute('aria-valuenow', '45')
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
+      canvasElement.clientWidth,
+    )
   },
 }
