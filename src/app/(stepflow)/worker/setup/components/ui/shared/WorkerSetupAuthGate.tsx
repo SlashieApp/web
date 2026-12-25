@@ -66,7 +66,16 @@ export function WorkerSetupAuthGate({ children }: { children: ReactNode }) {
     router.replace(localize(`/login?next=${encodeURIComponent(back)}`))
   }
   if (view.layout === 'error') {
-    return <SessionError onRetry={() => void getUser()} onLogout={logout} />
+    return (
+      <SessionError
+        onRetry={() => void getUser()}
+        onLogout={() => {
+          logout()
+          // There was no account to lose, so nothing else draws this again.
+          setHasToken(false)
+        }}
+      />
+    )
   }
   if (view.layout !== 'screen') return <SessionLoading ref={onMount} />
 
