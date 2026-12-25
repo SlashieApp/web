@@ -46,6 +46,7 @@ import { formatOrderAgreedPrice } from '@/utils/orderHelpers'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 import { Avatar, Button, Drawer } from '@ui'
 
+import { SHORT_THREAD } from '../helpers/messagesFrame'
 import bag from '../i11n.json'
 import { BOTTOM_PIN_VIEWS } from '../views'
 import {
@@ -92,11 +93,11 @@ function useBookingSummary() {
  * "Needs you" and the headline, in the warning colour, with a chevron unless
  * the row it sits in has one (the booked pin's).
  */
-function NeedsLine({
+export function NeedsLine({
   need,
   chevron = true,
 }: {
-  need: ThreadNeed
+  need: Pick<ThreadNeed, 'headline'>
   chevron?: boolean
 }) {
   const t = useI11n(bag)
@@ -110,7 +111,13 @@ function NeedsLine({
         borderRadius="full"
         bg="status.warning.solid"
       />
-      <Text flex={1} minW={0} fontSize="sm" lineClamp={2}>
+      <Text
+        flex={1}
+        minW={0}
+        fontSize="sm"
+        lineClamp={2}
+        css={{ [SHORT_THREAD]: { lineClamp: 1 } }}
+      >
         <Text as="span" fontWeight={500} color="status.warning.fg">
           {t.pin.needsYou}
         </Text>
@@ -137,6 +144,50 @@ function PinChevron() {
 }
 
 /**
+ * What the booked pin says: `when` (the status, the day and time) over `need`.
+ * In a short thread they are one line (FE-753): the day is cut before "Needs
+ * you" is, and `need` takes the room that is left. The whole of it is in the
+ * sheet, and in the band's name.
+ */
+export function BookingPinLines({
+  when,
+  need,
+}: {
+  when: ReactNode
+  need: ReactNode
+}) {
+  return (
+    <Stack
+      gap={1.5}
+      flex={1}
+      minW={0}
+      css={{
+        [SHORT_THREAD]: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+      }}
+    >
+      <HStack
+        columnGap={2}
+        rowGap={1}
+        flexWrap="wrap"
+        css={{ [SHORT_THREAD]: { flexWrap: 'nowrap', minWidth: 0 } }}
+      >
+        {when}
+      </HStack>
+      {need ? (
+        <Box css={{ [SHORT_THREAD]: { flex: '1 0 7rem', minWidth: 0 } }}>
+          {need}
+        </Box>
+      ) : null}
+    </Stack>
+  )
+}
+
+/** The band is a button: 44 to tap on touch, also in a short thread. */
+export const PIN_BAND_MIN_H = {
+  [`@media ${TOUCH_MQ}`]: { minHeight: `${minHitArea}px` },
+} as const
+
+/**
  * The top pin as one flat band (FE-567): no card inside it. When it opens the
  * sheet the whole band is the button, with a hover fill and the focus ring.
  */
@@ -150,8 +201,7 @@ const PIN_BAND_BUTTON = {
     touchAction: 'manipulation',
     _hover: { bg: 'bg.subtle' },
     '&:focus-visible': { ...sdlFocusRing, outlineOffset: '-2px' },
-    // The band is 38 tall in a short thread.
-    [`@media ${TOUCH_MQ}`]: { minHeight: `${minHitArea}px` },
+    ...PIN_BAND_MIN_H,
   },
 } as const
 
@@ -187,23 +237,30 @@ export function ThreadBookingPin({
     : formatMessage(t.sheet.openBooking, { name: summary.name })
   const row = (
     <HStack gap={3} align="center">
-      <Stack gap={1.5} flex={1} minW={0}>
-        <HStack columnGap={2} rowGap={1} flexWrap="wrap">
-          {pill}
-          <HStack gap={1.5} fontSize="sm" fontWeight={500} minW={0}>
-            <Box
-              as="span"
-              display="inline-flex"
-              flexShrink={0}
-              color="text.muted"
-            >
-              <LuCalendar size={14} aria-hidden />
-            </Box>
-            <Text as="span">{summary.time}</Text>
-          </HStack>
-        </HStack>
-        {need ? <NeedsLine need={need} chevron={false} /> : null}
-      </Stack>
+      <BookingPinLines
+        when={
+          <>
+            {pill}
+            <HStack gap={1.5} fontSize="sm" fontWeight={500} minW={0}>
+              <Box
+                as="span"
+                display="inline-flex"
+                flexShrink={0}
+                color="text.muted"
+              >
+                <LuCalendar size={14} aria-hidden />
+              </Box>
+              <Text
+                as="span"
+                css={{ [SHORT_THREAD]: { display: 'block', truncate: true } }}
+              >
+                {summary.time}
+              </Text>
+            </HStack>
+          </>
+        }
+        need={need ? <NeedsLine need={need} chevron={false} /> : null}
+      />
       {sheet ? <PinChevron /> : null}
     </HStack>
   )

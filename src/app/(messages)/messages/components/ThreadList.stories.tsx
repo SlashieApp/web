@@ -1,6 +1,8 @@
 import { Box } from '@chakra-ui/react'
 import { TaskStatus, ThreadAttentionKind } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { phone390 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
@@ -10,6 +12,7 @@ import { formSpace } from '@/theme/styles'
 import { openDrawer } from '@/ui/Drawer/drawerSpacing.testing'
 import { expectFirstRowUnderTitle } from '@/ui/Dropdown/menuSpacing.testing'
 import { gapBelow } from '@/ui/FormField/formGap.testing'
+import { expectPx } from '@/ui/PageContainer/pageLines.testing'
 
 import { InboxSearchProvider } from '../context/InboxSearchProvider'
 import { MessagesContext } from '../context/MessagesProvider'
@@ -500,6 +503,41 @@ export const NoResults: Story = {
   },
 }
 
+/**
+ * FE-747: a screen reader hears that nothing matches once the typing stops,
+ * from a region that was there before. A list that changes on its own (a new
+ * message) says nothing.
+ */
+export const NoResultsIsSaidOnce: Story = {
+  ...mixed,
+  play: async ({ canvasElement }) => {
+    const status = canvasElement.querySelector('[data-inbox-status]')
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+    const said: string[] = []
+    const observer = new MutationObserver(() =>
+      said.push(status?.textContent ?? ''),
+    )
+    observer.observe(status as Element, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    await typeSearch(canvasElement, 'plumber')
+    await expectRows(canvasElement, [])
+    await expect(status).toBeEmptyDOMElement()
+    await waitFor(() =>
+      expect(status).toHaveTextContent('No conversations match'),
+    )
+    observer.disconnect()
+    await expect(said).toEqual(['No conversations match'])
+
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Clear search' }),
+    )
+    await expect(status).toBeEmptyDOMElement()
+  },
+}
+
 /** Clear search and filter: every conversation is back, the text is empty and the filter is off. */
 export const ClearSearchAndFilter: Story = {
   ...mixed,
@@ -604,5 +642,66 @@ export const ZhHkSearchAndFilter: Story = {
     await expect(
       canvas.getByRole('button', { name: '篩選，已套用 1 項' }),
     ).toBeVisible()
+  },
+}
+
+const travellers = ['first', 'second', 'third'].map((id, days) =>
+  threadFrom(id, `Task ${id}`, days),
+)
+
+/** The inbox, whose threads the story can change as a new message would. */
+let showThreads: (threads: typeof travellers) => void
+function LiveInbox() {
+  const [threads, setThreads] = useState(travellers)
+  showThreads = setThreads
+  return <Frame value={messagesValue({ threads })} selectedId="second" />
+}
+
+/** The rows on their way, with the direction each goes in. */
+const travelling = (canvasElement: HTMLElement) =>
+  Object.fromEntries(
+    [...canvasElement.querySelectorAll('[data-travels]')].map((row) => [
+      row.getAttribute('data-thread-row'),
+      row.getAttribute('data-travels'),
+    ]),
+  )
+
+/**
+ * FE-747: a new message lifts its conversation to the top, over the rows it
+ * passes, and the selected row's fill goes with its row. A row that comes or
+ * goes, by a search or a new conversation, moves nothing.
+ */
+export const NewMessageLiftsItsRow: Story = {
+  render: () => <LiveInbox />,
+  play: async ({ canvasElement }) => {
+    const [first, second, third] = travellers
+    const atRest = () =>
+      waitFor(() => expect(travelling(canvasElement)).toEqual({}))
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-selected-row-fill]'),
+      ).not.toBeNull(),
+    )
+
+    flushSync(() => showThreads([third, first, second]))
+    await expect(travelling(canvasElement)).toEqual({
+      third: 'up',
+      first: 'down',
+      second: 'down',
+    })
+    const lifted = canvasElement.querySelector('[data-travels="up"]') as Element
+    await expect(getComputedStyle(lifted).zIndex).toBe('1')
+    // Not see-through: the words it passes do not show between its own.
+    await expect(getComputedStyle(lifted).backgroundColor).toMatch(/^rgb\(/)
+    await atRest()
+    const fill = canvasElement.querySelector('[data-selected-row-fill]')
+    const selected = canvasElement.querySelector('[aria-current="page"]')
+    expectPx(
+      (fill as Element).getBoundingClientRect().top,
+      (selected as Element).getBoundingClientRect().top + 4,
+    )
+
+    flushSync(() => showThreads([second, third]))
+    await expect(travelling(canvasElement)).toEqual({})
   },
 }

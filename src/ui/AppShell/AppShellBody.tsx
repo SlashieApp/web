@@ -20,7 +20,7 @@ import {
 import { SkipLink } from '../SkipLink/SkipLink'
 import { MAIN_CONTENT_ID } from '../SkipLink/mainContent'
 
-import { shouldHideMobileNav } from './shouldHideMobileNav'
+import { isMessagesScreen, shouldHideMobileNav } from './shouldHideMobileNav'
 import { useHideHeaderOnScroll } from './useHideHeaderOnScroll'
 
 type AppShellMainProps = BoxProps & {
@@ -78,13 +78,18 @@ const HEADER_SLIDE_MOTION_CSS = {
   },
 } as const
 
-/** Header + scrolling main + optional mobile dock. Task detail hides the dock. */
+/**
+ * Header + scrolling main + optional mobile dock. Task detail hides the dock;
+ * a conversation covers it, so there it stays mounted.
+ */
 export function AppShellBody({
   children,
   mainProps,
   hasSession = false,
 }: AppShellBodyProps) {
-  const hideMobileNav = shouldHideMobileNav(usePathname() ?? '')
+  const pathname = usePathname() ?? ''
+  const hideMobileNav = shouldHideMobileNav(pathname)
+  const onMessages = isMessagesScreen(pathname)
   const { hidden, onScrollRootRef } = useHideHeaderOnScroll(hideMobileNav)
   const { ref: mainPropsRef, ...restMainProps } = mainProps ?? {}
   const onMainRef = useCallback(
@@ -132,13 +137,19 @@ export function AppShellBody({
         position="relative"
         zIndex={0}
         css={hideMobileNav ? OVERLAY_PANE_SCROLLBAR_CSS : DOCK_AWAY_CSS}
-        pb={hideMobileNav ? 0 : { base: MOBILE_BOTTOM_NAV_CLEARANCE, lg: 0 }}
+        pb={
+          hideMobileNav || onMessages
+            ? 0
+            : { base: MOBILE_BOTTOM_NAV_CLEARANCE, lg: 0 }
+        }
         {...restMainProps}
         ref={onMainRef}
       >
         {children}
       </Box>
-      {hideMobileNav ? null : <MobileBottomNav />}
+      {hideMobileNav && !onMessages ? null : (
+        <MobileBottomNav covered={hideMobileNav} />
+      )}
     </>
   )
 }

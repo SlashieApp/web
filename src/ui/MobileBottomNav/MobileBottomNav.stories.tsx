@@ -12,6 +12,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { NEVER } from 'rxjs'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { stubAuthCookie } from '@/app/(auth)/helpers/authStoryFixtures'
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { messagesValue } from '@/app/(messages)/messages/components/messagesStoryFixtures'
 import { MessagesContext } from '@/app/(messages)/messages/context/MessagesProvider'
@@ -415,6 +416,24 @@ export const AccountOffOnPublicProfile: Story = {
     await expect(
       within(canvasElement).getByRole('button', { name: 'Account' }),
     ).not.toHaveAttribute('aria-current')
+  },
+}
+
+/**
+ * Signed in, but the account could not load (FE-746): Account goes to the
+ * profile page, which says so with Try again, never to Log in.
+ */
+export const AccountNotLoaded: Story = {
+  beforeEach: () => stubAuthCookie(),
+  render: () => (
+    <Screen>
+      <MobileBottomNav />
+    </Screen>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole('link', { name: 'Account' }),
+    ).toHaveAttribute('href', '/profile')
   },
 }
 

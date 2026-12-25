@@ -40,6 +40,7 @@ import type {
 
 export { getBottomPinView } from './getBottomPinView'
 export { getInboxView } from './getInboxView'
+export { type PendingPin, getPendingPin } from './getPendingPin'
 export { getThreadPinView } from './getThreadPinView'
 export { getThreadView, threadOtherBooking } from './getThreadView'
 export type {

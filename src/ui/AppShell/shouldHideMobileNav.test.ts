@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { shouldHideMobileNav } from './shouldHideMobileNav'
+import { isMessagesScreen, shouldHideMobileNav } from './shouldHideMobileNav'
 
 describe('shouldHideMobileNav', () => {
   it('hides the dock on task detail', () => {
@@ -39,9 +39,25 @@ describe('shouldHideMobileNav', () => {
     }
   })
 
+  it('hides the dock on Find a worker (FE-753)', () => {
+    expect(shouldHideMobileNav('/tasks/abc123/find-worker')).toBe(true)
+    expect(shouldHideMobileNav('/zh-hk/tasks/abc123/find-worker')).toBe(true)
+  })
+
   it('hides the dock inside a message thread, not the inbox', () => {
     expect(shouldHideMobileNav('/messages/t1')).toBe(true)
     expect(shouldHideMobileNav('/zh-hk/messages/t1')).toBe(true)
     expect(shouldHideMobileNav('/messages')).toBe(false)
+  })
+})
+
+describe('isMessagesScreen', () => {
+  it('is the inbox and one conversation, in both languages', () => {
+    for (const path of ['/messages', '/messages/t1', '/zh-hk/messages/t1']) {
+      expect(isMessagesScreen(path)).toBe(true)
+    }
+    for (const path of ['/search', '/tasks/messages', '/messages/t1/x']) {
+      expect(isMessagesScreen(path)).toBe(false)
+    }
   })
 })
