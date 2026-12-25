@@ -77,8 +77,9 @@ function isSideways(event: Event): boolean {
 
 /**
  * Listens for which arrivals are by Back. Once per document, never removed.
- * The router can draw the page it goes back to before this hears `popstate`,
- * so nothing asks until a frame after the page arrives.
+ * The router draws the page it goes back to as it hears `popstate`, so this
+ * has to hear it first: the root providers load this module (`apolloClient`
+ * clears the places at log out), and the router listens once they are drawn.
  */
 function watchArrivals(target: Window) {
   target.addEventListener('popstate', () => {

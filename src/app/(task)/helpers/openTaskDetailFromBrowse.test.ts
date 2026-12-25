@@ -1,10 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  forgetListHrefs,
   isPersistentMarketplaceMapPath,
   isSearchBrowsePath,
   isTaskDetailFromSearchQuery,
   isTaskDetailPath,
+  readListHref,
+  readSearchPick,
+  rememberListHref,
+  rememberSearchPick,
   taskDetailBackHref,
   taskDetailHrefFromBrowse,
   taskDetailHrefFromMyTasks,
@@ -146,5 +151,35 @@ describe('taskDetailBackHref (FE-210)', () => {
         '/home',
       ),
     ).toBe('/search?q=paint')
+  })
+})
+
+describe('the lists as they were left', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the search, the card picked in it, and forgets both at log out', () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    })
+    rememberListHref('search', '/search?q=tap')
+    rememberSearchPick('task-3')
+    expect(readListHref('search')).toBe('/search?q=tap')
+    expect(readSearchPick()).toBe('task-3')
+
+    rememberSearchPick(null)
+    expect(readSearchPick()).toBeNull()
+
+    rememberSearchPick('task-3')
+    forgetListHrefs()
+    expect(kept.size).toBe(0)
+  })
+
+  it('does without storage where it is blocked', () => {
+    vi.stubGlobal('sessionStorage', undefined)
+    expect(() => rememberSearchPick('task-3')).not.toThrow()
+    expect(readSearchPick()).toBeNull()
   })
 })

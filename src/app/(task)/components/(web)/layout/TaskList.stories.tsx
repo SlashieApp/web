@@ -240,7 +240,7 @@ async function resultsPane(canvasElement: HTMLElement) {
 
 /**
  * A new search, filter or area starts at the nearest task. Loading more keeps
- * the place.
+ * the place, also with a card picked further up.
  */
 export const NewSearchStartsAtTop: Story = {
   decorators: [
@@ -252,6 +252,7 @@ export const NewSearchStartsAtTop: Story = {
     ),
     withTaskBrowseStory({
       tasks: storyBrowseTaskPage(),
+      selectedTaskId: 'browse-page-2',
       withoutMapToken: true,
     }),
   ],
@@ -261,6 +262,13 @@ export const NewSearchStartsAtTop: Story = {
     const loadMore = await canvas.findByRole('button', {
       name: 'Load more tasks',
     })
+    // The pick brings its card into view, once.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('button', { name: /\(2\)\. View task details\.$/ }),
+      ).toHaveAttribute('aria-current', 'true'),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 500))
     pane.scrollTop = 600
     loadMore.click()
     await waitFor(() =>

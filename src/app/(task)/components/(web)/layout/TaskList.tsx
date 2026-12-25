@@ -129,6 +129,7 @@ export function TaskList({
     canShowBrowseEmptyState,
     filteredSorted,
     selectedTaskId,
+    selectedTaskSelectionToken,
     setSelectedTaskId,
     referenceLocation,
     isInitialTasksLoad,
@@ -161,6 +162,9 @@ export function TaskList({
     [resultsSearchKey],
   )
   const placeRef = usePlaceMemory(!isInitialTasksLoad)
+  // A pick brings its card into view once, not each time the list draws again.
+  // The sheet opens at the picked card; the page's place is `placeRef`'s.
+  const shownPickRef = useRef(sheetMode ? null : selectedTaskSelectionToken)
 
   const scrollTaskCardIntoView = useCallback(
     (taskId: string) => {
@@ -250,7 +254,12 @@ export function TaskList({
                         seenImpressionsRef.current.add(task.id)
                         captureSearchCardImpression(task.id, 'list')
                       }
-                      if (node && task.id === selectedTaskId) {
+                      if (
+                        node &&
+                        task.id === selectedTaskId &&
+                        shownPickRef.current !== selectedTaskSelectionToken
+                      ) {
+                        shownPickRef.current = selectedTaskSelectionToken
                         requestAnimationFrame(() => {
                           scrollTaskCardIntoView(task.id)
                         })

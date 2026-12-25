@@ -219,6 +219,8 @@ export type TaskBrowseInitialState = {
   searchText?: string | null
   dateFilter?: BrowseDateFilter | null
   budget?: BrowseBudgetFilter | null
+  /** Picked once its results are in, if it is still among them. */
+  selectedTaskId?: string | null
 }
 
 type TaskBrowseProviderProps = {
@@ -387,7 +389,9 @@ export function TaskBrowseProvider({
   const pendingAreaSearchQueryRef = useRef<string | null>(null)
   const lastResolvedAreaSearchQueryRef = useRef<string | null>(null)
   const geolocationInitStartedRef = useRef(false)
-  const [selectedTaskId, setSelectedTaskIdState] = useState<string | null>(null)
+  const [selectedTaskId, setSelectedTaskIdState] = useState<string | null>(
+    initialStateRef.current?.selectedTaskId ?? null,
+  )
   const [selectedTaskSelectionToken, setSelectedTaskSelectionToken] =
     useState(0)
   const [recenterToken, setRecenterToken] = useState(0)
@@ -502,6 +506,9 @@ export function TaskBrowseProvider({
   const [resultsSearchKey, setResultsSearchKey] = useState(searchKey)
   if ((data || error) && resultsSearchKey !== searchKey) {
     setResultsSearchKey(searchKey)
+    // The phone's results are its row of cards, and the pick is where it
+    // stands: a new search starts it at the first card.
+    if (!isDesktop) setSelectedTaskIdState(null)
   }
 
   const [loadingMoreTasks, setLoadingMoreTasks] = useState(false)
@@ -566,8 +573,10 @@ export function TaskBrowseProvider({
       ? selectedTaskId
       : null
 
+  // Not before the results are in: a pick that came with Back waits for them.
   const staleSelectionRef = useRef<string | null>(null)
   if (
+    data &&
     selectedTaskId &&
     !visibleSelectedTaskId &&
     staleSelectionRef.current !== selectedTaskId

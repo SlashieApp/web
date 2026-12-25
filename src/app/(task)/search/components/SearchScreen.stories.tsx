@@ -1,7 +1,13 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { clearPlaces, markBack } from '@/utils/usePlaceMemory'
+
+import {
+  forgetListHrefs,
+  rememberSearchPick,
+} from '../../helpers/openTaskDetailFromBrowse'
 import { withTaskBrowseQuery } from '../../helpers/taskBrowseStoryDecorator'
 import { storyBrowseTasks } from '../../helpers/taskBrowseStoryFixtures'
 import { SearchScreen } from './SearchScreen'
@@ -46,6 +52,20 @@ async function expectShown(find: () => HTMLElement[]) {
   )
 }
 
+/** The phone's row stands at this task: its card is picked and in the middle. */
+async function expectRowAt(canvasElement: HTMLElement, title: string) {
+  await waitFor(() => {
+    const card = within(canvasElement)
+      .queryAllByLabelText(`${title}. View task details.`)
+      .find((el) => el.checkVisibility())
+    expect(card).toHaveAttribute('aria-current', 'true')
+    const box = card?.getBoundingClientRect() ?? new DOMRect()
+    expect(
+      Math.abs(box.left + box.width / 2 - window.innerWidth / 2),
+    ).toBeLessThan(2)
+  })
+}
+
 /** The address the screen opens on. */
 const openedAt = (query: Record<string, string>) => ({
   nextjs: { navigation: { pathname: '/search', query } },
@@ -70,6 +90,19 @@ export const Desktop: Story = {
         name: `${storyBrowseTasks[0].title}. Select to highlight on map.`,
       }),
     ).not.toHaveAttribute('aria-current')
+  },
+}
+
+/** Desktop, back from a task: its card is still the open one (FE-746). */
+export const DesktopBackToTheSameCard: Story = {
+  ...desktop,
+  decorators: [withTaskBrowseQuery()],
+  beforeEach: backFromTheThirdTask,
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole('button', {
+      name: `${storyBrowseTasks[2].title}. View task details.`,
+    })
+    await expect(card).toHaveAttribute('aria-current', 'true')
   },
 }
 
@@ -162,6 +195,45 @@ export const Mobile: Story = {
         .queryAllByLabelText(`${storyBrowseTasks[0].title}. View task details.`)
         .filter((el) => el.getAttribute('aria-current') === 'true'),
     )
+  },
+}
+
+/** Arriving by Back from the third task, whose card is remembered. */
+function backFromTheThirdTask() {
+  rememberSearchPick(storyBrowseTasks[2].id)
+  markBack('/search')
+  return () => {
+    clearPlaces()
+    forgetListHrefs()
+  }
+}
+
+/** Phone, back from a task: the row is where it was, at that task's card (FE-746). */
+export const MobileBackToTheSameCard: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery()],
+  beforeEach: backFromTheThirdTask,
+  play: async ({ canvasElement }) => {
+    await expectRowAt(canvasElement, storyBrowseTasks[2].title)
+  },
+}
+
+/** Phone: a new search starts the row at its first card (FE-746). */
+export const MobileNewSearchStartsAtFirstCard: Story = {
+  ...phone,
+  decorators: [withTaskBrowseQuery()],
+  beforeEach: backFromTheThirdTask,
+  play: async ({ canvasElement }) => {
+    await expectRowAt(canvasElement, storyBrowseTasks[2].title)
+    await userEvent.click(
+      within(canvasElement).getByRole('textbox', { name: 'Search a task' }),
+    )
+    const field = await within(canvasElement.ownerDocument.body).findByRole(
+      'searchbox',
+      { name: 'Search a task' },
+    )
+    await userEvent.type(field, 'tap')
+    await expectRowAt(canvasElement, storyBrowseTasks[0].title)
   },
 }
 
