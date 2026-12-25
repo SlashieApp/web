@@ -28,6 +28,7 @@ import RequestAccountDeletion from '@/app/(dashboard)/account/graphql/RequestAcc
 import { useLocale, useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { touchTargetCss } from '@/theme/styles'
 import { MY_TASKS_HREF } from '@/utils/appRoutes'
 import { showAppToast } from '@/utils/appToast'
 import { getGraphQLErrorCode } from '@/utils/graphqlErrors'
@@ -82,7 +83,7 @@ function BulletList({
 /** Where the OAuth re-auth buttons send the user back to (dialog reopens). */
 export const DELETE_REAUTH_RETURN = '/account?delete=confirm'
 
-type DeleteError = 'password' | 'liveOrders' | 'reauth' | 'other'
+type DeleteError = 'password' | 'liveOrders' | 'other'
 
 export type DeletionBlocker = MeQuery['me']['deletionBlockers'][number]
 
@@ -183,12 +184,14 @@ function DeleteConfirmDialog({
   const hasPassword = enabledLoginMethods.includes(LoginMethod.Password)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<{ kind: DeleteError; text: string }>()
+  // Kept when the dialog closes: only logging in again ends it.
+  const [loginExpired, setLoginExpired] = useState(false)
   const [request, { loading }] = useMutation<
     RequestAccountDeletionMutation,
     RequestAccountDeletionMutationVariables
   >(RequestAccountDeletion)
 
-  const needsReauth = !hasPassword && (!reauthed || error?.kind === 'reauth')
+  const needsReauth = !hasPassword && (!reauthed || loginExpired)
   const canConfirm = hasPassword ? password.length > 0 : !needsReauth
 
   // Closed while it was asking: a pop-up says why nothing was deleted.
@@ -237,11 +240,18 @@ function DeleteConfirmDialog({
       } else if (code === 'ACCOUNT_HAS_LIVE_ORDERS') {
         refuse('liveOrders', t.deleteLiveOrders)
       } else if (code === 'REAUTH_REQUIRED') {
-        refuse('reauth', t.deleteReauthExpired)
+        setLoginExpired(true)
+        refuse('other', t.deleteReauthExpired)
       } else {
         refuse('other', errorMessage(err, t.deleteFailed))
       }
     }
+  }
+
+  // Signed in again in place (same page): clear the re-auth step.
+  const onSignedInAgain = () => {
+    setLoginExpired(false)
+    setError(undefined)
   }
 
   const close = (next: boolean) => {
@@ -260,6 +270,24 @@ function DeleteConfirmDialog({
       description={t.deleteIntro}
       describedBy={listId}
       sheetOnPhones
+      error={
+        error?.kind === 'liveOrders' ? (
+          <span>
+            {error.text}{' '}
+            <Link
+              href={MY_TASKS_HREF}
+              color="inherit"
+              position="relative"
+              textDecoration="underline"
+              css={touchTargetCss}
+            >
+              {t.deleteLiveOrdersLink}
+            </Link>
+          </span>
+        ) : error?.kind === 'other' ? (
+          error.text
+        ) : null
+      }
       footer={
         <ModalActions>
           <ModalButton
@@ -309,6 +337,7 @@ function DeleteConfirmDialog({
             <ReauthPrompt
               enabledLoginMethods={enabledLoginMethods}
               next={DELETE_REAUTH_RETURN}
+              onSignedIn={onSignedInAgain}
             >
               {t.deleteReauthBody}
             </ReauthPrompt>
@@ -318,24 +347,6 @@ function DeleteConfirmDialog({
             </Text>
           )}
         </form>
-
-        {error && error.kind !== 'password' ? (
-          <Box
-            role="alert"
-            p={3}
-            borderRadius="md"
-            bg="status.danger.soft"
-            color="status.danger.fg"
-            fontSize="sm"
-          >
-            <Text>{error.text}</Text>
-            {error.kind === 'liveOrders' ? (
-              <Link href={MY_TASKS_HREF} fontWeight={500} color="inherit">
-                {t.deleteLiveOrdersLink}
-              </Link>
-            ) : null}
-          </Box>
-        ) : null}
       </FormStack>
     </Modal>
   )

@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type ReactNode, useCallback } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
 
@@ -11,7 +11,7 @@ import { FormStack } from '../FormStack/FormStack'
 import { Input } from '../Input/Input'
 import { Modal } from '../Modal/Modal'
 import { Select } from '../Select/Select'
-import { Textarea } from '../Textarea/Textarea'
+import { CountedTextarea } from '../Textarea/CountedTextarea'
 import { StarRatingInput } from './StarRatingInput'
 import {
   FEEDBACK_CATEGORY_VALUES,
@@ -150,11 +150,17 @@ export function FeedbackDialog({
           />
         </FormField>
         <FormField label={t.messageLabel} required errorText={messageError}>
-          <Textarea
-            {...form.register('message')}
-            placeholder={t.messagePlaceholder}
-            maxLength={FEEDBACK_MESSAGE_MAX}
-            minH="120px"
+          <Controller
+            control={form.control}
+            name="message"
+            render={({ field }) => (
+              <CountedTextarea
+                {...field}
+                placeholder={t.messagePlaceholder}
+                maxLength={FEEDBACK_MESSAGE_MAX}
+                minH="120px"
+              />
+            )}
           />
         </FormField>
         <FormField label={t.nameLabel}>

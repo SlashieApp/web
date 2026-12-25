@@ -16,6 +16,7 @@ import {
   LATE,
   expectPopUpAfterClosing,
 } from '@/ui/Modal/closedWhileAsking.testing'
+import { expectOnScreen } from '@/ui/Modal/onScreen.testing'
 import { errorSayer } from '@/ui/Modal/useDialogError'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
@@ -221,7 +222,7 @@ export const RefusedAlreadySent: Story = {
     )
     await expect(dialog).toBeVisible()
     await expect(d.getAllByRole('radio', { checked: true })).toHaveLength(1)
-    // Body order, the same in both apps: the list, "Post a new task", then the error.
+    // The same order in both apps: the list, "Post a new task", then the error.
     const list = d.getByRole('radiogroup')
     const link = d.getByRole('link', { name: 'Post a new task' })
     const alert = d.getByRole('alert')
@@ -234,9 +235,10 @@ export const RefusedAlreadySent: Story = {
   },
 }
 
-/** The daily limit, in the same place. */
+/** The daily limit, on the smallest phone: on the screen, under the list. */
 export const RefusedDailyLimit: Story = {
   ...RefusedAlreadySent,
+  ...viewportAt(320, 568),
   args: {
     onSubmit: refusing(
       'You’ve asked 10 workers in the last 24 hours. Try again later.',
@@ -244,9 +246,11 @@ export const RefusedDailyLimit: Story = {
   },
   play: async ({ canvasElement }) => {
     const dialog = await askAboutTheFirst(canvasElement)
-    await expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    const alert = await within(dialog).findByRole('alert')
+    await expect(alert).toHaveTextContent(
       'You’ve asked 10 workers in the last 24 hours. Try again later.',
     )
+    await waitFor(() => expectOnScreen(alert))
   },
 }
 

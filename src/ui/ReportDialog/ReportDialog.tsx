@@ -3,7 +3,7 @@
 import { HStack, Stack, Text } from '@chakra-ui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type ReactNode, useCallback } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
 import { sdlEyebrow } from '@/theme/styles'
@@ -13,7 +13,7 @@ import { FormField } from '../FormField/FormField'
 import { FormStack } from '../FormStack/FormStack'
 import { Modal } from '../Modal/Modal'
 import { Select } from '../Select/Select'
-import { Textarea } from '../Textarea/Textarea'
+import { CountedTextarea } from '../Textarea/CountedTextarea'
 import { Thumbnail } from '../Thumbnail/Thumbnail'
 import bag from './i11n.json'
 import {
@@ -149,11 +149,17 @@ export function ReportDialog({
           </Select>
         </FormField>
         <FormField label={t.detailsLabel}>
-          <Textarea
-            {...form.register('details')}
-            placeholder={t.detailsPlaceholder}
-            maxLength={REPORT_DETAILS_MAX}
-            minH="120px"
+          <Controller
+            control={form.control}
+            name="details"
+            render={({ field }) => (
+              <CountedTextarea
+                {...field}
+                placeholder={t.detailsPlaceholder}
+                maxLength={REPORT_DETAILS_MAX}
+                minH="120px"
+              />
+            )}
           />
         </FormField>
       </FormStack>

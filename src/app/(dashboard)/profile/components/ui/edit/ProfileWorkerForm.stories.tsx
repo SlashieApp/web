@@ -113,6 +113,9 @@ export const SaveGoesToTheWrongLink: Story = {
     await canvas.findByText(/portfolio entries can’t be saved/)
     const photos = canvas.getByRole('group', { name: 'Photos of your work' })
     await waitFor(() => expect(photos).toHaveFocus())
+    await expect(photos).toHaveAccessibleDescription(
+      expect.stringContaining('portfolio entries can’t be saved'),
+    )
     await userEvent.keyboard('{Enter}')
     await expect(
       canvas.getByRole('button', { name: 'Remove photo 1' }),

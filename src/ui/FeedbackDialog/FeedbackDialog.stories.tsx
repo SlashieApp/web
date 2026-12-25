@@ -202,6 +202,19 @@ export const RatingRequired: Story = {
   },
 }
 
+/** A message longer than the API takes stops at the limit, and the count says so. */
+export const LongMessage: Story = {
+  play: async ({ canvasElement }) => {
+    const dialog = await findDialog(canvasElement)
+    await expect(dialog.getByText('0/2000')).toBeVisible()
+    await userEvent.click(
+      dialog.getByRole('textbox', { name: /your message/i }),
+    )
+    await userEvent.paste('The map is slow. '.repeat(150))
+    await expect(dialog.getByText('2000/2000')).toBeVisible()
+  },
+}
+
 /** Submitting: the send button shows its spinner and the stars are disabled. */
 export const Submitting: Story = {
   args: { submitting: true },

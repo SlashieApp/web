@@ -30,7 +30,7 @@ export type AskToQuoteDialogProps = {
  * The chooser (FE-507): one of the viewer's open tasks to ask a worker about.
  * A row that can't be picked says why ("Asked" or "Not available"). The main
  * button stays off until a task is picked and sends only on that tap. Refused,
- * it stays open and says why under the list.
+ * it stays open and says why above the buttons.
  */
 export function AskToQuoteDialog({
   open,
@@ -77,6 +77,7 @@ export function AskToQuoteDialog({
       submitLabel={formatMessage(t.dialog.submit, vars)}
       submitLoading={submitting}
       submitDisabled={!picked || submitting}
+      error={failure.error}
       onSubmit={() => void handleSubmit()}
     >
       <FormStack>
@@ -134,11 +135,6 @@ export function AskToQuoteDialog({
         <Link href={createTaskAskingHref(workerUserId)} alignSelf="flex-start">
           {t.dialog.postNew}
         </Link>
-        {failure.error ? (
-          <Text fontSize="sm" color="status.danger.fg" role="alert">
-            {failure.error}
-          </Text>
-        ) : null}
       </FormStack>
     </Modal>
   )
