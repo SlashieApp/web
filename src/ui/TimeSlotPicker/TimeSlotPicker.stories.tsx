@@ -1,7 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { formSpace } from '@/theme/styles'
@@ -191,10 +191,58 @@ export const FocusesWhatIsMissing: Story = {
 }
 
 /**
+ * On a short phone, with the form's buttons over the foot of the page: the
+ * days, the words and Start time are all in view, and once a day is picked the
+ * words under the fields are too (FE-748).
+ */
+export const FocusesInAShortWindow: Story = {
+  args: { showErrors: true },
+  decorators: [
+    (Story) => (
+      <Box
+        data-window=""
+        w="288px"
+        h="300px"
+        overflowY="auto"
+        css={{ scrollPaddingBottom: '64px' }}
+      >
+        <Box h="400px" />
+        <Story />
+        <Box h="400px" />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const window = canvasElement.querySelector('[data-window]') as HTMLElement
+    const expectInView = (parts: Element[]) =>
+      waitFor(() => {
+        const { top, bottom } = window.getBoundingClientRect()
+        for (const part of parts) {
+          const box = part.getBoundingClientRect()
+          expect(box.top).toBeGreaterThanOrEqual(top)
+          expect(box.bottom).toBeLessThanOrEqual(bottom - 64)
+        }
+      })
+    const [today] = canvas.getAllByRole('button', { pressed: false })
+    const start = canvas.getByLabelText('Start time')
+
+    focusMissingTime(canvasElement)
+    await expectInView([today as HTMLElement, canvas.getByRole('alert'), start])
+
+    await userEvent.click(today as HTMLElement)
+    window.scrollTop = 0
+    focusMissingTime(canvasElement)
+    await expect(start).toHaveFocus()
+    await expectInView([start, canvas.getByText(REASON)])
+  },
+}
+
+/**
  * Form spacing (FE-481, wiki Foundations-Form-Spacing), read between visible
  * edges: the day strip sits 20 above the fields, and Start time and How long
- * are FormFields (label 8 above, 48 tall) side by side 12 apart. A time's error
- * sits 4 under them.
+ * are FormFields (label 8 above, 48 tall) side by side 12 apart. With a day
+ * picked, a time's error sits 4 under them.
  */
 export const Spacing: Story = {
   args: {
@@ -207,8 +255,8 @@ export const Spacing: Story = {
       timeOf(canvasElement, 1),
     )
 
-    // The strip's scroller is 4 past its days on every side but the foot (8),
-    // room for the focus ring and the scroll bar; the days are measured.
+    // The strip's scroller is 4 past its days on every side, room for the
+    // focus ring; the days are measured.
     const days = strip.querySelector('[aria-pressed]') as HTMLElement
     await expect(gapBelow(days, pair)).toBe(formSpace.fieldGap + 4)
     await expectField(start)
@@ -309,6 +357,92 @@ export const ErrorBelongsToItsControl: Story = {
     await userEvent.click(today as HTMLElement)
     await expect(today).not.toHaveAccessibleDescription(reason)
     await expect(start).toHaveAccessibleDescription(reason)
+  },
+}
+
+const REASON = 'Pick a day and a start time.'
+
+/** The first day of a time: its name and number, the box its focus ring goes round. */
+const firstDay = (strip: HTMLElement) =>
+  strip.querySelector('[aria-pressed]') as HTMLElement
+
+/** With no day picked the words are under the days, above Start time (FE-748). */
+export const SpacingNoDay: Story = {
+  args: { showErrors: true },
+  play: async ({ canvasElement }) => {
+    const { strip, pair, error } = partsOf(timeOf(canvasElement, 1))
+    const line = within(canvasElement).getByRole('alert')
+
+    await expect(error).toBe(line)
+    await expect(line).toHaveTextContent(REASON)
+    await expect(gapBelow(firstDay(strip), line)).toBe(
+      formSpace.controlToHelper,
+    )
+    await expect(gapBelow(line, pair)).toBe(formSpace.fieldGap)
+  },
+}
+
+/** Two times each say their own words, each under what it still needs. */
+export const SpacingTwoTimesMissing: Story = {
+  args: {
+    initial: [
+      { date: '', time: '', durationMinutes: null },
+      { date: inDays(3), time: '', durationMinutes: null },
+    ],
+    showErrors: true,
+  },
+  play: async ({ canvasElement }) => {
+    const first = partsOf(timeOf(canvasElement, 1))
+    const second = partsOf(timeOf(canvasElement, 2))
+
+    await expect(
+      gapBelow(firstDay(first.strip), first.error as HTMLElement),
+    ).toBe(formSpace.controlToHelper)
+    await expect(gapBelow(second.pair, second.error as HTMLElement)).toBe(
+      formSpace.controlToHelper,
+    )
+    await expect(within(canvasElement).getAllByRole('alert')).toHaveLength(2)
+  },
+}
+
+/**
+ * Picking a day while the words show takes them under Start time. The focus
+ * stays on the day, and nothing moves further than the line (16). They were
+ * read out already, so they are not an alert again; another problem is one.
+ */
+export const WordsFollowWhatIsMissing: Story = {
+  args: { showErrors: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const [today] = canvas.getAllByRole('button', { pressed: false })
+    const add = canvas.getByRole('button', { name: 'Add another time' })
+    const top = (element: Element) => element.getBoundingClientRect().top
+    const before = { day: top(today as HTMLElement), add: top(add) }
+    const { strip, pair } = partsOf(timeOf(canvasElement, 1))
+    await expect(gapBelow(firstDay(strip), canvas.getByRole('alert'))).toBe(
+      formSpace.controlToHelper,
+    )
+
+    await userEvent.click(today as HTMLElement)
+
+    const line = canvas.getByText(REASON)
+    await expect(canvas.queryByRole('alert')).toBeNull()
+    await expect(gapBelow(pair, line)).toBe(formSpace.controlToHelper)
+    await expect(today).toHaveFocus()
+    await expect(top(today as HTMLElement)).toBe(before.day)
+    await expect(Math.abs(top(add) - before.add)).toBeLessThanOrEqual(16)
+    // One element carries the id the Start time points to.
+    const start = canvas.getByLabelText('Start time')
+    await expect(start).toHaveAccessibleDescription(REASON)
+    await expect(
+      canvasElement.querySelectorAll(`[id="${line.id}"]`),
+    ).toHaveLength(1)
+
+    // Midnight has gone by, today.
+    await userEvent.type(start, '00:00')
+    await expect(canvas.getByRole('alert')).toHaveTextContent(
+      'Pick a time in the future.',
+    )
   },
 }
 

@@ -69,9 +69,9 @@ export const RescheduleMissingTime: Story = {
 }
 
 /**
- * A time with no start: Send request takes the person to what is missing, not
- * leaving them on the button with the field scrolled away. On a phone held
- * sideways the words that say so are in view too, under the day's number.
+ * No day picked: Send request takes the person to what is missing, not leaving
+ * them on the button with it scrolled away. On a phone held sideways the day
+ * and the words under it are both in view.
  */
 export const RescheduleFocusesMissing: Story = {
   ...viewportAt(667, 375),
@@ -89,13 +89,18 @@ export const RescheduleFocusesMissing: Story = {
         ),
       ).toBe(true),
     )
-    await waitFor(() =>
-      expectOnScreen(dialog.getByText('Pick a day and a start time.')),
-    )
-    const day = canvasElement.ownerDocument.activeElement
-    const number = day?.lastElementChild?.getBoundingClientRect()
-    const body = day?.closest('.chakra-dialog__body')?.getBoundingClientRect()
-    await expect(number?.top).toBeGreaterThanOrEqual(body?.top ?? Number.NaN)
+    const words = dialog.getByText('Pick a day and a start time.')
+    await waitFor(() => expectOnScreen(words))
+    const day = canvasElement.ownerDocument.activeElement as HTMLElement
+    const body = day.closest('.chakra-dialog__body') as HTMLElement
+    // The whole day and the whole line, between the header and the buttons.
+    await waitFor(() => {
+      const view = body.getBoundingClientRect()
+      expect(day.getBoundingClientRect().top).toBeGreaterThanOrEqual(view.top)
+      expect(words.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        view.bottom,
+      )
+    })
   },
 }
 
@@ -275,8 +280,8 @@ async function expectRescheduleSpacing(
     formSpace.headerToBody,
   )
   await expect(within(time).queryByText('Time 1')).toBeNull()
-  // The strip's scroller is 4 past its days on every side but the foot (8),
-  // room for the focus ring and the scroll bar; the days are measured.
+  // The strip's scroller is 4 past its days on every side, room for the focus
+  // ring; the days are measured.
   const days = strip.querySelector('[aria-pressed]') as HTMLElement
   await expect(gapBelow(days, pair)).toBe(formSpace.fieldGap + 4)
   await expectField(start)
@@ -318,7 +323,10 @@ export const RescheduleSpacingSmallPhone: Story = {
     expectRescheduleSpacing(canvasElement, 'stacked'),
 }
 
-/** A slot's error sits 4 under its fields, and the body still ends 20 above the buttons. */
+/**
+ * With no day picked a time's error sits 4 under its days, and the body still
+ * ends 20 above the buttons.
+ */
 export const RescheduleErrorSpacing: Story = {
   play: async ({ canvasElement }) => {
     const { dialog, body } = await openDialog(
@@ -329,10 +337,11 @@ export const RescheduleErrorSpacing: Story = {
     const error = await within(dialog).findByText(
       'Pick a day and a start time.',
     )
-    const pair = bodyColumn(body).querySelector('[role="alert"]')
-      ?.previousElementSibling as HTMLElement
+    const { strip, pair } = partsOf(timeOf(bodyColumn(body), 1))
+    const day = strip.querySelector('[aria-pressed]') as HTMLElement
 
-    await expect(gapBelow(pair, error)).toBe(formSpace.controlToHelper)
+    await expect(gapBelow(day, error)).toBe(formSpace.controlToHelper)
+    await expect(gapBelow(error, pair)).toBe(formSpace.fieldGap)
     await scrollToEnd(body)
     await expect(
       gapBelow(bodyColumn(body), barButton(dialog, 'Send request')),
