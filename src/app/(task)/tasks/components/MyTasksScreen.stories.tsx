@@ -1,7 +1,8 @@
-import { ApolloLink, type InMemoryCache } from '@apollo/client/core'
+import { ApolloLink } from '@apollo/client/core'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
-import { NEVER, of, throwError } from 'rxjs'
+import { type ComponentType, type ReactNode, useState } from 'react'
+import { NEVER, delay, of, throwError } from 'rxjs'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -47,6 +48,7 @@ function quote(taskId: string, base: StoryQuote) {
     proposedSlots: [],
     status: base.status,
     createdAt: '2026-10-20T10:00:00.000Z',
+    closedAt: null,
     worker: {
       __typename: 'User' as const,
       id: base.workerUserId,
@@ -59,6 +61,7 @@ function quote(taskId: string, base: StoryQuote) {
   }
 }
 
+/** With every field the lists ask for: Apollo keeps no row that lacks one. */
 function task(base: {
   id: string
   title: string
@@ -74,13 +77,16 @@ function task(base: {
     description: 'Story task.',
     categories: base.categories,
     createdAt: '2026-10-19T09:00:00.000Z',
+    closedAt: null,
+    bookingStatus: null,
     budget: {
       __typename: 'TaskBudget' as const,
       amount: 80,
       currency: 'GBP',
-      type: 'ONE_OFF',
-      paymentMethod: 'CASH',
+      unit: 'TOTAL',
+      customUnit: null,
     },
+    paymentMethods: ['CASH'],
     datetime: {
       __typename: 'TaskDateTime' as const,
       date: '2026-11-12',
@@ -176,34 +182,24 @@ function answers({
 } = {}): StorySessionOptions['responses'] {
   const data = (me: Record<string, unknown>) => ({
     kind: 'data' as const,
-    data: { me: { __typename: 'User', ...me } },
+    data: { me: { __typename: 'User', id: ME_ID, ...me } },
   })
   return {
     MyRequests: data({ tasksPosted: postedTasks }),
     MyQuotes: data({
-      worker: worker ? { __typename: 'Worker', quotedTasks } : null,
+      worker: worker
+        ? { __typename: 'Worker', id: 'worker-story', quotedTasks }
+        : null,
     }),
     MyOrders: data({ orders: [] }),
     MyTaskCategories: data({ hubTaskCategories: CATEGORIES }),
   }
 }
 
-/**
- * `me` has no id in these queries, so each answer would replace the last one's
- * `me`. The app's cache is seeded with `Me` (which has an id); the story cache
- * is not, so it merges them instead.
- */
-function mergeMe(client: { cache: unknown }) {
-  ;(client.cache as InMemoryCache).policies.addTypePolicies({
-    Query: { fields: { me: { merge: true } } },
-  })
-}
-
 function session(options: Partial<StorySessionOptions> = {}) {
   return withSession({
     me: storyWorkerMe(),
     responses: answers(),
-    seed: mergeMe,
     ...options,
   })
 }
@@ -622,7 +618,6 @@ function searchThat(search: 'loads' | 'fails') {
   const failed = new Set<string>()
   return session({
     seed: (client) => {
-      mergeMe(client)
       client.setLink(
         new ApolloLink((operation) => {
           if (operation.variables.filter) {
@@ -684,31 +679,92 @@ export const SearchFailed: Story = {
   },
 }
 
+/** The app's frame: its `main` is the pane that scrolls. */
+const inTheApp = (Story: ComponentType) => (
+  <AppShell>
+    <Story />
+  </AppShell>
+)
+
+const mainOf = (canvasElement: HTMLElement) =>
+  canvasElement.querySelector('main') as HTMLElement
+
+/** Arriving by Back, at a list that was left 200 down. */
+function arriveByBack() {
+  savePlace(window.location.pathname + window.location.search, 200)
+  markBack(window.location.href)
+}
+
 /** Back from a task: the app's pane returns to where it was, once rows are in. */
 export const BackToTheSamePlace: Story = {
   ...viewportAt(390, 500),
-  decorators: [
-    (Story) => (
-      <AppShell>
-        <Story />
-      </AppShell>
-    ),
-    session(),
-  ],
+  decorators: [inTheApp, session()],
   beforeEach: () => {
-    savePlace(window.location.pathname + window.location.search, 200)
-    markBack(window.location.href)
+    arriveByBack()
     return clearPlaces
   },
   play: async ({ canvasElement }) => {
     await listLoaded(canvasElement)
-    const main = canvasElement.querySelector('main') as HTMLElement
-    await waitFor(() => expect(main.scrollTop).toBe(200))
+    await waitFor(() => expect(mainOf(canvasElement).scrollTop).toBe(200))
   },
 }
 
-/** The connection is down until `line.cut` is false. */
-const line = { cut: true }
+/** How the connection treats a query, by its name. A slow one never answers. */
+type Line = (name: string) => 'up' | 'cut' | 'slow'
+const line: { is: Line } = { is: () => 'up' }
+
+/** A job you won. It goes on top, in Upcoming. */
+const won = task({
+  id: 'task-mirror',
+  title: 'Hang a mirror in the hall',
+  categories: ['HANDYMAN'],
+  posterId: 'poster-other',
+  quotes: [
+    {
+      id: 'quote-won',
+      workerUserId: ME_ID,
+      workerName: 'Sam Carter',
+      status: 'ACCEPTED',
+      amount: 120,
+    },
+  ],
+})
+
+/** The lists answer over `line`, one after another: the last row in goes on top. */
+const overTheLine = session({
+  seed: (client) => {
+    const plain = answers({ quotedTasks: [won] }) as Record<
+      string,
+      { data: object }
+    >
+    client.setLink(
+      new ApolloLink((operation) => {
+        const name = operation.operationName ?? ''
+        const state = line.is(name)
+        if (state === 'cut') {
+          return throwError(() => new TypeError('Network request failed'))
+        }
+        const answer = plain[name]
+        if (!answer || state === 'slow') return NEVER
+        const wait = name === 'MyQuotes' ? 300 : 0
+        return of({ data: answer.data }).pipe(delay(wait))
+      }),
+    )
+  },
+})
+
+/** Presses Try again with the connection up: every row, at the place it was left at. */
+async function tryAgain(canvasElement: HTMLElement) {
+  const again = await within(canvasElement).findByRole('button', {
+    name: 'Try again',
+  })
+  await expect(mainOf(canvasElement).scrollTop).toBe(0)
+  line.is = () => 'up'
+  await userEvent.click(again)
+  const canvas = await listLoaded(canvasElement)
+  await canvas.findByText('Hang a mirror in the hall')
+  await waitFor(() => expect(mainOf(canvasElement).scrollTop).toBe(200))
+}
 
 /**
  * Back with the connection down, then Try again: still the place it was left at
@@ -716,42 +772,82 @@ const line = { cut: true }
  */
 export const BackThenTryAgain: Story = {
   ...viewportAt(390, 500),
-  decorators: [
-    (Story) => (
-      <AppShell>
-        <Story />
-      </AppShell>
-    ),
-    session({
-      seed: (client) => {
-        mergeMe(client)
-        const plain = answers() as Record<string, { data: object }>
-        client.setLink(
-          new ApolloLink((operation) => {
-            if (line.cut) {
-              return throwError(() => new TypeError('Network request failed'))
-            }
-            const answer = plain[operation.operationName ?? '']
-            return answer ? of({ data: answer.data }) : NEVER
-          }),
-        )
-      },
-    }),
-  ],
+  decorators: [inTheApp, overTheLine],
   beforeEach: () => {
-    line.cut = true
-    savePlace(window.location.pathname + window.location.search, 200)
-    markBack(window.location.href)
+    line.is = () => 'cut'
+    arriveByBack()
+    return clearPlaces
+  },
+  play: ({ canvasElement }) => tryAgain(canvasElement),
+}
+
+/**
+ * Back when one list fails: the others show under a line that says so, and the
+ * page stays at the top, by that line. The place comes with the missing rows.
+ */
+export const BackWithAListMissing: Story = {
+  ...viewportAt(390, 500),
+  decorators: [inTheApp, overTheLine],
+  beforeEach: () => {
+    line.is = (name) => (name === 'MyQuotes' ? 'cut' : 'up')
+    arriveByBack()
     return clearPlaces
   },
   play: async ({ canvasElement }) => {
-    const again = await within(canvasElement).findByRole('button', {
-      name: 'Try again',
-    })
-    line.cut = false
-    await userEvent.click(again)
-    await listLoaded(canvasElement)
-    const main = canvasElement.querySelector('main') as HTMLElement
-    await waitFor(() => expect(main.scrollTop).toBe(200))
+    const canvas = await listLoaded(canvasElement)
+    await expect(await canvas.findByRole('alert')).toBeVisible()
+    await tryAgain(canvasElement)
+  },
+}
+
+/** Leaves the page, and comes back to it by Back. */
+function LeaveAndReturn({ children }: { children: ReactNode }) {
+  const [isHere, setIsHere] = useState(true)
+  const go = () => {
+    if (!isHere) arriveByBack()
+    setIsHere(!isHere)
+  }
+  return (
+    <>
+      {isHere ? children : null}
+      <button type="button" onClick={go}>
+        {isHere ? 'Leave the page' : 'Come back'}
+      </button>
+    </>
+  )
+}
+
+/**
+ * Back while the API takes its time: every row is still there at once, not grey
+ * boxes, and so is the place (FE-746).
+ */
+export const BackShowsTheRows: Story = {
+  ...viewportAt(390, 500),
+  decorators: [
+    (Story) => (
+      <LeaveAndReturn>
+        <Story />
+      </LeaveAndReturn>
+    ),
+    inTheApp,
+    overTheLine,
+  ],
+  beforeEach: () => {
+    line.is = () => 'up'
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await listLoaded(canvasElement)
+    await canvas.findByText('Hang a mirror in the hall')
+    const rows = canvas.getAllByRole('listitem').length
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Leave the page' }),
+    )
+    await expect(canvas.queryAllByRole('listitem')).toHaveLength(0)
+
+    line.is = () => 'slow'
+    await userEvent.click(canvas.getByRole('button', { name: 'Come back' }))
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(rows)
+    await waitFor(() => expect(mainOf(canvasElement).scrollTop).toBe(200))
   },
 }

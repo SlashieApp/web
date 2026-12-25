@@ -20,7 +20,8 @@ export function useMyQuotes(variables?: TaskListVariables) {
     skip: !me,
   })
   const { loading, error, refetch } = result
-  const quotedTasks = useShownData(result)?.me?.worker?.quotedTasks ?? []
+  const shown = useShownData(result)
+  const quotedTasks = shown?.me?.worker?.quotedTasks ?? []
 
   const sentQuotes = useMemo((): MyQuoteItem[] => {
     if (!me) return []
@@ -42,6 +43,8 @@ export function useMyQuotes(variables?: TaskListVariables) {
   return {
     me,
     loading,
+    /** It shows its rows, new or from memory. */
+    hasData: Boolean(shown),
     failed: Boolean(error),
     refetch,
     sentQuotes,

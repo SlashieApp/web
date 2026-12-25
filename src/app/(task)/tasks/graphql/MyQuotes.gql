@@ -1,6 +1,8 @@
 query MyQuotes($filter: TaskFilter, $sort: TaskSort) {
   me {
+    id
     worker {
+      id
       quotedTasks(filter: $filter, sort: $sort) {
         id
         title

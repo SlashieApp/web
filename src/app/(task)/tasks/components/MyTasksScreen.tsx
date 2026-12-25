@@ -157,9 +157,18 @@ export function MyTasksScreen() {
   // jump right when the rail appears. A message with nothing to filter
   // (no tasks, a failed load) has no rail and uses the full width.
   const railRoom = !config.search && config.body === 'skeleton'
+  // A place is only right with every list's rows in: one that comes later moves
+  // the others, and Try again brings back one that failed.
+  const missing = [
+    requests,
+    quotes,
+    orders,
+    filteredRequests,
+    filteredQuotes,
+  ].filter((list) => !list.hasData)
   const placeRef = usePlaceMemory({
-    ready: config.body !== 'skeleton',
-    failed: config.message === 'error',
+    ready: config.body !== 'skeleton' && !missing.some((list) => list.loading),
+    failed: config.message === 'error' || missing.some((list) => list.failed),
   })
 
   // What the search or filter found. Empty while it loads.

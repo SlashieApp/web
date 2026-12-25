@@ -114,7 +114,7 @@ function watchArrivals(target: Window) {
 if (typeof window !== 'undefined') watchArrivals(window)
 
 type PageState = {
-  /** Its rows are drawn, or it has said there are none. */
+  /** All its rows are drawn, or it has said there are none. */
   ready: boolean
   /** A card says they couldn't load. It is a `role="alert"`. */
   failed: boolean

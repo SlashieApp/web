@@ -109,6 +109,7 @@ function tasksQueryData(tasks: readonly TaskListItem[]) {
       },
       quotes: (task.quotes ?? []).map((quote) => ({
         __typename: 'Quote',
+        id: quote.id,
         workerUserId: quote.workerUserId,
       })),
       poster: task.poster

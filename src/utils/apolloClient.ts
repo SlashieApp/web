@@ -218,6 +218,14 @@ export const apolloClient = new ApolloClient({
       // Same for an order's review state: My tasks loads `canSubmit` only,
       // task detail the reviews too. Replacing would drop one or the other.
       OrderReviewState: { merge: true },
+      // Same for where a task is: `TaskCore` is public and asks for no address.
+      // Replacing dropped it when `TaskCore` answered last, and with it every
+      // list in memory that has the task: Back then loaded it again (FE-746).
+      TaskLocation: { merge: true },
+      // Same for a public profile: the prompt after Post a task asks only for
+      // the worker's name and whether they can be asked.
+      PublicUserProfile: { merge: true },
+      WorkerProfileViewer: { merge: true },
     },
   }),
 })

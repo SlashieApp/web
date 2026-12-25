@@ -50,6 +50,8 @@ export function useMyRequests(variables?: TaskListVariables) {
   return {
     me,
     loading,
+    /** It shows its rows, new or from memory. */
+    hasData: Boolean(shown),
     failed: Boolean(error),
     refetch,
     tasks: postedTasks,

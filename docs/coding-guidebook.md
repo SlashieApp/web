@@ -263,6 +263,11 @@ Every feature section should follow the same shape:
 
 - Colocate `.gql` beside the owning `page.tsx` (`graphql/` subfolder). One operation per file.
 - Shared/global ops (e.g. `Me`) may live under `src/graphql/`.
+- A query asks for the `id` of whatever has one: `me`, its `worker`, a task's `quotes`
+  (`src/graphql/asksForIds.test.ts`). Apollo keeps the thing under it. Without it the answer replaces what every other
+  query had of it in memory, and Back shows an empty list until the API has answered again (FE-746).
+- A part that has no `id` and is asked for with different fields in different places (`Profile`, `TaskLocation`, …) gets
+  `{ merge: true }` in `src/utils/apolloClient.ts`, for the same reason.
 - Run `bun run codegen` after operation changes (needs `.env` schema access).
 - Do not commit `.codegen/**` or a local `schema.graphql`.
 - See Cursor rules: `graphql-route-colocation`, `graphql-codegen`.
@@ -307,10 +312,11 @@ import { Button, Link } from '@ui'
 **Back (FE-746)**
 
 - A page people come back to keeps its place with `usePlaceMemory({ ready, failed })`: the ref goes on an element inside
-  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card says they couldn't load. That
-  card is a `role="alert"`: Try again in it still leads back to the place, and a press or a key anywhere else ends it
-  (not Tab, or a key only held down). A page's own Back that pushes an address calls `markBack(href)` first. Any other
-  arrival starts at the top.
+  the pane that scrolls, `ready` is true once the rows are drawn, and `failed` while a card or a line says they couldn't
+  load. A page made of several lists is ready when none is still to come, and failed while one is missing (My tasks):
+  rows that come later push the place away. What says it failed is a `role="alert"`: Try again in it still leads back to
+  the place, and a press or a key anywhere else ends it (not Tab, or a key only held down). A page's own Back that pushes
+  an address calls `markBack(href)` first. Any other arrival starts at the top.
 - A list that keeps its rows while the next ones load takes them from `useShownData(result)`, never from `previousData`
   itself: once a search has failed, the rows from before it don't come back, not even while it is tried again.
 - `isGoingBack()` is right from the first render in the browser, but the server can't know it: use it only for something

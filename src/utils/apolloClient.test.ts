@@ -223,6 +223,125 @@ describe.each([
   })
 })
 
+/**
+ * FE-746: one page can ask for less of a thing than another, and answer last.
+ * What the other had of it stays in memory, so Back shows it at once.
+ */
+describe('asked for in two ways', () => {
+  const WHOLE_TASK = gql`
+    query WholeTask {
+      task(id: "t1") {
+        id
+        location {
+          lat
+          lng
+          name
+          address
+        }
+      }
+    }
+  `
+  const PUBLIC_TASK = gql`
+    query PublicTask {
+      task(id: "t1") {
+        id
+        location {
+          lat
+          lng
+          name
+        }
+      }
+    }
+  `
+  const taskAt = (location: object) => ({
+    task: {
+      __typename: 'Task',
+      id: 't1',
+      location: { __typename: 'TaskLocation', ...location },
+    },
+  })
+  const place = { lat: 51.5, lng: -0.1, name: 'Islington' }
+  const address = '1 Example Street'
+
+  it('a task keeps its address when its public part answers last', () => {
+    const { cache } = client.apolloClient
+    const whole = taskAt({ ...place, address })
+    cache.writeQuery({ query: WHOLE_TASK, data: whole })
+    cache.writeQuery({ query: PUBLIC_TASK, data: taskAt(place) })
+    expect(cache.readQuery({ query: WHOLE_TASK })).toEqual(whole)
+  })
+
+  it('a task loses its address once the API no longer gives it', () => {
+    const { cache } = client.apolloClient
+    const hidden = taskAt({ ...place, address: null })
+    cache.writeQuery({
+      query: WHOLE_TASK,
+      data: taskAt({ ...place, address }),
+    })
+    cache.writeQuery({ query: WHOLE_TASK, data: hidden })
+    expect(cache.readQuery({ query: WHOLE_TASK })).toEqual(hidden)
+  })
+
+  const WHOLE_PROFILE = gql`
+    query WholeProfile {
+      publicProfile(userId: "u2") {
+        id
+        profile {
+          name
+          avatarUrl
+        }
+        worker {
+          id
+          viewer {
+            isSaved
+            canAskToQuote
+          }
+        }
+      }
+    }
+  `
+  const ASKABLE = gql`
+    query Askable {
+      publicProfile(userId: "u2") {
+        id
+        profile {
+          name
+        }
+        worker {
+          id
+          viewer {
+            canAskToQuote
+          }
+        }
+      }
+    }
+  `
+  const profileWith = (profile: object, viewer: object) => ({
+    publicProfile: {
+      __typename: 'PublicProfile',
+      id: 'u2',
+      profile: { __typename: 'PublicUserProfile', name: 'Sam', ...profile },
+      worker: {
+        __typename: 'PublicProfileWorker',
+        id: 'w2',
+        viewer: {
+          __typename: 'WorkerProfileViewer',
+          canAskToQuote: true,
+          ...viewer,
+        },
+      },
+    },
+  })
+
+  it('a profile keeps the rest when only the name is asked for again', () => {
+    const { cache } = client.apolloClient
+    const whole = profileWith({ avatarUrl: '/sam.webp' }, { isSaved: true })
+    cache.writeQuery({ query: WHOLE_PROFILE, data: whole })
+    cache.writeQuery({ query: ASKABLE, data: profileWith({}, {}) })
+    expect(cache.readQuery({ query: WHOLE_PROFILE })).toEqual(whole)
+  })
+})
+
 describe('whenApiAnswers', () => {
   const ask = () =>
     client.apolloClient
