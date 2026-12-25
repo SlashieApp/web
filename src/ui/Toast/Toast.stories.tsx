@@ -6,7 +6,9 @@ import {
 } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useEffect, useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+
+import { AppToastHost, appToaster, showAppToast } from '@/utils/appToast'
 
 import { Button } from '../Button/Button'
 import { Toast, type UiToastType } from './Toast'
@@ -241,15 +243,23 @@ export const LongContent: Story = {
 
 const stackedToasts = [shown('success'), shown('warning'), shown('info')]
 
-/** Stacked: several toasts at once pile up with the newest on top. */
+/**
+ * Stacked: several toasts at once pile up with the newest on top, and the edges
+ * of the others behind it. Pointing at the pile opens it.
+ */
 export const Stacked: Story = {
   parameters: { docs: { story: { inline: false, iframeHeight: 320 } } },
   render: () => <ShownToasts toasts={stackedToasts} />,
-  play: showsTitles(
-    samples.success.title,
-    samples.warning.title,
-    samples.info.title,
-  ),
+  play: async (context) => {
+    await showsTitles(samples.info.title)?.(context)
+    const canvas = within(context.canvasElement)
+    const older = [samples.success.title, samples.warning.title]
+    for (const title of older) {
+      await expect(canvas.getByText(title)).not.toBeVisible()
+    }
+    await userEvent.hover(canvas.getByText(samples.info.title))
+    await showsTitles(...older)?.(context)
+  },
 }
 
 /** Phone: the toast spans the narrow viewport with a 16px gutter. */
@@ -386,6 +396,111 @@ export const DismissRemovesToast: Story = {
       {
         timeout: 3000,
       },
+    )
+  },
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const onAction = fn()
+
+/** A taller pop-up behind a shorter one is no taller than it, and its words don't show. */
+export const TallerBehindShorter: Story = {
+  parameters: toastDocs,
+  render: () => <AppToastHost />,
+  play: async ({ canvasElement }) => {
+    appToaster.remove()
+    const page = within(canvasElement.ownerDocument.body)
+    const boxOf = (words: HTMLElement) =>
+      words.closest('[data-part="root"]') as HTMLElement
+    const stay = { duration: Number.POSITIVE_INFINITY }
+    showAppToast({
+      title: 'Some photos didn’t upload',
+      description: 'You can add them to your task now or later.',
+      ...stay,
+    })
+    const tall = boxOf(await page.findByText('Some photos didn’t upload'))
+    await waitFor(() => expect(tall).toBeVisible())
+    await expect(getComputedStyle(tall.children[0]).opacity).toBe('1')
+
+    showAppToast({ title: 'Link copied', type: 'success', ...stay })
+    const short = boxOf(await page.findByText('Link copied'))
+    await waitFor(() => expect(tall).toHaveAttribute('data-overlap'))
+    await expect(getComputedStyle(tall).overflow).toBe('hidden')
+    for (const part of tall.children) {
+      await expect(getComputedStyle(part).opacity).toBe('0')
+    }
+    await waitFor(() =>
+      expect(tall.offsetHeight).toBeLessThanOrEqual(short.offsetHeight),
+    )
+    appToaster.remove()
+  },
+}
+
+/**
+ * `showAppToast`, as the app calls it: a repeat replaces the pop-up and starts
+ * its time again, and an action can be added to one that stays until closed.
+ */
+export const AppToasts: Story = {
+  parameters: toastDocs,
+  render: () => (
+    <>
+      <HStack gap={3} flexWrap="wrap">
+        <Button
+          variant="secondary"
+          onClick={() =>
+            showAppToast({ title: 'Couldn’t save', duration: 1500 })
+          }
+        >
+          Fail again
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            showAppToast({
+              title: 'Some photos didn’t upload',
+              type: 'warning',
+              duration: Number.POSITIVE_INFINITY,
+              action: { label: 'Add photos', onClick: onAction },
+            })
+          }
+        >
+          With an action
+        </Button>
+      </HStack>
+      <AppToastHost />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    appToaster.remove()
+    onAction.mockClear()
+    const canvas = within(canvasElement)
+    const page = within(canvasElement.ownerDocument.body)
+    const fail = canvas.getByRole('button', { name: 'Fail again' })
+    await expect(
+      page.getByRole('region', { name: 'Notifications' }),
+    ).toBeInTheDocument()
+
+    await userEvent.click(fail)
+    await pause(1000)
+    await userEvent.click(fail)
+    // Past the first one's 1.5s: the repeat is alone, with its own time.
+    await pause(1000)
+    await expect(page.getAllByText('Couldn’t save')).toHaveLength(1)
+    await waitFor(() => expect(page.queryByText('Couldn’t save')).toBeNull(), {
+      timeout: 3000,
+    })
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'With an action' }),
+    )
+    const add = await page.findByRole('button', { name: 'Add photos' })
+    await waitFor(() => expect(add).toBeVisible())
+    await userEvent.click(add)
+    await expect(onAction).toHaveBeenCalledTimes(1)
+    await waitFor(
+      () => expect(page.queryByText('Some photos didn’t upload')).toBeNull(),
+      { timeout: 3000 },
     )
   },
 }
