@@ -31,7 +31,7 @@ type CtaLink = { label: string; href: string }
  *
  * Everything but the footer and the view's analytics: the page (`page.tsx`)
  * adds those under it. With no plans from the API (`pricing: null`) the hero
- * shows the "Pricing isn't loading" card and the counting and questions are
+ * shows the "Pricing isn’t loading" card and the counting and questions are
  * left out: they need the live allowance and price.
  */
 export function PricingPageView({

@@ -119,7 +119,7 @@ export const CustomerWorkerSuspended: Story = {
   play: async ({ canvasElement }) => {
     await expectNotice(
       canvasElement,
-      "Jordan Lee's account has been suspended",
+      'Jordan Lee’s account has been suspended',
       'This booking is on hold. Reopen the task to cancel it and choose another quote.',
     )
     await userEvent.click(
@@ -152,8 +152,8 @@ export const CustomerWorkerSuspendedOnHold: Story = {
   play: async ({ canvasElement }) => {
     await expectNotice(
       canvasElement,
-      "Jordan Lee's account has been suspended",
-      "This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended.",
+      'Jordan Lee’s account has been suspended',
+      'This booking is on hold. You can’t message, reschedule or use the invoice while their account is suspended.',
     )
     await expect(within(canvasElement).queryByRole('button')).toBeNull()
   },
@@ -171,8 +171,8 @@ export const WorkerCustomerSuspended: Story = {
   play: async ({ canvasElement }) => {
     await expectNotice(
       canvasElement,
-      "Alex Chen's account has been suspended",
-      "This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended.",
+      'Alex Chen’s account has been suspended',
+      'This booking is on hold. You can’t message, reschedule or use the invoice while their account is suspended.',
     )
     await expect(within(canvasElement).queryByRole('button')).toBeNull()
   },
@@ -191,7 +191,7 @@ export const WorkerTaskSuspended: Story = {
     expectNotice(
       canvasElement,
       'This task is suspended',
-      "Slashie has suspended this task. Your quote and any booking are on hold until it's restored.",
+      'Slashie has suspended this task. Your quote and any booking are on hold until it’s restored.',
     ),
 }
 
@@ -214,7 +214,7 @@ export const QuotingWorkerPosterSuspended: Story = {
   play: ({ canvasElement }) =>
     expectNotice(
       canvasElement,
-      "Alex Chen's account has been suspended",
+      'Alex Chen’s account has been suspended',
       'Your quote is on hold while their account is suspended.',
     ),
 }

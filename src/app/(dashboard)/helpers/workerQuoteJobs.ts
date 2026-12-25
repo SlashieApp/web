@@ -111,19 +111,19 @@ export function workerQuoteCardProgressSteps(
     {
       key: 'sent',
       label: 'Sent',
-      detail: formatRelativeAgo(quote.createdAt) || '—',
+      detail: formatRelativeAgo(quote.createdAt) || '–',
       done: true,
     },
     {
       key: 'accepted',
       label: 'Accepted',
-      detail: accepted ? formatRelativeAgo(acceptedAt) || '—' : '—',
+      detail: accepted ? formatRelativeAgo(acceptedAt) || '–' : '–',
       done: accepted,
     },
     {
       key: 'completed',
       label: 'Completed',
-      detail: completed ? formatRelativeAgo(completedAt) || '—' : '—',
+      detail: completed ? formatRelativeAgo(completedAt) || '–' : '–',
       done: completed,
     },
   ]

@@ -86,7 +86,7 @@ export const RestoreLink: Story = {
   decorators: [withAuthWidgets(), withSession()],
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(
-      "Sign in to restore your account. You'll be asked to confirm.",
+      'Log in to restore your account. You’ll be asked to confirm.',
     )
   },
 }

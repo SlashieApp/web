@@ -181,7 +181,7 @@ export function LoginPanel({
                 />
               </FormField>
 
-              {/* One row: "Keep me signed in" at the left, "Forgot
+              {/* One row: 'Keep me logged in' at the left, "Forgot
                   password?" at the right. Each is one 20px line with a 44
                   target that grows into the gaps around the row. On a very
                   narrow screen the link wraps under the box, still at the

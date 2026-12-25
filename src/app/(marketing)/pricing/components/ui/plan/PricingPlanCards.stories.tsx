@@ -264,7 +264,7 @@ export const CustomerZhHk: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByText('客戶版 Slashie Pro 即將推出。'),
+      canvas.getByText('顧客版 Slashie Pro 即將推出。'),
     ).toBeVisible()
     await expect(canvas.getByRole('link', { name: '成為工作者' })).toBeVisible()
   },
@@ -558,8 +558,10 @@ export const TraditionalChinese: Story = {
     const canvas = within(canvasElement)
     await expect(canvas.getByText('免費 6 個月')).toBeVisible()
     await expect(canvas.getByText('之後 £19.99 / 月')).toBeVisible()
-    await expect(canvas.getByText('開始試用需提供信用卡')).toBeVisible()
-    await expect(canvas.getByText('你會以信用卡經 Stripe 付款。')).toBeVisible()
+    await expect(canvas.getByText('開始試用需提供付款卡資料')).toBeVisible()
+    await expect(
+      canvas.getByText('你會以信用卡或扣賬卡經 Stripe 付款。'),
+    ).toBeVisible()
     await expect(canvas.getByText('成為工作者')).toBeVisible()
   },
 }

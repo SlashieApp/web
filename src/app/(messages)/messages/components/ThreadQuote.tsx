@@ -13,7 +13,6 @@ import { LuChevronRight } from 'react-icons/lu'
 import { useUserStore } from '@/app/(auth)/store/user'
 import { useMessagesOptional } from '@/app/(messages)/messages/context/MessagesProvider'
 import MessageThread from '@/app/(messages)/messages/graphql/MessageThread.gql'
-import { taskServerError } from '@/app/(stepflow)/tasks/create/helpers/taskFieldError'
 import { WithdrawQuoteDialog } from '@/app/(task)/tasks/[slug]/components/overview/TaskConfirmDialogs'
 import { useAcceptQuoteDialog } from '@/app/(task)/tasks/[slug]/components/quotes/useAcceptQuoteSafety'
 import { TaskDetailContext } from '@/app/(task)/tasks/[slug]/context/TaskDetailContext'
@@ -27,6 +26,7 @@ import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import { formatPrice } from '@/utils/price'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import { Avatar, Badge, Button } from '@ui'
 
 import {
@@ -288,6 +288,7 @@ export function QuoteSheetBody({
   const t = useI11n(bag)
   const q = t.quote
   const taskCopy = useI11n(taskBag)
+  const errorMessage = useApiErrorMessage(taskCopy.serverErrors)
   const messages = useMessagesOptional()
   const { canAccept, canWithdraw, workerSuspended } = useQuoteState(quote)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
@@ -329,7 +330,7 @@ export function QuoteSheetBody({
         extra,
       })
       showAppToast({
-        title: taskServerError(taskCopy.serverErrors, error, q.acceptFailed),
+        title: errorMessage(error, q.acceptFailed),
         type: 'error',
       })
     }

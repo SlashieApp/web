@@ -125,7 +125,7 @@ export const RateLimited: Story = {
     // A failure is announced at once.
     await expect(
       await within(canvasElement.ownerDocument.body).findByRole('alert'),
-    ).toHaveTextContent('Please wait 2 minutes before resending.')
+    ).toHaveTextContent('Wait 2 minutes before resending.')
   },
 }
 
@@ -142,7 +142,7 @@ async function expectUnverifiedSpacing(canvasElement: HTMLElement) {
   const resend = barButton(dialog, 'Resend email')
 
   await expect(dialog).toHaveAccessibleDescription(
-    /We'll send a verification link to sam@example.com/,
+    /We’ll send a verification link to sam@example.com/,
   )
   await expect(gapBelow(title, description as HTMLElement)).toBe(
     formSpace.titleToSubtitle,

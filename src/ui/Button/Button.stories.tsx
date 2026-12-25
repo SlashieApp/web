@@ -201,7 +201,7 @@ export const DisabledGhost: Story = {
 
 /** Loading with text: the spinner sits beside a loading label. */
 export const LoadingWithText: Story = {
-  args: { loading: true, loadingText: 'Posting...', children: 'Post a task' },
+  args: { loading: true, loadingText: 'Posting…', children: 'Post a task' },
 }
 
 /** With icon: a leading icon sits before the label. */

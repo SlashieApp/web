@@ -183,7 +183,7 @@ export const PostFailed: Story = {
     const canvas = within(canvasElement)
     await rateAndPost(canvasElement)
     const alert = await canvas.findByText(
-      "We couldn't send your review. Your stars and comment are kept. Try again.",
+      'We couldn’t send your review. Your stars and comment are kept. Try again.',
       undefined,
       WAIT,
     )
@@ -212,7 +212,7 @@ export const TooManyToday: Story = {
   play: async ({ canvasElement }) => {
     await rateAndPost(canvasElement, '')
     const alert = await within(canvasElement).findByText(
-      "You've left a lot of reviews today. Try again tomorrow.",
+      'You’ve left a lot of reviews today. Try again tomorrow.',
       undefined,
       WAIT,
     )
@@ -235,7 +235,7 @@ export const CloseAsks: Story = {
       { timeout: 5000 },
     )
     await expect(dialog).toHaveAccessibleDescription(
-      "Your stars and comment won't be saved.",
+      'Your stars and comment won’t be saved.',
     )
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Keep editing' }),
@@ -315,7 +315,7 @@ export const ReviewLocked: Story = {
 export const NotFinished: Story = {
   decorators: [withReviewStory({ orderStatus: OrderStatus.Active })],
   play: async ({ canvasElement }) => {
-    await expectCard(canvasElement, "This job isn't finished yet")
+    await expectCard(canvasElement, 'This job isn’t finished yet')
     await expect(
       within(canvasElement).getByText(
         'You can review it once the invoice is marked as paid, or disputed.',
@@ -335,7 +335,7 @@ export const Cancelled: Story = {
 export const NotPartOfJob: Story = {
   decorators: [withReviewStory({ viewer: 'nonWorker', orderStatus: null })],
   play: ({ canvasElement }) =>
-    expectCard(canvasElement, "You can't review this job"),
+    expectCard(canvasElement, 'You can’t review this job'),
 }
 
 /**
@@ -347,7 +347,7 @@ export const TaskSuspended: Story = {
   play: ({ canvasElement }) =>
     expectCard(
       canvasElement,
-      "This task is suspended, so it can't be changed.",
+      'This task is suspended, so it can’t be changed.',
     ),
 }
 
@@ -357,7 +357,7 @@ export const CounterpartySuspended: Story = {
   play: ({ canvasElement }) =>
     expectCard(
       canvasElement,
-      "The other person's account is suspended, so this can't be done right now.",
+      'The other person’s account is suspended, so this can’t be done right now.',
     ),
 }
 
@@ -365,7 +365,7 @@ export const CounterpartySuspended: Story = {
 export const CannotReview: Story = {
   decorators: [withReviewStory({ orderReview: { canSubmit: false } })],
   play: ({ canvasElement }) =>
-    expectCard(canvasElement, "You can't review this job right now"),
+    expectCard(canvasElement, 'You can’t review this job right now'),
 }
 
 /** The review could not be loaded: Try again is the button. */
@@ -374,7 +374,7 @@ export const ReviewLoadFailed: Story = {
     withReviewStory({ orderReview: { canSubmit: false, failed: true } }),
   ],
   play: async ({ canvasElement }) => {
-    await expectCard(canvasElement, "Couldn't load your review")
+    await expectCard(canvasElement, 'Couldn’t load your review')
     await expect(
       within(canvasElement).getByRole('button', { name: 'Try again' }),
     ).toBeVisible()
@@ -385,7 +385,7 @@ export const ReviewLoadFailed: Story = {
 export const TaskLoadFailed: Story = {
   decorators: [withReviewStory({ taskFailed: true })],
   play: ({ canvasElement }) =>
-    expectCard(canvasElement, "Couldn't load your review"),
+    expectCard(canvasElement, 'Couldn’t load your review'),
 }
 
 /** Signed out: log in, then come back to this review. */
@@ -546,7 +546,7 @@ export const GateRules390: Story = {
   ...NotFinished,
   ...viewportAt(390),
   play: async ({ canvasElement }) => {
-    await expectCard(canvasElement, "This job isn't finished yet")
+    await expectCard(canvasElement, 'This job isn’t finished yet')
     expectGateCard(canvasElement, 390)
   },
 }
@@ -555,7 +555,7 @@ export const GateRules1366: Story = {
   ...NotFinished,
   ...viewportAt(1366),
   play: async ({ canvasElement }) => {
-    await expectCard(canvasElement, "This job isn't finished yet")
+    await expectCard(canvasElement, 'This job isn’t finished yet')
     expectGateCard(canvasElement, 1366)
   },
 }

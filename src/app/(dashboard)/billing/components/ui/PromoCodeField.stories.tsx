@@ -131,7 +131,7 @@ export const NotFound: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Apply' }))
     await expect(
       await canvas.findByText(
-        "We couldn't find that code. Check it and try again.",
+        'We couldn’t find that code. Check it and try again.',
       ),
     ).toBeVisible()
     await expect(canvas.getByLabelText('Promo code')).toHaveAttribute(

@@ -77,7 +77,7 @@ export const NoFiltersZhHk: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: '這裏還沒有任務，由你開始。' })
+    await canvas.findByRole('heading', { name: '這裡還沒有任務，由你開始。' })
     await canvas.findByRole('link', { name: '成為工作者' })
   },
 }

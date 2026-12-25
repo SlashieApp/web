@@ -188,7 +188,7 @@ export const RefusedAlreadySent: Story = {
   render,
   args: {
     onSubmit: fn(async () => false),
-    error: "You've already asked Alex about this task.",
+    error: 'You’ve already asked Alex about this task.',
   },
   play: async ({ canvasElement, args }) => {
     const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
@@ -197,7 +197,7 @@ export const RefusedAlreadySent: Story = {
     await userEvent.click(barButton(dialog, 'Ask Alex to quote'))
     await waitFor(() => expect(args.onSubmit).toHaveBeenCalled())
     await expect(d.getByRole('alert')).toHaveTextContent(
-      "You've already asked Alex about this task.",
+      'You’ve already asked Alex about this task.',
     )
     await expect(dialog).toBeVisible()
     await expect(d.getAllByRole('radio', { checked: true })).toHaveLength(1)
@@ -219,12 +219,12 @@ export const RefusedDailyLimit: Story = {
   ...RefusedAlreadySent,
   args: {
     onSubmit: fn(async () => false),
-    error: "You've asked 10 workers in the last 24 hours. Try again later.",
+    error: 'You’ve asked 10 workers in the last 24 hours. Try again later.',
   },
   play: async ({ canvasElement }) => {
     const { dialog } = await openDialog(canvasElement, 'Ask Alex to quote')
     await expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      "You've asked 10 workers in the last 24 hours. Try again later.",
+      'You’ve asked 10 workers in the last 24 hours. Try again later.',
     )
   },
 }
@@ -378,7 +378,7 @@ export const PromptRefused: PromptStory = {
   ...promptMeta,
   args: {
     ...promptMeta.args,
-    error: "Alex can't be asked to quote right now.",
+    error: 'Alex can’t be asked to quote right now.',
   },
   render: (args) => <AskAfterPostPrompt {...args} />,
   play: async ({ canvasElement }) => {
@@ -387,7 +387,7 @@ export const PromptRefused: PromptStory = {
       'Ask Alex to quote on this task?',
     )
     await expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      "Alex can't be asked to quote right now.",
+      'Alex can’t be asked to quote right now.',
     )
   },
 }

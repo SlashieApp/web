@@ -99,7 +99,7 @@ export const LoadFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Couldn't load tasks.",
+      'Couldn’t load tasks.',
     )
     await canvas.findByRole('button', { name: 'Try again' })
     expect(canvas.queryByText(/No tasks/)).toBeNull()

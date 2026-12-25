@@ -49,7 +49,7 @@ describe('quoteInviteErrorText (FE-603: the limits follow Slashie Pro)', () => {
   it('at the task limit with Pro: 30 is the most', () => {
     expect(
       quoteInviteErrorText('taskLimit', errors, { name: 'Ada', hasPro: true }),
-    ).toBe("You've asked 30 workers about this task, the most for one task.")
+    ).toBe('You’ve asked 30 workers about this task, the most for one task.')
   })
 
   it("the day's limit is 10 without Pro and 60 with it", () => {
@@ -58,10 +58,10 @@ describe('quoteInviteErrorText (FE-603: the limits follow Slashie Pro)', () => {
         name: 'Ada',
         hasPro: false,
       }),
-    ).toBe("You've asked 10 workers in the last 24 hours. Try again later.")
+    ).toBe('You’ve asked 10 workers in the last 24 hours. Try again later.')
     expect(
       quoteInviteErrorText('dailyLimit', errors, { name: 'Ada', hasPro: true }),
-    ).toBe("You've asked 60 workers in the last 24 hours. Try again later.")
+    ).toBe('You’ve asked 60 workers in the last 24 hours. Try again later.')
   })
 
   it('the other lines name the worker as before', () => {
@@ -70,7 +70,7 @@ describe('quoteInviteErrorText (FE-603: the limits follow Slashie Pro)', () => {
         name: 'Ada',
         hasPro: false,
       }),
-    ).toBe("You've already asked Ada about this task.")
+    ).toBe('You’ve already asked Ada about this task.')
   })
 
   it('reads the same in Chinese', () => {

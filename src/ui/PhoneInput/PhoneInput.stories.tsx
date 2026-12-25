@@ -63,7 +63,7 @@ export const WithValue: Story = {
 export const WithLabel: Story = {
   args: {
     label: 'Mobile number',
-    helperText: "We'll only text you about your tasks.",
+    helperText: 'We’ll only text you about your tasks.',
   },
 }
 
@@ -114,7 +114,7 @@ export const AllVariants: Story = {
         <PhoneInput label="Default (empty)" value={a} onChange={setA} />
         <PhoneInput
           label="With value"
-          helperText="We'll only text you about your tasks."
+          helperText="We’ll only text you about your tasks."
           value={b}
           onChange={setB}
         />

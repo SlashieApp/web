@@ -59,6 +59,7 @@ import {
 } from '@/utils/photoUploadProgress'
 import { uploadTaskImagesSettled } from '@/utils/taskImageUpload'
 import { townOnly } from '@/utils/taskLocationDisplay'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 import {
   Button,
   FormCheckbox,
@@ -106,7 +107,7 @@ import {
   usePublicTaskArea,
 } from '../helpers/publicTaskArea'
 import { publishOnce } from '../helpers/publishOnce'
-import { taskFieldError, taskServerError } from '../helpers/taskFieldError'
+import { taskFieldError } from '../helpers/taskFieldError'
 import { useCreateTaskLocation } from '../helpers/useCreateTaskLocation'
 import { useTaskPhotos } from '../helpers/useTaskPhotos'
 import bag from '../i11n.json'
@@ -226,6 +227,7 @@ export function CreateTaskScreen({
   contactOptions,
 }: CreateTaskScreenProps) {
   const t = useI11n(bag)
+  const errorMessage = useApiErrorMessage(t.serverErrors)
   const budgetCopy = useI11n(taskBudgetBag)
   const router = useRouter()
   const localize = useLocalizedHref()
@@ -647,7 +649,7 @@ export function CreateTaskScreen({
         operation: 'CreateTask',
         route: POST_TASK_PATH,
       })
-      setServerError(taskServerError(t.serverErrors, err, t.errors.postFailed))
+      setServerError(errorMessage(err, t.errors.postFailed))
       return false
     }
   }

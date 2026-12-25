@@ -121,12 +121,12 @@ function PageOfType({ type }: { type: PageType }) {
       return (
         <PageLayout
           title="Account"
-          description="Email, phone and sign-in."
+          description="Email, phone and login."
           onBack={fn()}
           backAriaLabel="Go back"
         >
           <Block id="body" title="Contact" />
-          <Block id="body-2" title="Sign-in and security" />
+          <Block id="body-2" title="Login and security" />
         </PageLayout>
       )
     case 'wide':

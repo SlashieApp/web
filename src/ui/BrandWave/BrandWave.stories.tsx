@@ -110,7 +110,7 @@ export const Header: Story = {
             Account
           </Text>
           <Text mt={2} fontSize="sm" color="text.onBrandMuted">
-            Email, phone and sign-in.
+            Email, phone and login.
           </Text>
         </Box>
       </Box>

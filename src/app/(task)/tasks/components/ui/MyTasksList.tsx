@@ -21,7 +21,8 @@ export type MyTasksListProps = {
   sections: readonly MyTaskHubSection[]
   /** Search, a category or Hosted / Quoted is set: only sections with matches show, Past in full. */
   filtered: boolean
-  errorMessage: string | null
+  /** The last load or refresh failed: the note and Try again. */
+  failed: boolean
   onRetry: () => void
   onClearFilters: () => void
 }
@@ -151,7 +152,7 @@ export function MyTasksList({
   config,
   sections,
   filtered,
-  errorMessage,
+  failed,
   onRetry,
   onClearFilters,
 }: MyTasksListProps) {
@@ -210,7 +211,7 @@ export function MyTasksList({
 
   return (
     <Stack gap={8}>
-      {errorMessage ? (
+      {failed ? (
         <HStack
           gap={3}
           role="alert"

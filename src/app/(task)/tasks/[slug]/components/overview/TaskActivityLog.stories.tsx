@@ -319,7 +319,7 @@ export const SuspendedAndReopened: Story = {
       'You reopened the task',
       'Slashie suspended the task',
       'The task is no longer suspended',
-      "The task was suspended because the poster's account is suspended",
+      'The task was suspended because the customer’s account is suspended',
     ]),
 }
 
@@ -343,7 +343,7 @@ export const SuspendedAndReopenedWorker: Story = {
       'Alex Chen reopened the task',
       'Slashie suspended the task',
       'The task is no longer suspended',
-      "The task was suspended because the poster's account is suspended",
+      'The task was suspended because the customer’s account is suspended',
     ]),
 }
 
@@ -387,7 +387,7 @@ export const ZhHkSuspendedAndReopened: Story = {
       '你重新開放了任務',
       'Slashie 暫停了此任務',
       '此任務已恢復',
-      '因發佈者帳戶被暫停，此任務已暫停',
+      '因顧客帳戶被暫停，此任務已暫停',
     ]),
 }
 
@@ -452,7 +452,7 @@ export const ZhHk: Story = {
     for (const line of [
       '你發佈了這個任務',
       '你修改了任務：預算、時間',
-      'Jordan Lee 送出了報價',
+      'Jordan Lee 傳送了報價',
       '你預約了 Jordan Lee',
       'Jordan Lee 要求改期',
       '工作已完成',

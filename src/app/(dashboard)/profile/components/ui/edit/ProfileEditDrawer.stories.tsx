@@ -245,7 +245,7 @@ async function expectWorker(
   await expectFieldWith(
     dialog,
     'Service area',
-    'City or postcode. Coordinates are refreshed when you save.',
+    'The town or postcode where you usually work.',
   )
 
   await expectFieldsApart(stack)

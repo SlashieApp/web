@@ -120,7 +120,7 @@ export const UnlinkLastMethod: Story = {
     )
     await expect(
       await page(canvasElement).findByRole('alert'),
-    ).toHaveTextContent('Set a password or keep your other sign-in')
+    ).toHaveTextContent('Set a password or keep your other login')
   },
 }
 
@@ -138,7 +138,7 @@ async function expectLinkSpacing(canvasElement: HTMLElement) {
   const button = bodyColumn(body).firstElementChild as HTMLElement
 
   await expect(dialog).toHaveAccessibleDescription(
-    /Choose the Google account you want to sign in with/,
+    /Choose the Google account you want to log in with/,
   )
   await expect(gapBelow(title, description as HTMLElement)).toBe(
     formSpace.titleToSubtitle,
@@ -217,10 +217,10 @@ export const UnlinkSpacing: Story = {
     const sentence = description as HTMLElement
 
     await expect(sentence).toHaveTextContent(
-      /You won't be able to sign in with Google any more/,
+      /You won’t be able to log in with Google any more/,
     )
     await expect(dialog).toHaveAccessibleDescription(
-      /You won't be able to sign in with Google any more/,
+      /You won’t be able to log in with Google any more/,
     )
     await expect(body.children).toHaveLength(0)
     await expect(gapBelow(title, sentence)).toBe(formSpace.titleToSubtitle)
@@ -243,7 +243,7 @@ export const UnlinkErrorSpacing: Story = {
     const { dialog } = await openDialog(canvasElement, 'Unlink Google?')
     const alert = await within(dialog).findByRole('alert')
     const sentence = within(dialog).getByText(
-      /You won't be able to sign in with Google any more/,
+      /You won’t be able to log in with Google any more/,
     )
 
     await expect(gapBelow(sentence, alert)).toBe(formSpace.headerToBody)

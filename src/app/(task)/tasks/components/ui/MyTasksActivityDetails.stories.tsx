@@ -102,7 +102,7 @@ export const WorkerNoActivity: Story = {
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(
-      'Completed jobs you worked will show up here.',
+      'Jobs you worked on show here once completed.',
     )
   },
 }
@@ -133,7 +133,7 @@ export const CustomerNoActivity: Story = {
   },
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText(
-      'Completed tasks you hosted will show up here.',
+      'Tasks you posted show here once completed.',
     )
   },
 }

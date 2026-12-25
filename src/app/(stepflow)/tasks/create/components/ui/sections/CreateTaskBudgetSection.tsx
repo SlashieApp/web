@@ -56,7 +56,7 @@ export type CreateTaskBudgetSectionProps = {
   /** What the amount is for: blank (the whole job), a suggestion, or the poster's own words. */
   budgetUnit: string
   /**
-   * What "What's it for?" offers (FE-603; budget units are Slashie Pro only).
+   * What "What’s it for?" offers (FE-603; budget units are Slashie Pro only).
    * `all` (default): every unit and the poster's own words. `none`: no unit
    * question, the budget is for the whole job. `keep`: Whole job or
    * `keptUnit`, the unit the task already has (Edit task without Pro).
@@ -92,7 +92,7 @@ const STAGGER_MS = 60
  * The budget, one question at a time (Ryan 22 Nov; it replaces the Skip link
  * of FE-584). "Do you have a budget in mind?" starts with neither choice
  * picked. Set a budget opens the amount under it, with the cursor in it; once
- * an amount is typed, "What's it for?" opens with Whole job picked, the
+ * an amount is typed, "What’s it for?" opens with Whole job picked, the
  * suggestions, and Other, which opens a field for the poster's own words.
  * That question is a Slashie Pro feature (FE-603): without Pro it does not
  * show and every budget is for the whole job (`unitChoice`).

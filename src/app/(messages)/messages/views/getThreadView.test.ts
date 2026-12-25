@@ -170,7 +170,7 @@ describe('thread copy', () => {
 
   it('says the booking was cancelled, as decided, with no em dash', () => {
     expect(bag.en.otherBookingEndedNotice).toBe(
-      "Booking cancelled. You can't message here for now.",
+      'Booking cancelled. You can’t message here for now.',
     )
     expect(bag.zh_hk.otherBookingEndedNotice).toBe(
       '預約已取消。你暫時無法在此傳送訊息。',

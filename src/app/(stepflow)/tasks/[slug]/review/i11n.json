@@ -39,18 +39,18 @@
     "disclaimer": "Reviews are opinions between the customer and the worker. They are not a warranty, and Slashie does not check or endorse anyone through a review.",
     "submit": "Post review",
     "save": "Save changes",
-    "failed": "We couldn't send your review. Your stars and comment are kept. Try again.",
-    "saveFailed": "We couldn't save your changes. What you entered is still here. Try again.",
+    "failed": "We couldn’t send your review. Your stars and comment are kept. Try again.",
+    "saveFailed": "We couldn’t save your changes. What you entered is still here. Try again.",
     "errors": {
-      "REVIEW_RATE_LIMITED": "You've left a lot of reviews today. Try again tomorrow.",
-      "REVIEW_ALREADY_EXISTS": "You've already reviewed this job.",
+      "REVIEW_RATE_LIMITED": "You’ve left a lot of reviews today. Try again tomorrow.",
+      "REVIEW_ALREADY_EXISTS": "You’ve already reviewed this job.",
       "REVIEW_EDIT_WINDOW_CLOSED": "The 48 hours to edit this review have passed.",
-      "REVIEW_HIDDEN": "This review was hidden, so it can't be edited."
+      "REVIEW_HIDDEN": "This review was hidden, so it can’t be edited."
     },
     "discard": {
       "new": {
         "title": "Discard your review?",
-        "body": "Your stars and comment won't be saved.",
+        "body": "Your stars and comment won’t be saved.",
         "keep": "Keep editing",
         "discard": "Discard"
       },
@@ -72,23 +72,23 @@
       "guestTitle": "Log in to review this job",
       "guestBody": "Log in as the customer or the worker on this job.",
       "logIn": "Log in",
-      "loadFailedTitle": "Couldn't load your review",
+      "loadFailedTitle": "Couldn’t load your review",
       "loadFailedBody": "Check your connection and try again.",
       "retry": "Try again",
-      "notPartyTitle": "You can't review this job",
+      "notPartyTitle": "You can’t review this job",
       "notPartyBody": "Only the customer and the booked worker can review this job.",
       "cancelledTitle": "This booking was cancelled",
       "cancelledBody": "The job did not go ahead, so there is nothing to review.",
-      "notFinishedTitle": "This job isn't finished yet",
+      "notFinishedTitle": "This job isn’t finished yet",
       "notFinishedBody": "You can review it once the invoice is marked as paid, or disputed.",
-      "cannotReviewTitle": "You can't review this job right now",
+      "cannotReviewTitle": "You can’t review this job right now",
       "cannotReviewBody": "Open the task to see where it stands."
     }
   },
   "zh_hk": {
     "metadata": {
       "title": "評價工作 | Slashie",
-      "description": "為 Slashie 工作留下星級和可選留言。"
+      "description": "為 Slashie 工作留下星級，並可加上留言。"
     },
     "title": "留下評價",
     "editTitle": "編輯你的評價",
@@ -101,7 +101,7 @@
     },
     "stars": {
       "label": "你的評分",
-      "hint": "點一下評分，再加上留言（可選）。",
+      "hint": "點一下評分，再加上留言（選填）。",
       "words": {
         "1": "差劣",
         "2": "不太好",
@@ -114,7 +114,7 @@
       "required": "請先選擇星級。"
     },
     "comment": {
-      "label": "留言（可選）",
+      "label": "留言（選填）",
       "placeholder": "哪些地方做得好？哪些可以改進？",
       "tooLong": "留言不可超過 {max} 個字。"
     },
@@ -156,10 +156,10 @@
     "gate": {
       "backToTask": "返回任務",
       "guestTitle": "登入以評價這份工作",
-      "guestBody": "請以這份工作的顧客或工作者身分登入。",
+      "guestBody": "請以這份工作的顧客或工作者身份登入。",
       "logIn": "登入",
       "loadFailedTitle": "未能載入你的評價",
-      "loadFailedBody": "請檢查網絡連線，然後再試。",
+      "loadFailedBody": "請檢查網絡連線後再試一次。",
       "retry": "再試一次",
       "notPartyTitle": "你不能評價這份工作",
       "notPartyBody": "只有顧客和獲預約的工作者可以評價這份工作。",

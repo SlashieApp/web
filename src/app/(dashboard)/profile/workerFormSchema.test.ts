@@ -39,7 +39,7 @@ describe('worker editor portfolio', () => {
   // (FE-548), so this only catches an old entry that can't be saved.
   it('refuses an entry that is not https or is over 2,048 characters', () => {
     const cannotSave =
-      "One of your portfolio entries can't be saved. Remove it and try again."
+      'One of your portfolio entries can’t be saved. Remove it and try again.'
     expect(portfolioError(['http://example.com/a.jpg'])).toBe(cannotSave)
     expect(portfolioError([`https://example.com/${'a'.repeat(2048)}`])).toBe(
       cannotSave,

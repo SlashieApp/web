@@ -108,7 +108,7 @@ export const SameEmail: Story = {
       email: 'Sam@Example.com',
       password: 'secret',
     })
-    await expectFieldError(page, 'New email', "That's already your email.")
+    await expectFieldError(page, 'New email', 'That’s already your email.')
   },
 }
 

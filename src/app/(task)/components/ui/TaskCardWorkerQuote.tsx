@@ -142,7 +142,7 @@ export function TaskCardWorkerQuote({
                   <Text as="span" {...sdlFigure} color="text.default">
                     {quotePence != null && quotePence > 0
                       ? formatPencePrice(quotePence)
-                      : '—'}
+                      : '–'}
                   </Text>
                 </MetaItem>
                 {priceKindLabel ? (

@@ -151,7 +151,7 @@
             },
             "chat": {
               "title": "Message once you accept",
-              "body": "Plan the job in the task's chat. Quotes, bookings and replies all land in Messages."
+              "body": "Plan the job in the task’s chat. Quotes, bookings and replies all land in Messages."
             },
             "review": {
               "title": "Leave a review",
@@ -290,7 +290,7 @@
             "summaryWhen": "When",
             "summaryBudget": "Budget",
             "open": "Open",
-            "liveHeadline": "Your task is live - reaching workers",
+            "liveHeadline": "Your task is reaching workers",
             "liveSubline": "Nearby workers can see your task. Share it to get quotes faster.",
             "detailBudget": "Budget",
             "detailWhen": "When",
@@ -312,7 +312,7 @@
           "reviews": "({count})",
           "jobs": "{count} jobs done",
           "replies": "Replies in about an hour",
-          "expand": "Read {name}'s quote",
+          "expand": "Read {name}’s quote",
           "items": [
             {
               "name": "Alex M.",
@@ -441,7 +441,7 @@
             "submit": "Send £60 quote",
             "open": "Open",
             "sentHeadline": "Quote sent",
-            "sentSubline": "The customer has your quote. We will notify you of any response.",
+            "sentSubline": "The customer has your quote. We’ll tell you when they reply.",
             "yourQuote": "Your quote",
             "proposedTimes": "Proposed times",
             "slot": "Thu 12, 18:00",
@@ -453,7 +453,7 @@
           "save": "Save",
           "reviewsCount": "{count} reviews",
           "jobsLabel": "jobs done",
-          "yearsLabel": "years' experience",
+          "yearsLabel": "years’ experience",
           "joinedLabel": "joined",
           "skillsTitle": "Skills",
           "reviewsTitle": "Reviews",
@@ -521,14 +521,14 @@
       "hero": {
         "heading": "幫手就在街角。",
         "body": "可信本地工作者。清楚報價。Slashie 不從任務抽成。",
-        "taskPlaceholder": "你需要什麼幫忙？",
-        "taskAriaLabel": "你需要什麼幫忙？",
+        "taskPlaceholder": "你需要甚麼幫忙？",
+        "taskAriaLabel": "你需要甚麼幫忙？",
         "workerPrompt": "想接工作？",
         "trustChips": ["不從任務抽成", "本地工作者", "直接付款"]
       },
       "heroStage": {
         "label": "Slashie 示意圖：任務陸續收到報價，顧客比較後接受其中一個。",
-        "sentQuote": "{name} 發送了報價",
+        "sentQuote": "{name} 傳送了報價",
         "tasks": [
           {
             "title": "修剪樹籬及整理花園",
@@ -593,18 +593,18 @@
       "trust": {
         "points": [
           "Slashie 不從任務抽成",
-          "付款由客戶和工作者直接安排",
+          "付款由顧客和工作者直接安排",
           "個人檔案、評價和過往作品更清楚",
           "本地任務、本地工作者、清楚報價"
         ]
       },
       "pricingTeaser": {
         "heading": "簡單收費",
-        "body": "客戶免費使用 Slashie。工作者每月有免費報價額度，需要更多時可訂閱無限報價。",
+        "body": "顧客免費使用 Slashie。工作者每月有免費報價額度，需要更多時可訂閱無限報價。",
         "freePlanLabel": "工作者：免費",
         "freeHeadline": "每月 {count} 個報價",
         "freeHeadlineFallback": "每月都有免費報價",
-        "freeBody": "用免費方案瀏覽任務並發送報價。",
+        "freeBody": "用免費方案瀏覽任務並傳送報價。",
         "unlimitedHeadlineFallback": "無限報價",
         "unlimitedSublineFallback": "一個訂閱，無限報價",
         "unlimitedSublineWithPrice": "之後 {priceLine} · 無限報價"
@@ -619,17 +619,17 @@
           "label": "運作方式",
           "chat": "對話",
           "review": "評價",
-          "workerFind": "搵工作",
-          "workerQuote": "發送報價",
+          "workerFind": "尋找工作",
+          "workerQuote": "傳送報價",
           "workerProfile": "接單"
         },
         "customer": {
-          "eyebrow": "給客戶",
+          "eyebrow": "給顧客",
           "heading": "按你的方式把事情辦妥",
           "steps": {
             "post": {
               "title": "一分鐘發佈任務",
-              "body": "說明你需要什麼、地點和時間。發佈完全免費。"
+              "body": "說明你需要甚麼、地點和時間。發佈完全免費。"
             },
             "quotes": {
               "title": "比較報價",
@@ -645,7 +645,7 @@
             },
             "review": {
               "title": "留下評價",
-              "body": "簡單幾句，幫街坊下次揀到合適的人。"
+              "body": "簡單幾句，幫助街坊下次選到合適的人。"
             }
           }
         },
@@ -654,11 +654,11 @@
           "heading": "將你的技能變成本地工作",
           "steps": {
             "workerFind": {
-              "title": "搵附近的工作",
+              "title": "尋找附近的工作",
               "body": "在地圖上瀏覽真實任務，就在你家附近。"
             },
             "workerQuote": {
-              "title": "發送報價",
+              "title": "傳送報價",
               "body": "自訂價格，說明你何時可以做。每月都有免費報價。"
             },
             "workerProfile": {
@@ -732,7 +732,7 @@
           }
         },
         "post": {
-          "whatLabel": "你需要什麼幫忙？",
+          "whatLabel": "你需要甚麼幫忙？",
           "whatValue": "修剪樹籬及整理花園",
           "whereLabel": "地點",
           "whereValue": "Clapham，倫敦",
@@ -798,7 +798,7 @@
           "bestMatch": "最佳配對",
           "responded": "剛剛回覆",
           "preview": "預覽",
-          "sentQuote": "{name} 發送了報價",
+          "sentQuote": "{name} 傳送了報價",
           "reviews": "（{count}）",
           "jobs": "已完成 {count} 份工作",
           "replies": "通常一小時內回覆",
@@ -847,7 +847,7 @@
           "send": "傳送",
           "sent": "好，星期六見！",
           "reply": "到時見！",
-          "sendLabel": "發送訊息"
+          "sendLabel": "傳送訊息"
         },
         "hire": {
           "price": "£80",
@@ -855,7 +855,7 @@
           "otherSlot": "週六 14:00–16:00",
           "acceptedTitle": "已接受報價",
           "acceptTitle": "接受此報價？",
-          "acceptHint": "你會在 Slashie 預訂此工作者。付款仍由你們自行安排。邀請對方到府前，請先閱讀安全提示。",
+          "acceptHint": "你會在 Slashie 預約此工作者。付款仍由你們自行安排。邀請對方上門前，請先閱讀安全提示。",
           "pickSlot": "選擇時間",
           "acceptCta": "接受報價",
           "awarded": "已預約",
@@ -873,10 +873,10 @@
           "flow": {
             "header": "留下評價",
             "question": "Alex 做得如何？",
-            "hint": "點一下評分，再加上留言（可選）。",
+            "hint": "點一下評分，再加上留言（選填）。",
             "rate": "給 Alex 五星評價",
             "rated": "非常好。你可以加上留言，或現在發佈。",
-            "commentLabel": "留言（可選）",
+            "commentLabel": "留言（選填）",
             "text": "做得非常好，花園煥然一新。",
             "submit": "發佈評價",
             "completed": "已完成",
@@ -930,7 +930,7 @@
             "duration": "2 小時",
             "submit": "傳送 £60 報價",
             "open": "開放中",
-            "sentHeadline": "報價已送出",
+            "sentHeadline": "報價已傳送",
             "sentSubline": "顧客已收到你的報價。有回覆時我們會通知你。",
             "yourQuote": "你的報價",
             "proposedTimes": "建議時間",
@@ -947,7 +947,7 @@
           "joinedLabel": "加入",
           "skillsTitle": "技能",
           "reviewsTitle": "評價",
-          "fromCustomer": "來自客戶",
+          "fromCustomer": "來自顧客",
           "showAll": "顯示全部 {count} 則評價",
           "name": "Alex M.",
           "initials": "AM",

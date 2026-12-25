@@ -52,7 +52,7 @@ export const completedWorkerSetupForm: WorkerSetupFormState = {
   firstName: 'Sam',
   lastName: 'Taylor',
   dateOfBirth: '1990-04-12',
-  tagline: 'Handyman with 8 years experience',
+  tagline: 'Handyman with 8 years’ experience',
   bio: 'I fit and repair kitchens and bathrooms across North London, with 8 years on the tools. Customers choose me for tidy work, honest quotes and turning up when I say I will.',
   primaryCategory: 'handyman',
   skills: [

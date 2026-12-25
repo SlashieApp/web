@@ -103,7 +103,7 @@ export const MissingMapboxToken: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByText(
-        "The map isn't available right now. Type the address instead.",
+        'The map isn’t available right now. Type the address instead.',
       ),
     ).toBeVisible()
   },

@@ -300,7 +300,7 @@ export const OwnerAskedToQuote: Story = {
     const canvas = within(canvasElement)
     const log = await canvas.findByRole('log')
     const card = await within(log).findByRole('link', {
-      name: "View Jordan Lee's profile",
+      name: 'View Jordan Lee’s profile',
     })
     await expect(card).toBeVisible()
     await expect(within(card).getByText('4.8 (12)')).toBeVisible()
@@ -310,9 +310,7 @@ export const OwnerAskedToQuote: Story = {
       ).toBeNull(),
     )
     await expect(canvasElement.querySelector('[data-thread-pin]')).toBeNull()
-    await expect(
-      canvas.queryByText('Your task is live - reaching workers'),
-    ).toBeNull()
+    await expect(canvas.queryByText('Your task is reaching workers')).toBeNull()
     await expect(
       canvas.getByText('You can message here once a quote is accepted.'),
     ).toBeVisible()
@@ -583,13 +581,13 @@ export const BookingDrawerOnMyWay: Story = {
       /^Your booking with Alex Chen/,
     )
     await expect(actions()).toEqual([
-      "I'm on my way",
+      'I’m on my way',
       'Reschedule',
       'Cancel booking',
     ])
-    await expect(greenButtons(sheet)).toEqual(["I'm on my way"])
+    await expect(greenButtons(sheet)).toEqual(['I’m on my way'])
     await userEvent.click(
-      within(sheet).getByRole('button', { name: "I'm on my way" }),
+      within(sheet).getByRole('button', { name: 'I’m on my way' }),
     )
     await within(canvasElement.ownerDocument.body).findByRole('dialog', {
       name: 'How far away are you?',
@@ -597,7 +595,7 @@ export const BookingDrawerOnMyWay: Story = {
   },
 }
 
-/** Running late: Send invoice is the green one, "I'm on my way" is outlined under it. */
+/** Running late: Send invoice is the green one, "I’m on my way" is outlined under it. */
 export const BookingDrawerOnMyWayLate: Story = {
   decorators: messagesStory({
     viewer: 'worker',
@@ -614,7 +612,7 @@ export const BookingDrawerOnMyWayLate: Story = {
     )
     await expect(actions()).toEqual([
       'Send invoice',
-      "I'm on my way",
+      'I’m on my way',
       'Ask to cancel booking',
     ])
     await expect(greenButtons(sheet)).toEqual(['Send invoice'])
@@ -771,7 +769,7 @@ export const WorkerBookedByOther: Story = {
     const log = await canvas.findByRole('log')
     await expect(
       await canvas.findByText(
-        "Booked by someone else. You can't message here.",
+        'Booked by someone else. You can’t message here.',
       ),
     ).toBeVisible()
     await expect(
@@ -811,7 +809,7 @@ export const WorkerTaskCompleted: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("Task completed. You can't message here."),
+      await canvas.findByText('Task completed. You can’t message here.'),
     ).toBeVisible()
     // The top pin's headline and the quote card's status.
     await expect(canvas.getAllByText('Task completed')).toHaveLength(2)
@@ -845,7 +843,7 @@ export const WorkerOtherBookingEnded: Story = {
     const log = await canvas.findByRole('log')
     await expect(
       await canvas.findByText(
-        "Booking cancelled. You can't message here for now.",
+        'Booking cancelled. You can’t message here for now.',
       ),
     ).toBeVisible()
     await expect(
@@ -919,7 +917,7 @@ export const ZhHkWorkerBookedByOther: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText('已由其他人預訂。你無法在此傳送訊息。'),
+      await canvas.findByText('已由其他人預約。你無法在此傳送訊息。'),
     ).toBeVisible()
     await expect(canvas.queryByRole('textbox')).toBeNull()
   },
@@ -1126,7 +1124,7 @@ export const Announcements: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByText(
-        "Announcements from Slashie. You can't reply here.",
+        'Announcements from Slashie. You can’t reply here.',
       ),
     ).toBeVisible()
     await expect(canvasElement.querySelector('[data-thread-pin]')).toBeNull()
@@ -1396,7 +1394,7 @@ export const NotAvailable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("This conversation isn't available"),
+      await canvas.findByText('This conversation isn’t available'),
     ).toBeVisible()
     await expect(
       canvas.getByText(
@@ -1420,7 +1418,7 @@ export const LoadError: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Couldn't load your messages.",
+      'Couldn’t load your messages.',
     )
     await expect(
       canvas.getByRole('button', { name: 'Try again' }),
@@ -1567,7 +1565,7 @@ export const SendRefused: Story = {
   play: async ({ canvasElement }) => {
     const { log } = await sendMessage(canvasElement, SENT_TEXT)
     await within(log).findByText(
-      "Not sent. This task is suspended, so it can't be changed.",
+      'Not sent. This task is suspended, so it can’t be changed.',
     )
     await waitFor(() => expect(within(log).getByText(SENT_TEXT)).toBeVisible())
     await expect(

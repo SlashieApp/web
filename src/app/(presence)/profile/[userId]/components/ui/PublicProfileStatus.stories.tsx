@@ -40,7 +40,7 @@ export const LoadError: Story = {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole('heading', {
-        name: 'Could not load this profile',
+        name: 'Couldn’t load this profile',
       }),
     ).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
@@ -53,7 +53,7 @@ export const LoadErrorWithoutRetry: Story = {
   args: { onRetry: undefined },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: 'Could not load this profile' })
+    await canvas.findByRole('heading', { name: 'Couldn’t load this profile' })
     await expect(canvas.queryByRole('button')).toBeNull()
   },
 }
@@ -78,7 +78,7 @@ export const Desktop1024: Story = {
     expectWindowWidth(canvasElement, 1024)
     expectCentredCardBox(
       canvasElement,
-      cardOf(canvasElement, /could not load/i),
+      cardOf(canvasElement, /couldn’t load/i),
       'load error',
     )
   },
@@ -105,7 +105,7 @@ export const Wide1920: Story = {
     expectWindowWidth(canvasElement, 1920)
     expectCentredCardBox(
       canvasElement,
-      cardOf(canvasElement, /could not load/i),
+      cardOf(canvasElement, /couldn’t load/i),
       'load error',
     )
   },
@@ -119,7 +119,7 @@ export const Phone: Story = {
     expectWindowWidth(canvasElement, 390)
     expectCentredCardBox(
       canvasElement,
-      cardOf(canvasElement, /could not load/i),
+      cardOf(canvasElement, /couldn’t load/i),
       'load error',
     )
   },

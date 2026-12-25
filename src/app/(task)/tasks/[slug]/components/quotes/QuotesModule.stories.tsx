@@ -680,7 +680,7 @@ export const C2AcceptNoFutureTimes: Story = {
     })
     await userEvent.click(accept)
     await page(canvasElement).findByText(
-      "All of this worker's times have passed. Ask them to send a new quote.",
+      'All of this worker’s times have passed. Ask them to send a new quote.',
     )
   },
 }

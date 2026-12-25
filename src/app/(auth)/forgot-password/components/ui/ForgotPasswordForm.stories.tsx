@@ -139,7 +139,7 @@ export const CooldownActive: Story = {
     await userEvent.click(await sendButton(canvas))
     const alert = await canvas.findByRole('alert')
     await expect(alert).toHaveTextContent(
-      'Please wait before requesting another reset link.',
+      'Wait a bit before requesting another reset link.',
     )
     const main = canvas.getByRole('button', { name: /Try again in \d+s/ })
     await expect(main).toBeDisabled()

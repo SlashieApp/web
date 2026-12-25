@@ -20,7 +20,7 @@ function Demo({
         setText(next)
         onValue?.(next)
       }}
-      placeholder="What's the job, and anything a worker should know?"
+      placeholder="What’s the job, and anything a worker should know?"
     />
   )
 }

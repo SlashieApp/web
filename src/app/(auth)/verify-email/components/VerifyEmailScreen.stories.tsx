@@ -80,7 +80,7 @@ export const Verifying: Story = {
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('heading', {
       level: 1,
-      name: 'Verifying your email...',
+      name: 'Verifying your email…',
     })
     await expectNoBody(within(canvasElement))
   },
@@ -203,6 +203,27 @@ export const Expired: Story = {
   },
 }
 
+/** The connection dropped: nothing says the link has expired, because it may not have. */
+export const Failed: Story = {
+  parameters: withToken,
+  decorators: [
+    withSession({ responses: { VerifyEmail: { kind: 'networkError' } } }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', {
+      level: 1,
+      name: 'Couldn’t verify your email',
+    })
+    await expect(
+      canvas.getByText(
+        'We couldn’t verify your email. Open the link again, or request a new one.',
+      ),
+    ).toBeVisible()
+    await expect(canvas.queryByText(/expired/)).toBeNull()
+  },
+}
+
 /** The address now belongs to another account. */
 export const EmailInUse: Story = {
   parameters: withToken,
@@ -215,6 +236,10 @@ export const EmailInUse: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await canvas.findByRole('heading', {
+      level: 1,
+      name: 'Couldn’t verify your email',
+    })
     await canvas.findByText(
       'This email is already registered to another account.',
     )

@@ -170,7 +170,7 @@ export const AskRefused: Story = {
   render: (args) => (
     <FindWorkerScreen
       {...args}
-      askError="Sam can't be asked to quote right now."
+      askError="Sam can’t be asked to quote right now."
     />
   ),
   play: async ({ canvasElement }) => {
@@ -182,7 +182,7 @@ export const AskRefused: Story = {
     )
     const alert = await canvas.findByRole('alert')
     await expect(alert).toHaveTextContent(
-      "Sam can't be asked to quote right now.",
+      'Sam can’t be asked to quote right now.',
     )
     await expect(rowsOf(canvasElement)[1]).toContainElement(alert)
     await expect(rowsOf(canvasElement)[1]?.dataset.findWorkerRow).toBe('open')
@@ -196,7 +196,7 @@ export const NoneLeft: Story = {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByText(
-        "You've asked 30 workers about this task, the most for one task.",
+        'You’ve asked 30 workers about this task, the most for one task.',
       ),
     ).toBeVisible()
     for (const button of canvas.getAllByRole('button', { name: /to quote$/ })) {

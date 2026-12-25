@@ -5,7 +5,7 @@
       "description": "Tasks you posted and tasks you quoted: upcoming, open and past."
     },
     "title": "My tasks",
-    "description": "View and manage the tasks you've posted and quoted, along with their progress and status.",
+    "description": "View and manage the tasks you’ve posted and quoted, along with their progress and status.",
     "loading": "Loading your tasks…",
     "sections": {
       "upcoming": "Upcoming",
@@ -74,7 +74,7 @@
     },
     "views": {
       "error": {
-        "title": "Could not load your tasks",
+        "title": "Couldn’t load your tasks",
         "description": "Check your connection and try again."
       },
       "empty": {
@@ -100,15 +100,15 @@
       "edit": "Edit task"
     },
     "achievements": {
-      "statEmpty": "—",
+      "statEmpty": "–",
       "agreedTotalShort": "Agreed total",
       "quotesReceivedLabel": "Quotes received",
       "worker": "Worker",
       "customer": "Customer",
-      "emptyWorker": "Completed jobs you worked will show up here.",
-      "emptyCustomer": "Completed tasks you hosted will show up here.",
+      "emptyWorker": "Jobs you worked on show here once completed.",
+      "emptyCustomer": "Tasks you posted show here once completed.",
       "completedJobs": "Completed jobs",
-      "hostedCompleted": "Hosted tasks completed",
+      "hostedCompleted": "Posted tasks completed",
       "categoryMix": "Category mix",
       "mostWorked": "Most-worked location",
       "mostUsed": "Most-used location",
@@ -138,10 +138,10 @@
   "zh_hk": {
     "metadata": {
       "title": "我的任務 | Slashie",
-      "description": "你發佈的任務同你報過價的任務：即將進行、開放中同過往。"
+      "description": "你發佈和報過價的任務：即將進行、開放中和過往。"
     },
     "title": "我的任務",
-    "description": "查看同管理你發佈同報價過的任務，包括進度同狀態。",
+    "description": "查看及管理你發佈和報過價的任務，包括進度和狀態。",
     "loading": "正在載入你的任務…",
     "sections": {
       "upcoming": "即將進行",
@@ -150,8 +150,8 @@
     },
     "sectionEmpty": {
       "upcoming": "暫時沒有已預約的工作。報價獲接受後，工作會在這裡顯示。",
-      "open": "暫時沒有等待報價的任務。你發佈的任務同送出的報價會在這裡顯示。",
-      "past": "暫時沒有已結束的任務。已完成同已取消的任務會在這裡顯示。"
+      "open": "暫時沒有等待報價的任務。你發佈的任務和傳送的報價會在這裡顯示。",
+      "past": "暫時沒有已結束的任務。已完成和已取消的任務會在這裡顯示。"
     },
     "when": {
       "today": "今天",
@@ -167,7 +167,7 @@
       "quotes": "{count} 個報價",
       "quoteOne": "1 個報價",
       "noQuotes": "暫時未有報價",
-      "quoteSent": "已送出報價"
+      "quoteSent": "已傳送報價"
     },
     "outcomes": {
       "completed": "已完成",
@@ -210,12 +210,12 @@
     },
     "views": {
       "error": {
-        "title": "無法載入你的任務",
-        "description": "請檢查網絡連線後再試。"
+        "title": "未能載入你的任務",
+        "description": "請檢查網絡連線後再試一次。"
       },
       "empty": {
         "title": "暫時沒有任務",
-        "description": "發佈任務以收集報價，或在地圖上瀏覽並送出報價。"
+        "description": "發佈任務以收集報價，或在地圖上瀏覽並傳送報價。"
       },
       "noMatches": {
         "title": "沒有符合的任務",
@@ -236,13 +236,13 @@
       "edit": "編輯任務"
     },
     "achievements": {
-      "statEmpty": "—",
+      "statEmpty": "–",
       "agreedTotalShort": "協定總額",
       "quotesReceivedLabel": "收到的報價",
       "worker": "工作者",
-      "customer": "客戶",
-      "emptyWorker": "你完成的工作會顯示喺呢度。",
-      "emptyCustomer": "你發佈並完成的任務會顯示喺呢度。",
+      "customer": "顧客",
+      "emptyWorker": "你完成的工作會在這裡顯示。",
+      "emptyCustomer": "你發佈的任務完成後，會在這裡顯示。",
       "completedJobs": "已完成工作",
       "hostedCompleted": "已完成的發佈任務",
       "categoryMix": "類別比例",

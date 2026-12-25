@@ -21,8 +21,12 @@ export async function generateMetadata() {
 /** /worker/setup: views in ./views, the flow in WorkerSetupScreen. */
 export default async function WorkerSetupPage() {
   const locale = await getRequestLocale()
+  const { loading } = loadPageI11n(bag, locale)
   return (
-    <Suspense key={locale} fallback={<BrandLoading />}>
+    <Suspense
+      key={locale}
+      fallback={<BrandLoading label={loading} trackLabel={loading} />}
+    >
       <WorkerSetupAuthGate>
         <WorkerSetupProvider>
           <WorkerSetupScreen />

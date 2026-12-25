@@ -87,6 +87,16 @@ export const LiveComplete: Story = {
   },
 }
 
+/** One year of experience is "1 year", in the singular. */
+export const OneYear: Story = {
+  args: {
+    me: storyWorkerMe({ worker: storyWorker({ yearsExperience: 1 }) }),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('1 year')).toBeVisible()
+  },
+}
+
 /** A short bio: the API reports a BIO gap, so the 80+ to-do shows. */
 export const ShortBio: Story = {
   args: {

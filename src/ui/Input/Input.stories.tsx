@@ -54,7 +54,7 @@ const meta = {
     rootProps: { control: false, table: { disable: true } },
   },
   args: {
-    placeholder: 'Search tasks near you...',
+    placeholder: 'Search tasks near you…',
     type: 'text',
     disabled: false,
     required: false,
@@ -75,7 +75,7 @@ export const Default: Story = {
 
 /** With start element: a leading icon, flush with the rule's left end. */
 export const WithStartElement: Story = {
-  args: { placeholder: 'Search tasks near you...' },
+  args: { placeholder: 'Search tasks near you…' },
   render: (args) => <Input {...args} startElement={searchIcon} />,
 }
 
@@ -141,7 +141,7 @@ export const Focus: Story = {
 /** With label: inside `FormField`, a real `<label>` plus helper text tied by `aria-describedby`. */
 export const WithLabel: Story = {
   render: (args) => (
-    <FormField label="Email address" helperText="We'll never share this.">
+    <FormField label="Email address" helperText="We’ll never share this.">
       <Input
         {...args}
         type="email"
@@ -246,10 +246,7 @@ export const AllVariants: Story = {
   render: () => (
     <Stack gap={4} maxW="420px">
       <FormField label="Default">
-        <Input
-          placeholder="Search tasks near you..."
-          startElement={searchIcon}
-        />
+        <Input placeholder="Search tasks near you…" startElement={searchIcon} />
       </FormField>
       <FormField label="With value">
         <Input defaultValue="Assemble flat-pack wardrobe" />

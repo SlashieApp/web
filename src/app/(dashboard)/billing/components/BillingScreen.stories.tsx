@@ -148,7 +148,7 @@ export const PriceUnavailable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("We couldn't load the price right now."),
+      await canvas.findByText('We couldn’t load the price right now.'),
     ).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'Try again' }),

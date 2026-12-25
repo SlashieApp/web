@@ -74,7 +74,7 @@ export type FormCheckboxProps = {
  * The 44px tap target grows past the row into the gaps around it
  * ({@link hitAreaGrowth}), so it adds no space.
  *
- * Used for log in's "Keep me signed in", sign up's age, Terms and marketing
+ * Used for log in's "Keep me logged in", sign up's age, Terms and marketing
  * boxes and post a task's confirmation, so the geometry of a checkbox row is
  * one thing.
  */

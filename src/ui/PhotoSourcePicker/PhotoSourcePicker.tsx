@@ -49,7 +49,7 @@ export type PhotoSourcePickerProps = {
  * in-app browsers) ignore an input's `capture` and show a library instead.
  *
  * Two hidden inputs: the library one, and one with `capture` that the
- * camera offers as "Use your browser's camera" when it can't open. They sit
+ * camera offers as "Use your browser’s camera" when it can't open. They sit
  * outside the drawer and the camera so closing those never unmounts the
  * input that is waiting for the photo, and each action clicks its input
  * inside the tap itself (browsers only open a picker during a user gesture).

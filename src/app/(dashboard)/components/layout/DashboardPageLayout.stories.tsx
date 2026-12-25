@@ -26,8 +26,8 @@ const cards = (
       </Text>
     </DashboardSectionCard>
     <DashboardSectionCard
-      title="Sign-in and security"
-      description="How you sign in."
+      title="Login and security"
+      description="How you log in."
       icon={<LuInfo size={18} aria-hidden />}
     >
       <Text fontSize="sm" color="text.muted">

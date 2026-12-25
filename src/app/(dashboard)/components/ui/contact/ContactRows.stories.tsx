@@ -41,7 +41,7 @@ export const EmailLocked: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText(/add a password under Sign-in and security/),
+      await canvas.findByText(/add a password under Login and security/),
     ).toBeVisible()
     await expect(canvas.queryByRole('button', { name: 'Change' })).toBeNull()
   },

@@ -48,7 +48,7 @@ export const Password: Story = {
     )
     for (const section of [
       'Contact',
-      'Sign-in and security',
+      'Login and security',
       'Notifications and language',
       'Delete account',
     ]) {
@@ -61,9 +61,7 @@ export const Password: Story = {
     ).toBeVisible()
     await expect(canvas.getByText('Email and password')).toBeVisible()
     await expect(
-      canvas.getByText(
-        'Sign in with sam.carter@example.com and your password.',
-      ),
+      canvas.getByText('Log in with sam.carter@example.com and your password.'),
     ).toBeVisible()
     await expect(canvas.getAllByText('Not linked')).toHaveLength(2)
   },
@@ -175,7 +173,7 @@ export const WorkerQuoteInvitationsSaveFails: Story = {
     const canvas = within(canvasElement)
     const toggle = await canvas.findByRole('checkbox', { name: QUOTE_SWITCH })
     await userEvent.click(toggle)
-    await canvas.findByText("Couldn't save that. Try again.")
+    await canvas.findByText('Couldn’t save that. Try again.')
     await waitFor(() => expect(toggle).toBeChecked())
   },
 }
@@ -185,7 +183,7 @@ export const NoQuoteInvitationsSwitchForCustomers: Story = {
   decorators: [session(storyMe())],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('checkbox', { name: 'Product news by email' })
+    await canvas.findByRole('checkbox', { name: 'Slashie news by email' })
     await expect(
       canvas.queryByRole('checkbox', { name: QUOTE_SWITCH }),
     ).toBeNull()
@@ -205,7 +203,7 @@ export const Social: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText(/add a password under Sign-in and security/),
+      await canvas.findByText(/add a password under Login and security/),
     ).toBeVisible()
     await expect(
       canvas.queryByRole('button', { name: 'Change password' }),
@@ -239,7 +237,7 @@ export const Suspended: Story = {
       canvas.queryByRole('button', { name: 'Delete account' }),
     ).toBeNull()
     await expect(
-      canvas.getByRole('checkbox', { name: 'Product news by email' }),
+      canvas.getByRole('checkbox', { name: 'Slashie news by email' }),
     ).toBeDisabled()
   },
 }

@@ -304,7 +304,7 @@ export const OwnerJustPosted: Story = {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole('heading', {
-        name: 'Your task is live - reaching workers',
+        name: 'Your task is reaching workers',
       }),
     ).toBeInTheDocument()
     await expect(
@@ -343,7 +343,7 @@ export const OwnerPostedEarlier: Story = {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByRole('heading', {
-        name: 'Your task is live - reaching workers',
+        name: 'Your task is reaching workers',
       }),
     ).toBeVisible()
     await expect(canvasElement.querySelector('[data-success-tick]')).toBeNull()
@@ -460,7 +460,7 @@ export const MomentOnTheWrongView: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', {
-      name: 'Your task is live - reaching workers',
+      name: 'Your task is reaching workers',
     })
     await expect(canvasElement.querySelector('[data-task-moment]')).toBeNull()
     await expect(canvasElement.querySelector('[data-success-tick]')).toBeNull()
@@ -534,7 +534,7 @@ export const OwnerBookedOnTheWay: Story = {
     await expect(canvas.queryByText(/^Starts in/)).toBeNull()
     await expect(greenButtons(canvasElement)).toEqual(['Message'])
     await expect(
-      canvas.queryByRole('button', { name: "I'm on my way" }),
+      canvas.queryByRole('button', { name: 'I’m on my way' }),
     ).toBeNull()
   },
 }
@@ -780,7 +780,7 @@ export const OwnerCancelled: Story = {
 /** Booked worker before the start: coordinate, reschedule or cancel. */
 export const WorkerBookedBeforeStart = worker(workerOrders.beforeStart)
 /**
- * On the day (FE-718): "I'm on my way" is the main button, and the address
+ * On the day (FE-718): "I’m on my way" is the main button, and the address
  * comes first. It asks how far away they are; "Not now" sends nothing.
  */
 export const WorkerBookedSetOff: Story = {
@@ -797,8 +797,8 @@ export const WorkerBookedSetOff: Story = {
       'Agreed price',
       'Task',
     ])
-    await expect(greenButtons(canvasElement)).toEqual(["I'm on my way"])
-    await userEvent.click(canvas.getByRole('button', { name: "I'm on my way" }))
+    await expect(greenButtons(canvasElement)).toEqual(['I’m on my way'])
+    await userEvent.click(canvas.getByRole('button', { name: 'I’m on my way' }))
     const body = within(canvasElement.ownerDocument.body)
     const dialog = within(
       await body.findByRole('dialog', { name: 'How far away are you?' }),
@@ -818,7 +818,7 @@ export const WorkerBookedSetOff: Story = {
     ])
     await userEvent.click(dialog.getByRole('button', { name: 'Not now' }))
     await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
-    await canvas.findByRole('button', { name: "I'm on my way" })
+    await canvas.findByRole('button', { name: 'I’m on my way' })
   },
 }
 /** Said: what the customer was told, and Message is the main button again. */
@@ -826,7 +826,7 @@ export const WorkerBookedOnTheWay: Story = {
   ...worker(order({ ...SOON, ...onTheWay(20) })),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('heading', { name: "You're on the way" })
+    await canvas.findByRole('heading', { name: 'You’re on the way' })
     await canvas.findByText(DUE)
     await expectGroups(canvasElement, [
       'Location',
@@ -881,14 +881,14 @@ export const WorkerBookedReady: Story = {
 }
 /**
  * Running late (FE-718): from the booked time Send invoice is the green button,
- * and "I'm on my way" is the first row of Help & actions while it can be said.
+ * and "I’m on my way" is the first row of Help & actions while it can be said.
  */
 export const WorkerBookedReadySetOff: Story = {
   ...worker({ ...workerOrders.ready, canMarkOnTheWay: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: 'Job time has started' })
-    const row = await canvas.findByRole('button', { name: "I'm on my way" })
+    const row = await canvas.findByRole('button', { name: 'I’m on my way' })
     await expect(greenButtons(canvasElement)).toEqual(['Send invoice'])
     const cancel = canvas.getByRole('button', { name: 'Ask to cancel booking' })
     await expect(
@@ -955,7 +955,7 @@ export const WorkerBookedInvoiceDisputed: Story = {
     await canvas.findByRole('heading', {
       name: 'Alex Chen disputed your invoice',
     })
-    await canvas.findByText("Alex Chen's reason")
+    await canvas.findByText('Alex Chen’s reason')
     const invoice = within(
       canvasElement.querySelector('[data-fact=invoice]') as HTMLElement,
     )
@@ -1017,7 +1017,7 @@ export const WorkerOpenQuoted: Story = {
       ...canvasElement.querySelectorAll('[data-group=quote] [data-amount-row]'),
     ].map((row) => row.textContent)
     await expect(rows).toEqual([
-      'Client budget£120Fixed price · Cash',
+      'Customer’s budget£120Fixed price · Cash',
       'Your asking price£85£35 under budget',
     ])
   },
@@ -1080,7 +1080,7 @@ export const WorkerOtherBookingEnded: Story = {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: 'Booking cancelled' })
     await canvas.findByText(
-      'The owner may reopen this task. Your quote still counts.',
+      'The customer may reopen this task. Your quote still counts.',
     )
     await canvas.findByRole('link', { name: 'Browse other tasks' })
     await expect(canvas.queryByRole('link', { name: 'Edit quote' })).toBeNull()
@@ -1206,7 +1206,7 @@ export const WorkerFrozenReady: Story = {
   },
 }
 
-/** On the day with the customer suspended (FE-718): no "I'm on my way" anywhere. */
+/** On the day with the customer suspended (FE-718): no "I’m on my way" anywhere. */
 export const WorkerFrozenSetOff: Story = {
   ...worker(
     order({
@@ -1220,7 +1220,7 @@ export const WorkerFrozenSetOff: Story = {
     await canvas.findByRole('heading', { name: 'You are booked for this job' })
     await canvas.findByRole('link', { name: /Message/ })
     await expect(
-      canvas.queryByRole('button', { name: "I'm on my way" }),
+      canvas.queryByRole('button', { name: 'I’m on my way' }),
     ).toBeNull()
   },
 }

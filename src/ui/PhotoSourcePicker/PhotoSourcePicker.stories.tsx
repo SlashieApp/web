@@ -213,7 +213,7 @@ export const TouchTakePhoto: Story = {
   },
 }
 
-/** Camera blocked: "Use your browser's camera" clicks the back-camera input inside the tap. */
+/** Camera blocked: "Use your browser’s camera" clicks the back-camera input inside the tap. */
 export const TouchCameraBlocked: Story = {
   tags: ['!autodocs'],
   parameters: { touchScreen: true, camera: 'blocked' },
@@ -228,7 +228,7 @@ export const TouchCameraBlocked: Story = {
     try {
       await userEvent.click(
         await within(camera).findByRole('button', {
-          name: "Use your browser's camera",
+          name: 'Use your browser’s camera',
         }),
       )
       await expect(watch.clicks).toHaveLength(1)

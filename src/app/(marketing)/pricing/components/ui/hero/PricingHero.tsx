@@ -16,7 +16,7 @@ export function PricingHero({
   children,
 }: {
   copy: { heading: string; body: string }
-  /** The plan cards (or the "Pricing isn't loading" card). */
+  /** The plan cards (or the "Pricing isn’t loading" card). */
   children: ReactNode
 }) {
   return (

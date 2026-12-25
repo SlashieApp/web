@@ -122,7 +122,7 @@ export const WorkerChecksNeeded: Story = {
     await expect(await canvas.findByText('Action required')).toBeVisible()
     await expect(
       canvas.getAllByText(
-        'Customers cannot see your profile until your checks are complete.',
+        'Customers can’t see your profile until your checks are complete.',
       ).length,
     ).toBeGreaterThan(0)
     const [finish] = canvas.getAllByRole('link', { name: 'Finish checks' })
@@ -183,12 +183,12 @@ export const WorkerChecksNeededZhHk: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      (await canvas.findAllByText('完成你的核查')).length,
+      (await canvas.findAllByText('完成你的核實')).length,
     ).toBeGreaterThan(0)
     await expect(
-      canvas.getAllByText('完成核查之前，顧客不會看到你的個人檔案。').length,
+      canvas.getAllByText('完成核實之前，顧客不會看到你的個人檔案。').length,
     ).toBeGreaterThan(0)
-    const [finish] = canvas.getAllByRole('link', { name: '完成核查' })
+    const [finish] = canvas.getAllByRole('link', { name: '完成核實' })
     await expect(finish).toHaveAttribute(
       'href',
       expect.stringContaining('/worker/setup?checks=1'),

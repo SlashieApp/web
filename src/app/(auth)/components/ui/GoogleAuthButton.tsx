@@ -24,7 +24,7 @@ import { useUserStore } from '@/app/(auth)/store/user'
 import { useI11n } from '@/i18n/useI11n'
 import { APP_HOME } from '@/utils/appRoutes'
 import { showAppToast } from '@/utils/appToast'
-import { getFriendlyErrorMessage } from '@/utils/graphqlErrors'
+import { useApiErrorMessage } from '@/utils/useApiErrorMessage'
 
 import bag from '../i11n.json'
 
@@ -84,6 +84,7 @@ export function GoogleAuthButton({
   round = false,
 }: GoogleAuthButtonProps) {
   const t = useI11n(bag).google
+  const errorMessage = useApiErrorMessage()
   const router = useRouter()
   const loginWithGoogle = useUserStore((s) => s.loginWithGoogle)
   const loading = useUserStore((s) => s.isLoading) || busy
@@ -172,7 +173,7 @@ export function GoogleAuthButton({
       } catch (error) {
         showAppToast({
           title: t.failedTitle,
-          description: getFriendlyErrorMessage(error, t.failedDescription),
+          description: errorMessage(error, t.failedDescription),
           type: 'error',
         })
       }
@@ -180,6 +181,7 @@ export function GoogleAuthButton({
     [
       blocked,
       consent,
+      errorMessage,
       fallbackPath,
       intent,
       loginWithGoogle,
@@ -194,7 +196,7 @@ export function GoogleAuthButton({
 
   const onError = useCallback(() => {
     showAppToast({
-      title: t.popupFailedTitle,
+      title: t.failedTitle,
       description: t.popupFailedDescription,
       type: 'error',
     })

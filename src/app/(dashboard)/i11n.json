@@ -8,7 +8,7 @@
       "backAria": "Go back"
     },
     "session": {
-      "errorTitle": "We couldn't load your account",
+      "errorTitle": "We couldn’t load your account",
       "errorBody": "Check your connection and try again.",
       "retry": "Try again",
       "logout": "Log out"
@@ -23,8 +23,8 @@
       "backAria": "返回上一頁"
     },
     "session": {
-      "errorTitle": "無法載入你的帳戶",
-      "errorBody": "請檢查網絡連線，然後再試一次。",
+      "errorTitle": "未能載入你的帳戶",
+      "errorBody": "請檢查網絡連線後再試一次。",
       "retry": "再試一次",
       "logout": "登出"
     }

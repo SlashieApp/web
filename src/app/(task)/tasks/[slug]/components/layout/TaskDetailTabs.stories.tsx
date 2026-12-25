@@ -50,7 +50,7 @@ export const OwnerNoQuotes: Story = {
     ),
   ],
   play: async ({ canvasElement }) =>
-    expectView(canvasElement, 'Your task is live - reaching workers'),
+    expectView(canvasElement, 'Your task is reaching workers'),
 }
 
 /** Worker who has not quoted: the budget lives in the main button, not Overview. */
@@ -71,7 +71,7 @@ export const WorkerQuoteSent: Story = {
   play: async ({ canvasElement }) => expectView(canvasElement, 'Quote sent'),
 }
 
-/** Signed out: earn line, Sign in to quote, no owner-only cards. */
+/** Signed out: earn line, Log in to quote, no owner-only cards. */
 export const Visitor: Story = {
   decorators: [withTaskDetailStory({ viewer: 'visitor' }, wide)],
   play: async ({ canvasElement }) => expectView(canvasElement, /You can earn/),

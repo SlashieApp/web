@@ -27,8 +27,9 @@ type ConfirmDialogProps = DialogProps & {
 }
 
 /**
- * One title, one sentence, Keep and a red confirm button: the pattern of
- * Cancel booking, Cancel task and Withdraw quote (the app's `ConfirmDialog`).
+ * The question as the title, one sentence for what it does, Keep and a red
+ * confirm button: the pattern of Cancel booking, Cancel task and Withdraw quote
+ * (the app's `ConfirmDialog`).
  * The sentence is the Modal's description (8 under the title, and what the
  * dialog is described by, so a screen reader hears what will happen before it
  * reaches the buttons); there is no body, and the buttons sit 24 under it.
@@ -72,9 +73,9 @@ export function CancelTaskDialog({ open, onOpenChange }: DialogProps) {
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={a.cancelTask}
+      title={a.cancelTitle}
       body={a.cancelConfirm}
-      keepLabel={a.keep}
+      keepLabel={a.keepTask}
       confirmLabel={a.cancelTask}
       busy={cancelingTask}
       onConfirm={onCancelTask}
@@ -98,9 +99,9 @@ export function WithdrawQuoteDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={a.withdrawQuote}
+      title={a.withdrawTitle}
       body={a.withdrawQuoteConfirm}
-      keepLabel={a.keep}
+      keepLabel={a.keepQuote}
       confirmLabel={a.withdrawQuote}
       busy={withdrawingQuote}
       onConfirm={async () => {

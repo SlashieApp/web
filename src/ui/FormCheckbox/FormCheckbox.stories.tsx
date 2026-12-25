@@ -94,7 +94,7 @@ export const FieldGroup: Story = {
       <FormCheckbox
         checked={false}
         onCheckedChange={() => {}}
-        label="Keep me signed in"
+        label="Keep me logged in"
       />
       <FormField label="Password">
         <Input />
@@ -105,7 +105,7 @@ export const FieldGroup: Story = {
     const canvas = within(canvasElement)
     const root = canvas.getByRole('checkbox').closest('label') as HTMLElement
     const control = root.querySelector('[data-part="control"]') as HTMLElement
-    const row = canvas.getByText('Keep me signed in')
+    const row = canvas.getByText('Keep me logged in')
       .parentElement as HTMLElement
     const email = canvas.getByText('Email', { selector: 'label' })
       .parentElement as HTMLElement

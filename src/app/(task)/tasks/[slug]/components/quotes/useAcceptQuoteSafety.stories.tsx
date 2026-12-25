@@ -97,7 +97,7 @@ export const NoFutureTimes: Story = {
     const { dialog } = await openDialog(canvasElement, 'Accept this quote?')
 
     await expect(
-      within(dialog).getByText(/All of this worker's times have passed/),
+      within(dialog).getByText(/All of this worker’s times have passed/),
     ).toBeInTheDocument()
     await expect(barButton(dialog, 'Accept quote')).toBeDisabled()
   },

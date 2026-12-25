@@ -149,7 +149,7 @@ export const ResendTooSoon: Story = {
       await canvas.findByRole('button', { name: 'Resend verification email' }),
     )
     const alert = await canvas.findByRole('alert')
-    expect(alert).toHaveTextContent('Please wait 2 minutes before resending.')
+    expect(alert).toHaveTextContent('Wait 2 minutes before resending.')
     const next = canvas.getByRole('link', { name: 'Continue' })
     await expect(gapBelow(alert, next)).toBe(formSpace.bodyToAction)
   },
