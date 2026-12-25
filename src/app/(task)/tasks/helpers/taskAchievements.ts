@@ -162,7 +162,7 @@ export type CategoryMixShare = {
 }
 
 /**
- * Integer shares of the mix that sum to 100, for the category pie on the
+ * Integer shares of the mix that sum to 100, for the category bars on the
  * owner's profile. `AchievementCategoryMix.percent` stays null until
  * `CATEGORY_MIX_PERCENT_MIN` completed jobs.
  */

@@ -28,7 +28,16 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 /** This month: the worker panel, a September calendar with two completed days, and two history rows. */
-export const Default: Story = {}
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    // A day with work says so in text, not by its colour and dot alone.
+    const read = await within(canvasElement).findAllByText('1 completed')
+    await expect(read.map((text) => text.parentElement?.textContent)).toEqual([
+      '31 completed',
+      '121 completed',
+    ])
+  },
+}
 
 /** Worker and customer panels side by side for someone who works and hosts. */
 export const BothRoles: Story = {
