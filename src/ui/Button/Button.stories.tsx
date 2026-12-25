@@ -103,6 +103,12 @@ export const Sizes: Story = {
       <Button size="form">Form</Button>
     </HStack>
   ),
+  play: async ({ canvasElement }) => {
+    const heights = within(canvasElement)
+      .getAllByRole('button')
+      .map((button) => button.getBoundingClientRect().height)
+    await expect(heights).toEqual([36, 44, 52, 48])
+  },
 }
 
 /** Shape: every size and variant is a pill with a 500 label. */
