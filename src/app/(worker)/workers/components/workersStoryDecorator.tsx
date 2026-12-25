@@ -20,6 +20,11 @@ export type WorkersStoryConfig = {
   workers?: readonly WorkerSearchItem[] | null
   /** The search request fails. */
   failed?: boolean
+  /**
+   * What a search after the first one does; default: it answers again. Trying
+   * a failed one again never answers.
+   */
+  later?: 'loading' | 'failed'
   /** Area the search is centred on (default: London). */
   area?: { label: string; lat: number; lng: number }
   /** Search radius in miles (default: 10). */
@@ -59,13 +64,20 @@ function withTypenames(worker: WorkerSearchItem) {
 function workersClient({
   workers = storyWorkers,
   failed = false,
-}: Pick<WorkersStoryConfig, 'workers' | 'failed'>) {
+  later,
+}: Pick<WorkersStoryConfig, 'workers' | 'failed' | 'later'>) {
+  let searches = 0
   return createStoryApolloClient((operation) => {
     if (operation.operationName !== 'WorkersSearch' || workers === null) {
       return undefined
     }
+    searches += 1
+    const after = searches > 1 ? later : undefined
+    if (after === 'loading' || (after === 'failed' && searches > 2)) {
+      return undefined
+    }
     return new Observable((subscriber) => {
-      if (failed) {
+      if (failed || after === 'failed') {
         subscriber.error(new Error('Story: the workers search failed'))
         return
       }

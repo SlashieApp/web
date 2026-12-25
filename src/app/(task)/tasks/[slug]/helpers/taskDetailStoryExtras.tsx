@@ -6,6 +6,7 @@ import { Observable } from '@apollo/client/utilities'
 import type { Decorator } from '@storybook/nextjs-vite'
 import { type ReactNode, useEffect, useState } from 'react'
 
+import { stubAuthCookie } from '@/app/(auth)/helpers/authStoryFixtures'
 import { useUserStore } from '@/app/(auth)/store/user'
 import type { TaskCardTask } from '@/app/(task)/components/ui/TaskCard'
 import { setTaskHandoff } from '@/app/(task)/helpers/taskCardHandoff'
@@ -58,17 +59,36 @@ export const storyListingSeed: TaskCardTask = {
 /**
  * How the public task (TaskCore) settles before a real page has data:
  * - `loading`: the request is in flight (skeleton page).
- * - `error`: the request fails (error card with Try again).
+ * - `error`: the request fails (error card with Try again). What fails here
+ *   fails once: asked for again, it stays in flight.
  * - `listingSeed`: in flight, but the listing card seeds title, price,
  *   place and photo, as when a task opens from /search.
+ * - `seededError`: the listing card seeded it, then the request fails.
  * - `viewerLoading`: the public task is in, but the viewer's slice (Task:
  *   quotes, Activity, bookings) is still in flight.
+ * - `viewerError`: the public task is in, and the viewer's slice fails.
+ * - `viewerErrorOnce`: the same, and it comes when asked for again.
+ * - `accountError`: the public task is in for someone signed in, and their
+ *   account (Me) fails.
  */
 export type TaskDetailPendingMode =
   | 'loading'
   | 'error'
   | 'listingSeed'
+  | 'seededError'
   | 'viewerLoading'
+  | 'viewerError'
+  | 'viewerErrorOnce'
+  | 'accountError'
+
+/** The request that fails, by operation name. */
+const FAILS: Partial<Record<TaskDetailPendingMode, string>> = {
+  error: 'TaskCore',
+  seededError: 'TaskCore',
+  viewerError: 'Task',
+  viewerErrorOnce: 'Task',
+  accountError: 'Me',
+}
 
 function TaskDetailPendingRoot({
   mode,
@@ -82,18 +102,25 @@ function TaskDetailPendingRoot({
     // auth cookie is shared with other test iframes, so it is left alone.
     useUserStore.getState().setMe(null)
     useUserStore.getState().setUser(null)
-    setTaskHandoff(mode === 'listingSeed' ? storyListingSeed : NO_HANDOFF)
+    const seeded = mode === 'listingSeed' || mode === 'seededError'
+    let hasFailed = false
+    setTaskHandoff(seeded ? storyListingSeed : NO_HANDOFF)
     const apollo = new ApolloClient({
-      link: new ApolloLink((operation) =>
-        mode === 'error' && operation.operationName === 'TaskCore'
-          ? new Observable<ApolloLink.Result>((subscriber) => {
-              subscriber.error(new Error('Failed to fetch'))
-            })
-          : pending(),
-      ),
+      link: new ApolloLink((operation) => {
+        if (operation.operationName !== FAILS[mode]) return pending()
+        if (hasFailed && mode !== 'viewerErrorOnce') return pending()
+        const answers = hasFailed
+        hasFailed = true
+        return new Observable<ApolloLink.Result>((subscriber) => {
+          if (!answers)
+            return subscriber.error(new TypeError('Failed to fetch'))
+          subscriber.next({ data: visitorTaskData(storyTaskDetail()) })
+          subscriber.complete()
+        })
+      }),
       cache: new InMemoryCache(),
     })
-    if (mode === 'viewerLoading') {
+    if (mode.startsWith('viewer') || mode === 'accountError') {
       apollo.writeQuery({
         query: TaskCore,
         variables: { id: STORY_TASK_ID },
@@ -105,6 +132,12 @@ function TaskDetailPendingRoot({
 
   // Drop the card so a later story does not paint it.
   useEffect(() => () => setTaskHandoff(NO_HANDOFF), [])
+
+  // Read while the page is first drawn, so it is there before the provider.
+  const [signOut] = useState(() =>
+    mode === 'accountError' ? stubAuthCookie() : undefined,
+  )
+  useEffect(() => signOut, [signOut])
 
   return (
     <ApolloProvider client={client}>
@@ -125,6 +158,29 @@ export function withTaskDetailPending(mode: TaskDetailPendingMode): Decorator {
       <Story />
     </TaskDetailPendingRoot>
   )
+}
+
+/** The viewer's slice of a fixture task, as a visitor gets it. */
+function visitorTaskData(task: TaskDetailRecord) {
+  return {
+    task: {
+      __typename: 'Task' as const,
+      id: task.id,
+      status: task.status,
+      bookingStatus: task.bookingStatus ?? null,
+      canReopen: false,
+      location: null,
+      poster: null,
+      timeline: [],
+      suspension: null,
+      orders: [],
+      quoteInvitations: null,
+      quoteInvitationLimit: null,
+      quoteInvitationsLeft: null,
+      viewerQuoteInvitation: null,
+      quotes: [],
+    },
+  }
 }
 
 /** TaskCore cache shape for a fixture task. */

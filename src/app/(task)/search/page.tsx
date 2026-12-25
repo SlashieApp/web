@@ -13,7 +13,6 @@ import { SearchScreen } from './components/SearchScreen'
 import {
   type SearchPageSearchParams,
   firstSearchParam,
-  parseSearchUrlState,
 } from './helpers/searchQueryParams'
 import bag from './i11n.json'
 
@@ -49,7 +48,7 @@ export default async function SearchPage({
     <>
       {/* The map screen has no visible title; keep one h1 for headings nav. */}
       <VisuallyHidden as="h1">{loadPageI11n(bag, locale).title}</VisuallyHidden>
-      <SearchScreen initialUrlState={parseSearchUrlState(params)} />
+      <SearchScreen />
     </>
   )
 }

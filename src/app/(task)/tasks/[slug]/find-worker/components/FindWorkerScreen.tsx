@@ -8,7 +8,6 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react'
-import { useRouter } from 'next/navigation'
 import { type ReactNode, useState } from 'react'
 import { LuCheck } from 'react-icons/lu'
 
@@ -17,9 +16,10 @@ import {
   QUOTE_INVITE_LIMITS,
   quoteInviteUsage,
 } from '@/content/quoteInvitations/limits'
-import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { safeArea } from '@/theme/safeArea'
+import { useGoBack } from '@/utils/goBack'
 import {
   Avatar,
   Badge,
@@ -65,6 +65,9 @@ export type FindWorkerScreenProps = {
 
 const LOADING_ROWS = ['a', 'b', 'c', 'd'] as const
 
+/** No bottom bar here (FE-753): the page's end clears a phone's home bar. */
+const PAGE_END = { gap: 4, minW: 0, pb: safeArea.bottom } as const
+
 /**
  * On a narrow list (every phone) Ask to quote goes under the worker, so the
  * name and what they match keep the row's width. It starts where the text
@@ -78,11 +81,11 @@ const ROW_STACKS = {
   },
 }
 
-/** Where each refusal's button leads; `error` retries in place. */
+/** Where a refusal's button links. None for `error`, which asks again. */
 function refusedHref(state: FindWorkerState, taskId: string): string | null {
   if (state === 'proRequired') return '/pricing'
-  if (state === 'closed') return `/tasks/${taskId}`
   if (state === 'unavailable') return '/tasks'
+  if (state === 'closed') return `/tasks/${taskId}`
   return null
 }
 
@@ -106,8 +109,9 @@ export function FindWorkerScreen({
   askError = null,
 }: FindWorkerScreenProps) {
   const t = useI11n(bag)
-  const router = useRouter()
-  const localize = useLocalizedHref()
+  // The page before, so the task still knows where it was opened from; the
+  // task itself when this page was opened straight away (FE-445).
+  const back = useGoBack(() => `/tasks/${taskId}`)
   // The worker the last tap asked: their row carries the spinner or the error.
   const [askingId, setAskingId] = useState<string | null>(null)
   // Asked here since the list was read, so the row changes at once.
@@ -134,37 +138,37 @@ export function FindWorkerScreen({
     setAskingId(null)
   }
 
-  const back = () => router.push(localize(`/tasks/${taskId}`))
-
   if (refused) {
     const state = t.states[refused]
     const href = refusedHref(refused, taskId)
     return (
       <PageLayout title={t.title} onBack={back} backAriaLabel={t.back}>
-        <StatusCard
-          title={state.title}
-          body={
-            refused === 'proRequired'
-              ? formatMessage(state.body, {
-                  proLimit: QUOTE_INVITE_LIMITS.pro.perTask,
-                })
-              : state.body
-          }
-          role={refused === 'error' ? 'alert' : undefined}
-          actions={
-            href ? (
-              <Button asChild size="form">
-                <Link href={href} _hover={{ textDecoration: 'none' }}>
+        <Stack {...PAGE_END}>
+          <StatusCard
+            title={state.title}
+            body={
+              refused === 'proRequired'
+                ? formatMessage(state.body, {
+                    proLimit: QUOTE_INVITE_LIMITS.pro.perTask,
+                  })
+                : state.body
+            }
+            role={refused === 'error' ? 'alert' : undefined}
+            actions={
+              href ? (
+                <Button asChild size="form">
+                  <Link href={href} _hover={{ textDecoration: 'none' }}>
+                    {state.action}
+                  </Link>
+                </Button>
+              ) : (
+                <Button size="form" onClick={onRetry}>
                   {state.action}
-                </Link>
-              </Button>
-            ) : (
-              <Button size="form" onClick={onRetry}>
-                {state.action}
-              </Button>
-            )
-          }
-        />
+                </Button>
+              )
+            }
+          />
+        </Stack>
       </PageLayout>
     )
   }
@@ -176,208 +180,215 @@ export function FindWorkerScreen({
       onBack={back}
       backAriaLabel={t.back}
     >
-      {
-        // The task this list is for, over whatever follows (the Expo app the same).
-        taskTitle ? (
-          <Text fontWeight={500} lineClamp={2} data-find-worker-task="">
-            {taskTitle}
-          </Text>
-        ) : null
-      }
-      {loading ? (
-        // The rows' own shape: a round photo, two lines, the button.
-        <Stack
-          gap={0}
-          containerType="inline-size"
-          aria-busy="true"
-          data-find-worker-loading=""
-        >
-          {LOADING_ROWS.map((key, index) => (
-            <HStack
-              key={key}
-              gap={3}
-              py={3}
-              borderTopWidth={index === 0 ? 0 : '1px'}
-              borderColor="border.default"
-              css={ROW_STACKS}
-            >
-              <HStack gap={3} flex={1} minW={0} data-find-worker-who="">
-                <SkeletonCircle size="10" flexShrink={0} />
-                <Stack gap={2} flex={1} minW={0}>
-                  <Skeleton h="14px" w="40%" />
-                  <Skeleton h="12px" w="65%" />
-                </Stack>
-              </HStack>
-              <Skeleton h="36px" w="104px" borderRadius="full" flexShrink={0} />
-            </HStack>
-          ))}
-        </Stack>
-      ) : rows.length === 0 ? (
-        <StatusCard
-          title={t.empty.title}
-          body={
-            categories
-              ? formatMessage(t.empty.body, { categories })
-              : t.empty.bodyNoCategories
-          }
-          actions={
-            <Button asChild size="form" variant="secondary">
-              <Link href="/workers" _hover={{ textDecoration: 'none' }}>
-                {t.empty.browse}
-              </Link>
-            </Button>
-          }
-        />
-      ) : (
-        <Stack gap={2}>
-          {leftLabel ? (
-            <Text
-              fontSize="sm"
-              color="text.muted"
-              aria-live="polite"
-              data-find-worker-left=""
-            >
-              {leftLabel}
+      <Stack {...PAGE_END}>
+        {
+          // The task this list is for, over whatever follows (the Expo app the same).
+          taskTitle ? (
+            <Text fontWeight={500} lineClamp={2} data-find-worker-task="">
+              {taskTitle}
             </Text>
-          ) : null}
+          ) : null
+        }
+        {loading ? (
+          // The rows' own shape: a round photo, two lines, the button.
           <Stack
-            as="ul"
-            aria-label={t.listLabel}
             gap={0}
-            listStyleType="none"
             containerType="inline-size"
-            m={0}
-            p={0}
-            data-find-worker-list=""
+            aria-busy="true"
+            data-find-worker-loading=""
           >
-            {rows.map((row, index) => {
-              const asked =
-                row.alreadyAsked || askedHere.includes(row.workerUserId)
-              const busy = asking && askingId === row.workerUserId
-              const rowError = askingId === row.workerUserId ? askError : null
-              return (
-                <Box
-                  as="li"
-                  key={row.workerUserId}
-                  py={3}
-                  borderTopWidth={index === 0 ? 0 : '1px'}
-                  borderColor="border.default"
-                  data-find-worker-row={asked ? 'asked' : 'open'}
-                >
-                  <HStack gap={3} align="center" css={ROW_STACKS}>
-                    <Link
-                      data-find-worker-who=""
-                      href={publicProfilePath(row.workerUserId, {
-                        fromTask: taskId,
-                      })}
-                      aria-label={formatMessage(t.viewProfile, {
-                        name: row.name,
-                      })}
-                      display="flex"
-                      alignItems="center"
-                      gap={3}
-                      flex={1}
-                      minW={0}
-                      minH="44px"
-                      color="text.default"
-                      _hover={{ textDecoration: 'none' }}
-                    >
-                      <Avatar
-                        name={row.name}
-                        src={row.avatarUrl ?? undefined}
-                        size="lg"
-                      />
-                      <Stack gap={0.5} flex={1} minW={0}>
-                        {/* The tag stays by the first line of a long name. */}
-                        <HStack gap={1.5} minW={0} align="flex-start">
+            {LOADING_ROWS.map((key, index) => (
+              <HStack
+                key={key}
+                gap={3}
+                py={3}
+                borderTopWidth={index === 0 ? 0 : '1px'}
+                borderColor="border.default"
+                css={ROW_STACKS}
+              >
+                <HStack gap={3} flex={1} minW={0} data-find-worker-who="">
+                  <SkeletonCircle size="10" flexShrink={0} />
+                  <Stack gap={2} flex={1} minW={0}>
+                    <Skeleton h="14px" w="40%" />
+                    <Skeleton h="12px" w="65%" />
+                  </Stack>
+                </HStack>
+                <Skeleton
+                  h="36px"
+                  w="104px"
+                  borderRadius="full"
+                  flexShrink={0}
+                />
+              </HStack>
+            ))}
+          </Stack>
+        ) : rows.length === 0 ? (
+          <StatusCard
+            title={t.empty.title}
+            body={
+              categories
+                ? formatMessage(t.empty.body, { categories })
+                : t.empty.bodyNoCategories
+            }
+            actions={
+              <Button asChild size="form" variant="secondary">
+                <Link href="/workers" _hover={{ textDecoration: 'none' }}>
+                  {t.empty.browse}
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
+          <Stack gap={2}>
+            {leftLabel ? (
+              <Text
+                fontSize="sm"
+                color="text.muted"
+                aria-live="polite"
+                data-find-worker-left=""
+              >
+                {leftLabel}
+              </Text>
+            ) : null}
+            <Stack
+              as="ul"
+              aria-label={t.listLabel}
+              gap={0}
+              listStyleType="none"
+              containerType="inline-size"
+              m={0}
+              p={0}
+              data-find-worker-list=""
+            >
+              {rows.map((row, index) => {
+                const asked =
+                  row.alreadyAsked || askedHere.includes(row.workerUserId)
+                const busy = asking && askingId === row.workerUserId
+                const rowError = askingId === row.workerUserId ? askError : null
+                return (
+                  <Box
+                    as="li"
+                    key={row.workerUserId}
+                    py={3}
+                    borderTopWidth={index === 0 ? 0 : '1px'}
+                    borderColor="border.default"
+                    data-find-worker-row={asked ? 'asked' : 'open'}
+                  >
+                    <HStack gap={3} align="center" css={ROW_STACKS}>
+                      <Link
+                        data-find-worker-who=""
+                        href={publicProfilePath(row.workerUserId, {
+                          fromTask: taskId,
+                        })}
+                        aria-label={formatMessage(t.viewProfile, {
+                          name: row.name,
+                        })}
+                        display="flex"
+                        alignItems="center"
+                        gap={3}
+                        flex={1}
+                        minW={0}
+                        minH="44px"
+                        color="text.default"
+                        _hover={{ textDecoration: 'none' }}
+                      >
+                        <Avatar
+                          name={row.name}
+                          src={row.avatarUrl ?? undefined}
+                          size="lg"
+                        />
+                        <Stack gap={0.5} flex={1} minW={0}>
+                          {/* The tag stays by the first line of a long name. */}
+                          <HStack gap={1.5} minW={0} align="flex-start">
+                            <Text
+                              fontWeight={500}
+                              lineClamp={2}
+                              minW={0}
+                              overflowWrap="anywhere"
+                            >
+                              {row.name}
+                            </Text>
+                            {row.pro ? (
+                              <Badge
+                                variant="premium"
+                                shape="pill"
+                                size="sm"
+                                flexShrink={0}
+                                aria-label={t.proBadgeLabel}
+                              >
+                                {t.proBadge}
+                              </Badge>
+                            ) : null}
+                          </HStack>
                           <Text
-                            fontWeight={500}
+                            fontSize="sm"
+                            color="text.muted"
                             lineClamp={2}
-                            minW={0}
                             overflowWrap="anywhere"
                           >
-                            {row.name}
+                            {row.matchesLabel}
                           </Text>
-                          {row.pro ? (
-                            <Badge
-                              variant="premium"
-                              shape="pill"
-                              size="sm"
-                              flexShrink={0}
-                              aria-label={t.proBadgeLabel}
-                            >
-                              {t.proBadge}
-                            </Badge>
-                          ) : null}
-                        </HStack>
-                        <Text
-                          fontSize="sm"
-                          color="text.muted"
-                          lineClamp={2}
-                          overflowWrap="anywhere"
-                        >
-                          {row.matchesLabel}
-                        </Text>
+                          <HStack
+                            // On a narrow phone the reviews go under the
+                            // distance; neither is cut.
+                            columnGap={2}
+                            rowGap={0}
+                            flexWrap="wrap"
+                            color="text.muted"
+                            minW={0}
+                          >
+                            <Text fontSize="xs">{row.distanceLabel}</Text>
+                            {row.ratingLabel ? (
+                              <Rating value={row.ratingLabel} size="sm" />
+                            ) : null}
+                          </HStack>
+                        </Stack>
+                      </Link>
+                      {asked ? (
                         <HStack
-                          // On a narrow phone the reviews go under the
-                          // distance; neither is cut.
-                          columnGap={2}
-                          rowGap={0}
-                          flexWrap="wrap"
+                          gap={1}
+                          flexShrink={0}
                           color="text.muted"
-                          minW={0}
+                          fontSize="sm"
+                          fontWeight={500}
+                          data-find-worker-asked=""
                         >
-                          <Text fontSize="xs">{row.distanceLabel}</Text>
-                          {row.ratingLabel ? (
-                            <Rating value={row.ratingLabel} size="sm" />
-                          ) : null}
+                          <LuCheck aria-hidden size={16} />
+                          <Text as="span">{t.asked}</Text>
                         </HStack>
-                      </Stack>
-                    </Link>
-                    {asked ? (
-                      <HStack
-                        gap={1}
-                        flexShrink={0}
-                        color="text.muted"
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          flexShrink={0}
+                          loading={busy}
+                          disabled={asking || left === 0}
+                          aria-label={formatMessage(t.askFor, {
+                            name: row.firstName,
+                          })}
+                          onClick={() => void askRow(row)}
+                        >
+                          {t.ask}
+                        </Button>
+                      )}
+                    </HStack>
+                    {rowError ? (
+                      <Text
+                        mt={2}
                         fontSize="sm"
-                        fontWeight={500}
-                        data-find-worker-asked=""
+                        color="status.danger.fg"
+                        role="alert"
                       >
-                        <LuCheck aria-hidden size={16} />
-                        <Text as="span">{t.asked}</Text>
-                      </HStack>
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        flexShrink={0}
-                        loading={busy}
-                        disabled={asking || left === 0}
-                        aria-label={formatMessage(t.askFor, {
-                          name: row.firstName,
-                        })}
-                        onClick={() => void askRow(row)}
-                      >
-                        {t.ask}
-                      </Button>
-                    )}
-                  </HStack>
-                  {rowError ? (
-                    <Text
-                      mt={2}
-                      fontSize="sm"
-                      color="status.danger.fg"
-                      role="alert"
-                    >
-                      {rowError}
-                    </Text>
-                  ) : null}
-                </Box>
-              )
-            })}
+                        {rowError}
+                      </Text>
+                    ) : null}
+                  </Box>
+                )
+              })}
+            </Stack>
           </Stack>
-        </Stack>
-      )}
+        )}
+      </Stack>
     </PageLayout>
   )
 }

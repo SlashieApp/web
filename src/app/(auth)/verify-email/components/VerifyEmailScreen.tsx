@@ -1,6 +1,7 @@
 'use client'
 
 import { useMutation } from '@apollo/client/react'
+import { Box, Text } from '@chakra-ui/react'
 import type { VerifyEmailMutation } from '@codegen/schema'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
@@ -14,6 +15,7 @@ import {
 import authBag from '@/app/(auth)/components/i11n.json'
 import { AuthAlert } from '@/app/(auth)/components/ui/AuthAlert'
 import { AuthCard } from '@/app/(auth)/components/ui/AuthCard'
+import { isNetworkFailure } from '@/app/(auth)/helpers/authMessages'
 import { getSafeNextPath } from '@/app/(auth)/helpers/authRedirect'
 import { useResendVerificationEmail } from '@/app/(auth)/helpers/useResendVerificationEmail'
 import { useUserStore } from '@/app/(auth)/store/user'
@@ -29,10 +31,22 @@ import { Button, FormStack, Link } from '@ui'
 import VerifyEmail from '../graphql/VerifyEmail.gql'
 import bag from '../i11n.json'
 
-type VerifyState = 'verifying' | 'verified' | 'invalidLink' | 'failed'
-type VerifyFailure = 'expired' | 'emailMismatch' | 'emailInUse' | 'failed'
+type VerifyState =
+  | 'verifying'
+  | 'verified'
+  | 'invalidLink'
+  | 'failed'
+  // Try again was pressed: the failed card stays, with its button busy.
+  | 'retrying'
+type VerifyFailure =
+  | 'offline'
+  | 'expired'
+  | 'emailMismatch'
+  | 'emailInUse'
+  | 'failed'
 
 function verifyFailureFor(error: unknown): VerifyFailure {
+  if (isNetworkFailure(error)) return 'offline'
   const code = getGraphQLErrorCode(error)
   if (code === 'INVALID_OR_EXPIRED_VERIFICATION') return 'expired'
   if (code === 'EMAIL_MISMATCH') return 'emailMismatch'
@@ -111,9 +125,38 @@ export function VerifyEmailScreen() {
     [runVerify, token],
   )
 
+  const retriedRef = useRef(false)
+  const retry = () => {
+    retriedRef.current = true
+    setState('retrying')
+    void runVerify()
+  }
+  // Try again goes when the link itself turns out to be the problem: the
+  // button in its place takes the focus it had.
+  const takeFocusRef = useCallback((node: HTMLElement | null) => {
+    if (!node || !retriedRef.current) return
+    retriedRef.current = false
+    if (document.activeElement === document.body) node.focus()
+  }, [])
+
+  const failureLines: Record<VerifyFailure, string> = {
+    ...t.messages,
+    offline: shared.messages.networkError,
+    expired: t.errorDescription,
+  }
+  // Only a used-up link is "expired": a lost connection says so instead.
+  const failureTitle = failure === 'expired' ? t.errorTitle : t.failedTitle
+  const outcome =
+    state === 'verified'
+      ? [t.successTitle, t.successDescription]
+      : state === 'failed'
+        ? [failureTitle, failureLines[failure]]
+        : []
+
   const signedIn = Boolean(getAuthToken())
   const resendAction = signedIn ? (
     <Button
+      ref={takeFocusRef}
       w="full"
       size="form"
       loading={resend.isSending}
@@ -122,7 +165,7 @@ export function VerifyEmailScreen() {
       {t.resend}
     </Button>
   ) : (
-    <Button asChild w="full" size="form">
+    <Button asChild ref={takeFocusRef} w="full" size="form">
       <Link href={RESEND_LOGIN_HREF} _hover={{ textDecoration: 'none' }}>
         {t.loginToResend}
       </Link>
@@ -136,6 +179,13 @@ export function VerifyEmailScreen() {
 
   return (
     <div ref={onMountRef}>
+      {/* Always here, and empty while it checks: the same answer twice is read
+          out twice. */}
+      <Box srOnly aria-live="polite">
+        {outcome.map((line) => (
+          <Text key={line}>{line}</Text>
+        ))}
+      </Box>
       {state === 'verifying' ? (
         <AuthCard
           icon={LuMailOpen}
@@ -166,16 +216,26 @@ export function VerifyEmailScreen() {
         <AuthCard
           icon={LuTriangleAlert}
           tone="danger"
-          // Only a used-up link is "expired": a lost connection says so instead.
-          title={failure === 'expired' ? t.errorTitle : t.failedTitle}
-          description={
-            failure === 'expired' ? t.errorDescription : t.messages[failure]
-          }
+          title={failureTitle}
+          description={failureLines[failure]}
         >
           {/* Form spacing (FE-481): 24 under the header, the alert, then 20 to the button. */}
           <FormStack>
-            {resendAlert}
-            {resendAction}
+            {failure === 'offline' ? (
+              <Button
+                w="full"
+                size="form"
+                loading={state === 'retrying'}
+                onClick={retry}
+              >
+                {t.retry}
+              </Button>
+            ) : (
+              <>
+                {resendAlert}
+                {resendAction}
+              </>
+            )}
           </FormStack>
         </AuthCard>
       )}

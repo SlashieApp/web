@@ -30,6 +30,13 @@ export type ReviewStoryConfig = {
   pending?: boolean
   /** The task could not be loaded: the connection dropped. */
   taskFailed?: boolean
+  /**
+   * The server drew the task, and what is the viewer's own could not be loaded:
+   * their bookings, or their account.
+   */
+  viewerFailed?: boolean
+  /** Try again on a task that could not be loaded. */
+  refetch?: () => void
   orderReview?: Partial<TaskDetailContextValue['orderReview']>
   /**
    * What the API answers, by operation (`CreateReview`, `UpdateReview`,
@@ -88,6 +95,8 @@ function reviewStoryContext({
   orderStatus = OrderStatus.Completed,
   pending = false,
   taskFailed = false,
+  viewerFailed = false,
+  refetch = () => {},
   orderReview = {},
   suspended,
 }: ReviewStoryConfig): TaskDetailContextValue {
@@ -115,15 +124,16 @@ function reviewStoryContext({
     taskId: task.id,
     task: taskFailed ? null : task,
     error: taskFailed ? new TypeError('Failed to fetch') : null,
-    refetch: () => {},
+    refetch,
     me,
-    myOrder: taskFailed ? null : myOrder,
+    myOrder: taskFailed || viewerFailed ? null : myOrder,
     pending,
     isAuthenticated,
-    statusReady: true,
+    statusReady: !viewerFailed,
+    viewerLoadFailed: viewerFailed,
     permissions: getTaskDetailPermissions({
       task,
-      myOrder,
+      myOrder: viewerFailed ? null : myOrder,
       me,
       myQuote: null,
       isAuthenticated,

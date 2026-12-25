@@ -12,22 +12,22 @@ import {
   isTaskCompleted,
 } from '@/utils/dashboardHelpers'
 import type { TaskListVariables } from '@/utils/taskListQuery'
+import { useShownData } from '@/utils/useShownData'
 
 /** Customer inbox: tasks the user posted (`me.tasksPosted`). */
 export function useMyRequests(variables?: TaskListVariables) {
   const me = useUserStore((s) => s.me)
-  const { data, loading, error, refetch } = useQuery<
-    MyRequestsQueryData,
-    TaskListVariables
-  >(MyRequests, {
+  const result = useQuery<MyRequestsQueryData, TaskListVariables>(MyRequests, {
     variables,
     fetchPolicy: 'cache-and-network',
     skip: !me,
   })
+  const { loading, error, refetch } = result
+  const shown = useShownData(result)
 
   const postedTasks = useMemo(() => {
-    return (data?.me?.tasksPosted ?? []) as TaskItem[]
-  }, [data?.me?.tasksPosted])
+    return (shown?.me?.tasksPosted ?? []) as TaskItem[]
+  }, [shown?.me?.tasksPosted])
 
   const activePostedTasks = useMemo(
     () => postedTasks.filter((t) => !isTaskCompleted(t.status)),
@@ -50,6 +50,8 @@ export function useMyRequests(variables?: TaskListVariables) {
   return {
     me,
     loading,
+    /** It shows its rows, new or from memory. */
+    hasData: Boolean(shown),
     failed: Boolean(error),
     refetch,
     tasks: postedTasks,

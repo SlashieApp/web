@@ -99,10 +99,13 @@ import {
   trackFlowFailed,
   trackFlowSucceeded,
 } from '@/utils/analytics'
+import { whenApiAnswers } from '@/utils/apolloClient'
 import { showAppToast } from '@/utils/appToast'
 import { getAuthToken } from '@/utils/auth'
 import {
   getGraphQLErrorCode,
+  isAccountDisabledError,
+  isConnectionError,
   isWorkerQuoteLimitError,
 } from '@/utils/graphqlErrors'
 import { isGraphqlTaskNotFound } from '@/utils/graphqlResponse'
@@ -153,6 +156,13 @@ const STALE_TASK_CODES = new Set([
   'ON_THE_WAY_TOO_EARLY',
   'ON_THE_WAY_TOO_LATE',
 ])
+
+/** The API says there is no such task, which is not a failed request. */
+function saysTaskNotFound(error: unknown): boolean {
+  return isGraphqlTaskNotFound(
+    (error as { graphQLErrors?: unknown } | undefined)?.graphQLErrors ?? error,
+  )
+}
 
 function isStaleTaskError(error: unknown): boolean {
   return STALE_TASK_CODES.has(getGraphQLErrorCode(error) ?? '')
@@ -391,7 +401,12 @@ export function TaskDetailProvider({
   const getUser = useUserStore((s) => s.getUser)
   const meHydratedRef = useRef(false)
 
-  const { data: meData, loading: meLoading } = useQuery<MeQuery>(Me, {
+  const {
+    data: meData,
+    loading: meLoading,
+    error: meError,
+    refetch: refetchMe,
+  } = useQuery<MeQuery>(Me, {
     skip: !isAuthenticated,
     fetchPolicy: 'cache-and-network',
   })
@@ -436,20 +451,12 @@ export function TaskDetailProvider({
   const publicTask = ssrSeeded ? initialTask : (coreData?.task ?? null)
   const coreNotFound =
     !skipCore &&
-    (isGraphqlTaskNotFound(
-      (coreError as { graphQLErrors?: unknown } | undefined)?.graphQLErrors ??
-        coreError,
-    ) ||
+    (saysTaskNotFound(coreError) ||
       (!coreLoadingRaw &&
         coreData !== undefined &&
         coreData.task == null &&
         !coreError))
-  const coreFailed =
-    Boolean(coreError) &&
-    !isGraphqlTaskNotFound(
-      (coreError as { graphQLErrors?: unknown } | undefined)?.graphQLErrors ??
-        coreError,
-    )
+  const coreFailed = Boolean(coreError) && !saysTaskNotFound(coreError)
   const settledEmpty = ssrSeeded ? publicTask == null : coreNotFound
   const pending = publicTask == null && !coreFailed && !settledEmpty
   const detailError = coreFailed
@@ -465,6 +472,7 @@ export function TaskDetailProvider({
   const {
     data: clientTaskData,
     loading: clientTaskLoadingRaw,
+    error: clientTaskError,
     refetch: refetchClientTask,
   } = useQuery<TaskQuery>(Task, {
     variables: taskQueryVariables(taskId),
@@ -474,6 +482,19 @@ export function TaskDetailProvider({
   const clientTask = (clientTaskData?.task ?? null) as TaskClientRecord | null
   const clientTaskLoading = Boolean(clientTaskLoadingRaw && !clientTask)
   const clientTaskLoaded = Boolean(clientTask)
+  const clientTaskFailed =
+    Boolean(clientTaskError) &&
+    !clientTask &&
+    !clientTaskLoadingRaw &&
+    !saysTaskNotFound(clientTaskError)
+  // A suspended person has no account to load, and a banner that says why.
+  const accountFailed =
+    isAuthenticated &&
+    !me &&
+    !meLoading &&
+    Boolean(meError) &&
+    !isAccountDisabledError(meError)
+  const viewerLoadFailed = clientTaskFailed || accountFailed
   // The request still carries the owner's token; a guest preview keeps only
   // what the public (signed-out) response exposes: status and quotes.
   const viewerTask = asGuest ? null : clientTask
@@ -542,7 +563,15 @@ export function TaskDetailProvider({
   const refetch = useCallback(() => {
     if (!skipCore) void refetchCore()
     void refetchClientTask()
-  }, [refetchClientTask, refetchCore, skipCore])
+    if (accountFailed) void refetchMe()
+  }, [accountFailed, refetchClientTask, refetchCore, refetchMe, skipCore])
+
+  // The card pinned in a thread has no Try again: what the connection kept
+  // back is asked for again as soon as the API answers something.
+  const clientTaskLost = clientTaskFailed && isConnectionError(clientTaskError)
+  useEffect(() => {
+    if (clientTaskLost) whenApiAnswers(refetchClientTask)
+  }, [clientTaskLost, refetchClientTask])
 
   const myOrder = liveOrder
 
@@ -1237,6 +1266,7 @@ export function TaskDetailProvider({
       orderLoading,
       viewerLoading,
       statusReady,
+      viewerLoadFailed,
       locationAccess,
       quotesLoading,
       me,
@@ -1300,6 +1330,7 @@ export function TaskDetailProvider({
       orderLoading,
       viewerLoading,
       statusReady,
+      viewerLoadFailed,
       locationAccess,
       quotesLoading,
       me,

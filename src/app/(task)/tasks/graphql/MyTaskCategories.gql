@@ -3,6 +3,7 @@
 # not shrink while you filter.
 query MyTaskCategories {
   me {
+    id
     hubTaskCategories
   }
 }

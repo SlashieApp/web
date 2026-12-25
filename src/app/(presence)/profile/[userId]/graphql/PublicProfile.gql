@@ -97,6 +97,7 @@ query PublicProfile($userId: ID!, $excludeTaskId: ID) {
             id
             title
             quotes {
+              id
               status
             }
           }

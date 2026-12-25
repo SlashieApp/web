@@ -15,12 +15,9 @@ import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { isSubscriptionOperation } from '@apollo/client/utilities'
 import { type Client, createClient } from 'graphql-ws'
 
+import { forgetListHrefs } from '@/app/(task)/helpers/openTaskDetailFromBrowse'
 import { markAccountDisabled } from '@/utils/accountDisabledState'
 import { captureApiError, getCurrentRoute } from '@/utils/analytics'
-import {
-  clearApiUnavailable,
-  redirectToLandingIfAppRoute,
-} from '@/utils/apiAvailability'
 
 import { markDeletionScheduled } from './accountDeletionState'
 import { clearAuthToken, getAuthToken, isReplacedSession } from './auth'
@@ -29,9 +26,30 @@ import {
   isAccountDisabledError,
   isSessionEndedError,
 } from './graphqlErrors'
+import { clearPlaces } from './usePlaceMemory'
+
+/** What waits for the API to answer again (`whenApiAnswers`). */
+const waitingForApi = new Set<() => void>()
+
+/**
+ * Runs `task` once, after the next request the API answers. For something that
+ * was lost with the connection and that no Try again on the page asks for.
+ */
+export function whenApiAnswers(task: () => void) {
+  waitingForApi.add(task)
+}
 
 const httpLink = createHttpLink({
   uri: `${process.env.NEXT_PUBLIC_GRAPHQL_URL}/graphql`,
+  fetch: async (...request) => {
+    const response = await fetch(...request)
+    if (response.ok && waitingForApi.size > 0) {
+      const tasks = [...waitingForApi]
+      waitingForApi.clear()
+      for (const task of tasks) task()
+    }
+    return response
+  },
 })
 
 const authLink = setContext((_, { headers }) => {
@@ -95,20 +113,16 @@ const errorLink = onError(({ error, operation }) => {
     return
   }
 
-  if (error) {
-    captureApiError(error, {
-      flow: 'graphql',
-      action: 'apollo_onError',
-      source: 'graphql',
-      url_or_operation: operationName,
-      route: getCurrentRoute(),
-      operation_type: opType,
-    })
-
-    if (!CombinedGraphQLErrors.is(error)) {
-      redirectToLandingIfAppRoute()
-    }
-  }
+  // No connection, or a server fault: recorded, and nobody is moved (FE-746).
+  // The page that asked says what it could not load, with Try again.
+  captureApiError(error, {
+    flow: 'graphql',
+    action: 'apollo_onError',
+    source: 'graphql',
+    url_or_operation: operationName,
+    route: getCurrentRoute(),
+    operation_type: opType,
+  })
 })
 
 let wsClient: Client | null = null
@@ -152,8 +166,8 @@ const realtimeLink = new GraphQLWsLink({
 } as Client)
 
 export const apolloClient = new ApolloClient({
-  // Subscriptions skip the error link: a dropped socket must not trigger the
-  // offline redirect; the Messages provider handles it.
+  // Subscriptions skip the error link: a dropped socket opens again by itself,
+  // so it is not a failed request to record.
   link: split(
     ({ query }) => isSubscriptionOperation(query),
     realtimeLink,
@@ -204,6 +218,14 @@ export const apolloClient = new ApolloClient({
       // Same for an order's review state: My tasks loads `canSubmit` only,
       // task detail the reviews too. Replacing would drop one or the other.
       OrderReviewState: { merge: true },
+      // Same for where a task is: `TaskCore` is public and asks for no address.
+      // Replacing dropped it when `TaskCore` answered last, and with it every
+      // list in memory that has the task: Back then loaded it again (FE-746).
+      TaskLocation: { merge: true },
+      // Same for a public profile: the prompt after Post a task asks only for
+      // the worker's name and whether they can be asked.
+      PublicUserProfile: { merge: true },
+      WorkerProfileViewer: { merge: true },
     },
   }),
 })
@@ -211,12 +233,15 @@ export const apolloClient = new ApolloClient({
 /**
  * Ends what this tab holds for the signed-in person (FE-474): every cached
  * result (exact task addresses, order snapshots, quotes, threads, `me`) and
- * the live-updates socket, which reconnects with whatever token is current.
+ * the live-updates socket, which reconnects with whatever token is current;
+ * and where they were in each list, and what they searched it for.
  * For log out, a session the API ended, and a sign-in as someone else.
  * Nothing is kept on disk, so a reload already starts clean. Never throws.
  */
 export async function clearSessionCache(): Promise<void> {
   restartRealtimeConnection()
+  clearPlaces()
+  forgetListHrefs()
   try {
     await apolloClient.clearStore()
   } catch {

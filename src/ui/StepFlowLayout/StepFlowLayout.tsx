@@ -477,6 +477,15 @@ type StepFlowBodyProps = {
 }
 
 /**
+ * Save is pinned and the form may be long: why it failed comes into view. Not
+ * when a wrong field has just been given the focus, which says it there.
+ */
+function bringIntoView(line: HTMLElement | null) {
+  if (document.activeElement?.closest('[aria-invalid="true"]')) return
+  line?.scrollIntoView({ block: 'nearest' })
+}
+
+/**
  * The step's fields: a save error, then each child, `fieldGap` (20) apart. A
  * flow with sections passes one `<FormStack gap="section">` as its child.
  */
@@ -484,7 +493,13 @@ export function StepFlowBody({ errorText, children }: StepFlowBodyProps) {
   return (
     <FormStack>
       {errorText ? (
-        <Text color="status.danger.fg" fontSize="sm" role="alert">
+        <Text
+          ref={bringIntoView}
+          color="status.danger.fg"
+          fontSize="sm"
+          role="alert"
+          scrollMarginTop={formSpace.fieldGap}
+        >
           {errorText}
         </Text>
       ) : null}

@@ -17,6 +17,7 @@ import {
 } from 'react'
 
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
+import { useShownData } from '@/utils/useShownData'
 
 import WorkersSearch from '../graphql/WorkersSearch.gql'
 import {
@@ -44,6 +45,10 @@ type WorkerSearchContextValue = {
   setIsFilterOpen: (open: boolean) => void
   workers: WorkerSearchItem[]
   listState: WorkersListState
+  /** A newer search is loading; the workers on screen are the ones before it. */
+  isRefreshing: boolean
+  /** What the workers on screen were searched by: new once a new search is in. */
+  resultsSearchKey: string
   retryWorkers: () => void
 }
 
@@ -119,12 +124,13 @@ export function WorkerSearchProvider({
     submittedVerifiedOnly,
   ])
 
-  const { data, loading, error, refetch } = useQuery<WorkersSearchQuery>(
-    WorkersSearch,
-    { variables, notifyOnNetworkStatusChange: true },
-  )
-
-  const workers = useMemo(() => data?.workers ?? [], [data])
+  const result = useQuery<WorkersSearchQuery>(WorkersSearch, {
+    variables,
+    notifyOnNetworkStatusChange: true,
+  })
+  const { data, loading, error, refetch } = result
+  const shown = useShownData(result)
+  const workers = useMemo(() => shown?.workers ?? [], [shown])
   const listState = workersListState({
     // Until an answer or a failure is in, the list is still loading.
     loading: loading || !(data || error),
@@ -134,6 +140,12 @@ export function WorkerSearchProvider({
     verifiedOnly: submittedVerifiedOnly,
     radiusMiles: submittedRadiusMiles,
   })
+  const isRefreshing = loading && workers.length > 0
+  const searchKey = JSON.stringify(variables)
+  const [resultsSearchKey, setResultsSearchKey] = useState(searchKey)
+  if ((data || error) && resultsSearchKey !== searchKey) {
+    setResultsSearchKey(searchKey)
+  }
   const retryWorkers = useCallback(() => {
     void refetch()
   }, [refetch])
@@ -153,6 +165,8 @@ export function WorkerSearchProvider({
       setIsFilterOpen,
       workers,
       listState,
+      isRefreshing,
+      resultsSearchKey,
       retryWorkers,
     }),
     [
@@ -166,6 +180,8 @@ export function WorkerSearchProvider({
       isFilterOpen,
       workers,
       listState,
+      isRefreshing,
+      resultsSearchKey,
       retryWorkers,
     ],
   )

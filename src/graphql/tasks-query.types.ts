@@ -70,7 +70,7 @@ export type TaskListItem = {
   } | null
   /**
    * Hub lists (`tasksPosted`, `quotedTasks`) select full quotes; browse `tasks`
-   * selects `workerUserId` only (to mark the tasks you quoted on). Guests get [].
+   * selects `id` and `workerUserId` (to mark the tasks you quoted on). Guests get [].
    */
   quotes?: TaskQuoteListItem[]
 }
@@ -81,13 +81,16 @@ export type TasksQueryData = {
 
 export type MyRequestsQueryData = {
   me: {
+    id: string
     tasksPosted: TaskListItem[]
   } | null
 }
 
 export type MyQuotesQueryData = {
   me: {
+    id: string
     worker: {
+      id: string
       quotedTasks: TaskListItem[]
     } | null
   } | null

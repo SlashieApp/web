@@ -1,10 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  forgetListHrefs,
   isPersistentMarketplaceMapPath,
   isSearchBrowsePath,
   isTaskDetailFromSearchQuery,
   isTaskDetailPath,
+  readListHref,
+  readSearchPick,
+  rememberListHref,
+  rememberSearchPick,
   taskDetailBackHref,
   taskDetailHrefFromBrowse,
   taskDetailHrefFromMyTasks,
@@ -101,31 +106,80 @@ describe('taskDetailHrefFromBrowse', () => {
 
 describe('taskDetailBackHref (FE-210)', () => {
   it('returns to My Tasks when opened from there', () => {
-    expect(taskDetailBackHref('?from=tasks', '/search?q=paint')).toBe('/tasks')
+    expect(
+      taskDetailBackHref('?from=tasks', { search: '/search?q=paint' }),
+    ).toBe('/tasks')
     expect(taskDetailHrefFromMyTasks('t1')).toBe('/tasks/t1?from=tasks')
+  })
+
+  it('returns to My Tasks with the search and filters it was left with', () => {
+    const tasks = '/tasks?q=tap&role=hosted'
+    expect(taskDetailBackHref('?from=tasks', { tasks })).toBe(tasks)
+    expect(taskDetailBackHref('?from=search', { tasks })).toBe('/search')
+    // Never anywhere but My Tasks, even if storage holds something else.
+    expect(taskDetailBackHref('?from=tasks', { tasks: '/tasks/t9/edit' })).toBe(
+      '/tasks',
+    )
   })
 
   it('returns to the search view the user left', () => {
     expect(
-      taskDetailBackHref(
-        '?from=search&lat=51.5&lng=-0.1',
-        '/search?lat=51.50000&lng=-0.10000&q=paint',
-      ),
+      taskDetailBackHref('?from=search&lat=51.5&lng=-0.1', {
+        search: '/search?lat=51.50000&lng=-0.10000&q=paint',
+      }),
     ).toBe('/search?lat=51.50000&lng=-0.10000&q=paint')
   })
 
   it('lands on plain search for every other entry', () => {
-    expect(taskDetailBackHref('', '/search?q=paint')).toBe('/search')
-    expect(taskDetailBackHref('?from=search', null)).toBe('/search')
+    expect(taskDetailBackHref('', { search: '/search?q=paint' })).toBe(
+      '/search',
+    )
+    expect(taskDetailBackHref('?from=search', {})).toBe('/search')
     // Never anywhere but search, even if storage holds something else.
-    expect(taskDetailBackHref('?from=search', '/tasks/t9/edit')).toBe('/search')
+    expect(
+      taskDetailBackHref('?from=search', { search: '/tasks/t9/edit' }),
+    ).toBe('/search')
   })
 
   it('lands on the fallback a visitor gets when nothing says where they came from', () => {
-    expect(taskDetailBackHref('', null, '/home')).toBe('/home')
-    expect(taskDetailBackHref('?from=tasks', null, '/home')).toBe('/tasks')
-    expect(taskDetailBackHref('?from=search', '/search?q=paint', '/home')).toBe(
-      '/search?q=paint',
-    )
+    expect(taskDetailBackHref('', {}, '/home')).toBe('/home')
+    expect(taskDetailBackHref('?from=tasks', {}, '/home')).toBe('/tasks')
+    expect(
+      taskDetailBackHref(
+        '?from=search',
+        { search: '/search?q=paint' },
+        '/home',
+      ),
+    ).toBe('/search?q=paint')
+  })
+})
+
+describe('the lists as they were left', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('keeps the search, the card picked in it, and forgets both at log out', () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    })
+    rememberListHref('search', '/search?q=tap')
+    rememberSearchPick('task-3')
+    expect(readListHref('search')).toBe('/search?q=tap')
+    expect(readSearchPick()).toBe('task-3')
+
+    rememberSearchPick(null)
+    expect(readSearchPick()).toBeNull()
+
+    rememberSearchPick('task-3')
+    forgetListHrefs()
+    expect(kept.size).toBe(0)
+  })
+
+  it('does without storage where it is blocked', () => {
+    vi.stubGlobal('sessionStorage', undefined)
+    expect(() => rememberSearchPick('task-3')).not.toThrow()
+    expect(readSearchPick()).toBeNull()
   })
 })

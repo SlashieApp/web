@@ -17,6 +17,8 @@ export function useAccountOrders() {
   return {
     me,
     loading,
+    /** It shows its rows, new or from memory. */
+    hasData: Boolean(data),
     failed: Boolean(error),
     refetch,
     orders: data?.me?.orders ?? [],

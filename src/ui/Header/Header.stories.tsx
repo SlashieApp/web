@@ -12,11 +12,11 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { NEVER } from 'rxjs'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { stubAuthCookie } from '@/app/(auth)/helpers/authStoryFixtures'
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { expectSiteHeaderOnLines } from '@/app/(marketing)/components/layout/marketingLines.testing'
 import { messagesValue } from '@/app/(messages)/messages/components/messagesStoryFixtures'
 import { MessagesContext } from '@/app/(messages)/messages/context/MessagesProvider'
-import { AUTH_COOKIE_NAME } from '@/utils/auth'
 
 import { Button } from '../Button'
 import { FeedbackDialogProvider } from '../FeedbackDialog/FeedbackDialogProvider'
@@ -135,22 +135,6 @@ function seedMe(me: MeSnapshot | null) {
 }
 
 /**
- * Story-only: this page's `document.cookie` reports the auth cookie. Real
- * cookies are shared by every test file running at the same time, so setting
- * or clearing one here could flip other stories between signed in and out.
- */
-function stubAuthCookie(token: string) {
-  Object.defineProperty(document, 'cookie', {
-    configurable: true,
-    get: () => `${AUTH_COOKIE_NAME}=${token}`,
-    set: () => {},
-  })
-  return () => {
-    Reflect.deleteProperty(document, 'cookie')
-  }
-}
-
-/**
  * Signed-out store whose `getUser` never settles, so the session stays loading.
  * The Header only shows skeletons while an auth cookie exists: the story's
  * `beforeEach` stubs one.
@@ -240,7 +224,7 @@ export const Guest: Story = {
 /** Session loading: auth cookie present, so account-slot skeletons replace Log in / Sign up. */
 export const SessionSkeleton: Story = {
   parameters: { nextjs: { navigation: { pathname: '/' } } },
-  beforeEach: () => stubAuthCookie('story-session-token'),
+  beforeEach: () => stubAuthCookie(),
   decorators: [
     (Story) => {
       seedPendingSession()

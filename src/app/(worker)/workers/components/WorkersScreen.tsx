@@ -1,7 +1,8 @@
 'use client'
 
 import { Box } from '@chakra-ui/react'
-import { useRef } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 
 import { BrowseGeolocationInit } from '@/app/(task)/components/analytics/BrowseGeolocationInit'
 import { TaskBrowseProvider } from '@/app/(task)/context/TaskBrowseProvider'
@@ -12,7 +13,7 @@ import {
   WorkerSearchProvider,
 } from '../context/WorkerSearchProvider'
 import {
-  type WorkersUrlState,
+  parseWorkersUrlState,
   referenceFromWorkersUrlState,
 } from '../helpers/workersQueryParams'
 import { WorkersUrlSync } from './WorkersUrlSync'
@@ -55,15 +56,15 @@ function WorkersDirectory() {
 }
 
 /**
- * Worker directory: area map on top, filters below, results in a grid.
+ * Worker directory: area map on top, filters below, results in a grid. It opens
+ * on the address as it is now, like `SearchScreen`, so the browser's Back finds
+ * the search again.
  */
-export function WorkersScreen({
-  initialUrlState,
-}: {
-  initialUrlState: WorkersUrlState
-}) {
-  const initialRef = useRef(initialUrlState)
-  const initial = initialRef.current
+export function WorkersScreen() {
+  const searchParams = useSearchParams()
+  const [initial] = useState(() =>
+    parseWorkersUrlState(Object.fromEntries(searchParams)),
+  )
   const seededReference = referenceFromWorkersUrlState(initial)
   const workerInitial: WorkerSearchInitialState = {
     searchText: initial.searchText,

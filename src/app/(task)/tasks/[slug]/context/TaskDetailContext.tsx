@@ -42,6 +42,13 @@ export type TaskDetailData = {
    */
   statusReady: boolean
   /**
+   * The viewer's part of the task, or their account, was asked for and did not
+   * come (FE-746). Nobody knows who is looking, so a page says it couldn't load
+   * and offers `refetch`, never a stranger's view of the task. A refresh that
+   * fails leaves this false: what is on screen stays.
+   */
+  viewerLoadFailed: boolean
+  /**
    * What this viewer may see of the task's location (`taskLocationAccess`):
    * the one answer the map, the location row, the chip, the maps link and the
    * poster note all read.

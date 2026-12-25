@@ -34,3 +34,15 @@ function isGraphqlNotFound(errors: unknown, codes: Set<string>): boolean {
 export function isGraphqlTaskNotFound(errors: unknown): boolean {
   return isGraphqlNotFound(errors, TASK_NOT_FOUND_CODES)
 }
+
+/**
+ * The answer to a request for one task. `failed` is no answer, or one that went
+ * wrong: there may well be such a task, so nobody is told "not found" (FE-746).
+ */
+export function readTaskResponse<TTask>(
+  json: { data?: { task?: TTask | null }; errors?: unknown } | null,
+): { task: TTask | null; failed: boolean } {
+  if (isGraphqlTaskNotFound(json?.errors)) return { task: null, failed: false }
+  const task = json?.data?.task ?? null
+  return { task, failed: !task && (!json || Boolean(json.errors)) }
+}

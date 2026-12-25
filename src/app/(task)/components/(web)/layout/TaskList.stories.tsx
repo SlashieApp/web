@@ -3,6 +3,9 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { useUserStore } from '@/app/(auth)/store/user'
+import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
+import { findScrollParent } from '@/utils/findScrollParent'
+import { clearPlaces, markBack, savePlace } from '@/utils/usePlaceMemory'
 
 import { withTaskBrowseStory } from '../../../helpers/taskBrowseStoryDecorator'
 import {
@@ -206,5 +209,108 @@ export const InSearchSheet: Story = {
     const canvas = within(canvasElement)
     await canvas.findByText(storyBrowseTasks[1].title)
     expect(canvas.queryByRole('link', { name: 'View task' })).toBeNull()
+  },
+}
+
+/** Story-only: what changes the results, without the search panel. */
+function ResultsControls() {
+  const { setSearchInput, confirmSearchThisAreaFromMap } = useTaskBrowseData()
+  return (
+    <Box display="flex" gap={3}>
+      <button type="button" onClick={() => setSearchInput('sink')}>
+        Search
+      </button>
+      <button
+        type="button"
+        onClick={() => confirmSearchThisAreaFromMap(51.6, -0.1, 11)}
+      >
+        Search this area
+      </button>
+    </Box>
+  )
+}
+
+/** The pane a full page of results scrolls in, once its cards are drawn. */
+async function resultsPane(canvasElement: HTMLElement) {
+  const last = await within(canvasElement).findByRole('button', {
+    name: 'Load more tasks',
+  })
+  return findScrollParent(last) as HTMLElement
+}
+
+/**
+ * A new search, filter or area starts at the nearest task. Loading more keeps
+ * the place, also with a card picked further up.
+ */
+export const NewSearchStartsAtTop: Story = {
+  decorators: [
+    (Story) => (
+      <>
+        <ResultsControls />
+        <Story />
+      </>
+    ),
+    withTaskBrowseStory({
+      tasks: storyBrowseTaskPage(),
+      selectedTaskId: 'browse-page-2',
+      withoutMapToken: true,
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const pane = await resultsPane(canvasElement)
+    const loadMore = await canvas.findByRole('button', {
+      name: 'Load more tasks',
+    })
+    // The pick brings its card into view, once.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('button', { name: /\(2\)\. View task details\.$/ }),
+      ).toHaveAttribute('aria-current', 'true'),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    pane.scrollTop = 600
+    loadMore.click()
+    await waitFor(() =>
+      expect(
+        canvas.queryByRole('button', { name: 'Load more tasks' }),
+      ).toBeNull(),
+    )
+    await expect(pane.scrollTop).toBe(600)
+
+    for (const name of ['Search this area', 'Search']) {
+      pane.scrollTop = 600
+      await userEvent.click(canvas.getByRole('button', { name }))
+      await waitFor(() => expect(pane.scrollTop).toBe(0), { timeout: 2000 })
+    }
+  },
+}
+
+/** Arriving by Back: once the rows are drawn, the list is where it was left. */
+export const BackToTheSamePlace: Story = {
+  decorators: [withTaskBrowseStory({ tasks: storyBrowseTaskPage() })],
+  beforeEach: () => {
+    savePlace(window.location.pathname + window.location.search, 600)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const pane = await resultsPane(canvasElement)
+    await waitFor(() => expect(pane.scrollTop).toBe(600))
+  },
+}
+
+/**
+ * The count is said once the results are in, from `body`, so it is heard with
+ * the list hidden on a phone or behind the search sheet.
+ */
+export const CountIsAnnounced: Story = {
+  decorators: [withTaskBrowseStory()],
+  play: async () => {
+    await waitFor(() =>
+      expect(
+        document.body.querySelector(':scope > [data-results-announcer]'),
+      ).toHaveTextContent('5 tasks near London'),
+    )
   },
 }

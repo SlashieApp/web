@@ -96,7 +96,11 @@ export function AccountAuthGate({
       return (
         <SessionError
           onRetry={() => void getUser()}
-          onLogout={logout}
+          onLogout={() => {
+            logout()
+            // There was no account to lose, so nothing else draws this again.
+            setHasToken(false)
+          }}
           insideShell={insideShell}
         />
       )

@@ -1,7 +1,7 @@
 import { Text } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 
@@ -85,5 +85,22 @@ export const LoadFailed: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Try again' }),
     ).toBeVisible()
+  },
+}
+
+/** Log out on that card leads to log in, and back here after it. */
+export const LogOutAfterLoadFailed: Story = {
+  decorators: [withSession({ token: true })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Log out' }),
+    )
+    await waitFor(() =>
+      expect(getRouter().replace).toHaveBeenCalledWith(
+        `/login?next=${encodeURIComponent('/worker/setup?next=%2Ftasks%2Fexample')}`,
+      ),
+    )
+    await expect(canvas.queryByRole('alert')).toBeNull()
   },
 }

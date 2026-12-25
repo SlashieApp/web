@@ -10,6 +10,7 @@ import { isEmailVerified } from '@/app/(auth)/helpers/emailVerification'
 import { workerSetupHref } from '@/app/(stepflow)/worker/setup/helpers/workerSetupHref'
 import { WithdrawQuoteDialog } from '@/app/(task)/tasks/[slug]/components/overview/TaskConfirmDialogs'
 import { QuoteLimitPaywall } from '@/app/(task)/tasks/[slug]/components/quotes/QuoteLimitPaywall'
+import { TaskNotFoundCard } from '@/app/(task)/tasks/[slug]/components/ui/TaskNotFoundCard'
 import { useTaskDetail } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import taskDetailBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
@@ -34,7 +35,12 @@ export function TaskQuoteFlow() {
   const router = useRouter()
   const localize = useLocalizedHref()
   const {
+    taskId: routeTaskId,
     task,
+    pending,
+    error,
+    viewerLoadFailed,
+    refetch,
     permissions,
     myQuote,
     me,
@@ -48,7 +54,8 @@ export function TaskQuoteFlow() {
     withdrawingQuote,
   } = useTaskDetail()
   const t = useI11n(taskDetailBag)
-  const gate = useI11n(quoteBag).gate
+  const copy = useI11n(quoteBag)
+  const { gate } = copy
 
   const [filledFrom, setFilledFrom] = useState<string | null>(null)
   const [withdrawOpen, setWithdrawOpen] = useState(false)
@@ -56,6 +63,8 @@ export function TaskQuoteFlow() {
 
   const now = {
     view: getQuoteView({
+      task: task ? 'ready' : pending ? 'loading' : 'missing',
+      loadFailed: viewerLoadFailed || (!task && Boolean(error)),
       isAuthenticated,
       accountLoading: meLoading,
       emailVerified: !me || isEmailVerified(me),
@@ -101,15 +110,36 @@ export function TaskQuoteFlow() {
     ],
   )
 
-  if (!task) return null
-
-  const backToTask = `/tasks/${task.id}`
+  const backToTask = `/tasks/${task?.id || routeTaskId}`
   // Where each check brings them back to, for the next one.
   const quotePath = `${backToTask}/quote`
 
   switch (view) {
     case 'loading':
       return <SessionLoading />
+
+    case 'loadFailed':
+      return (
+        <TaskQuoteGateView
+          title={t.error.heading}
+          description={t.error.description}
+          backHref={backToTask}
+        >
+          <Button type="button" w="full" size="form" onClick={refetch}>
+            {t.error.retry}
+          </Button>
+        </TaskQuoteGateView>
+      )
+
+    case 'notFound':
+      return (
+        <TaskNotFoundCard
+          fullPage
+          heading={copy.notFoundTitle}
+          description={copy.notFoundDescription}
+          browseLabel={copy.notFoundBrowse}
+        />
+      )
 
     case 'owner':
       return (

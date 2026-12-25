@@ -1,5 +1,6 @@
 import { Box } from '@chakra-ui/react'
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
@@ -246,11 +247,21 @@ export const ProRequired: Story = {
   },
 }
 
+/**
+ * The header's Back goes to the page before, so the task still knows it was
+ * opened from My tasks. The card's button is the task itself.
+ */
 export const TaskClosed: Story = {
   args: { refused: 'closed', matches: null, task: null },
   play: async ({ canvasElement }) => {
+    // Something behind this page to go back to.
+    window.history.pushState(null, '', window.location.href)
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Back to task' }))
+    await expect(getRouter().back).toHaveBeenCalledTimes(1)
+    await expect(getRouter().push).not.toHaveBeenCalled()
     await expect(
-      within(canvasElement).getByRole('link', { name: 'Back to task' }),
+      canvas.getByRole('link', { name: 'Back to task' }),
     ).toHaveAttribute('href', '/tasks/task-1')
   },
 }

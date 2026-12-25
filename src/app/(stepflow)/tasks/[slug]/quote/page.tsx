@@ -60,9 +60,9 @@ export default async function TaskQuotePage({
   const locale = await getRequestLocale()
   const copy = loadPageI11n(bag, locale)
   const { slug } = await params
-  const { task } = await getTaskForTaskDetailPage(slug)
+  const { task, failed } = await getTaskForTaskDetailPage(slug)
 
-  if (!task) {
+  if (!task && !failed) {
     return (
       <TaskNotFoundCard
         fullPage
@@ -73,8 +73,10 @@ export default async function TaskQuotePage({
     )
   }
 
+  // Without the server's task the page asks for it itself, and says so when that
+  // fails too: "not found" is only for an answer that says so (FE-746).
   return (
-    <TaskDetailProvider taskId={slug} initialTask={task}>
+    <TaskDetailProvider taskId={slug} {...(task ? { initialTask: task } : {})}>
       <Box minH="screen" display="flex" flexDirection="column">
         <TaskQuoteFlow />
       </Box>

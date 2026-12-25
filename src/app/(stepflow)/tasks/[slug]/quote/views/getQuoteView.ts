@@ -6,6 +6,8 @@ import type { TaskDetailPermissions } from '@/app/(task)/tasks/[slug]/helpers/ge
  */
 export type QuoteView =
   | 'loading'
+  | 'loadFailed'
+  | 'notFound'
   | 'owner'
   | 'accepted'
   | 'closed'
@@ -18,6 +20,13 @@ export type QuoteView =
   | 'newQuote'
 
 export type QuoteViewInput = {
+  /**
+   * The task itself. The server sends it with the page; when it can't, the page
+   * asks for it, and it can be on its way, or turn out not to be there.
+   */
+  task: 'ready' | 'loading' | 'missing'
+  /** The task, their account or their own quote could not be fetched. */
+  loadFailed: boolean
   isAuthenticated: boolean
   /** Signed in, and their account has not arrived yet. */
   accountLoading: boolean
@@ -38,12 +47,15 @@ export type QuoteViewInput = {
 }
 
 /**
- * The first situation that fits. What nobody can do anything about comes
- * first, so no one logs in, verifies an email or pays for a task that takes no
- * quotes. Then the checks, in the order they can be done (FE-686): the email,
- * the worker profile, the month's free quotes.
+ * The first situation that fits. What could not be loaded comes before
+ * everything that would be a guess without it (FE-746). Then what nobody can do
+ * anything about, so no one logs in, verifies an email or pays for a task that
+ * takes no quotes. Then the checks, in the order they can be done (FE-686): the
+ * email, the worker profile, the month's free quotes.
  */
 export function getQuoteView({
+  task,
+  loadFailed,
   isAuthenticated,
   accountLoading,
   emailVerified,
@@ -51,7 +63,11 @@ export function getQuoteView({
   quoteLimitReached,
   permissions,
 }: QuoteViewInput): QuoteView {
-  if (isAuthenticated && accountLoading) return 'loading'
+  if (loadFailed) return 'loadFailed'
+  if (task === 'loading' || (isAuthenticated && accountLoading)) {
+    return 'loading'
+  }
+  if (task === 'missing') return 'notFound'
   if (permissions.isOwner) return 'owner'
   if (quoteAccepted) return 'accepted'
   if (!permissions.isOpen) return 'closed'

@@ -35,6 +35,17 @@ describe('getMyTasksView', () => {
     expectView({ hasTasks: false, hasMatches: false, failed: true }, 'error')
   })
 
+  it('keeps the search bar when a search fails, so it can be changed (FE-746)', () => {
+    expectView(
+      { hasMatches: false, failed: true, filtered: true },
+      'searchFailed',
+    )
+    expect(MY_TASKS_VIEWS.searchFailed).toEqual({
+      ...MY_TASKS_VIEWS.error,
+      search: true,
+    })
+  })
+
   it('invites a new customer to post a task or browse', () => {
     expectView({ hasTasks: false, hasMatches: false }, 'empty')
   })

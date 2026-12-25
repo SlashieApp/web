@@ -1,11 +1,19 @@
 import type { BrowseReferenceLocation } from '../../helpers/browseReferenceLocation'
 import { URL_SEEDED_AREA_LABEL } from '../../helpers/browseReferenceLocation'
+import {
+  type BrowseBudgetFilter,
+  type BrowseDateFilter,
+  browseDatePresetRange,
+  localDateKey,
+  parseBrowseBudget,
+} from '../../helpers/taskBrowseHelpers'
 
 /**
  * URL codec for the task /search surface. Viewport and filters live in the
- * query string so searches are shareable:
+ * query string so searches are shareable, and Back finds them again:
  *
  *   /search?lat=51.54012&lng=-0.14370&radius=5&q=plumber&category=handyman
+ *   /search?date=week&min=50&max=100 · date=2026-12-25..2026-12-28
  */
 
 export type SearchUrlState = {
@@ -14,6 +22,8 @@ export type SearchUrlState = {
   radiusMiles?: number
   taskSearchText?: string
   taskCategory?: string
+  dateFilter?: BrowseDateFilter
+  budget?: BrowseBudgetFilter
 }
 
 export type SearchPageSearchParams = Record<
@@ -39,6 +49,35 @@ function parseCoordinate(
   return parsed
 }
 
+/** A real local day (`YYYY-MM-DD`), or '' for anything else. */
+function parseDay(value: string | undefined): string {
+  const day = new Date(`${value}T12:00:00`)
+  if (Number.isNaN(day.getTime())) return ''
+  return localDateKey(day) === value ? value : ''
+}
+
+/** `today`, `week`, or `from..to` with either day left out. */
+function parseDateFilter(
+  value: string | undefined,
+): BrowseDateFilter | undefined {
+  if (value === 'today' || value === 'week') return browseDatePresetRange(value)
+  const [first, last] = value?.split('..') ?? []
+  const from = parseDay(first)
+  const to = parseDay(last)
+  return from || to ? { preset: 'custom', from, to } : undefined
+}
+
+function parseBudget(
+  minParam: string | undefined,
+  maxParam: string | undefined,
+): BrowseBudgetFilter | undefined {
+  const { min, max, invalid } = parseBrowseBudget(
+    minParam ?? '',
+    maxParam ?? '',
+  )
+  return invalid || (min == null && max == null) ? undefined : { min, max }
+}
+
 export function parseSearchUrlState(
   params: SearchPageSearchParams,
 ): SearchUrlState {
@@ -53,6 +92,11 @@ export function parseSearchUrlState(
       Number.isFinite(radiusRaw) && radiusRaw > 0 ? radiusRaw : undefined,
     taskSearchText: firstSearchParam(params.q)?.trim() || undefined,
     taskCategory: firstSearchParam(params.category)?.trim() || undefined,
+    dateFilter: parseDateFilter(firstSearchParam(params.date)),
+    budget: parseBudget(
+      firstSearchParam(params.min),
+      firstSearchParam(params.max),
+    ),
   }
 }
 
@@ -81,6 +125,12 @@ export function buildSearchUrl(state: SearchUrlState): string {
   }
   if (state.taskSearchText) params.set('q', state.taskSearchText)
   if (state.taskCategory) params.set('category', state.taskCategory)
+  if (state.dateFilter) {
+    const { preset, from, to } = state.dateFilter
+    params.set('date', preset === 'custom' ? `${from}..${to}` : preset)
+  }
+  if (state.budget?.min != null) params.set('min', String(state.budget.min))
+  if (state.budget?.max != null) params.set('max', String(state.budget.max))
   const query = params.toString()
   return query ? `/search?${query}` : '/search'
 }

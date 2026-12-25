@@ -40,8 +40,14 @@ export function useCheckoutReturn() {
   const handledRef = useRef(false)
 
   const sync = useCallback(async () => {
-    const { membership } = await syncMembershipFromStripe(apolloClient, setMe)
-    return Boolean(membership?.hasPro)
+    try {
+      const { membership } = await syncMembershipFromStripe(apolloClient, setMe)
+      return Boolean(membership?.hasPro)
+    } catch {
+      // No answer is "not active yet": the polling goes on and ends in Check
+      // again, never in "Activating" for ever (FE-746).
+      return false
+    }
   }, [apolloClient, setMe])
 
   const rootRef = useCallback(

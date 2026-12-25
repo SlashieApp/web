@@ -9,10 +9,6 @@ import { useI11n } from '@/i18n/useI11n'
 import { APP_HOME } from '@/utils/appRoutes'
 import { Button, StatusCard } from '@ui'
 
-import {
-  redirectToLandingIfAppRoute,
-  shouldFallbackToLandingOnApiFailure,
-} from '@/utils/apiAvailability'
 import { capture, getCurrentRoute } from './capture'
 
 /**
@@ -64,14 +60,6 @@ export class AnalyticsErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    if (
-      typeof window !== 'undefined' &&
-      shouldFallbackToLandingOnApiFailure(window.location.pathname)
-    ) {
-      redirectToLandingIfAppRoute()
-      return
-    }
-
     try {
       capture('$exception', {
         route: this.props.route ?? getCurrentRoute(),

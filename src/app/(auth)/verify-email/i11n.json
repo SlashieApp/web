@@ -16,11 +16,12 @@
     "failedTitle": "Couldn’t verify your email",
     "errorDescription": "This verification link is invalid or has expired.",
     "resend": "Resend verification email",
+    "retry": "Try again",
     "loginToResend": "Log in to resend",
     "messages": {
       "emailMismatch": "This link is no longer valid. Request a new verification email.",
       "emailInUse": "This email is already registered to another account.",
-      "failed": "We couldn’t verify your email. Open the link again, or request a new one."
+      "failed": "Open the link again, or request a new one."
     }
   },
   "zh_hk": {
@@ -40,11 +41,12 @@
     "failedTitle": "未能驗證你的電郵",
     "errorDescription": "此驗證連結無效或已過期。",
     "resend": "重新傳送驗證電郵",
+    "retry": "再試一次",
     "loginToResend": "登入以重新傳送",
     "messages": {
       "emailMismatch": "此連結已失效，請重新索取驗證電郵。",
       "emailInUse": "此電郵已登記於另一個帳戶。",
-      "failed": "未能驗證你的電郵。請再次開啟連結，或重新索取。"
+      "failed": "請再次開啟連結，或重新索取。"
     }
   }
 }
