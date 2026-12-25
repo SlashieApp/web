@@ -85,10 +85,11 @@ const variantAlias: Record<UiButtonVariant, SdlVariant> = {
 
 /**
  * Heights meet the 44px touch target at md/lg/form; sm (36) is for dense/desktop
- * rows, and answers a finger 44px round its middle (`touchTargetCss`).
+ * rows, and answers a finger 44px round its middle (`touchTargetCss`). sm sets
+ * `h` too: the recipe's own 40 is above its `minH` and would win (FE-692).
  */
 const buttonSizes: Record<'sm' | 'md' | 'lg' | 'form', SystemStyleObject> = {
-  sm: { minH: '36px', px: 3, fontSize: 'sm', gap: 1.5 },
+  sm: { h: '36px', minH: '36px', px: 3, fontSize: 'sm', gap: 1.5 },
   md: { minH: '44px', px: 4, fontSize: 'md', gap: 2 },
   lg: { minH: '52px', px: 6, fontSize: 'md', gap: 2 },
   form: { minH: 'form.controlHeight', px: 6, fontSize: 'md', gap: 2 },
