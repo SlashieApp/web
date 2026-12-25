@@ -10,9 +10,13 @@ import {
   sanitizeRichText,
 } from './richText'
 
-const richTextCss = {
+/** A description's paragraphs and lists: one look while it is written and read. */
+export const richTextCss = {
   '& p': { margin: 0 },
   '& ul, & ol': { margin: 0, paddingInlineStart: '1.25rem' },
+  // The page's reset takes the bullets and numbers away; the app shows them.
+  '& ul': { listStyleType: 'disc' },
+  '& ol': { listStyleType: 'decimal' },
 } as const
 
 const TAG = /^<\/?([a-z0-9]+)>$/i

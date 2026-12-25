@@ -215,7 +215,7 @@ export function CreateTaskSummarySection({
           onEdit={() => onEdit('photos')}
         >
           {richTextToPlain(summary.description) ? (
-            <Text color="text.muted" lineClamp={2}>
+            <Text color="text.muted" lineClamp={2} whiteSpace="pre-line">
               {richTextToPlain(summary.description)}
             </Text>
           ) : null}

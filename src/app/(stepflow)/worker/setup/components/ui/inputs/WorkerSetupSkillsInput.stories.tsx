@@ -1,6 +1,7 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
+import { expect, userEvent, within } from 'storybook/test'
 
 import {
   WorkerSetupSkillsInput,
@@ -42,6 +43,43 @@ export const WithSelection: Story = {
   args: {
     value: ['Furniture Assembly', 'TV Mounting', 'Shelving'],
     onChange: () => {},
+  },
+}
+
+/**
+ * The focus stays by a removed chip or a picked suggestion (FE-749). A tap
+ * never lands it in the text field, which would open the keyboard.
+ */
+export const FocusStaysByTheChip: Story = {
+  args: {
+    value: ['Painting', 'Shelving'],
+    suggestions: ['Tiling', 'Removals'],
+    onChange: () => {},
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = (name: string) => canvas.getByRole('button', { name })
+    const field = canvas.getByPlaceholderText('e.g. Boiler servicing')
+
+    await userEvent.click(button('Add Tiling'))
+    await expect(button('Add Removals')).toHaveFocus()
+    await userEvent.click(button('Remove Painting'))
+    await expect(button('Remove Shelving')).toHaveFocus()
+    await userEvent.click(button('Remove Tiling'))
+    await expect(button('Remove Shelving')).toHaveFocus()
+
+    // The last chip: a tap leaves the focus on the field's group.
+    await userEvent.click(button('Remove Shelving'))
+    await expect(
+      canvas.getByRole('group', { name: 'Skills and services' }),
+    ).toHaveFocus()
+    await expect(field).not.toHaveFocus()
+
+    // With the keyboard, the field to type the next one in.
+    await userEvent.click(button('Add Tiling'))
+    button('Remove Tiling').focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(field).toHaveFocus()
   },
 }
 

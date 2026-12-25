@@ -1,10 +1,20 @@
-import { TaskContactMethod, TaskDateTimeType } from '@codegen/schema'
+import {
+  TaskContactMethod,
+  TaskDateTimeType,
+  TaskStatus,
+} from '@codegen/schema'
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { type ReactNode, useEffect, useState } from 'react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test'
 
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { getContactOptions } from '@/app/(dashboard)/profile/profileEligibility'
+import {
+  expectAddPhotosPopUp,
+  photoFailingClient,
+  signedInPoster,
+  withToastHost,
+} from '@/app/(stepflow)/photoPopUp.testing'
 import {
   compactMapRulesAt,
   stepFlowRulesAt,
@@ -19,6 +29,7 @@ import {
 import {
   storyDateInDays,
   storyHeicPhoto,
+  withStoryApollo,
 } from '@/app/(stepflow)/stepflowStoryHelpers'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { STEP_FLOW_BAR_RULE } from '@/ui/StepFlowLayout/stepFlowBar'
@@ -704,7 +715,7 @@ export const PhotosConvertingPhoto: Story = {
     await expect(await canvas.findByText('Converting photo…')).toBeVisible()
     await expect(
       await canvas.findByRole('button', { name: 'Converting photos…' }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
     await expect(
       await canvas.findByRole(
         'button',
@@ -1024,24 +1035,131 @@ export const ReviewNeedsConfirmation: Story = {
   },
 }
 
-/** Start over clears the draft and goes back to an unset map. */
-export const StartOver: Story = {
-  decorators: [atStep('timingBudget')],
+/** Press Start over, and answer the question it asks. */
+async function answerStartOver(canvasElement: HTMLElement, answer: string) {
+  const canvas = within(canvasElement)
+  await userEvent.click(
+    await canvas.findByRole('button', { name: 'Start over' }),
+  )
+  const dialog = await within(canvasElement.ownerDocument.body).findByRole(
+    'dialog',
+    { name: 'Start over?' },
+  )
+  await waitFor(() => expect(dialog).toBeVisible())
+  await expect(dialog).toHaveAccessibleDescription(
+    'This clears everything you’ve added to this task.',
+  )
+  await userEvent.click(within(dialog).getByRole('button', { name: answer }))
+  await waitFor(() => expect(dialog).not.toBeVisible())
+}
+
+/** The review keeps the lines the editor wrote (FE-749). */
+export const ReviewDescriptionLines: Story = {
+  decorators: [
+    atStep('review', {
+      ...answers,
+      description: 'Fix the tap<div>Bring a washer</div>',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const words = await within(canvasElement).findByText(/^Fix the tap/)
+    await expect(words.innerText).toBe('Fix the tap\nBring a washer')
+  },
+}
+
+/** Start over asks first; Keep editing keeps everything (FE-753). */
+export const StartOverKept: Story = {
+  decorators: [atStep('details')],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'Start over' }),
+    await answerStartOver(canvasElement, 'Keep editing')
+    await expect(canvas.getByLabelText(/Task title/)).toHaveValue(answers.title)
+    await waitFor(() =>
+      expect(canvas.getByRole('button', { name: 'Start over' })).toHaveFocus(),
     )
+  },
+}
+
+/**
+ * Start over clears the draft and the photos picked, and goes back to an unset
+ * map. Its button is gone, so the focus goes to the step's title (FE-753).
+ */
+export const StartOver: Story = {
+  decorators: [atStep('photos')],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Add photos' })
+    await userEvent.upload(
+      photoLibrary(canvasElement),
+      await storyPng('tap.png', '#2f855a'),
+    )
+    const photo = await canvas.findByRole('button', { name: 'Photo 1' })
+    const preview = photo.querySelector('img')?.src
+    // A photo's preview is freed once the photo is let go.
+    const freed = spyOn(URL, 'revokeObjectURL')
+    await answerStartOver(canvasElement, 'Start over')
+    await waitFor(() => expect(freed).toHaveBeenCalledWith(preview))
     await confirmAllowedTasks(canvasElement)
     // The map card rises in, so wait for it to finish fading in.
     const heading = await canvas.findByRole('heading', {
       name: 'Where is the task?',
     })
     await waitFor(() => expect(heading).toBeVisible())
+    await waitFor(() =>
+      expect(heading.closest('[tabindex="-1"]')).toHaveFocus(),
+    )
     await expect(
       canvas.getByText('Move the map to set the area.'),
     ).toBeVisible()
     await expect(canvas.queryByText('We kept your unfinished task.')).toBeNull()
+  },
+}
+
+/**
+ * A photo that didn't upload: the pop-up stays until closed, and its button
+ * opens the task's edit page (FE-749).
+ */
+export const PhotoNotUploaded: Story = {
+  decorators: [
+    atStep('photos'),
+    withStoryApollo(
+      photoFailingClient({
+        CreateTask: {
+          createTask: {
+            id: 'story-task',
+            title: answers.title,
+            description: answers.description,
+            categories: answers.categories,
+            budget: null,
+            paymentMethods: [],
+            datetime: null,
+            images: [],
+            status: TaskStatus.Open,
+            location: null,
+            poster: null,
+            quotes: [],
+          },
+        },
+      }),
+    ),
+    withToastHost,
+  ],
+  beforeEach: signedInPoster,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Add photos' })
+    await userEvent.upload(
+      photoLibrary(canvasElement),
+      await storyPng('tap.png', '#2f855a'),
+    )
+    await canvas.findByRole('button', { name: 'Photo 1' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
+    await canvas.findByRole('heading', { name: 'When do you need it?' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Continue' }))
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Post task' }),
+    )
+    await expectAddPhotosPopUp(canvasElement, '/tasks/story-task/edit')
   },
 }
 

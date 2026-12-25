@@ -468,6 +468,7 @@ export const LongLists: Story = {
       ratingCount: 8,
       ratingAverage: 4.7,
       completedJobsCount: 7,
+      skills: Array.from({ length: 10 }, (_, index) => `Skill ${index + 1}`),
       completedJobs: Array.from({ length: 7 }, (_, index) => ({
         id: `job-${index + 1}`,
         title: `Flat-pack job ${index + 1}`,
@@ -482,16 +483,22 @@ export const LongLists: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Flat-pack job 5')).toBeVisible()
     await expect(canvas.queryByText('Flat-pack job 6')).toBeNull()
+    // Each button goes: the focus is on the first row it brought (FE-749).
+    await userEvent.click(canvas.getByRole('button', { name: 'Show 2 more' }))
+    await expect(canvas.getByText('Skill 9')).toHaveFocus()
     await userEvent.click(
       canvas.getByRole('button', { name: 'Show all 7 jobs' }),
     )
     await expect(await canvas.findByText('Flat-pack job 7')).toBeVisible()
+    await expect(document.activeElement).toHaveTextContent(/^Flat-pack job 6/)
     await userEvent.click(
       canvas.getByRole('button', { name: 'Show all 8 reviews' }),
     )
     await expect(
       await canvas.findByText('Brought the right tools first time.'),
     ).toBeVisible()
+    await expect(document.activeElement).not.toBe(document.body)
+    await expect(document.activeElement?.getAttribute('tabindex')).toBe('-1')
   },
 }
 

@@ -292,3 +292,46 @@ export const SpacingAddButton: Story = {
     ).toBe(formSpace.fieldGap)
   },
 }
+
+/**
+ * Removing the first of two times leaves the second as it was, its chosen day
+ * still in view, and the focus on Add (FE-749).
+ */
+export const RemovingTheFirstTime: Story = {
+  args: {
+    initial: [
+      { date: inDays(3), time: '09:00', durationMinutes: 120 },
+      { date: inDays(30), time: '14:00', durationMinutes: null },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <Box maxW="340px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const chosenShows = async (n: number) => {
+      const { strip } = partsOf(timeOf(canvasElement, n))
+      const day = strip.querySelector('[aria-pressed="true"]') as HTMLElement
+      const view = strip.getBoundingClientRect()
+      const box = day.getBoundingClientRect()
+      await expect(box.left).toBeGreaterThanOrEqual(view.left)
+      await expect(box.right).toBeLessThanOrEqual(view.right)
+    }
+    await chosenShows(2)
+    const second = timeOf(canvasElement, 2)
+    canvas.getByRole('button', { name: 'Remove: Time 1' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    // The same block, now the only time.
+    await expect(timeOf(canvasElement, 1)).toBe(second)
+    await chosenShows(1)
+    await expect(canvas.getByLabelText('Start time')).toHaveValue('14:00')
+    await expect(
+      canvas.getByRole('button', { name: 'Add another time' }),
+    ).toHaveFocus()
+  },
+}

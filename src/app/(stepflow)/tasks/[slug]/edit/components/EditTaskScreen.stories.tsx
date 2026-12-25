@@ -2,6 +2,12 @@ import type { TaskForEditQuery } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import {
+  expectAddPhotosPopUp,
+  photoFailingClient,
+  signedInPoster,
+  withToastHost,
+} from '@/app/(stepflow)/photoPopUp.testing'
 import { stepFlowRulesAt } from '@/app/(stepflow)/stepFlowPageRules.testing'
 import {
   desktop1280,
@@ -13,6 +19,7 @@ import {
 import {
   storyDateInDays,
   storyHeicPhoto,
+  withStoryApollo,
 } from '@/app/(stepflow)/stepflowStoryHelpers'
 import { withPopularCategories } from '@/app/(stepflow)/tasks/create/components/createTaskStoryFixtures'
 import { taskLocationMapStyle } from '@/app/(stepflow)/tasks/create/components/layout/map/useTaskLocationMap'
@@ -236,6 +243,37 @@ export const SaveWaitsForPhoto: Story = {
     await expect(
       await canvas.findByRole('button', { name: 'Save changes' }),
     ).toBeEnabled()
+  },
+}
+
+/**
+ * Saved, but the new photo didn't upload: the pop-up stays until closed, and
+ * its button brings the poster back here (FE-749).
+ */
+export const PhotoNotUploaded: Story = {
+  decorators: [withStoryApollo(photoFailingClient()), withToastHost],
+  beforeEach: signedInPoster,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('button', { name: 'Save changes' })
+    const library = canvasElement.querySelector<HTMLInputElement>(
+      'input[type="file"]:not([capture])',
+    )
+    const picture = document.createElement('canvas')
+    picture.width = 120
+    picture.height = 90
+    picture.getContext('2d')?.fillRect(0, 0, 120, 90)
+    const png = await new Promise<Blob | null>((resolve) =>
+      picture.toBlob(resolve, 'image/png'),
+    )
+    if (!library || !png) throw new Error('No library input or picture')
+    await userEvent.upload(
+      library,
+      new File([png], 'tap.png', { type: 'image/png' }),
+    )
+    await canvas.findByRole('button', { name: 'Photo 1' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Save changes' }))
+    await expectAddPhotosPopUp(canvasElement, '/tasks/task-detail-story-1/edit')
   },
 }
 

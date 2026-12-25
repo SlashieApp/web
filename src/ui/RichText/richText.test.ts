@@ -24,6 +24,28 @@ describe('richTextToPlain', () => {
     ).toBe('Fix the tap\nWasher')
     expect(richTextToPlain('<p><br></p>')).toBe('')
   })
+
+  it('keeps the lines the editor wrote as blocks (FE-749)', () => {
+    expect(richTextToPlain('Fix the tap<div>Bring a washer</div>')).toBe(
+      'Fix the tap\nBring a washer',
+    )
+    expect(richTextToPlain('line one<div>line two</div>')).toBe(
+      'line one\nline two',
+    )
+    expect(richTextToPlain('Intro<ul><li>a</li><li>b</li></ul>')).toBe(
+      'Intro\na\nb',
+    )
+  })
+
+  it('adds no line where the words have broken already', () => {
+    expect(richTextToPlain('<ul><li>a</li></ul><p>b</p>')).toBe('a\nb')
+    expect(richTextToPlain('a<br><div>b</div>')).toBe('a\nb')
+    expect(richTextToPlain('<p><b>a</b></p><p>b</p>')).toBe('a\nb')
+    // An empty line stays one empty line.
+    expect(richTextToPlain('a<div><br></div><div>b</div>')).toBe('a\n\nb')
+    // A break at the foot of a line is not another line.
+    expect(richTextToPlain('<div>a<br></div><div>b</div>')).toBe('a\nb')
+  })
 })
 
 describe('richTextForSubmit', () => {

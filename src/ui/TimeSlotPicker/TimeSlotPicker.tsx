@@ -1,13 +1,14 @@
 'use client'
 
 import { Box, Flex, HStack, Stack, Text, chakra } from '@chakra-ui/react'
-import { type ChangeEvent, useCallback } from 'react'
+import { type ChangeEvent, useCallback, useRef } from 'react'
 import { LuPlus, LuX } from 'react-icons/lu'
 
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlFocusRing, sdlMotion } from '@/theme/styles'
+import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
 import {
   TIME_SLOT_DURATION_PRESETS,
   TIME_SLOT_MAX,
@@ -263,9 +264,17 @@ export function TimeSlotPicker({
   }
 
   const several = slots.length > 1
+  // Each time's own key, by position: a removal takes its key with it, so the
+  // time that is left keeps its block and where its days are scrolled to. A
+  // draft has no id of its own.
+  const keys = useRef<number[]>([])
+  const nextKey = useRef(0)
+  while (keys.current.length < slots.length) {
+    keys.current.push(nextKey.current++)
+  }
 
   return (
-    <FormStack>
+    <FormStack data-focus-group="">
       <FormStack gap="section">
         {slots.map((slot, index) => {
           const problem = errors[index]
@@ -274,8 +283,7 @@ export function TimeSlotPicker({
           const needsDay = problem != null && !slot.date
           return (
             <Box
-              // biome-ignore lint/suspicious/noArrayIndexKey: slots have no id until saved
-              key={index}
+              key={keys.current[index]}
               // Names the day, start time and duration as one time.
               as="fieldset"
               aria-label={heading}
@@ -294,8 +302,11 @@ export function TimeSlotPicker({
                     aria-label={`${copy.removeSlot}: ${heading}`}
                     variant="ghost"
                     size="sm"
-                    onClick={() =>
-                      onChange(slots.filter((_, i) => i !== index))
+                    onClick={(event) =>
+                      removeKeepingFocus(event, () => {
+                        keys.current.splice(index, 1)
+                        onChange(slots.filter((_, i) => i !== index))
+                      })
                     }
                   >
                     <LuX />
@@ -375,6 +386,7 @@ export function TimeSlotPicker({
           type="button"
           variant="secondary"
           alignSelf="flex-start"
+          data-focus-add=""
           onClick={() => onChange([...slots, emptyTimeSlotDraft()])}
         >
           <LuPlus aria-hidden />

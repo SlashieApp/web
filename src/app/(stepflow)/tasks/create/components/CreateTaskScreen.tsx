@@ -297,6 +297,8 @@ export function CreateTaskScreen({
     () => new Set(draft?.done ?? []),
   )
   const [draftNotice, setDraftNotice] = useState(Boolean(draft))
+  // Start over throws the answers away, so it asks first (FE-753).
+  const [startOverAsked, setStartOverAsked] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
   const [advancing, setAdvancing] = useState(false)
   const [publishing, setPublishing] = useState(false)
@@ -458,6 +460,7 @@ export function CreateTaskScreen({
     const storage = draftStorage()
     if (storage) clearCreateTaskDraft(storage, draftKey)
     location.forgetPin()
+    photos.clear()
     form.reset(defaults)
     setDone(new Set())
     setDraftNotice(false)
@@ -628,6 +631,12 @@ export function CreateTaskScreen({
               : formatMessage(t.errors.photosFailed, { count: failed }),
           description: t.errors.photosFailedBody,
           type: 'warning',
+          // Something to do about it, so it waits for the poster (FE-749).
+          duration: Number.POSITIVE_INFINITY,
+          action: {
+            label: t.fields.addPhotos,
+            onClick: () => router.push(localize(`/tasks/${taskId}/edit`)),
+          },
         })
       }
       trackFlowSucceeded(EVENTS.task_create_success, {
@@ -932,7 +941,7 @@ export function CreateTaskScreen({
               variant="ghost"
               minH="44px"
               color="text.link"
-              onClick={startOver}
+              onClick={() => setStartOverAsked(true)}
             >
               {t.draft.startOver}
             </Button>
@@ -945,6 +954,20 @@ export function CreateTaskScreen({
           ))}
         </FormStack>
       </CreateTaskMapLayout>
+      {/* The question the form asks before leaving (`useDiscardChanges`). */}
+      <Modal
+        open={startOverAsked}
+        onOpenChange={setStartOverAsked}
+        title={t.draft.startOverTitle}
+        description={t.draft.startOverBody}
+        size="sm"
+        cancelLabel={t.draft.keepEditing}
+        submitLabel={t.draft.startOver}
+        onSubmit={() => {
+          setStartOverAsked(false)
+          startOver()
+        }}
+      />
       <Modal
         open={showAllowed}
         onOpenChange={(next) => {
@@ -952,6 +975,8 @@ export function CreateTaskScreen({
         }}
         title={t.fields.allowedHeading}
         description={t.fields.allowedBody}
+        // It opens by itself, and Start over's button is gone by then.
+        finalFocusEl={() => headingRef.current}
         footer={
           <ModalButton
             type="button"

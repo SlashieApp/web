@@ -264,6 +264,25 @@ export const RemovePhoto: Story = {
   },
 }
 
+/**
+ * The focus stays by a removed photo: on the one now in its place, then on the
+ * add tile, never at the top of the page (FE-749).
+ */
+export const FocusAfterRemovingPhotos: Story = {
+  args: WithPhotos.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const remove = () => canvas.getByRole('button', { name: 'Remove photo 1' })
+    remove().focus()
+    await userEvent.keyboard('{Enter}')
+    await expect(remove()).toHaveFocus()
+    await userEvent.click(remove())
+    await expect(
+      canvas.getByRole('button', { name: 'Add photos' }),
+    ).toHaveFocus()
+  },
+}
+
 /** Card mode (edit page): the upload area sits in a titled section card. */
 export const CardMode: Story = {
   args: { bare: false },
