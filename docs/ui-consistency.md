@@ -172,6 +172,64 @@ zoom. The decisions and their reasons are in the wiki (Foundations, Layout and S
 **Checking it:** 320, 360, 390, 430, 768, 820, 1024, 1180, 1280, 1440, 1920, 844 x 390, and 200% and
 400% zoom at 1280, with the longest real names, addresses and prices.
 
+### Lists, motion and touch (FE-745)
+
+What moves and why is in the wiki (Foundations, Elevation and Motion). In code:
+
+**Motion**
+
+- Keyframes are written in the theme (`src/theme/chakraSystem.ts`), never in a component's `css`:
+  Chakra empties them there and nothing moves. `src/theme/keyframes.test.ts` fails on one.
+- A part already placed with `transform` animates `translate` or `scale`, or the animation throws its
+  place away.
+- A sheet closed without a drag leaves on the moderate accelerate tween; the spring is only for a
+  finger. With reduced motion a sheet or a menu fades over `duration.base` and does not move. A story
+  waits for it to finish before it measures or looks.
+- A dialog that a menu row opens may live in that row: `Dropdown` keeps its hidden panel until the
+  dialog has gone. Don't add a second way round it.
+- A thread's arrival plays from `lg` only, and that is decided once, when it opens, so that resizing
+  the window never plays it again.
+- On a phone a pushed screen covers the bottom bar in the same slide. The bar stays mounted, inert and
+  hidden, and the screen under it keeps the bar's room itself, so neither changes height.
+- To cut something away in step with a moving pane, move a box that clips and its content in opposite
+  directions with `transform`. `clip-path` is drawn a frame or two behind.
+
+**Lists**
+
+- A timeline follows a new item only after your own send, or for a reader already at the end.
+  Otherwise it stays where it is and offers "New message" over its foot.
+- Rows from an Apollo `fetchMore` are not there one frame later. Wait for the rows, then restore the
+  place.
+- A list keeps its rows while newer ones load: `previousData` only while loading, `aria-busy`, and the
+  thin `RefreshingBar`. Grey rows are for the first load.
+- A new search, filter or area starts at the top once its results are in. Load more keeps the place.
+- What a list found is said by one polite live region that is always mounted, empty while it loads, and
+  only once the search or filter has settled.
+- Rows travel (`useReorderTravel`) only when the same items change order, never for a search or a
+  filter. A travelling row is opaque, so no text shows through text.
+- A placeholder is as tall as what takes its place. When that depends on data, work it out from what
+  the list already knows (`getPendingPin`).
+- A task card's title takes one line, and two on a narrow card (`TASK_CARD_NARROW`, a text column
+  under 17rem). A home card keeps one height either way.
+- Shares of a whole are one thin bar each under its name, with the count and the percent in text.
+  Never a pie told apart by shade.
+
+**Touch and keyboard**
+
+- On touch, a control that can't be seen takes no taps, and a press does not bring it in under the
+  finger. It shows when its item is picked or has keyboard focus.
+- Where the main pointer is a finger (`(hover: none) and (pointer: coarse)`), Enter in a chat box
+  starts a new line, and Send does not take focus from the box, so the keyboard stays open.
+- A press that removes its own control keeps the focus beside it: `removeKeepingFocus`
+  (`src/utils/focusAfterRemoval.ts`) goes to the next one, the one before, then the add control. After a tap
+  it never goes to a text field, which would open the keyboard. "Show all" moves it to the first new row.
+- A map that is one part of a page takes two fingers where the main pointer is a finger
+  (`FINGER_POINTER_MQ`), so one finger scrolls past it. Its hints come from `useMapGestureLocale`.
+- A list of choices that reloads or leaves the page moves focus with the arrow keys and picks only on
+  Enter, Space or a click.
+- When one pane takes another's place on a phone, focus goes to its Back, and on Back to the row it came
+  from, with `preventScroll` and no ring for a finger or a mouse.
+
 ---
 
 ## 2. Shells (route group → chrome)
