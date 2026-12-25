@@ -23,6 +23,7 @@ import { browseNearPlaceLabel } from '@/app/(task)/search/helpers/searchResultsL
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlStaggerChildrenCss } from '@/theme/styles'
+import { usePlaceMemory } from '@/utils/usePlaceMemory'
 import { Button } from '@ui'
 
 import { workerTitleLabel } from '@/app/(stepflow)/worker/setup/helpers/workerSetupCategories'
@@ -233,6 +234,7 @@ export function WorkersResultsGrid() {
   const t = useI11n(bag)
   const trades = useI11n(setupBag).trades
   const card = t.card
+  const placeRef = usePlaceMemory(listState !== 'loading')
 
   return (
     <Stack
@@ -242,6 +244,7 @@ export function WorkersResultsGrid() {
       containerType="inline-size"
       aria-busy={isRefreshing || undefined}
     >
+      <span hidden ref={placeRef} />
       {isRefreshing ? <RefreshingBar top={-2} /> : null}
       <ResultsAnnouncer />
       {listState === 'loading' ? (

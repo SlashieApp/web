@@ -46,6 +46,8 @@ type WorkerSearchContextValue = {
   listState: WorkersListState
   /** A newer search is loading; the workers on screen are the ones before it. */
   isRefreshing: boolean
+  /** What the workers on screen were searched by: new once a new search is in. */
+  resultsSearchKey: string
   retryWorkers: () => void
 }
 
@@ -140,6 +142,11 @@ export function WorkerSearchProvider({
     radiusMiles: submittedRadiusMiles,
   })
   const isRefreshing = loading && workers.length > 0
+  const searchKey = JSON.stringify(variables)
+  const [resultsSearchKey, setResultsSearchKey] = useState(searchKey)
+  if ((data || error) && resultsSearchKey !== searchKey) {
+    setResultsSearchKey(searchKey)
+  }
   const retryWorkers = useCallback(() => {
     void refetch()
   }, [refetch])
@@ -160,6 +167,7 @@ export function WorkerSearchProvider({
       workers,
       listState,
       isRefreshing,
+      resultsSearchKey,
       retryWorkers,
     }),
     [
@@ -174,6 +182,7 @@ export function WorkerSearchProvider({
       workers,
       listState,
       isRefreshing,
+      resultsSearchKey,
       retryWorkers,
     ],
   )

@@ -5,6 +5,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { type MeSnapshot, useUserStore } from '@/app/(auth)/store/user'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import { findScrollParent } from '@/utils/findScrollParent'
+import { clearPlaces, markBack, savePlace } from '@/utils/usePlaceMemory'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
 import { withWorkersStory } from '../workersStoryDecorator'
@@ -365,6 +367,29 @@ export const KeepsCardsWhileSearching: Story = {
     await expect(
       canvasElement.querySelector('[aria-live="polite"]'),
     ).toHaveTextContent('')
+  },
+}
+
+/** Arriving by Back from a profile: the list is where it was left (FE-746). */
+export const BackToTheSamePlace: Story = {
+  ...viewportAt(390),
+  decorators: [
+    (Story) => (
+      <Box h="100dvh" overflowY="auto">
+        <Story />
+      </Box>
+    ),
+    withWorkersStory(),
+  ],
+  beforeEach: () => {
+    savePlace(window.location.pathname + window.location.search, 600)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByText('Maya Okafor')
+    const pane = findScrollParent(card)
+    await waitFor(() => expect(pane?.scrollTop).toBe(600))
   },
 }
 

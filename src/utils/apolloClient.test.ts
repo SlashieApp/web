@@ -117,6 +117,7 @@ describe('session cache', () => {
     await client.clearSessionCache()
     expect(removeItem.mock.calls.flat().sort()).toEqual([
       'slashie.last-search-href',
+      'slashie.last-search-pick',
       'slashie.last-tasks-href',
       'slashie.places',
     ])
