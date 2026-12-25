@@ -740,7 +740,7 @@ export const ZhHk: Story = {
     ).toHaveAttribute('href', '/zh-hk/tasks/create')
     await expectOneVisible(
       canvasElement,
-      '接受 Alex 的報價後，先會解鎖聯絡資料。',
+      '接受 Alex 的報價後，才會解鎖聯絡資料。',
     )
   },
 }
