@@ -63,6 +63,9 @@ export const SHEET_MQ = '(width < 30em)'
 /** A finger is one of the ways in: small controls get a 44px target. */
 export const TOUCH_MQ = '(any-pointer: coarse)'
 
+/** A finger is the main way in, and types on the screen: a phone or a tablet. */
+export const FINGER_MQ = '(pointer: coarse)'
+
 /** A mouse or trackpad is the way in: the only time anything answers a hover. */
 export const HOVER_MQ = '(hover: hover) and (pointer: fine)'
 

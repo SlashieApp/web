@@ -1,15 +1,28 @@
 import {
+  type ApolloClient,
+  ApolloLink,
+  type InMemoryCache,
+  type Reference,
+} from '@apollo/client/core'
+import { useApolloClient } from '@apollo/client/react'
+import {
   FlashKind,
+  type MessageThreadQuery,
   OrderPartyRole,
   OrderRequestKind,
   QuoteStatus,
   TaskBookingStatus,
   TaskStatus,
   ThreadAttentionKind,
+  type ThreadFieldsFragment,
+  type ThreadItemFieldsFragment,
 } from '@codegen/schema'
-import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
+import { useState } from 'react'
+import { NEVER, from, of, throwError } from 'rxjs'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import MessageThread from '@/app/(messages)/messages/graphql/MessageThread.gql'
 import { greenButtons } from '@/app/(task)/helpers/taskPageRules.testing'
 import {
   STORY_WORKER_ID,
@@ -18,16 +31,22 @@ import {
   storyTaskQuote,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { FINGER_MQ } from '@/theme/breakpoints'
 import {
   boxOf,
   expectPx,
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
+import { AppToastHost } from '@/utils/appToast'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 
 import { ThreadView } from './ThreadView'
 
-import { messagesStory, sentMessageResponse } from './messagesStoryDecorator'
+import {
+  messagesStory,
+  sentMessageResponse,
+  threadData,
+} from './messagesStoryDecorator'
 import {
   LONG_NAME,
   STORY_THREAD_ID,
@@ -1281,7 +1300,7 @@ export const ShortScreen: Story = {
     thread: taskThread('owner', {}, ownerItems),
     items: ownerItems,
     task: bookedTask,
-    height: '190px',
+    height: '200px',
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -1309,6 +1328,36 @@ export const ShortScreen: Story = {
     await expect(composer.getBoundingClientRect().height).toBeGreaterThan(80)
     await expect(getComputedStyle(composer).maxHeight).toBe('88px')
     await expect(bottomOf(send)).toBeLessThanOrEqual(bottomOf(column))
+  },
+}
+
+/**
+ * The same phone with a taller keyboard: the box stops at two lines, so that
+ * it and Send stay above the keyboard however long the message is.
+ */
+export const TightScreen: Story = {
+  ...ShortScreen,
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread('owner', {}, ownerItems),
+    items: ownerItems,
+    task: bookedTask,
+    height: '181px',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const composer = await canvas.findByRole('textbox', {
+      name: 'Message Jordan Lee',
+    })
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-thread-pin="pin.booking"]'),
+      ).toBeVisible(),
+    )
+    await userEvent.type(composer, THREE_LINES)
+    expectPx(composer.getBoundingClientRect().height, 64)
+    for (const part of [composer, canvas.getByRole('button', { name: 'Send' })])
+      await expect(part.getBoundingClientRect().bottom).toBeLessThanOrEqual(181)
   },
 }
 
@@ -1599,6 +1648,585 @@ export const SendFailsChinese: Story = {
     const composer = canvas.getByRole('textbox')
     await userEvent.type(composer, '我三點到')
     await userEvent.click(canvas.getByRole('button', { name: '傳送' }))
-    await within(log).findByRole('button', { name: '未能傳送，點一下重試。' })
+    await within(log).findByRole('button', {
+      name: '未能傳送，點一下再試一次。',
+    })
+  },
+}
+
+// ---------------------------------- what happens after it has loaded (FE-747)
+
+/**
+ * The story's own API for one conversation, so a test can say when the thread
+ * arrives, when an older page does, and what lands while it is being read.
+ */
+function liveThread(
+  thread: ThreadFieldsFragment,
+  items: readonly ThreadItemFieldsFragment[],
+  { older = [] }: { older?: readonly ThreadItemFieldsFragment[] } = {},
+) {
+  let client: ApolloClient
+  let releaseThread = () => {}
+  let releaseOlder = () => {}
+  let refuseOlder = () => {}
+  let gates: { thread: Promise<void>; older: Promise<void> }
+  const variables = { threadId: thread.id, first: 50 }
+  const link = new ApolloLink((operation) => {
+    if (operation.operationName === 'SendMessage') {
+      return throwError(() => new TypeError('Network request failed'))
+    }
+    if (operation.operationName !== 'MessageThread') return NEVER
+    const before = Boolean(operation.variables.before)
+    const data = threadData(thread, before ? older : items)
+    return from(
+      (before ? gates.older : gates.thread).then(() =>
+        of({ data }).toPromise(),
+      ),
+    ) as ReturnType<typeof of>
+  })
+  const decorator: Decorator = (Story) => {
+    const storyClient = useApolloClient()
+    useState(() => {
+      client = storyClient
+      gates = {
+        thread: new Promise<void>((done) => {
+          releaseThread = done
+        }),
+        older: new Promise<void>((done, fail) => {
+          releaseOlder = done
+          refuseOlder = () => fail(new TypeError('Network request failed'))
+        }),
+      }
+      // As the app's cache pages it: `before` adds older items.
+      ;(client.cache as InMemoryCache).policies.addTypePolicies({
+        Query: {
+          fields: {
+            threadItems: {
+              keyArgs: ['threadId'],
+              merge: (
+                existing: Reference[] | undefined,
+                incoming: Reference[],
+                { args },
+              ) =>
+                args?.before ? [...(existing ?? []), ...incoming] : incoming,
+            },
+          },
+        },
+      })
+      client.setLink(link)
+    })
+    return <Story />
+  }
+  return {
+    decorator,
+    arrive: () => releaseThread(),
+    arriveOlder: () => releaseOlder(),
+    refuseOlder: () => refuseOlder(),
+    /** An item lands, as the live connection adds it. */
+    receive(item: ThreadItemFieldsFragment) {
+      const [row] = (threadData(thread, [item]) as MessageThreadQuery)
+        .threadItems
+      client.cache.updateQuery<MessageThreadQuery>(
+        { query: MessageThread, variables },
+        (prev) =>
+          prev ? { ...prev, threadItems: [row, ...prev.threadItems] } : prev,
+      )
+    },
+  }
+}
+
+const fromThem = (id: string, body: string) =>
+  conversationMessage('owner', 'worker', id, body, new Date().toISOString())
+
+const history = manyMessages('owner', 50)
+const historyThread = taskThread('owner', {}, history)
+
+const fromEndOf = (timeline: HTMLElement) =>
+  Math.round(timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight)
+
+/** The page hears of a scroll on the next frame. */
+const frame = () =>
+  new Promise((done) => requestAnimationFrame(() => done(undefined)))
+
+const reading = liveThread(historyThread, history)
+
+/**
+ * A message from the other person follows a reader at the end. One who is
+ * reading back is not moved: "New message" shows over the foot of the
+ * timeline, takes them there, and goes once the end is reached by any road.
+ * Your own message always goes to the end.
+ */
+export const ReadingBackStaysPut: Story = {
+  ...viewportAt(390, 844),
+  decorators: [
+    reading.decorator,
+    ...messagesStory({
+      viewer: 'owner',
+      thread: historyThread,
+      items: history,
+      task: bookedTask,
+      height: '600px',
+      threadRequest: 'loading',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    reading.arrive()
+    const log = await canvas.findByRole('log')
+    const timeline = timelineOf(log)
+    const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+    const button = () => canvas.queryByRole('button', { name: 'New message' })
+    const shows = () => waitFor(() => expect(button()).toBeVisible())
+    const goes = () => waitFor(() => expect(button()).toBeNull())
+    // A smooth scroll up a long history can take over a second.
+    const atEnd = () =>
+      waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1), {
+        timeout: 4000,
+      })
+    const readBack = async () => {
+      timeline.scrollTop = 1000
+      await frame()
+      await frame()
+    }
+    await atEnd()
+
+    reading.receive(fromThem('in-1', 'At the end of the road'))
+    await within(log).findByText('At the end of the road')
+    await atEnd()
+    await expect(button()).toBeNull()
+
+    await readBack()
+    const height = timeline.clientHeight
+    reading.receive(fromThem('in-2', 'While you were reading'))
+    await shows()
+    await expect(timeline.scrollTop).toBe(1000)
+    await expect(timeline.clientHeight).toBe(height)
+    // The log has read the message: the button is not read out, and nothing
+    // moved focus.
+    await expect(button()?.closest('[aria-live], [role=log]')).toBeNull()
+    await expect(document.activeElement).toBe(document.body)
+
+    // A press goes to the end and keeps focus where it was.
+    composer.focus()
+    await userEvent.click(button() as HTMLElement)
+    await atEnd()
+    await goes()
+    await expect(composer).toHaveFocus()
+
+    // By keyboard, focus is left on the newest message.
+    await readBack()
+    reading.receive(fromThem('in-3', 'Are you there?'))
+    await shows()
+    button()?.focus()
+    await userEvent.keyboard('{Enter}')
+    await atEnd()
+    await goes()
+    await expect(document.activeElement).toHaveTextContent('Are you there?')
+
+    // Scrolling down by hand is a road too.
+    await readBack()
+    reading.receive(fromThem('in-4', 'One more'))
+    await shows()
+    timeline.scrollTop = timeline.scrollHeight
+    await goes()
+
+    // Your own goes to the end from anywhere, though it fails to send, and a
+    // reader at the end still follows the other person past it.
+    await readBack()
+    await userEvent.type(composer, 'On my way down')
+    await userEvent.click(canvas.getByRole('button', { name: 'Send' }))
+    await atEnd()
+    await within(log).findByRole('button', {
+      name: 'Not sent. Tap to try again.',
+    })
+    await atEnd()
+    reading.receive(fromThem('in-5', 'Still here'))
+    await within(log).findByText('Still here')
+    await atEnd()
+    await expect(button()).toBeNull()
+  },
+}
+
+const sideways = liveThread(historyThread, history)
+
+/**
+ * A phone held sideways with its keyboard open leaves the messages less tall
+ * than "New message" is: it waits for the keyboard to close, and never covers
+ * the booking.
+ */
+export const NewMessageWaitsForRoom: Story = {
+  ...viewportAt(844, 390),
+  decorators: [
+    sideways.decorator,
+    ...messagesStory({
+      viewer: 'owner',
+      thread: historyThread,
+      items: history,
+      task: bookedTask,
+      height: 'var(--story-h, 390px)',
+      threadRequest: 'loading',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    sideways.arrive()
+    const timeline = timelineOf(await canvas.findByRole('log'))
+    const button = () => canvas.queryByRole('button', { name: 'New message' })
+    await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+    timeline.scrollTop = 1000
+    await frame()
+    await frame()
+    canvasElement.style.setProperty('--story-h', '181px')
+    await waitFor(() => expect(timeline.clientHeight).toBeLessThan(56))
+    sideways.receive(fromThem('in-1', 'Running late'))
+    await within(timeline).findByText('Running late')
+    await frame()
+    await expect(button()).toBeNull()
+    canvasElement.style.removeProperty('--story-h')
+    await waitFor(() => expect(button()).toBeVisible())
+  },
+}
+
+const paging = liveThread(historyThread, history, {
+  older: [1, 2, 3].map((n) =>
+    conversationMessage(
+      'owner',
+      'worker',
+      `old-${n}`,
+      `From long ago ${n}`,
+      new Date(Date.now() - 90 * 86_400_000).toISOString(),
+    ),
+  ),
+})
+
+/**
+ * Load earlier: the older page is not read out, one polite line says it has
+ * come, and when the button goes with the last page, focus moves to the
+ * message that was first, which stays where it was on the screen.
+ */
+export const LoadsEarlierQuietly: Story = {
+  decorators: [
+    paging.decorator,
+    ...messagesStory({
+      viewer: 'owner',
+      thread: historyThread,
+      items: history,
+      task: bookedTask,
+      height: '600px',
+      threadRequest: 'loading',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    paging.arrive()
+    const log = await canvas.findByRole('log')
+    const timeline = timelineOf(log)
+    const load = await canvas.findByRole('button', { name: 'Load earlier' })
+    // Measured once the messages have risen into place.
+    await waitFor(() =>
+      expect(log.parentElement?.getAnimations()).toHaveLength(0),
+    )
+    await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+    timeline.scrollTop = 0
+    await frame()
+    const first = log.querySelector(':scope > :not([data-day])') as HTMLElement
+    const top = () => first.getBoundingClientRect().top
+    const before = top()
+
+    load.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(log).toHaveAttribute('aria-live', 'off'))
+    await expect(load).toHaveFocus()
+    paging.arriveOlder()
+    await within(log).findByText('From long ago 1')
+    const said = await canvas.findByText('Earlier messages loaded')
+    await expect(said.closest('[aria-live]')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    )
+    await expect(log).not.toContainElement(said)
+    await expect(log).not.toHaveAttribute('aria-live')
+    await expect(load).not.toBeInTheDocument()
+    await expect(first).toHaveFocus()
+    expectPx(top(), before, 'the first message holds its place')
+    await expect(
+      canvas.queryByRole('button', { name: 'New message' }),
+    ).toBeNull()
+  },
+}
+
+/** Presses Load earlier at the top of the thread; the older page stays away. */
+async function askForEarlier(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  paging.arrive()
+  const log = await canvas.findByRole('log')
+  const timeline = timelineOf(log)
+  await waitFor(() =>
+    expect(log.parentElement?.getAnimations()).toHaveLength(0),
+  )
+  await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+  timeline.scrollTop = 0
+  await frame()
+  await userEvent.click(canvas.getByRole('button', { name: 'Load earlier' }))
+  await waitFor(() => expect(log).toHaveAttribute('aria-live', 'off'))
+  return { canvas, log, timeline }
+}
+
+/**
+ * A message lands while the older page is on its way: who reads back keeps the
+ * line they are on, when it lands and when the page does.
+ */
+export const TheyWriteWhileEarlierLoads: Story = {
+  decorators: LoadsEarlierQuietly.decorators,
+  play: async ({ canvasElement }) => {
+    const { log } = await askForEarlier(canvasElement)
+    const first = log.querySelector(':scope > :not([data-day])') as HTMLElement
+    const top = () => first.getBoundingClientRect().top
+    const before = top()
+    paging.receive(fromThem('in-1', 'A long line for them.\n'.repeat(5)))
+    await within(log).findByText(/A long line for them/)
+    expectPx(top(), before, 'as their message lands')
+    paging.arriveOlder()
+    await within(log).findByText('From long ago 1')
+    await frame()
+    expectPx(top(), before, 'as the older page lands')
+  },
+}
+
+/** Your own message sent meanwhile took you to the end: the older page leaves you there. */
+export const YouWriteWhileEarlierLoads: Story = {
+  decorators: LoadsEarlierQuietly.decorators,
+  play: async ({ canvasElement }) => {
+    const { canvas, log, timeline } = await askForEarlier(canvasElement)
+    await userEvent.type(
+      canvas.getByRole('textbox', { name: 'Message Jordan Lee' }),
+      'See you at two{Enter}',
+    )
+    await within(log).findByText('See you at two')
+    await waitFor(() => expect(fromEndOf(timeline)).toBeLessThanOrEqual(1))
+    paging.arriveOlder()
+    await within(log).findByText('From long ago 1')
+    await frame()
+    await expect(fromEndOf(timeline)).toBeLessThanOrEqual(1)
+  },
+}
+
+/** Load earlier that fails says so, and the button is there to try again. */
+export const LoadEarlierFails: Story = {
+  render: (args) => (
+    <>
+      <ThreadView {...args} />
+      <AppToastHost />
+    </>
+  ),
+  decorators: [
+    paging.decorator,
+    ...messagesStory({
+      viewer: 'owner',
+      thread: historyThread,
+      items: history,
+      task: bookedTask,
+      height: '600px',
+      threadRequest: 'loading',
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    paging.arrive()
+    const load = await canvas.findByRole('button', { name: 'Load earlier' })
+    await userEvent.click(load)
+    paging.refuseOlder()
+    await within(document.body).findByText('Couldn’t load your messages.')
+    await waitFor(() => expect(load).not.toHaveAttribute('aria-busy'))
+    await expect(load).toBeVisible()
+    await expect(canvas.queryByText('Earlier messages loaded')).toBeNull()
+  },
+}
+
+/** Where the header, the timeline and the message box start. */
+function frameTops(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+  const heading = canvas.getByRole('heading', { name: 'Jordan Lee' })
+  let timeline = composer.closest('form')?.previousElementSibling as HTMLElement
+  timeline = timeline.firstElementChild as HTMLElement
+  return [heading, timeline, composer].map((el) =>
+    Math.round(el.getBoundingClientRect().top),
+  )
+}
+
+function firstOpen() {
+  const items = bookedConversation('owner')
+  const thread = taskThread('owner', {}, items)
+  const live = liveThread(thread, items)
+  return {
+    live,
+    decorators: [
+      live.decorator,
+      ...messagesStory({
+        viewer: 'owner',
+        thread,
+        items,
+        ...BOOKED,
+        threadRequest: 'loading',
+        inbox: { threads: [thread] },
+      }),
+    ],
+  }
+}
+
+/** The message box before and after the thread lands. */
+async function checkFirstOpen(
+  canvasElement: HTMLElement,
+  live: ReturnType<typeof liveThread>,
+) {
+  const canvas = within(canvasElement)
+  // The inbox's row names it, the box is there and only the messages wait.
+  await expect(
+    await canvas.findByRole('heading', { name: 'Jordan Lee' }),
+  ).toBeVisible()
+  const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+  await expect(composer).toHaveAttribute('readonly')
+  await expect(composer).toHaveAttribute('aria-disabled', 'true')
+  await expect(composer).toHaveValue('')
+  await expect(getComputedStyle(composer).borderBottomStyle).toBe('solid')
+  await expect(canvas.getByRole('button', { name: 'Send' })).toBeDisabled()
+  await expect(canvas.getByText('Loading messages…')).toBeInTheDocument()
+  await expect(canvas.queryByRole('log')).toBeNull()
+  await expect(document.activeElement).toBe(document.body)
+  await waitFor(() =>
+    expect(
+      canvasElement.querySelector('[data-thread-pin="pin.booking"]'),
+    ).not.toBeNull(),
+  )
+  const header = canvas
+    .getByRole('heading', { name: 'Jordan Lee' })
+    .closest('[data-thread-column] > *') as HTMLElement
+  await waitFor(() => expect(header.getAnimations()).toHaveLength(0))
+  const waiting = frameTops(canvasElement)
+
+  live.arrive()
+  const log = await canvas.findByRole('log')
+  await expect(composer).not.toHaveAttribute('readonly')
+  await expect(composer).not.toHaveAttribute('aria-disabled')
+  // The same elements, so nothing arrives a second time.
+  await expect(header).toBeInTheDocument()
+  await expect(header.getAnimations()).toHaveLength(0)
+  return { log, header, waiting }
+}
+
+const desktopOpen = firstOpen()
+
+/**
+ * The first open of a thread: the header and the message box are drawn from
+ * the inbox's row and do not move when the messages land. From `lg` the header
+ * fades and the messages rise, once: a new message replays neither.
+ */
+export const FirstOpenHoldsTheFrame: Story = {
+  ...viewportAt(1280, 900),
+  decorators: desktopOpen.decorators,
+  play: async ({ canvasElement }) => {
+    const { log, header, waiting } = await checkFirstOpen(
+      canvasElement,
+      desktopOpen.live,
+    )
+    const body = log.parentElement as HTMLElement
+    await expect(header).toHaveAttribute('data-arrives')
+    await expect(
+      body.getAnimations().map((a) => (a as CSSAnimation).animationName),
+    ).toEqual(['thread-body-in'])
+    await waitFor(() => expect(body.getAnimations()).toHaveLength(0))
+    await expect(frameTops(canvasElement)).toEqual(waiting)
+    await expect(fromEndOf(timelineOf(log))).toBeLessThanOrEqual(1)
+
+    desktopOpen.live.receive(fromThem('in-1', 'Running early'))
+    await within(log).findByText('Running early')
+    await expect(body.getAnimations()).toHaveLength(0)
+    await expect(header.getAnimations()).toHaveLength(0)
+  },
+}
+
+const phoneOpen = firstOpen()
+
+/** On a phone the pane slides in, and nothing moves inside it. */
+export const PhoneFirstOpenHoldsTheFrame: Story = {
+  ...viewportAt(390, 844),
+  decorators: phoneOpen.decorators,
+  play: async ({ canvasElement }) => {
+    const { log, header, waiting } = await checkFirstOpen(
+      canvasElement,
+      phoneOpen.live,
+    )
+    await expect(header).not.toHaveAttribute('data-arrives')
+    await expect(log.parentElement).not.toHaveAttribute('data-arrives')
+    await expect(frameTops(canvasElement)).toEqual(waiting)
+  },
+}
+
+/** A phone's answer to the one question the composer asks about pointers. */
+function asAPhone() {
+  const real = window.matchMedia
+  window.matchMedia = (query) => {
+    const list = real.call(window, query)
+    return query === FINGER_MQ
+      ? Object.defineProperty(list, 'matches', { value: true })
+      : list
+  }
+  return () => {
+    window.matchMedia = real
+  }
+}
+
+/**
+ * On a phone (FE-753) Enter makes a new line and only Send sends; the tap on
+ * Send leaves focus in the box, so the keyboard stays open.
+ */
+export const EnterOnAPhone: Story = {
+  beforeEach: asAPhone,
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread('owner', {}, ownerItems),
+    items: ownerItems,
+    ...BOOKED,
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const log = await canvas.findByRole('log')
+    const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+    await userEvent.type(composer, 'One{Enter}two')
+    await expect(composer).toHaveValue('One\ntwo')
+    await userEvent.click(canvas.getByRole('button', { name: 'Send' }))
+    await within(log).findByText(/One\s+two/)
+    await expect(composer).toHaveValue('')
+    await expect(composer).toHaveFocus()
+  },
+}
+
+/**
+ * The Enter that picks a word while writing Chinese is not Send. Safari sends
+ * it after the word is in, marked only by its key code.
+ */
+export const EnterThatPicksAWord: Story = {
+  decorators: EnterOnAPhone.decorators,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const log = await canvas.findByRole('log')
+    const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+    await userEvent.type(composer, '你好')
+    const enter = (keyCode: number) =>
+      composer.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          keyCode,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    enter(229)
+    await frame()
+    await expect(composer).toHaveValue('你好')
+    enter(13)
+    await within(log).findByText('你好')
+    await expect(composer).toHaveValue('')
   },
 }

@@ -4,23 +4,39 @@ import { Box, HStack, Skeleton, Stack, Text } from '@chakra-ui/react'
 import { QuoteStatus } from '@codegen/schema'
 import type { ThreadFieldsFragment } from '@codegen/schema'
 
+import { useUserStore } from '@/app/(auth)/store/user'
 import { useSummaryLines } from '@/app/(task)/tasks/[slug]/components/summary/TaskSummary'
 import { useDateLocale } from '@/app/(task)/tasks/[slug]/components/summary/facts/TaskFacts'
 import { TaskStatusPill } from '@/app/(task)/tasks/[slug]/components/ui/TaskStatusPill'
 import { useTaskDetail } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
 import { formatTaskBudgetPaymentMethodLabel } from '@/app/(task)/tasks/[slug]/helpers/taskDetailUtils'
+import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { TASK_DETAIL_VIEWS } from '@/app/(task)/tasks/[slug]/views'
+import { resolveSummaryCopy } from '@/app/(task)/tasks/[slug]/views/resolveSummaryCopy'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { formatOrderAgreedPrice } from '@/utils/orderHelpers'
 import { formatPrice } from '@/utils/price'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 
+import { useMessagesOptional } from '../context/MessagesProvider'
 import { SHORT_THREAD, rowPx } from '../helpers/messagesFrame'
 import bag from '../i11n.json'
-import { PIN_VIEWS, getBottomPinView, getThreadPinView } from '../views'
+import {
+  PIN_VIEWS,
+  type PendingPin,
+  getBottomPinView,
+  getPendingPin,
+  getThreadPinView,
+} from '../views'
 import { QuoteStatusBadge } from './ThreadQuote'
-import { ThreadBookingPin, ThreadNeedsButton } from './ThreadSheet'
+import {
+  BookingPinLines,
+  NeedsLine,
+  PIN_BAND_MIN_H,
+  ThreadBookingPin,
+  ThreadNeedsButton,
+} from './ThreadSheet'
 
 /** The space round what the pin says: less above and below in a short thread. */
 const PIN_PADDING = {
@@ -100,22 +116,103 @@ function MyQuote() {
   )
 }
 
+/** A line with a badge on it, which is taller than its words. */
+const BADGE_LINE = '26px'
+
+/** What a pin that waits says, in placeholders on the lines it will have. */
+function PinSkeletonLines({
+  pending,
+  name,
+}: {
+  pending: PendingPin
+  /** The other person, whom a request names. */
+  name: string
+}) {
+  const summary = useI11n(taskBag).summary
+  const words = <Skeleton h="16px" w="40%" borderRadius="md" />
+  const line = (
+    <HStack gap={2} minH={BADGE_LINE} w="full">
+      <Skeleton h="22px" w="72px" borderRadius="full" />
+      {words}
+    </HStack>
+  )
+  const smallLine = <Text fontSize="xs">&nbsp;</Text>
+
+  if (pending.kind === 'quotes') {
+    const rows = Math.min(pending.count, QUOTE_ROWS)
+    return (
+      <>
+        {line}
+        <Stack gap={1}>
+          {Array.from({ length: rows }, (_, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: placeholders, never reordered
+            <HStack key={index} minH={BADGE_LINE}>
+              {words}
+            </HStack>
+          ))}
+          {pending.count > QUOTE_ROWS ? smallLine : null}
+        </Stack>
+      </>
+    )
+  }
+  if (pending.kind === 'myQuote') {
+    return (
+      <Stack gap={0.5}>
+        {line}
+        {smallLine}
+      </Stack>
+    )
+  }
+  if (pending.kind === 'booking' && pending.needs) {
+    // Its own words, unseen: on a phone they can take two lines.
+    const headline = resolveSummaryCopy(
+      TASK_DETAIL_VIEWS[pending.needs].headline,
+      { count: 0, budgetType: 'none', amount: '', unit: '', name, time: '' },
+      summary,
+    )
+    return (
+      // On the right, the chevron's room.
+      <HStack pr={7}>
+        <BookingPinLines
+          when={line}
+          need={
+            <Skeleton>
+              <NeedsLine need={{ headline: headline ?? '' }} chevron={false} />
+            </Skeleton>
+          }
+        />
+      </HStack>
+    )
+  }
+  return line
+}
+
+/** As tall as the pin that takes its place, so nothing under it moves (FE-747). */
 function PinSkeleton() {
+  const { taskId } = useTaskDetail()
+  const meId = useUserStore((s) => s.me?.id ?? null)
+  // The inbox's row of this thread: what is known before the task has loaded.
+  const thread = useMessagesOptional()?.threads.find(
+    (row) => row.task?.id === taskId,
+  )
+  const pending = getPendingPin(thread, meId)
+  if (!pending) return null
   return (
-    <HStack
-      gap={2}
-      px={PIN_PADDING.px}
-      // As tall as the booked pin that takes its place.
-      py={3}
-      css={{ [SHORT_THREAD]: { py: 2 } }}
+    <Stack
+      gap={1.5}
+      justify="center"
+      {...PIN_PADDING}
+      css={[PIN_PADDING.css, pending.kind === 'booking' && PIN_BAND_MIN_H]}
       borderBottomWidth="1px"
       borderColor="border.default"
       aria-hidden
-      data-thread-pin-loading=""
+      data-thread-pin-loading={pending.kind}
     >
-      <Skeleton h="22px" w="72px" borderRadius="full" />
-      <Skeleton h="16px" w="40%" borderRadius="md" />
-    </HStack>
+      <PinSkeletonLines
+        pending={pending}
+        name={thread?.otherParty?.name ?? ''}
+      />
+    </Stack>
   )
 }
 

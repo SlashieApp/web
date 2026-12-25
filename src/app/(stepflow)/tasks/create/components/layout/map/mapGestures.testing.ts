@@ -1,3 +1,5 @@
+import { FINGER_MQ } from '@/theme/breakpoints'
+
 /**
  * For stories that need a real Mapbox map without a key or the network: its
  * requests are answered here with an empty style. Story helpers, not part of
@@ -24,7 +26,7 @@ export function storyMapbox({ finger = false } = {}) {
       window.matchMedia = (query) =>
         realMatchMedia.call(
           window,
-          query === '(pointer: coarse)'
+          query === FINGER_MQ
             ? 'all'
             : query.startsWith('(width >=')
               ? 'not all'

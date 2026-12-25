@@ -172,6 +172,17 @@ export function sentMessageResponse(
   }
 }
 
+/** What the thread query answers: the thread and its items, newest first. */
+export function threadData(
+  thread: ThreadFieldsFragment,
+  items: readonly ThreadItemFieldsFragment[],
+) {
+  return addTypenames({
+    thread: { ...thread, lastItem: forItemCache(thread.lastItem) },
+    threadItems: items.map((item) => forItemCache(item)),
+  })
+}
+
 function seed(client: ApolloClient, config: MessagesStoryConfig) {
   const { thread, items = [], task, threadRequest = 'loaded' } = config
   // The outbox is the tab's: each story starts with nothing waiting to send.
@@ -180,10 +191,7 @@ function seed(client: ApolloClient, config: MessagesStoryConfig) {
     client.writeQuery<MessageThreadQuery, MessageThreadQueryVariables>({
       query: MessageThread,
       variables: { threadId: thread.id, first: THREAD_PAGE_SIZE },
-      data: addTypenames({
-        thread: { ...thread, lastItem: forItemCache(thread.lastItem) },
-        threadItems: items.map((item) => forItemCache(item)),
-      }),
+      data: threadData(thread, items),
     })
   }
   if (task) {
