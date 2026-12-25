@@ -56,7 +56,10 @@ time-limited right shows its end date. Those words name the passport check only
 while the API offers it, as in worker setup. `helpers/workerChecks.ts` decides all
 of it from its own small query (statuses and dates only, never the share code
 or tax number). The card shows only when `workerVerificationSettings` says the
-checks are available, the rule worker setup uses. Only the worker sees it;
+checks are available, the rule worker setup uses. If they couldn't be loaded and
+there is nothing from before, the card says so with Try again; it stays away
+while the first answer is on its way and with an API older than the website, and
+a failed refresh keeps the earlier card (FE-746). Only the worker sees it;
 customers see the Verified tick alone. Suspended: no link.
 
 ## Editing

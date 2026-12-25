@@ -69,7 +69,9 @@
       "title": "Your checks",
       "description": "Only you can see this. Customers see only the Verified tick.",
       "finish": "Finish checks",
-      "view": "View checks"
+      "view": "View checks",
+      "loadError": "Couldn’t load your checks.",
+      "retry": "Try again"
     },
     "visibility": {
       "title": "Visibility",
@@ -243,7 +245,9 @@
       "title": "你的核實",
       "description": "只有你看得到這裡。顧客只會看到「已驗證」標記。",
       "finish": "完成核實",
-      "view": "查看核實"
+      "view": "查看核實",
+      "loadError": "未能載入你的核實。",
+      "retry": "再試一次"
     },
     "visibility": {
       "title": "可見度",

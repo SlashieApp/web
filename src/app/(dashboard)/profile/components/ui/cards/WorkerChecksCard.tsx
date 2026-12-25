@@ -1,9 +1,11 @@
 'use client'
 
 import { useQuery } from '@apollo/client/react'
-import { HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import type { ProfileWorkerChecksQuery } from '@codegen/schema'
 import { WorkerPublishState } from '@codegen/schema'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { LuShieldCheck } from 'react-icons/lu'
 
 import type { MeSnapshot } from '@/app/(auth)/store/user'
@@ -13,6 +15,8 @@ import { getRightToWorkCopy } from '@/app/(stepflow)/worker/setup/views/checks'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { sdlCard, sdlFocusRing } from '@/theme/styles'
+import { isGraphQLSchemaMismatch } from '@/utils/graphqlSchemaMismatch'
 import { Badge, Button, Link } from '@ui'
 
 import ProfileWorkerChecks from '../../../graphql/ProfileWorkerChecks.gql'
@@ -139,10 +143,49 @@ export function WorkerChecksCard({
   )
 }
 
+/** The card when the checks couldn't load: it says so and asks again. */
+function WorkerChecksLoadFailed({
+  failures,
+  retrying,
+  onRetry,
+}: {
+  /** Presses of Try again that failed: each one is read out again. */
+  failures: number
+  retrying: boolean
+  onRetry: () => void
+}) {
+  const t = useI11n(bag).checks
+  return (
+    <DashboardSectionCard
+      id="checks"
+      title={t.title}
+      description={t.description}
+      icon={<LuShieldCheck aria-hidden />}
+    >
+      <HStack justify="space-between" gap={3} flexWrap="wrap">
+        {/* A new node after a failed try: the same words are read out again. */}
+        <Text key={failures} role="alert" fontSize="sm">
+          {t.loadError}
+        </Text>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          loading={retrying}
+          onClick={onRetry}
+        >
+          {t.retry}
+        </Button>
+      </HStack>
+    </DashboardSectionCard>
+  )
+}
+
 /**
  * Loads the checks for a worker who finished setup and shows the card when
  * the API can take the checks (the rule worker setup uses). Nothing shows
- * while it loads or if it fails: the card is extra, never a blocker.
+ * while the first answer is on its way, or from an API older than the website.
+ * A load that failed with nothing from before says so, with Try again.
  */
 export function WorkerChecksSection({
   me,
@@ -154,16 +197,59 @@ export function WorkerChecksSection({
   const finishedSetup =
     Boolean(me.worker?.id) &&
     me.worker?.publishState !== WorkerPublishState.Draft
-  const { data } = useQuery<ProfileWorkerChecksQuery>(ProfileWorkerChecks, {
-    fetchPolicy: 'cache-and-network',
-    skip: !finishedSetup,
-  })
+  const { data, error, refetch } = useQuery<ProfileWorkerChecksQuery>(
+    ProfileWorkerChecks,
+    { fetchPolicy: 'cache-and-network', skip: !finishedSetup },
+  )
+  const t = useI11n(bag).checks
+  const sectionRef = useRef<HTMLDivElement>(null)
+  const [retrying, setRetrying] = useState(false)
+  const [failures, setFailures] = useState(0)
   const checks = getProfileChecks({
     finishedSetup,
     settings: data?.workerVerificationSettings,
     verification: data?.me?.worker?.verification,
   })
-  return checks ? (
-    <WorkerChecksCard checks={checks} readOnly={readOnly} />
-  ) : null
+  // A new try clears the error, so `retrying` holds the failed card meanwhile.
+  const failed =
+    retrying || (!data && Boolean(error) && !isGraphQLSchemaMismatch(error))
+
+  const retry = async () => {
+    setRetrying(true)
+    const failedAgain = await refetch().then(
+      () => false,
+      () => true,
+    )
+    // On the page before the focus is looked at: Try again may be gone.
+    flushSync(() => {
+      setRetrying(false)
+      if (failedAgain) setFailures((count) => count + 1)
+    })
+    if (document.activeElement !== document.body) return
+    const next = sectionRef.current ?? document.getElementById('main-content')
+    next?.focus({ preventScroll: true })
+  }
+
+  if (!checks && !failed) return null
+  return (
+    // One box for both cards, so it can take the focus when Try again goes.
+    <Box
+      as="section"
+      ref={sectionRef}
+      aria-label={t.title}
+      tabIndex={-1}
+      borderRadius={sdlCard.radius}
+      _focusVisible={sdlFocusRing}
+    >
+      {checks ? (
+        <WorkerChecksCard checks={checks} readOnly={readOnly} />
+      ) : (
+        <WorkerChecksLoadFailed
+          failures={failures}
+          retrying={retrying}
+          onRetry={() => void retry()}
+        />
+      )}
+    </Box>
+  )
 }

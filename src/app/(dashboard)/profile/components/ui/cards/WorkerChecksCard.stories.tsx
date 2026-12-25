@@ -1,14 +1,23 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import {
+  type StoryResponse,
+  withSession,
+} from '@/app/(auth)/helpers/authStoryDecorator'
+import {
+  storyWorkerDraft,
+  storyWorkerMe,
+} from '@/app/(auth)/helpers/authStoryFixtures'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
+import ProfileWorkerChecks from '../../../graphql/ProfileWorkerChecks.gql'
 import {
   type ProfileChecksVerification,
   getProfileChecks,
 } from '../../../helpers/workerChecks'
-import { WorkerChecksCard } from './WorkerChecksCard'
+import { WorkerChecksCard, WorkerChecksSection } from './WorkerChecksCard'
 
 type Over = {
   identity?: Partial<ProfileChecksVerification['identity']>
@@ -301,3 +310,216 @@ export const RecheckNeededZhPhone: Story = {
     ).toBeLessThanOrEqual(390)
   },
 }
+
+/** What the API answers the card's query for a worker with nothing sent yet. */
+function checksAnswer({ offered = true } = {}) {
+  return {
+    me: {
+      __typename: 'User',
+      id: 'me',
+      worker: {
+        __typename: 'Worker',
+        id: 'worker',
+        verification: {
+          __typename: 'WorkerVerification',
+          identity: {
+            __typename: 'WorkerIdentityCheck',
+            status: 'NOT_STARTED',
+            providerAvailable: false,
+          },
+          rightToWork: {
+            __typename: 'WorkerRightToWorkCheck',
+            status: 'NOT_STARTED',
+            method: null,
+            pendingMethod: null,
+            expiresAt: null,
+            recheckDue: false,
+            renewalPending: false,
+            passportAvailable: false,
+          },
+          taxDetails: {
+            __typename: 'WorkerTaxDetailsCheck',
+            complete: false,
+          },
+        },
+      },
+    },
+    workerVerificationSettings: {
+      __typename: 'WorkerVerificationSettings',
+      gateEnabled: false,
+      storageAvailable: offered,
+      identityProviderAvailable: false,
+    },
+  }
+}
+
+const offline: StoryResponse = { kind: 'networkError' }
+
+/**
+ * The section on a story API whose answer the story can change, as a
+ * connection that comes back would.
+ */
+function section(
+  first: StoryResponse,
+  {
+    me = storyWorkerMe(),
+    seeded = false,
+  }: { me?: ReturnType<typeof storyWorkerMe>; seeded?: boolean } = {},
+) {
+  const api = { answer: first, asked: 0 }
+  const story: Story = {
+    beforeEach: () => {
+      api.answer = first
+      api.asked = 0
+    },
+    decorators: [
+      withSession({
+        me,
+        responses: {
+          get ProfileWorkerChecks() {
+            api.asked += 1
+            return api.answer
+          },
+        },
+        seed: seeded
+          ? (client) =>
+              client.writeQuery({
+                query: ProfileWorkerChecks,
+                data: checksAnswer(),
+              })
+          : undefined,
+      }),
+    ],
+    render: () => <WorkerChecksSection me={me} />,
+  }
+  return { api, story }
+}
+
+/** Long enough for an answer to reach the page. */
+const answered = () => new Promise((resolve) => setTimeout(resolve, 100))
+
+const FAILED = 'Couldn’t load your checks.'
+
+const lost = section(offline)
+
+/**
+ * The load failed: the card stays and says so. Try again keeps its name and
+ * the focus while it asks; once it works the card takes the focus.
+ */
+export const LoadFailed: Story = {
+  ...lost.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const said = await canvas.findByRole('alert')
+    await expect(said).toHaveTextContent(FAILED)
+    await expect(
+      canvas.getByRole('heading', { name: 'Your checks' }),
+    ).toBeVisible()
+    const retry = canvas.getByRole('button', { name: 'Try again' })
+
+    lost.api.answer = { ...offline, afterMs: 200 }
+    await userEvent.click(retry)
+    await expect(retry).toHaveAttribute('aria-disabled', 'true')
+    await expect(retry).toHaveAccessibleName('Try again')
+    await expect(retry).toHaveFocus()
+    await expect(canvas.getByRole('alert')).toHaveTextContent(FAILED)
+    await waitFor(() =>
+      expect(retry).not.toHaveAttribute('aria-disabled', 'true'),
+    )
+    await expect(retry).toHaveFocus()
+    // A new node, so a screen reader says it again.
+    await expect(canvas.getByRole('alert')).not.toBe(said)
+
+    lost.api.answer = { kind: 'data', data: checksAnswer(), afterMs: 100 }
+    await userEvent.keyboard('{Enter}')
+    await expect(
+      await canvas.findByRole('link', { name: 'Finish checks' }),
+    ).toBeVisible()
+    await expect(canvas.queryByRole('alert')).toBeNull()
+    await waitFor(() =>
+      expect(canvas.getByRole('region', { name: 'Your checks' })).toHaveFocus(),
+    )
+  },
+}
+
+const gone = section(offline)
+
+/** Asked again, the checks are not offered: the card goes, the page takes the focus. */
+export const LoadFailedThenNotOffered: Story = {
+  ...gone.story,
+  render: () => (
+    <main id="main-content" tabIndex={-1}>
+      <WorkerChecksSection me={storyWorkerMe()} />
+    </main>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const retry = await canvas.findByRole('button', { name: 'Try again' })
+    gone.api.answer = {
+      kind: 'data',
+      data: checksAnswer({ offered: false }),
+      afterMs: 100,
+    }
+    await userEvent.click(retry)
+    await waitFor(() => expect(canvas.getByRole('main')).toHaveFocus())
+    await expect(canvas.queryByRole('heading')).toBeNull()
+  },
+}
+
+const stale = section({ ...offline, afterMs: 20 }, { seeded: true })
+
+/** Only the refresh failed: the answer from before stays, with no notice. */
+export const RefreshFailed: Story = {
+  ...stale.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(stale.api.asked).toBeGreaterThan(0))
+    await answered()
+    await expect(
+      canvas.getByRole('link', { name: 'Finish checks' }),
+    ).toBeVisible()
+    await expect(canvas.queryByText(FAILED)).toBeNull()
+  },
+}
+
+/** Asked, answered, and nothing on the page. */
+const showsNothing = (
+  { api, story }: ReturnType<typeof section>,
+  { asks = true } = {},
+): Story => ({
+  ...story,
+  play: async ({ canvasElement }) => {
+    if (asks) await waitFor(() => expect(api.asked).toBeGreaterThan(0))
+    await answered()
+    const canvas = within(canvasElement)
+    await expect(canvas.queryByRole('heading')).toBeNull()
+    await expect(canvas.queryByRole('alert')).toBeNull()
+  },
+})
+
+/** The first answer is on its way. */
+export const FirstLoad: Story = showsNothing(
+  section({ ...offline, afterMs: 60_000 }),
+)
+
+/** The API says the checks are not offered. */
+export const NotOffered: Story = showsNothing(
+  section({ kind: 'data', data: checksAnswer({ offered: false }) }),
+)
+
+/** An API older than the website: not a fault for the reader. */
+export const OlderApi: Story = showsNothing(
+  section({
+    kind: 'graphqlError',
+    code: 'GRAPHQL_VALIDATION_FAILED',
+    message: 'Cannot query field "verification" on type "Worker".',
+  }),
+)
+
+/** Setup not finished: the card does not ask at all. */
+export const SetupNotFinished: Story = showsNothing(
+  section(offline, {
+    me: storyWorkerMe({ worker: storyWorkerDraft() }),
+  }),
+  { asks: false },
+)
