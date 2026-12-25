@@ -49,7 +49,7 @@ export function FormHeader({
       <Heading
         as={as}
         fontFamily="heading"
-        fontSize={{ base: '2xl', lg: '3xl' }}
+        fontSize="2xl-3xl"
         fontWeight={500}
         lineHeight="1.2"
         letterSpacing={{ base: '-0.02em', lg: '-0.025em' }}

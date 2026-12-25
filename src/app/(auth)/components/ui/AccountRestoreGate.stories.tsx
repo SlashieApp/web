@@ -5,6 +5,7 @@ import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -111,7 +112,7 @@ export const Restoring: Story = {
   },
 }
 
-/** Phones: the card is the container (358 at 390), with the same gaps. */
+/** Phones: the card is the container (357 at 390), with the same gaps. */
 export const Phone: Story = {
   ...viewportAt(390),
   decorators: [withSession({ me: scheduledMe })],
@@ -122,7 +123,7 @@ export const Phone: Story = {
     expectPx(
       boxOf(within(canvasElement).getByRole('region', { name: CARD_NAME }))
         .width,
-      358,
+      containerWidth(canvasElement),
     )
   },
 }

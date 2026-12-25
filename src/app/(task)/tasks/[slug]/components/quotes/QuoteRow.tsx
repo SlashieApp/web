@@ -6,7 +6,7 @@ import { LuMessageCircle } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure, sdlMotion } from '@/theme/styles'
+import { sdlFigure, sdlMotion, touchTargetCss } from '@/theme/styles'
 import { Avatar, Badge, Button, IconButton, Link, VerifiedTick } from '@ui'
 
 import bag from '../../i11n.json'
@@ -51,14 +51,35 @@ export type QuoteRowProps = {
   messageHref?: string
 }
 
-/** The worker's name, as Home's quote cards set it: 15/20, 500, a touch tight. */
+/**
+ * The worker's name, as Home's quote cards set it: 15/20, 500, a touch tight.
+ * A long one takes a second line, then an ellipsis.
+ */
 const QUOTE_NAME = {
   fontSize: '15px',
   lineHeight: '20px',
   fontWeight: 500,
   letterSpacing: '-0.01em',
   color: 'text.default',
+  lineClamp: 2,
+  overflowWrap: 'anywhere',
 } as const
+
+/**
+ * In a card narrower than this the price goes on its own line, under the name
+ * and the times. Beside a price of five figures (72px, "£11,999") there is no
+ * room left for one whole time (148px, "Wed 30 Dec, 14:00–18:00").
+ */
+const PRICE_BELOW = '@container (width < 20rem)'
+
+/**
+ * In a card narrower than this (the card on a page 480 wide) the message starts
+ * at the card's edge, not under the name, so its two lines say more.
+ */
+const MESSAGE_FULL = '@container (width < 25.5rem)'
+
+/** Where the name starts: the 40px avatar and the 12px beside it. */
+const NAME_START = '52px'
 
 const STATUS_VARIANT = {
   accepted: 'success',
@@ -70,6 +91,7 @@ const STATUS_VARIANT = {
  * the left, price on the right, the message under it, and the owner's Accept
  * last. The card is drawn like Home's Compare quotes demo: white, a hairline,
  * 12px corners, the rest elevation, 12px in; the list sits in a grey panel.
+ * It asks its own width, not the window's (FE-737): the panel takes some of it.
  */
 export function QuoteRow({
   name,
@@ -121,118 +143,139 @@ export function QuoteRow({
   const off = acceptLoading || accountSuspended
 
   return (
-    <Stack
-      data-quote-card=""
-      gap={2}
-      p={3}
-      bg="bg.surface"
-      borderWidth="1px"
-      borderColor="border.default"
-      borderRadius="lg"
-    >
-      <HStack align="flex-start" gap={3}>
-        {profileHref ? (
-          <Link
-            href={profileHref}
-            aria-label={formatMessage(card.viewProfileFor, { name })}
-            flexShrink={0}
-            borderRadius="full"
-            _hover={{ textDecoration: 'none' }}
+    <Box w="full" containerType="inline-size">
+      <Stack
+        data-quote-card=""
+        gap={2}
+        p={3}
+        bg="bg.surface"
+        borderWidth="1px"
+        borderColor="border.default"
+        borderRadius="lg"
+      >
+        <HStack align="flex-start" gap={3}>
+          {profileHref ? (
+            <Link
+              href={profileHref}
+              aria-label={formatMessage(card.viewProfileFor, { name })}
+              position="relative"
+              flexShrink={0}
+              borderRadius="full"
+              _hover={{ textDecoration: 'none' }}
+              css={touchTargetCss}
+            >
+              {avatar}
+            </Link>
+          ) : (
+            avatar
+          )}
+          <HStack
+            align="flex-start"
+            gap={3}
+            flex={1}
+            minW={0}
+            css={{
+              [PRICE_BELOW]: {
+                flexDirection: 'column',
+                alignItems: 'stretch',
+                gap: 1,
+              },
+            }}
           >
-            {avatar}
-          </Link>
-        ) : (
-          avatar
-        )}
-        <Stack gap={0.5} flex={1} minW={0}>
-          <HStack gap={1.5} flexWrap="wrap" align="center">
-            {profileHref ? (
-              <Link href={profileHref} {...QUOTE_NAME} truncate>
-                {name}
-              </Link>
-            ) : (
-              <Text {...QUOTE_NAME} truncate>
-                {name}
-              </Text>
-            )}
-            {verified ? <VerifiedTick label={card.verified} /> : null}
-            {title ? (
-              <Badge
-                variant="neutral"
-                size="sm"
-                shape="pill"
-                data-worker-title=""
+            <Stack gap={0.5} flex={1} minW={0}>
+              <HStack gap={1.5} flexWrap="wrap" align="center">
+                {profileHref ? (
+                  <Link href={profileHref} {...QUOTE_NAME}>
+                    {name}
+                  </Link>
+                ) : (
+                  <Text {...QUOTE_NAME}>{name}</Text>
+                )}
+                {verified ? <VerifiedTick label={card.verified} /> : null}
+                {title ? (
+                  <Badge
+                    variant="neutral"
+                    size="sm"
+                    shape="pill"
+                    data-worker-title=""
+                  >
+                    {title}
+                  </Badge>
+                ) : null}
+                <BestMatchBadge show={isBestMatch} label={card.bestMatch} />
+                {statusLabel && status ? (
+                  <Badge
+                    variant={STATUS_VARIANT[status]}
+                    size="sm"
+                    shape="pill"
+                  >
+                    {statusLabel}
+                  </Badge>
+                ) : null}
+                {accountSuspended ? (
+                  <Badge variant="danger" size="sm" shape="pill">
+                    {card.accountSuspended}
+                  </Badge>
+                ) : null}
+              </HStack>
+              {meta ? (
+                <Text fontSize="xs" color="text.muted">
+                  {meta}
+                </Text>
+              ) : null}
+            </Stack>
+            {priceLabel ? (
+              <Text
+                flexShrink={0}
+                fontSize="18px"
+                lineHeight="24px"
+                color="text.default"
+                {...sdlFigure}
               >
-                {title}
-              </Badge>
-            ) : null}
-            <BestMatchBadge show={isBestMatch} label={card.bestMatch} />
-            {statusLabel && status ? (
-              <Badge variant={STATUS_VARIANT[status]} size="sm" shape="pill">
-                {statusLabel}
-              </Badge>
-            ) : null}
-            {accountSuspended ? (
-              <Badge variant="danger" size="sm" shape="pill">
-                {card.accountSuspended}
-              </Badge>
+                {priceLabel}
+              </Text>
             ) : null}
           </HStack>
-          {meta ? (
-            <Text fontSize="xs" color="text.muted">
-              {meta}
-            </Text>
-          ) : null}
-        </Stack>
-        {priceLabel ? (
+        </HStack>
+        {message ? (
           <Text
-            flexShrink={0}
-            fontSize="18px"
-            lineHeight="24px"
-            color="text.default"
-            {...sdlFigure}
+            fontSize="sm"
+            color="text.muted"
+            lineHeight="tall"
+            lineClamp={2}
+            pl={NAME_START}
+            css={{ [MESSAGE_FULL]: { paddingLeft: 0 } }}
           >
-            {priceLabel}
+            {message}
           </Text>
         ) : null}
-      </HStack>
-      {message ? (
-        <Text
-          fontSize="sm"
-          color="text.muted"
-          lineHeight="tall"
-          lineClamp={2}
-          pl={{ base: 0, sm: '52px' }}
-        >
-          {message}
-        </Text>
-      ) : null}
-      {onAccept || messageHref ? (
-        <HStack gap={2} justify="flex-end">
-          {messageHref ? (
-            <IconButton asChild aria-label={card.message} variant="ghost">
-              <Link href={messageHref}>
-                <LuMessageCircle size={18} aria-hidden />
-              </Link>
-            </IconButton>
-          ) : null}
-          {onAccept ? (
-            // One green thing per screen (Ryan 22 Nov): a row's Accept is
-            // outlined; only the best match's is green, beside the page's
-            // own main action.
-            <Button
-              variant={isBestMatch ? 'primary' : 'secondary'}
-              data-accept={isBestMatch ? 'best' : 'row'}
-              loading={acceptLoading}
-              disabled={off}
-              onClick={onAccept}
-            >
-              {card.accept}
-            </Button>
-          ) : null}
-        </HStack>
-      ) : null}
-    </Stack>
+        {onAccept || messageHref ? (
+          <HStack gap={2} justify="flex-end">
+            {messageHref ? (
+              <IconButton asChild aria-label={card.message} variant="ghost">
+                <Link href={messageHref}>
+                  <LuMessageCircle size={18} aria-hidden />
+                </Link>
+              </IconButton>
+            ) : null}
+            {onAccept ? (
+              // One green thing per screen (Ryan 22 Nov): a row's Accept is
+              // outlined; only the best match's is green, beside the page's
+              // own main action.
+              <Button
+                variant={isBestMatch ? 'primary' : 'secondary'}
+                data-accept={isBestMatch ? 'best' : 'row'}
+                loading={acceptLoading}
+                disabled={off}
+                onClick={onAccept}
+              >
+                {card.accept}
+              </Button>
+            ) : null}
+          </HStack>
+        ) : null}
+      </Stack>
+    </Box>
   )
 }
 

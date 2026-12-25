@@ -34,7 +34,7 @@ export default function AuthLayout({
       bg="bg.canvas"
       display="flex"
       flexDirection="column"
-      minH="100dvh"
+      minH="screen"
       w="full"
     >
       <AccountSuspendedBanner />

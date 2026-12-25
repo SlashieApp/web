@@ -3,6 +3,7 @@
 import { Box } from '@chakra-ui/react'
 import { useCallback, useRef, useState } from 'react'
 
+import { SHORT_SEARCH_MQ } from '@/theme/breakpoints'
 import { sdlMotion } from '@/theme/styles'
 import { PageBleed } from '@ui'
 
@@ -25,7 +26,10 @@ export function WorkersStickySearch() {
     const root = node.closest('main')
     const update = () => {
       const rootTop = root?.getBoundingClientRect().top ?? 0
-      setStuck(node.getBoundingClientRect().bottom <= rootTop + 1)
+      // On a very short window the bar scrolls away, so it never docks.
+      const bar = node.nextElementSibling
+      const pins = !bar || getComputedStyle(bar).position === 'sticky'
+      setStuck(pins && node.getBoundingClientRect().bottom <= rootTop + 1)
     }
 
     const observer =
@@ -52,6 +56,7 @@ export function WorkersStickySearch() {
         position="sticky"
         top={0}
         zIndex={20}
+        css={{ [`@media ${SHORT_SEARCH_MQ}`]: { position: 'relative' } }}
         data-stuck={stuck ? 'true' : 'false'}
         bg={stuck ? 'bg.canvas' : 'transparent'}
         boxShadow={stuck ? 'e2' : 'none'}

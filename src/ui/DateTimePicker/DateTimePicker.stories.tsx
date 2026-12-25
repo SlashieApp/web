@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 
@@ -80,9 +80,8 @@ export const AnnouncesItsValue: Story = {
     await expect(field).toHaveAccessibleName(/^Done by.*14 Jun 2026$/)
     // The label still opens the picker.
     await userEvent.click(canvas.getByText('Done by'))
-    await expect(
-      await dialog.findByRole('dialog', { name: 'Choose a date' }),
-    ).toBeVisible()
+    const picker = await dialog.findByRole('dialog', { name: 'Choose a date' })
+    await waitFor(() => expect(picker).toBeVisible())
   },
 }
 

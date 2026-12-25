@@ -12,7 +12,7 @@ export default function MarketingLayout({
     <Box
       bg="bg.canvas"
       color="text.default"
-      minH="100dvh"
+      minH="screen"
       display="flex"
       flexDirection="column"
     >

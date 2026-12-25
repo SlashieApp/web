@@ -53,6 +53,7 @@ export function MobileTaskSearchSheet({
         <TaskList
           header={listHeader}
           onOpenTask={() => setIsFilterOpen(false)}
+          scrollsWithSheet
         />
       </Stack>
     </Drawer>

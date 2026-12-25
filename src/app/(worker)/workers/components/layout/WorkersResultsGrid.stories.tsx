@@ -297,3 +297,18 @@ export const QueryFailed: Story = {
     expect(canvas.queryByRole('heading')).toBeNull()
   },
 }
+
+/** A phone held sideways: two columns, and the photo card takes two rows. */
+export const TwoColumns: Story = {
+  ...viewportAt(667, 375),
+  decorators: [withWorkersStory()],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Maya Okafor')
+    const [first, second] = canvas
+      .getAllByRole('listitem')
+      .map((card) => card.getBoundingClientRect())
+    await expect(second.top).toBe(first.top)
+    await expect(second.left).toBeGreaterThan(first.right)
+  },
+}

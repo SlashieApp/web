@@ -893,7 +893,7 @@ const deviceTop = (design: typeof WIDE) =>
 
 /**
  * The hero scene: both designs, of which the stylesheet shows one by the
- * page's width. It is a picture of the product, so a screen reader gets one
+ * scene's own width. It is a picture of the product, so a screen reader gets one
  * label for it and none of its rows. The Example tag sits over the stage, not
  * in it, so its words keep their size where the stage is scaled down.
  */

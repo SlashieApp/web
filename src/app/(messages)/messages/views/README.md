@@ -102,7 +102,7 @@ answers FORBIDDEN (`extensions.code`, or nothing) for a conversation you're not 
 | `thread.loadError` | Network or server error | Couldn't load your messages · Try again · Back to messages | none |
 | `thread.notFound` | Not your conversation, removed, or a bad id | This conversation isn't available · Back to messages | none |
 | `thread.system` | Slashie announcements | Header, timeline, no pins (`pins: false`) | You can't reply here |
-| `thread.open` | `canSend` | Header, top pin (the booking card once booked), timeline, and the sheet when something is tapped (`pins: true`) | One-line composer in a rounded box (`messageBoxField`, 44px, grows to 160px), the one text field in the app that is not underlined |
+| `thread.open` | `canSend` | Header, top pin (the booking card once booked), timeline, and the sheet when something is tapped (`pins: true`) | One-line composer in a rounded box (`messageBoxField`, 44px, grows to 160px, or 88px in a short thread), the one text field in the app that is not underlined |
 | `thread.blocked` | You blocked them | Same | Unblock them to send |
 | `thread.suspended` | The task or booking is frozen by a suspension (task detail's `permissions.isFrozen`, BE-108) | Same | Messaging is paused while this account or task is suspended. |
 | `thread.bookedByOther` | The viewer's quote is still PENDING while someone else is booked (task detail's `worker.bookedByOther`, BE-113) | Same | Booked by someone else. You can't message here. |
@@ -128,7 +128,22 @@ in `ThreadView.tsx`): the task's `suspension`, or the booking's
 header menu and both pins share task detail's state). The timeline has
 Today / Yesterday / date dividers, and a run of messages from one side within
 five minutes shows one time (`timelineRows`). While the reader is at the
-newest item it stays in view when the pins load or change size.
+newest item it stays in view when the timeline changes height (the pins load,
+a phone's keyboard opens, the message box grows). Scrolled up, the line at the
+bottom edge stays there instead.
+
+### On phones and in short windows (`../helpers/messagesFrame.ts`)
+
+- Below lg each row of the inbox and the conversation clears the notch itself
+  (`rowPx`), and the row at the foot clears the home bar (`lastRowPb`). From lg
+  the panel sits in the page's gutters, which do it already.
+- A conversation under 30rem tall (a phone held sideways, a keyboard open, a
+  page zoomed in) has less space above and below the header, the pin and the
+  message box (`SHORT_THREAD`). No row is folded away and the buttons stay 44px.
+  It asks the conversation's own height, because an iPhone's keyboard makes the
+  conversation shorter but not the window.
+- In a short window the whole inbox scrolls, title and search included, instead
+  of the rows alone.
 
 ### Timeline items
 

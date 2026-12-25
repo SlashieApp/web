@@ -61,7 +61,6 @@ export function ProfileEditDrawer({
         maxW: { base: '100vw', md: '640px' },
         borderLeftRadius: { base: 0, md: 'lg' },
         borderRightRadius: 0,
-        pb: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
       {section === 'photo' ? (

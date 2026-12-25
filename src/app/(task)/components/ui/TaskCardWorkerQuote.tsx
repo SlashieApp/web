@@ -43,6 +43,9 @@ import { Badge, Button, Card, ImagePreview, Link, Thumbnail } from '@ui'
 
 import type { TaskCardWorkerQuoteProps } from './TaskCard'
 
+/** From here the opened card has room for two columns (about 216px each). */
+const WIDE_DETAILS = '@container (width >= 28rem)'
+
 function stopCardToggle(event: MouseEvent) {
   event.stopPropagation()
 }
@@ -183,14 +186,17 @@ export function TaskCardWorkerQuote({
       </Box>
 
       {expanded ? (
-        <Stack gap={4} px={5} pb={5}>
+        // The details follow the card's width: it can be narrow on a wide page.
+        <Stack gap={4} px={5} pb={5} containerType="inline-size">
           <Grid
-            templateColumns={{
-              base: '1fr',
-              md: 'minmax(0, 1fr) minmax(0, 1fr)',
-            }}
+            templateColumns="minmax(0, 1fr)"
             gap={4}
             alignItems="stretch"
+            css={{
+              [WIDE_DETAILS]: {
+                gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+              },
+            }}
           >
             <WorkerQuoteMessagePanel message={quote.message} />
             <WorkerQuoteProgressTimeline steps={progressSteps} />
@@ -207,9 +213,10 @@ export function TaskCardWorkerQuote({
             >
               <HStack
                 justify="space-between"
-                align={{ base: 'flex-start', sm: 'center' }}
+                align="flex-start"
                 gap={3}
                 flexWrap="wrap"
+                css={{ [WIDE_DETAILS]: { alignItems: 'center' } }}
               >
                 <HStack gap={3} align="flex-start" minW={0}>
                   <Box
@@ -308,7 +315,7 @@ function WorkerQuoteMessagePanel({
       px={4}
       py={3}
       h="full"
-      minH={{ md: '120px' }}
+      css={{ [WIDE_DETAILS]: { minHeight: '120px' } }}
     >
       <Text fontSize="sm" fontWeight={500} color="text.default" mb={2}>
         Your message
@@ -326,7 +333,12 @@ function WorkerQuoteProgressTimeline({
   steps: WorkerQuoteCardProgressStep[]
 }) {
   return (
-    <Stack gap={3} justify="center" h="full" minH={{ md: '120px' }}>
+    <Stack
+      gap={3}
+      justify="center"
+      h="full"
+      css={{ [WIDE_DETAILS]: { minHeight: '120px' } }}
+    >
       <HStack gap={0} align="flex-start" w="full">
         {steps.map((step, index) => (
           <HStack key={step.key} gap={0} flex={1} minW={0} align="flex-start">
@@ -340,12 +352,7 @@ function WorkerQuoteProgressTimeline({
               >
                 {step.label}
               </Text>
-              <Text
-                fontSize="xs"
-                color="text.muted"
-                textAlign="center"
-                lineClamp={1}
-              >
+              <Text fontSize="xs" color="text.muted" textAlign="center">
                 {step.detail}
               </Text>
             </Stack>

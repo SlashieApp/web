@@ -51,8 +51,21 @@ import { WORK_PHOTO_ATTR, WorkerSearchCard } from '../ui/WorkerSearchCard'
  * work takes two rows: the cards stay nearest first, with no holes between.
  */
 const GRID: SimpleGridProps = {
-  columns: { base: 1, md: 2, lg: 3 },
+  columns: 1,
   gap: { base: 3, md: 4 },
+}
+
+/**
+ * Columns follow the results' own width, not the window's: two from 35rem, and
+ * three from 56rem, which a 1024 window still has (a card needs 266px).
+ */
+const GRID_COLUMNS = {
+  '@container (width >= 35rem)': {
+    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  },
+  '@container (width >= 56rem)': {
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  },
 }
 
 const TWO_ROWS_WITH_PHOTO = {
@@ -149,9 +162,12 @@ function WorkersResultsTitle() {
       ) : null}
       {tags.length > 0 ? (
         <HStack
-          gap={1.5}
+          columnGap={1.5}
+          // 8 between lines, so one tag's touch area stays off the next line's.
+          rowGap={2}
           flexWrap="wrap"
-          display={{ base: 'flex', md: 'none' }}
+          // The search bar shows its controls from the same width.
+          css={{ '@container (width >= 44rem)': { display: 'none' } }}
         >
           {tags.map((tag) => (
             <Button
@@ -189,7 +205,7 @@ export function WorkersResultsGrid() {
   const card = t.card
 
   return (
-    <Stack gap={4}>
+    <Stack gap={4} w="full" containerType="inline-size">
       {listState === 'loading' ? (
         <Skeleton h="28px" w="14rem" borderRadius="md" />
       ) : (
@@ -197,7 +213,7 @@ export function WorkersResultsGrid() {
       )}
 
       {listState === 'loading' ? (
-        <SimpleGrid {...GRID}>
+        <SimpleGrid {...GRID} css={GRID_COLUMNS}>
           {['a', 'b', 'c', 'd', 'e', 'f'].map((key) => (
             <Skeleton key={key} h="206px" borderRadius="lg" />
           ))}
@@ -220,7 +236,7 @@ export function WorkersResultsGrid() {
           {...GRID}
           as="ul"
           listStyleType="none"
-          css={sdlStaggerChildrenCss}
+          css={[GRID_COLUMNS, sdlStaggerChildrenCss]}
         >
           {workers.map((worker) => (
             <Box as="li" key={worker.id} minW={0} css={TWO_ROWS_WITH_PHOTO}>

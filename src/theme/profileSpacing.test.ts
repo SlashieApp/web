@@ -66,8 +66,9 @@ describe('profile editors: one rhythm from the form pieces', () => {
     expect(SURFACES.ProfileEditDrawer).toContain(
       "endsInBar={section === 'personal' || section === 'worker'}",
     )
-    expect(read('src/ui/Drawer/Drawer.tsx')).toContain(
-      'pb={primaryActionLabel || endsInBar ? 0 : 6}',
+    // 24 under the body, above a phone's home bar.
+    expect(read('src/ui/Drawer/Drawer.tsx').replace(/\s+/g, ' ')).toContain(
+      "pb={ primaryActionLabel || endsInBar ? 0 : aboveHomeBar('{spacing.6}') }",
     )
   })
 
@@ -76,18 +77,15 @@ describe('profile editors: one rhythm from the form pieces', () => {
     expect(bar).toContain('gap="form.inlineGap"')
     expect(bar).toContain('position="sticky"')
     expect(bar).toContain('bottom={0}')
-    expect(bar).toContain('pb={4}')
+    expect(bar).toContain("pb={aboveHomeBar('{spacing.4}')}")
     expect(bar).not.toMatch(/\bp[ty]=/)
     expect(bar).not.toContain('borderTop')
   })
 
-  it('Worker: years and radius are a FormRow, a field gap apart on a phone and an inline gap from md', () => {
+  it('Worker: years and radius are a FormRow that stacks when narrow', () => {
+    // Its gaps either way are held by the FormRow stories.
     const worker = SURFACES.ProfileWorkerForm
-    expect(worker).toContain('<FormRow')
-    expect(worker).toContain("gridAutoFlow={{ base: 'row', md: 'column' }}")
-    expect(worker).toContain(
-      "gap={{ base: 'form.fieldGap', md: 'form.inlineGap' }}",
-    )
+    expect(worker).toContain('<FormRow stacksWhenNarrow>')
     expect(worker).not.toContain('flexWrap')
     expect(worker).not.toContain("minW={{ base: 'full', md: '200px' }}")
   })

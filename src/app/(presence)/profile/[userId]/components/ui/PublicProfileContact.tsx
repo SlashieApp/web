@@ -3,12 +3,11 @@
 import { Box, HStack, Stack, Text } from '@chakra-ui/react'
 import { LuCheck } from 'react-icons/lu'
 
+import { COOKIE_BANNER_HEIGHT_VAR } from '@/app/cookieBannerLayout'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import {
-  MOBILE_BOTTOM_NAV_MAX_W,
-  MOBILE_BOTTOM_NAV_OFFSET,
-} from '@/ui/MobileBottomNav/mobileBottomNavLayout'
+import { SHORT_CONTACT_MQ } from '@/theme/breakpoints'
+import { safeArea } from '@/theme/safeArea'
 import { Button, Card, Link, SafetyNotice } from '@ui'
 
 import type { PublicProfileModel } from '../../helpers/publicProfileModel'
@@ -79,28 +78,59 @@ export function ProfileContactCard(props: ProfileContactProps) {
   )
 }
 
-/** Phones: the same action in a bar above the bottom nav. */
+/**
+ * Below lg: the same action in a bar that sticks to the foot of the page. It
+ * is the last thing in the page's own flow, so it has its own room there and
+ * never hides the end of the page. It stays clear of the home bar and of the
+ * cookie banner. In a window too short for that it does not stick.
+ */
 export function ProfileContactBar(props: ProfileContactProps) {
   const copy = useContactCopy(props)
   return (
     <Box
       display={{ base: 'block', lg: 'none' }}
-      position="fixed"
-      insetX={4}
-      bottom={MOBILE_BOTTOM_NAV_OFFSET}
+      position="sticky"
+      bottom={`max(16px, ${safeArea.bottom}, calc(var(${COOKIE_BANNER_HEIGHT_VAR}, 0px) + 8px))`}
       zIndex={10}
-      maxW={MOBILE_BOTTOM_NAV_MAX_W}
-      mx="auto"
+      containerType="inline-size"
+      css={{ [`@media ${SHORT_CONTACT_MQ}`]: { position: 'static' } }}
+      data-profile-contact-bar=""
     >
-      <Stack gap={2} p={3} bg="bg.surface" borderRadius="xl" boxShadow="e3">
-        <Text fontSize="xs" color="text.muted" textAlign="center">
+      <Stack
+        gap={2}
+        p={3}
+        bg="bg.surface"
+        borderRadius="xl"
+        boxShadow="e3"
+        css={{
+          '@container (width >= 34rem)': {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: '{spacing.4}',
+          },
+        }}
+      >
+        <Text
+          fontSize="xs"
+          color="text.muted"
+          textAlign="center"
+          minW={0}
+          css={{
+            '@container (width >= 34rem)': { flex: 1, textAlign: 'start' },
+          }}
+        >
           {copy.helper}
         </Text>
-        <ContactButton
-          href={props.href}
-          label={copy.label}
-          onAsk={props.onAsk}
-        />
+        <Box
+          flexShrink={0}
+          css={{ '@container (width >= 34rem)': { maxWidth: '60%' } }}
+        >
+          <ContactButton
+            href={props.href}
+            label={copy.label}
+            onAsk={props.onAsk}
+          />
+        </Box>
       </Stack>
     </Box>
   )

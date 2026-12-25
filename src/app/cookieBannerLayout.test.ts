@@ -10,10 +10,14 @@ import {
 } from './cookieBannerLayout'
 
 describe('the cookie banner and the bottom of the screen', () => {
+  // On one line, however the file is wrapped.
   const globals = readFileSync(
     join(process.cwd(), 'src/app/globals.css'),
     'utf8',
   )
+    .replace(/\s+/g, ' ')
+    .replace(/calc\( /g, 'calc(')
+    .replace(/ \);/g, ');')
 
   it('leaves room for the open banner under every scroll to a control', () => {
     expect(globals).toContain(
@@ -21,9 +25,9 @@ describe('the cookie banner and the bottom of the screen', () => {
     )
   })
 
-  it('is 0 with the banner closed and its height plus 16px when open', () => {
+  it('is 0 with the banner closed and its height plus 16px when open, plus an iPhone keyboard', () => {
     expect(COOKIE_BANNER_SCROLL_PADDING).toBe(
-      `calc(var(${COOKIE_BANNER_HEIGHT_VAR}, -16px) + 16px)`,
+      `calc(var(${COOKIE_BANNER_HEIGHT_VAR}, -16px) + 16px + var(--rs-kb, 0px))`,
     )
   })
 

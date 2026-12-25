@@ -9,11 +9,30 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { LOCALE_LABELS } from '@/i18n/locales'
 import { useI11n } from '@/i18n/useI11n'
+import { TOUCH_MQ } from '@/theme/breakpoints'
+import { minHitArea } from '@/theme/styles'
 import { openCookieSettings } from '@/utils/analytics'
 import { WORKER_SEARCH_HREF } from '@/utils/appRoutes'
 import { Link } from '@ui'
 
 import bag from '../i11n.json'
+
+/**
+ * For a finger every link and button is at least 44 by 44, and the rows touch
+ * so two targets never overlap. A mouse sees the plain text row.
+ */
+const touchRowCss = {
+  [`@media ${TOUCH_MQ}`]: {
+    rowGap: 0,
+    '& > a, & > button': {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: `${minHitArea}px`,
+      minHeight: `${minHitArea}px`,
+    },
+  },
+}
 
 /**
  * The links row under every auth page: Find workers, Language, Terms, Privacy,
@@ -39,6 +58,7 @@ export function AuthLinks(props: StackProps) {
         rowGap={2}
         fontSize="sm"
         data-auth-links=""
+        css={touchRowCss}
         {...props}
       >
         <Link href={WORKER_SEARCH_HREF} color="text.muted">

@@ -21,6 +21,11 @@ import { ReportControl } from '@/content/trust/ReportControl'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import {
+  hitAreaGrowth,
+  hitAreaLabel,
+  hitAreaLinkFocusRing,
+} from '@/theme/styles'
+import {
   Avatar,
   Button,
   Dropdown,
@@ -31,6 +36,7 @@ import {
 } from '@ui'
 
 import { threadMenuActions } from '../helpers/messagesFormat'
+import { SHORT_THREAD, rowPx } from '../helpers/messagesFrame'
 import { threadTitle } from '../helpers/messagesThread'
 import bag from '../i11n.json'
 import { ThreadPin } from './ThreadPin'
@@ -39,6 +45,19 @@ type HeaderProps = {
   thread: ThreadFieldsFragment
   onToggleBlock: () => void
 }
+
+/** The two lines of the header, the person's name and the task's, in px. */
+const NAME_LINE_PX = 30
+const TASK_LINE_PX = 18
+
+/**
+ * The space above and below the header's one row, in steps of 4px. The name's
+ * tap area reaches up through the upper one and the task's down through the
+ * lower one: they share the row, so neither can take from the other.
+ */
+const HEADER_PY = { rest: 2.5, short: 1 } as const
+const nameLinkReach = (py: number) => hitAreaGrowth(NAME_LINE_PX, py * 4, 0)
+const taskLinkReach = (py: number) => hitAreaGrowth(TASK_LINE_PX, 0, py * 4)
 
 function MenuItem({
   label,
@@ -229,7 +248,7 @@ function TaskActionError() {
   return (
     <Text
       role="alert"
-      px={{ base: 4, lg: 5 }}
+      px={rowPx(4, 5)}
       py={2}
       fontSize="sm"
       color="status.danger.fg"
@@ -247,7 +266,14 @@ function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
   const party = thread.otherParty
   const title = threadTitle(thread, t)
   const heading = (
-    <Heading as="h2" fontSize="md" letterSpacing="0" lineClamp={1}>
+    <Heading
+      as="h2"
+      fontSize="md"
+      letterSpacing="0"
+      {...hitAreaLabel}
+      display="block"
+      truncate
+    >
       {title}
     </Heading>
   )
@@ -261,8 +287,10 @@ function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
             display="block"
             minW={0}
             color="text.default"
-            borderRadius="md"
             _hover={{ textDecoration: 'none', opacity: 0.8 }}
+            {...nameLinkReach(HEADER_PY.rest)}
+            {...hitAreaLinkFocusRing}
+            css={{ [SHORT_THREAD]: nameLinkReach(HEADER_PY.short) }}
           >
             {heading}
           </Link>
@@ -281,14 +309,16 @@ function HeaderTitle({ thread }: { thread: ThreadFieldsFragment }) {
           maxW="full"
           fontSize="xs"
           color="text.muted"
-          borderRadius="md"
+          {...taskLinkReach(HEADER_PY.rest)}
+          {...hitAreaLinkFocusRing}
+          css={{ [SHORT_THREAD]: taskLinkReach(HEADER_PY.short) }}
         >
-          <Text as="span" lineClamp={1}>
+          <Text as="span" {...hitAreaLabel} display="block" truncate>
             {thread.task.title}
           </Text>
         </Link>
       ) : (
-        <Text fontSize="xs" color="text.muted" lineClamp={1}>
+        <Text fontSize="xs" color="text.muted" truncate>
           {t.systemSubtitle}
         </Text>
       )}
@@ -308,8 +338,9 @@ function HeaderBar({
   return (
     <HStack
       gap={2}
-      px={{ base: 2, lg: 4 }}
-      py={2.5}
+      px={rowPx(2, 4)}
+      py={HEADER_PY.rest}
+      css={{ [SHORT_THREAD]: { py: HEADER_PY.short } }}
       borderBottomWidth="1px"
       borderColor="border.default"
     >

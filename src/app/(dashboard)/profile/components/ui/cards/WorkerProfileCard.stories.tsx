@@ -1,3 +1,4 @@
+import { Box } from '@chakra-ui/react'
 import { WorkerProfileGap } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
@@ -117,5 +118,41 @@ export const ReadOnly: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Add a profile photo')).toBeVisible()
     await expect(canvas.queryAllByRole('button')).toHaveLength(0)
+  },
+}
+
+const longSkill =
+  'NVQ Level 3 Electrical Installation and Maintenance Certificate'
+
+/** A 320 phone: a long qualification wraps inside the card, the facts stack. */
+export const LongSkillNarrow: Story = {
+  args: {
+    me: storyWorkerMe({
+      worker: storyWorker({ skills: ['Handyman', longSkill] }),
+    }),
+  },
+  decorators: [
+    (Story) => (
+      <Box maxW="288px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const long = await canvas.findByText(longSkill)
+    const card = canvasElement.querySelector('#worker-profile') as HTMLElement
+    await expect(long.getBoundingClientRect().right).toBeLessThanOrEqual(
+      card.getBoundingClientRect().right,
+    )
+    // A short badge keeps its own height.
+    await expect(
+      canvas.getByText('Handyman', { selector: '.chakra-badge' }).offsetHeight,
+    ).toBe(26)
+    const first = canvas.getByText('Professional headline')
+    const second = canvas.getByText('Primary service')
+    await expect(second.getBoundingClientRect().top).toBeGreaterThan(
+      first.getBoundingClientRect().bottom,
+    )
   },
 }

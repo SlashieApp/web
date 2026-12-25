@@ -1,6 +1,6 @@
 'use client'
 
-import { Box } from '@chakra-ui/react'
+import { Box, chakra } from '@chakra-ui/react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -17,10 +17,25 @@ import { useForgotPassword } from '@/app/(auth)/helpers/useForgotPassword'
 import { useProgressiveCaptcha } from '@/app/(auth)/helpers/useProgressiveCaptcha'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { TOUCH_MQ } from '@/theme/breakpoints'
+import {
+  hitAreaGrowth,
+  hitAreaLabel,
+  hitAreaLinkFocusRing,
+} from '@/theme/styles'
 import { Button, FormField, FormStack, Link } from '@ui'
 
 import bag from '../../i11n.json'
 import { useForgotPasswordMessage } from './forgotPasswordMessage'
+
+/** "Back to log in" is one 14px line, 21 tall. A finger gets 44. */
+const backLinkCss = {
+  [`@media ${TOUCH_MQ}`]: {
+    display: 'inline-block',
+    ...hitAreaGrowth(21),
+    ...hitAreaLinkFocusRing,
+  },
+}
 
 /** /forgot-password: the email to send a reset link to, behind the security check. */
 export function ForgotPasswordForm() {
@@ -62,8 +77,13 @@ export function ForgotPasswordForm() {
       title={t.title}
       description={t.description}
       footer={
-        <Link href="/login" fontWeight={500} color="text.link">
-          {shared.backToLogin}
+        <Link
+          href="/login"
+          fontWeight={500}
+          color="text.link"
+          css={backLinkCss}
+        >
+          <chakra.span {...hitAreaLabel}>{shared.backToLogin}</chakra.span>
         </Link>
       }
     >

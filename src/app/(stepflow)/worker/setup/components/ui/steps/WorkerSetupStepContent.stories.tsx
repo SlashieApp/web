@@ -1,3 +1,4 @@
+import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -328,6 +329,25 @@ export const AreaOldDistance: Story = {
   },
 }
 
+/** The narrowest phone: two distances to a row, each on one line. */
+export const AreaSmallPhone: Story = {
+  ...AreaOldDistance,
+  render: (args) => (
+    <Box w="288px">
+      <WorkerSetupStepContent {...args} />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const rows = await within(canvasElement).findAllByRole('radio', {
+      name: /miles/,
+    })
+    await expect(rows).toHaveLength(6)
+    for (const row of rows) {
+      await expect(row.getBoundingClientRect().height).toBe(44)
+    }
+  },
+}
+
 /** Where you work, Continue pressed with nothing typed. */
 export const AreaRequired = onScreen('area', {
   fieldErrors: workerSetupStoryErrors('area'),
@@ -425,8 +445,9 @@ export const SpacingAbout: Story = {
     await expect(gapBeside(first, last)).toBe(formSpace.inlineGap)
     await expectField(first)
     await expectField(last)
-    const column = (first.parentElement as HTMLElement)
-      .parentElement as HTMLElement
+    // Field, row, the box the row asks its width, then the column.
+    const column = first.parentElement?.parentElement
+      ?.parentElement as HTMLElement
     await expectGaps([...column.children], formSpace.fieldGap)
     await expectField(dob)
     const control = labelIn(photo).nextElementSibling as HTMLElement

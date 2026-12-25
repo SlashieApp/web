@@ -16,12 +16,18 @@ import { formatOrderAgreedPrice } from '@/utils/orderHelpers'
 import { formatPrice } from '@/utils/price'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 
+import { SHORT_THREAD, rowPx } from '../helpers/messagesFrame'
 import bag from '../i11n.json'
 import { PIN_VIEWS, getBottomPinView, getThreadPinView } from '../views'
 import { QuoteStatusBadge } from './ThreadQuote'
 import { ThreadBookingPin, ThreadNeedsButton } from './ThreadSheet'
 
-const PIN_PX = { base: 4, lg: 5 } as const
+/** The space round what the pin says: less above and below in a short thread. */
+const PIN_PADDING = {
+  px: rowPx(4, 5),
+  py: 2.5,
+  css: { [SHORT_THREAD]: { py: 1.5 } },
+} as const
 
 /** Rows before "+N more", so the pin stays compact. */
 const QUOTE_ROWS = 3
@@ -51,7 +57,7 @@ function LiveQuotes({ live }: { live: readonly LiveQuote[] }) {
     <Stack as="ul" gap={1} listStyleType="none">
       {live.slice(0, QUOTE_ROWS).map((quote) => (
         <HStack as="li" key={quote.id} gap={2} minH="24px">
-          <Text fontSize="sm" lineClamp={1} flex={1} minW={0}>
+          <Text fontSize="sm" truncate flex={1} minW={0}>
             {quote.worker?.profile?.name?.trim() || t.quote.workerFallback}
           </Text>
           {quote.price ? <Price>{formatPrice(quote.price)}</Price> : null}
@@ -98,8 +104,10 @@ function PinSkeleton() {
   return (
     <HStack
       gap={2}
-      px={PIN_PX}
+      px={PIN_PADDING.px}
+      // As tall as the booked pin that takes its place.
       py={3}
+      css={{ [SHORT_THREAD]: { py: 2 } }}
       borderBottomWidth="1px"
       borderColor="border.default"
       aria-hidden
@@ -174,8 +182,7 @@ export function ThreadPin({
         <ThreadBookingPin
           attention={attention}
           pill={pill}
-          px={PIN_PX}
-          py={2.5}
+          padding={PIN_PADDING}
         />
       </Box>
     )
@@ -185,8 +192,7 @@ export function ThreadPin({
     <Stack
       data-thread-pin={pinView}
       gap={1.5}
-      px={PIN_PX}
-      py={2.5}
+      {...PIN_PADDING}
       bg="bg.surface"
       borderBottomWidth="1px"
       borderColor="border.default"

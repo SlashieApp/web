@@ -24,9 +24,9 @@ export const FINAL_CTA_HEADING_ID = 'landing-final-cta-heading'
  * the only centred section besides the hero, so it has no eyebrow and no icon:
  * an eyebrow would need a string, and the train allows none.
  *
- * The heading is `display-lg` (44/48 at 500, -0.035em) from `md`, and
- * `heading-xl` (34/41) on a phone, the same step down as `SectionHead`. The
- * section is a landmark named by that heading.
+ * The heading is `display-lg` (34/41 on a phone growing to 44/48, at 500 and
+ * -0.035em), as `SectionHead`'s is. The section is a landmark named by that
+ * heading.
  *
  * Unlike the panels above it, it is transparent (the page's white shows
  * through). The text block is at most 40rem wide and centred.
@@ -62,7 +62,7 @@ export function FinalCtaBand({
               <Heading
                 as="h2"
                 id={FINAL_CTA_HEADING_ID}
-                textStyle={{ base: 'heading-xl', md: 'display-lg' }}
+                textStyle="display-lg"
                 textWrap="balance"
               >
                 {copy.heading}

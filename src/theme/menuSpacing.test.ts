@@ -88,7 +88,9 @@ describe('menus: one frame from the form spacing', () => {
   })
 
   it('the click panel stops short of the viewport and scrolls inside (the sticky header it hangs from)', () => {
-    expect(DROPDOWN).toContain("const PANEL_MAX_H = 'calc(100dvh - 88px)'")
+    expect(DROPDOWN).toContain(
+      "const PANEL_MAX_H = 'calc({sizes.screen} - 88px)'",
+    )
     expect(DROPDOWN).toContain('maxH={PANEL_MAX_H}')
     expect(DROPDOWN).toContain('overflowY="auto"')
     // It used to clip (overflow hidden) with no height cap.

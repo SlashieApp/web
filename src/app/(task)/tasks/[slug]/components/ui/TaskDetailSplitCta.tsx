@@ -3,6 +3,7 @@
 import { HStack, Stack, Text } from '@chakra-ui/react'
 import type { ReactNode } from 'react'
 
+import { SHORT_MQ } from '@/theme/breakpoints'
 import { hitAreaOverlayCss, sdlEyebrow, sdlFigure } from '@/theme/styles'
 import { Button, Link } from '@ui'
 
@@ -38,6 +39,9 @@ const ACTION = {
   css: hitAreaOverlayCss,
 } as const
 
+/** Pinned on a short window (a phone held sideways) it is 8px inside, not 12. */
+const PINNED_CSS = { [`@media ${SHORT_MQ}`]: { padding: 2 } } as const
+
 /**
  * The main action with its context: a label, then the value with its detail
  * beside it (under it when there is no room), and the action's button on the
@@ -66,6 +70,7 @@ export function TaskDetailSplitCta({
       // The shadow carries its own ring: the border stays for the size, clear.
       borderWidth="1px"
       borderColor={raised ? 'transparent' : 'border.default'}
+      css={raised ? PINNED_CSS : undefined}
     >
       <Stack gap={0.5} flex="1 1 auto" minW={0}>
         <Text {...sdlEyebrow} truncate>

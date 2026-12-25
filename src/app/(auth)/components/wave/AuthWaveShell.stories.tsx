@@ -177,6 +177,97 @@ export const SignUpNarrowPhone: Story = {
   },
 }
 
+/**
+ * A tablet, just under `lg`: the title, the form and the links share the other
+ * auth pages' 448 column, centred, with the logo over its left edge.
+ */
+export const LoginTablet: Story = {
+  ...viewportAt(1023, 768),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(frameOf(canvasElement).dataset.phase).toBe('open'),
+    )
+    const frame = frameOf(canvasElement)
+    const left = (boxOf(frame).width - 448) / 2
+    for (const part of ['heading', 'content', 'links']) {
+      const box = boxOf(
+        frame.querySelector(`[data-part=${part}]`) as HTMLElement,
+      )
+      expectPx(box.width, 448, `${part} width`)
+      expectPx(box.left, left, `${part} left`)
+    }
+    // The logo settles once the sheet is up.
+    await waitFor(() =>
+      expectPx(
+        boxOf(frame.querySelector('[data-part=logo]') as HTMLElement).left,
+        left,
+        'logo left',
+      ),
+    )
+  },
+}
+
+const headerHeight = (canvasElement: HTMLElement) =>
+  (
+    frameOf(canvasElement).querySelector('[data-part=spacer]') as HTMLElement
+  ).getBoundingClientRect().height
+
+/** A phone on its side: Log in's header is 180, so more of the form shows. */
+export const LoginSideways: Story = {
+  ...viewportAt(844, 390),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(frameOf(canvasElement).dataset.phase).toBe('open'),
+    )
+    await waitFor(() => expectPx(headerHeight(canvasElement), 180, 'header'))
+    await expectHeadingInHeader(
+      canvasElement,
+      'Log in to Slashie',
+      LOGIN_SUBTITLE,
+    )
+  },
+}
+
+/**
+ * Short and narrow (a phone with its keyboard open): the subtitle wraps, and
+ * the header grows just enough to keep the title under the logo.
+ */
+export const LoginShortPhone: Story = {
+  ...viewportAt(360, 360),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(frameOf(canvasElement).dataset.phase).toBe('open'),
+    )
+    await waitFor(() =>
+      expect(headerHeight(canvasElement)).toBeLessThan(224 - 1),
+    )
+    await expectHeadingInHeader(
+      canvasElement,
+      'Log in to Slashie',
+      LOGIN_SUBTITLE,
+    )
+  },
+}
+
+/**
+ * A short, narrow window on Sign up: the subtitle takes three lines, and the
+ * header grows to keep the title under Back.
+ */
+export const SignUpShortNarrow: Story = {
+  ...viewportAt(320, 400),
+  args: { entry: 'register', children: signUpCard },
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(frameOf(canvasElement).dataset.phase).toBe('open'),
+    )
+    await expectHeadingInHeader(
+      canvasElement,
+      'Create your account',
+      SIGN_UP_SUBTITLE,
+    )
+  },
+}
+
 /** Desktop: a framed card the status card's width (448), never stretched. */
 export const LoginDesktop: Story = {
   ...viewportAt(1366),

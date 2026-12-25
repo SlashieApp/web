@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { expect, within } from 'storybook/test'
 
 import { withSession } from '@/app/(auth)/helpers/authStoryDecorator'
 import { storyMe, storyWorkerMe } from '@/app/(auth)/helpers/authStoryFixtures'
@@ -49,4 +50,15 @@ export const Phone: Story = {
   globals: { viewport: { value: 'mobile1' } },
   args: { hasSession: true },
   decorators: [withSession({ me: storyWorkerMe() })],
+  // The three section tabs fit a 320 phone, each label inside its own tab.
+  play: async ({ canvasElement }) => {
+    const tab = await within(canvasElement).findByRole('link', {
+      name: 'Plan & billing',
+    })
+    const list = tab.closest('ul') as HTMLElement
+    for (const item of list.children) {
+      const link = item.firstElementChild as HTMLElement
+      await expect(link.scrollWidth).toBeLessThanOrEqual(item.clientWidth)
+    }
+  },
 }

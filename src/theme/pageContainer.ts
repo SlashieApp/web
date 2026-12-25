@@ -1,3 +1,6 @@
+import { fluid } from './fluid'
+import { clearOfNotch } from './safeArea'
+
 /**
  * Shared page column. Same measure as Chakra `Container` (`sizes.page` /
  * worker detail). Header, marketing, dashboard, and overlay UIs align here so
@@ -11,8 +14,23 @@ export const PAGE_CONTAINER_MAX_W = 'page' as const
 /** CSS size for `sizes.page` / Chakra `8xl`. */
 export const PAGE_CONTAINER_MAX_W_CSS = '80rem' as const
 
-/** Matches the Container recipe gutters (`px` on `<Container>`). */
-export const PAGE_GUTTER_X = { base: 4, md: 6, lg: 8 } as const
+/**
+ * The page gutter's two ends, in px: 16 on a phone, growing to 32 at the width
+ * where the page column stops (`fluid`).
+ */
+export const PAGE_GUTTER_PX = { min: 16, max: 32 } as const
+
+/** CSS value of the page gutter: never narrower than the notch beside it. */
+export const PAGE_GUTTER_CSS = clearOfNotch(
+  fluid(PAGE_GUTTER_PX.min, PAGE_GUTTER_PX.max),
+)
+
+/**
+ * The page gutter as a spacing token, `spacing.pageGutter`: `px={PAGE_GUTTER_X}`
+ * on what lines up with the page, `mx="-pageGutter"` on what breaks out of it.
+ * It is the `px` of `<Container>`.
+ */
+export const PAGE_GUTTER_X = 'pageGutter' as const
 
 /**
  * The readable column of a single-column page (Account, Billing, settings

@@ -7,7 +7,12 @@ import { LuCheck, LuLocateFixed, LuSearch } from 'react-icons/lu'
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { MAX_SEARCH_RADIUS_MILES } from '@/app/(task)/helpers/taskMap'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlEyebrow, sdlFigure, sdlFocusRing } from '@/theme/styles'
+import {
+  sdlEyebrow,
+  sdlFigure,
+  sdlFocusRing,
+  touchTargetCss,
+} from '@/theme/styles'
 import { Button, Input, Slider } from '@ui'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
@@ -37,8 +42,16 @@ export function WorkersAreaInput() {
   return (
     <Input
       pill
+      // On a narrow card the place name needs the decorative magnifier's room.
+      rootProps={{
+        css: {
+          '@container (width < 23rem)': {
+            '& > :has(> [data-area-magnifier])': { display: 'none' },
+          },
+        },
+      }}
       startElement={
-        <Box as="span" aria-hidden display="inline-flex">
+        <Box as="span" aria-hidden display="inline-flex" data-area-magnifier="">
           <LuSearch size={18} strokeWidth={2} />
         </Box>
       }
@@ -59,6 +72,7 @@ export function WorkersAreaInput() {
           color="text.muted"
           _hover={{ bg: 'bg.subtle', color: 'text.default' }}
           _focusVisible={sdlFocusRing}
+          css={touchTargetCss}
           onClick={() => {
             void requestUseMyLocation()
           }}
@@ -144,7 +158,20 @@ export function WorkersDistanceControl({
 
   if (layout === 'inline') {
     return (
-      <HStack gap={2} flex="0 1 200px" minW="140px" maxW="220px" align="center">
+      <HStack
+        gap={2}
+        // In the search bar's two rows the slider takes what is left of its
+        // row; in one row it keeps to about 200.
+        flex="1 1 0"
+        minW="140px"
+        css={{
+          '@container (width >= 58rem)': {
+            flex: '0 1 200px',
+            maxWidth: '220px',
+          },
+        }}
+        align="center"
+      >
         <Text
           fontSize="sm"
           {...sdlFigure}

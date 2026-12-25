@@ -13,7 +13,8 @@ import {
   LuUserSearch,
 } from 'react-icons/lu'
 
-import { WEB_MQ } from '@/theme/breakpoints'
+import { SHORT_MQ, WEB_MQ } from '@/theme/breakpoints'
+import { safeArea } from '@/theme/safeArea'
 import { sdlMotion } from '@/theme/styles'
 import { useIsBrowser } from '@/utils/useIsBrowser'
 import { Button, Link, MOBILE_BOTTOM_NAV_MAX_W } from '@ui'
@@ -37,6 +38,10 @@ import { Reveal } from './Reveal'
 
 const PIN_FADE_HEIGHT =
   'calc(8.5rem + env(safe-area-inset-bottom, 0px))' as const
+/** On a short window the wash is the pin and 16px above it, or it is half the page. */
+const PIN_FADE_HEIGHT_SHORT = 'calc(100% + 1rem)' as const
+
+const SHORT_WINDOW = `@media ${SHORT_MQ}` as const
 
 const surfaceVar = 'var(--chakra-colors-bg-surface, #FFFFFF)'
 
@@ -58,6 +63,13 @@ const pinFadeCss: SystemStyleObject = {
     background: `linear-gradient(to top, ${surfaceVar} 0%, color-mix(in srgb, ${surfaceVar} 92%, transparent) 55%, transparent 100%)`,
     backdropFilter: 'none',
   },
+  [SHORT_WINDOW]: { height: PIN_FADE_HEIGHT_SHORT },
+}
+
+/** The pin's own foot, over the home bar. A short window has no height to spare for it. */
+const pinFootCss: SystemStyleObject = {
+  paddingBottom: `calc(10px + ${safeArea.bottom})`,
+  [SHORT_WINDOW]: { paddingBottom: `max(4px, ${safeArea.bottom})` },
 }
 
 /**
@@ -259,12 +271,7 @@ export function TaskDetailMainCta() {
       pointerEvents="none"
     >
       <TaskDetailMainCtaFade />
-      <Box
-        position="relative"
-        px={2}
-        pt={2}
-        pb="calc(10px + env(safe-area-inset-bottom, 0px))"
-      >
+      <Box position="relative" px={2} pt={2} css={pinFootCss}>
         <Reveal>
           <Box
             pointerEvents="auto"

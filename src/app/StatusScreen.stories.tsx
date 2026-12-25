@@ -4,6 +4,7 @@ import { expect, within } from 'storybook/test'
 
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -135,7 +136,7 @@ export const LongText: Story = {
   ),
 }
 
-/** Phone width: the card is the container, 358 wide at 390 (the 16 page gutters). */
+/** Phone width: the card is the container, 357 wide at 390. */
 export const Mobile: Story = {
   ...viewportAt(390),
   args: { code: t.notFoundCode },
@@ -143,7 +144,10 @@ export const Mobile: Story = {
   play: async ({ canvasElement }) => {
     expectWindowWidth(canvasElement, 390)
     expectCentredCard(canvasElement, t.notFoundTitle)
-    expectPx(boxOf(cardOf(canvasElement, t.notFoundTitle)).width, 358)
+    expectPx(
+      boxOf(cardOf(canvasElement, t.notFoundTitle)).width,
+      containerWidth(canvasElement),
+    )
   },
 }
 

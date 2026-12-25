@@ -46,8 +46,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // App Router requires themeColor in the viewport export (a metadata-export
 // themeColor is warned about and silently dropped by Next 15+).
+//
+// The page draws to the screen's edges (`viewportFit`), and what sits on an edge
+// keeps clear of the notch and the home bar itself (`theme/safeArea`). Chrome
+// on Android makes the page shorter for its keyboard (`interactiveWidget`), so
+// a pinned button stays above it; an iPhone needs `watchKeyboard`.
 export const viewport: Viewport = {
   themeColor: BRAND_PRIMARY,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
 }
 
 export default async function RootLayout({

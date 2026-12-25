@@ -28,6 +28,15 @@ const VISIBLE_SKILLS = 8
 const LIST_LIMIT = 5
 const PHOTO_LIMIT = 6
 
+/** A skill or qualification longer than the card wraps inside its badge. */
+const WRAPPING_BADGE = {
+  whiteSpace: 'normal',
+  height: 'auto',
+  maxW: 'full',
+  minW: 0,
+  overflowWrap: 'anywhere',
+} as const
+
 /** One main-column block of a view, in the order the config lists them. */
 export function ProfileSection({
   section,
@@ -139,7 +148,13 @@ export function ProfileSkillsSection({
       {skills.length > 0 ? (
         <HStack gap={2} flexWrap="wrap">
           {visible.map((skill) => (
-            <Badge key={skill} variant="neutral" shape="pill" size="lg">
+            <Badge
+              key={skill}
+              variant="neutral"
+              shape="pill"
+              size="lg"
+              {...WRAPPING_BADGE}
+            >
               {skill}
             </Badge>
           ))}
@@ -163,8 +178,16 @@ export function ProfileSkillsSection({
           </Text>
           <HStack gap={2} flexWrap="wrap">
             {qualifications.map((item) => (
-              <Badge key={item} variant="neutral" shape="pill" size="lg">
-                <LuAward size={14} aria-hidden />
+              <Badge
+                key={item}
+                variant="neutral"
+                shape="pill"
+                size="lg"
+                {...WRAPPING_BADGE}
+              >
+                <Box as="span" display="inline-flex" flexShrink={0} aria-hidden>
+                  <LuAward size={14} />
+                </Box>
                 {item}
               </Badge>
             ))}
@@ -348,29 +371,39 @@ function ProfilePhotosSection({
   const t = useI11n(bag).sections
   return (
     <Card layout="section" heading={t.photos}>
-      <SimpleGrid columns={{ base: 2, sm: 3 }} gap={3}>
-        {urls.slice(0, PHOTO_LIMIT).map((url, index) => (
-          <Box
-            key={url}
-            borderRadius="lg"
-            overflow="hidden"
-            borderWidth="1px"
-            borderColor="border.default"
-            aspectRatio={4 / 3}
-            bg="bg.subtle"
-          >
-            <Image
-              src={url}
-              alt={formatMessage(t.photoAlt, { name, index: index + 1 })}
-              w="full"
-              h="full"
-              objectFit="cover"
-              loading="lazy"
-              display="block"
-            />
-          </Box>
-        ))}
-      </SimpleGrid>
+      <Box w="full" containerType="inline-size">
+        <SimpleGrid
+          columns={2}
+          gap={3}
+          css={{
+            '@container (width >= 25rem)': {
+              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          {urls.slice(0, PHOTO_LIMIT).map((url, index) => (
+            <Box
+              key={url}
+              borderRadius="lg"
+              overflow="hidden"
+              borderWidth="1px"
+              borderColor="border.default"
+              aspectRatio={4 / 3}
+              bg="bg.subtle"
+            >
+              <Image
+                src={url}
+                alt={formatMessage(t.photoAlt, { name, index: index + 1 })}
+                w="full"
+                h="full"
+                objectFit="cover"
+                loading="lazy"
+                display="block"
+              />
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Box>
     </Card>
   )
 }

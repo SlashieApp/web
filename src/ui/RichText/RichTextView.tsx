@@ -57,6 +57,9 @@ export function richTextNodes(html: string): ReactNode[] {
   return root
 }
 
+/** A long link breaks where the line ends, instead of making the page wider. */
+const wraps = { minW: 0, overflowWrap: 'anywhere' } as const
+
 /**
  * A stored description. Plain text stays as typed, with its line breaks.
  * Markup is limited to bold, italic and lists.
@@ -71,13 +74,13 @@ export function RichTextView({
   )
   if (!nodes) {
     return (
-      <Box whiteSpace="pre-line" {...props}>
+      <Box whiteSpace="pre-line" {...wraps} {...props}>
         {decodeEntities(value)}
       </Box>
     )
   }
   return (
-    <Box whiteSpace="pre-line" css={richTextCss} {...props}>
+    <Box whiteSpace="pre-line" css={richTextCss} {...wraps} {...props}>
       {nodes}
     </Box>
   )

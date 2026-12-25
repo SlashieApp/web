@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
 
+import { fluid } from '@/theme/fluid'
 import { sdlEyebrow } from '@/theme/styles'
 import { HEADER_MIN_HEIGHT } from '@/ui/Header/shell/headerShell'
 import { PageContainer } from '@/ui/PageContainer'
@@ -35,11 +36,11 @@ import { PageContainer } from '@/ui/PageContainer'
  */
 
 /**
- * Vertical padding of a section: 56px on a phone, 80 on a tablet, 96 on a
- * laptop and 128 on a wide screen. Apply it to the section's own box, so the
- * rule above it (a `SectionRule`) sits on the section's edge.
+ * Vertical padding of a section: 56px on a phone, growing with the window to
+ * 128 at 1280. Apply it to the section's own box, so the rule above it (a
+ * `SectionRule`) sits on the section's edge.
  */
-export const SECTION_PY = { base: 14, md: 20, lg: 24, xl: 32 } as const
+export const SECTION_PY = fluid(56, 128)
 
 export type MarketingFrameProps = Omit<BoxProps, 'position'> & {
   /**
@@ -223,11 +224,7 @@ export function SectionHead({
       <Heading
         as={level}
         id={headingId}
-        textStyle={
-          size === 'title'
-            ? 'heading-xl'
-            : { base: 'heading-xl', lg: 'display-lg' }
-        }
+        textStyle={size === 'title' ? 'heading-xl' : 'display-lg'}
         textWrap="balance"
       >
         {heading}

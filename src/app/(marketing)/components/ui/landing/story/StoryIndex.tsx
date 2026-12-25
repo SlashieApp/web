@@ -3,6 +3,7 @@
 import { Box, type BoxProps, List, chakra } from '@chakra-ui/react'
 import { useEffect, useRef } from 'react'
 
+import { COMPACT_MQ, SHORT_MQ } from '@/theme/breakpoints'
 import { sdlMotion } from '@/theme/styles'
 
 import { STORY_INDEX_TOP } from './storyLayout'
@@ -27,6 +28,8 @@ const ROW_FADE = '2.5rem'
  * `text.subtle`; the active step is the story tracker's (`useStoryStage`), so
  * the index and the phone always agree. Each label links to its step's row. In
  * the row the active label is scrolled into view.
+ *
+ * On a short window below `lg` the row does not stick.
  *
  * It must be a direct child of the box that spans both acts, so that it can
  * stick along the whole of them.
@@ -69,11 +72,16 @@ export function StoryIndex({
       zIndex={3}
       alignSelf="start"
       // Below lg a full-width row on the page, so nothing shows round it.
-      mx={{ base: -4, md: -6, lg: 0 }}
-      px={{ base: 4, md: 6, lg: 0 }}
+      mx={{ base: '-pageGutter', lg: 0 }}
+      px={{ base: 'pageGutter', lg: 0 }}
       bg={{ base: 'bg.surface', lg: 'transparent' }}
       borderBottomWidth={{ base: '1px', lg: 0 }}
       borderColor="border.default"
+      // A short window (a phone on its side, a zoomed page) has no height to
+      // spare for a pinned row under the header: it scrolls away with the page.
+      css={{
+        [`@media ${COMPACT_MQ} and ${SHORT_MQ}`]: { position: 'static' },
+      }}
       {...boxProps}
     >
       {/* `list-style: none` drops the list in Safari with VoiceOver (the count

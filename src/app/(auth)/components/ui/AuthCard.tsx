@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import type { IconType } from 'react-icons'
 
 import { useAuthWave } from '@/app/(auth)/components/wave/AuthWaveContext'
+import { touchTargetCss } from '@/theme/styles'
 import { Card, FormHeader } from '@ui'
 
 export type AuthCardTone = 'neutral' | 'success' | 'warning' | 'danger'
@@ -124,6 +125,7 @@ export function AuthCard({
           color="text.muted"
           textAlign="center"
           data-auth-reveal-last=""
+          css={{ '& > a': { position: 'relative', ...touchTargetCss } }}
         >
           {footer}
         </Text>

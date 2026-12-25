@@ -18,12 +18,18 @@ import {
   storyTaskQuote,
 } from '@/app/(task)/tasks/[slug]/helpers/taskDetailStoryFixtures'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import {
+  boxOf,
+  expectPx,
+  viewportAt,
+} from '@/ui/PageContainer/pageLines.testing'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 
 import { ThreadView } from './ThreadView'
 
 import { messagesStory, sentMessageResponse } from './messagesStoryDecorator'
 import {
+  LONG_NAME,
   STORY_THREAD_ID,
   bookedConversation,
   bookedTask as bookedTaskWith,
@@ -31,6 +37,8 @@ import {
   conversationMessage,
   invoicedTask,
   jordanQuote,
+  longNameWorker,
+  longNamesThread,
   manyMessages,
   needs,
   requestedOrder,
@@ -704,6 +712,41 @@ export const PhoneNeedsYou: Story = {
   play: async ({ canvasElement }) => checkNeedsYouSheet(canvasElement),
 }
 
+/** A long name at the head of the booking's sheet, on a small phone: two lines beside the price. */
+export const PhoneLongNameBooking: Story = {
+  globals: { viewport: { value: 'mobile1' } },
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: longNamesThread(),
+    items: ownerItems,
+    task: {
+      ...bookedTask,
+      quotes: [
+        storyTaskQuote({
+          status: QuoteStatus.Accepted,
+          worker: longNameWorker,
+        }),
+      ],
+    },
+    height: '560px',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /^Your booking with/ }),
+    )
+    const sheet = await canvas.findByRole('dialog', { name: 'Your booking' })
+    const body = sheet.querySelector('[data-booking-sheet]') as HTMLElement
+    const name = within(body).getByText(LONG_NAME)
+    const price = within(body).getByText('£85')
+    // Rounded: the sheet may still be rising.
+    await expect(Math.round(name.getBoundingClientRect().height)).toBe(40)
+    await expect(boxOf(price).left).toBeGreaterThan(boxOf(name).right)
+    expectPx(boxOf(price).right, boxOf(body).right, 'the price is at the right')
+    await expect(body.scrollWidth).toBe(body.clientWidth)
+  },
+}
+
 /**
  * thread.bookedByOther: someone else was booked (BE-113). The worker's quote
  * stays pending and no message tells them, so the thread says so quietly: the
@@ -1138,6 +1181,136 @@ export const LongHistory: Story = {
         name: 'Load earlier',
       }),
     ).toBeVisible()
+  },
+}
+
+/** The box the conversation scrolls in. */
+function timelineOf(log: HTMLElement) {
+  let box = log
+  while (getComputedStyle(box).overflowY !== 'auto')
+    box = box.parentElement as HTMLElement
+  return box
+}
+
+const THREE_LINES = 'One{Shift>}{Enter}{/Shift}two{Shift>}{Enter}{/Shift}three'
+
+/**
+ * A phone's keyboard opens and closes, and the message box grows: who reads
+ * the newest message still sees it, and who has scrolled up keeps the line
+ * they had at the bottom edge. A keyboard leaves an upright phone tall enough
+ * for the usual spacing.
+ */
+export const KeepsTheReadersPlace: Story = {
+  ...viewportAt(390, 844),
+  decorators: (() => {
+    const items = manyMessages('owner', 50)
+    return messagesStory({
+      viewer: 'owner',
+      thread: taskThread('owner', {}, items),
+      items,
+      task: bookedTask,
+      height: 'var(--story-h, 844px)',
+    })
+  })(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const timeline = timelineOf(await canvas.findByRole('log'))
+    const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+    const column = canvasElement.querySelector(
+      '[data-thread-column]',
+    ) as Element
+    const underBox = () =>
+      column.getBoundingClientRect().bottom -
+      composer.getBoundingClientRect().bottom
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-thread-pin="pin.booking"]'),
+      ).toBeVisible(),
+    )
+    const tall = timeline.clientHeight
+    const fromEnd = () =>
+      Math.round(
+        timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight,
+      )
+    /** The timeline has changed size and the reader is back where they were. */
+    const settles = async (shorter: boolean, up: number) => {
+      await waitFor(() => expect(timeline.clientHeight < tall).toBe(shorter))
+      // Within 1: the heights are fractions.
+      await waitFor(() =>
+        expect(Math.abs(fromEnd() - up)).toBeLessThanOrEqual(1),
+      )
+      // The page hears of a scroll on the next frame: nobody scrolls and opens
+      // the keyboard in one.
+      await new Promise((done) => requestAnimationFrame(done))
+    }
+
+    for (const up of [0, 300]) {
+      timeline.scrollTop = timeline.scrollHeight - timeline.clientHeight - up
+      await settles(false, up)
+      // 336 of the 844 is an iPhone's keyboard.
+      canvasElement.style.setProperty('--story-h', '508px')
+      await settles(true, up)
+      expectPx(underBox(), 12)
+      canvasElement.style.removeProperty('--story-h')
+      await settles(false, up)
+      expectPx(underBox(), 12)
+
+      await userEvent.type(composer, THREE_LINES)
+      await settles(true, up)
+      await userEvent.clear(composer)
+      await settles(false, up)
+    }
+
+    // Where a browser has no `field-sizing` the box folds up to measure itself
+    // on every key.
+    timeline.scrollTop = timeline.scrollHeight
+    await settles(false, 0)
+    composer.style.setProperty('field-sizing', 'fixed')
+    await userEvent.type(composer, THREE_LINES)
+    await settles(true, 0)
+  },
+}
+
+/**
+ * A phone held sideways with its keyboard open: the header, the booking and
+ * the message box take less of the height, their buttons stay 44 tall, and
+ * Send stays on the screen while the message grows.
+ */
+export const ShortScreen: Story = {
+  ...viewportAt(844, 390),
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread('owner', {}, ownerItems),
+    items: ownerItems,
+    task: bookedTask,
+    height: '190px',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const composer = await canvas.findByRole('textbox', {
+      name: 'Message Jordan Lee',
+    })
+    const send = canvas.getByRole('button', { name: 'Send' })
+    const back = canvas.getByRole('link', { name: 'Back to messages' })
+    await waitFor(() =>
+      expect(
+        canvasElement.querySelector('[data-thread-pin="pin.booking"]'),
+      ).toBeVisible(),
+    )
+    const column = canvasElement.querySelector(
+      '[data-thread-column]',
+    ) as Element
+    const bottomOf = (el: Element) => el.getBoundingClientRect().bottom
+    for (const control of [composer, send, back]) {
+      expectPx(control.getBoundingClientRect().height, 44)
+    }
+    // 6 above and below the row, where a taller screen has 12.
+    expectPx(bottomOf(column) - bottomOf(composer), 6)
+
+    await userEvent.type(composer, THREE_LINES)
+    await expect(composer.getBoundingClientRect().height).toBeGreaterThan(80)
+    await expect(getComputedStyle(composer).maxHeight).toBe('88px')
+    await expect(bottomOf(send)).toBeLessThanOrEqual(bottomOf(column))
   },
 }
 

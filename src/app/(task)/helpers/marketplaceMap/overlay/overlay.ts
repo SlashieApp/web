@@ -1,5 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react'
 
+import { safeArea } from '@/theme/safeArea'
+
 import { MARKETPLACE_MAP_MOTION_DELAY, marketplaceMapMotion } from '../motion'
 import type { MarketplaceMapViewport } from '../viewport'
 import {
@@ -234,12 +236,22 @@ function overlayCssForWebView(surface: OverlaySurface): SystemStyleObject {
   } as SystemStyleObject
 }
 
+/**
+ * This map runs to the edges of the screen, so its own corners (compass, zoom,
+ * logo, attribution) clear the notch of a phone held sideways. A map in a card
+ * has the page gutter for that. The mark keeps its 4 (`overlayWatermarkCss`).
+ */
 const overlayChromeStackCss: SystemStyleObject = {
   [`& .${MAPBOX_CTRL_CONTAINER_CLASS}`]: {
     position: 'absolute',
     inset: 0,
     pointerEvents: 'none',
     zIndex: MAPBOX_CTRL_Z_INDEX,
+    '& .mapboxgl-ctrl-top-left, & .mapboxgl-ctrl-bottom-left': {
+      left: safeArea.left,
+    },
+    '& .mapboxgl-ctrl-top-right': { right: safeArea.right },
+    '& .mapboxgl-ctrl-bottom-right': { right: `max(4px, ${safeArea.right})` },
   },
 }
 

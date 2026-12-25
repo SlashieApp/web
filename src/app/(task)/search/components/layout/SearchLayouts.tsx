@@ -24,6 +24,9 @@ import {
   SEARCH_CHROME_TOP_PX,
   SEARCH_LOGO_BAND_PX,
   SEARCH_LOGO_PX,
+  SEARCH_LOGO_W_PX,
+  SEARCH_TOP_CHROME_VAR,
+  SEARCH_TOUCH_CTRL_TOP,
 } from '../../helpers/searchChrome'
 import { SearchResultsListTitle } from '../results/SearchResultsListTitle'
 
@@ -83,26 +86,39 @@ export function WebSearchLayout() {
   )
 }
 
-/** Mobile /search: map behind, search bar on top (opens the search sheet), task carousel at the bottom. */
+/** Keep a measure of the floating chrome on `<html>`, as a CSS variable in px. */
+function publishChrome(
+  name: string,
+  measure: (node: HTMLDivElement) => number,
+) {
+  return (node: HTMLDivElement | null) => {
+    if (!node || typeof ResizeObserver === 'undefined') return
+    const root = document.documentElement
+    const observer = new ResizeObserver(() => {
+      root.style.setProperty(name, `${Math.ceil(measure(node))}px`)
+    })
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty(name)
+    }
+  }
+}
+
+/** Publish where the search bar and chips end: the cards at the foot stop there. */
+const trackTopChrome = publishChrome(
+  SEARCH_TOP_CHROME_VAR,
+  (node) => node.offsetTop + node.offsetHeight,
+)
+
 /**
  * Publish the card stack's height so the Mapbox mark always sits just above
  * it, whether or not Search this area shows or a title wraps.
  */
-function trackBottomChrome(node: HTMLDivElement | null) {
-  if (!node || typeof ResizeObserver === 'undefined') return
-  const root = document.documentElement
-  const observer = new ResizeObserver(() => {
-    root.style.setProperty(
-      SEARCH_BOTTOM_CHROME_VAR,
-      `${Math.ceil(node.getBoundingClientRect().height)}px`,
-    )
-  })
-  observer.observe(node)
-  return () => {
-    observer.disconnect()
-    root.style.removeProperty(SEARCH_BOTTOM_CHROME_VAR)
-  }
-}
+const trackBottomChrome = publishChrome(
+  SEARCH_BOTTOM_CHROME_VAR,
+  (node) => node.getBoundingClientRect().height,
+)
 
 /**
  * FE-208 logo motion: fades up and out once a task starts opening (the map
@@ -118,6 +134,7 @@ const SEARCH_LOGO_MOTION_CSS = {
   '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
 } as const
 
+/** Mobile /search: map behind, search bar on top (opens the search sheet), task carousel at the bottom. */
 export function MobileSearchLayout() {
   const touchPhone = useIsTouchMobileDevice()
   const t = useI11n(searchBag)
@@ -144,6 +161,7 @@ export function MobileSearchLayout() {
         pointerEvents="none"
         display="flex"
         justifyContent="center"
+        ref={trackTopChrome}
       >
         <PageContainer>
           {/* Brand above the search bar on phones and tablets (FE-208). The box
@@ -152,17 +170,23 @@ export function MobileSearchLayout() {
           <Box
             h={`${SEARCH_LOGO_BAND_PX}px`}
             pb={4}
-            display="flex"
+            display="grid"
+            // Two equal sides keep the logo in the middle, and Get app off it.
+            // The one row is the band's height, not the taller button's.
+            gridTemplateColumns="minmax(0, 1fr) auto minmax(0, 1fr)"
+            gridTemplateRows="minmax(0, 1fr)"
+            columnGap={2}
             alignItems="center"
-            justifyContent="center"
-            position="relative"
           >
             {/* Tapping the brand refreshes the results (it doesn't navigate).
                 The chrome is click-through for the map; only the logo isn't.
                 Opening a task fades it up and out; search fades it back in. */}
             <Box
+              gridColumn={2}
+              minW={`${SEARCH_LOGO_W_PX}px`}
               pointerEvents={leavingForTask ? 'none' : 'auto'}
               display="inline-flex"
+              justifyContent="center"
               data-leaving={leavingForTask || undefined}
               css={SEARCH_LOGO_MOTION_CSS}
             >
@@ -172,46 +196,65 @@ export function MobileSearchLayout() {
                 onClick={retryTasks}
               />
             </Box>
-            {/* Get app sits in the top-right corner of the logo row. */}
+            {/* Get app sits at the end of the logo row. It asks this box how
+                much room the logo leaves it. Around it the map takes taps. */}
             <Box
-              position="absolute"
-              top={0}
-              bottom={4}
-              right={0}
+              gridColumn={3}
+              w="full"
+              minW={0}
+              containerType="inline-size"
               display="flex"
-              alignItems="center"
-              pointerEvents={leavingForTask ? 'none' : 'auto'}
+              justifyContent="flex-end"
               data-leaving={leavingForTask || undefined}
               css={SEARCH_LOGO_MOTION_CSS}
             >
-              <GetAppButton variant="secondary" />
+              <GetAppButton
+                variant="secondary"
+                pointerEvents={leavingForTask ? 'none' : 'auto'}
+              />
             </Box>
           </Box>
           <Stack gap={2} flexShrink={0} mr={touchPhone ? 0 : 12}>
             <TaskSearch mode="trigger" />
-            <HStack gap={1.5} flexWrap="wrap">
+            {/* With no chips the row is gone, and the gap over it with it: the
+                chrome ends at the bar. */}
+            <HStack gap={1.5} flexWrap="wrap" _empty={{ display: 'none' }}>
               <TaskTag />
             </HStack>
           </Stack>
         </PageContainer>
       </Box>
 
+      {/* From the end of the chips to the foot, where the stack sits. In a
+          window too short for it, the box that says there is nothing to show
+          scrolls, and a task's card keeps its head in view: its day, its title
+          and its menu. */}
       <Box
         position="absolute"
+        top={`var(${SEARCH_TOP_CHROME_VAR}, ${SEARCH_TOUCH_CTRL_TOP})`}
         left={0}
         right={0}
         // Search chrome fills main's content box (above CLEARANCE). Keep the
-        // strip inside that box — a negative bottom clips cards.
+        // strip inside that box: a negative bottom clips cards.
         bottom={0}
+        pt={2}
         zIndex={3}
         display="flex"
         flexDirection="column"
-        gap={2}
-        pointerEvents="auto"
-        ref={trackBottomChrome}
+        justifyContent="flex-end"
+        pointerEvents="none"
       >
-        <TaskBrowseSearchThisAreaButton />
-        <MobileTaskCarousel />
+        <Box
+          minH={0}
+          display="flex"
+          flexDirection="column"
+          gap={2}
+          pointerEvents="auto"
+          ref={trackBottomChrome}
+        >
+          <TaskBrowseSearchThisAreaButton />
+          <MobileTaskCarousel />
+        </Box>
       </Box>
 
       <MobileTaskSearchSheet listHeader={<SearchResultsListTitle />} />

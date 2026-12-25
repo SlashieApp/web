@@ -20,15 +20,19 @@ import {
 import type { TaskDetailRecord } from '@/app/(task)/tasks/[slug]/helpers/taskDetailUtils'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 
+import { boxOf, viewportAt } from '@/ui/PageContainer/pageLines.testing'
+
 import { ThreadPin } from './ThreadPin'
 import { ThreadSheetContext } from './ThreadSheetContext'
 import { messagesStory } from './messagesStoryDecorator'
 import {
   FUTURE_END,
   FUTURE_START,
+  LONG_NAME,
   type MessagesViewer,
   bookedTask,
   invoicedTask,
+  longNameWorker,
   manyLiveQuotes,
   needs,
   requestedOrder,
@@ -400,6 +404,28 @@ export const ZhHk: Story = {
 export const Phone: Story = {
   ...PosterQuotes,
   globals: { viewport: { value: 'mobile1' } },
+}
+
+/** A long name on the smallest phone ends with an ellipsis: its price and status stay in view, on one row. */
+export const LongNameSmallPhone: Story = {
+  ...viewportAt(320),
+  ...pin(
+    'owner',
+    storyTaskDetail({ quotes: [storyTaskQuote({ worker: longNameWorker })] }),
+    needs(ThreadAttentionKind.CompareQuotes, 1),
+  ),
+  play: async ({ canvasElement }) => {
+    await shows(canvasElement, 'pin.quotes')
+    const row = within(canvasElement).getByRole('listitem')
+    const name = within(row).getByText(LONG_NAME)
+    const price = within(row).getByText('£85')
+    const status = within(row).getByText('Awaiting reply')
+    await expect(name.scrollWidth).toBeGreaterThan(name.clientWidth)
+    await expect(boxOf(name).right).toBeLessThan(boxOf(price).left)
+    await expect(boxOf(price).right).toBeLessThan(boxOf(status).left)
+    await expect(boxOf(status).right).toBeLessThanOrEqual(320 - 16)
+    await expect(row.getBoundingClientRect().height).toBeLessThan(30)
+  },
 }
 
 /** pin.quotes: Sam's quote is closed, so it isn't live: only Jordan's shows. */

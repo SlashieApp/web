@@ -1,6 +1,8 @@
 import { Box, type BoxProps } from '@chakra-ui/react'
 import type { ReactNode, Ref } from 'react'
 
+import { keyboardFrame } from '@/theme/safeArea'
+
 import { AppShellBody } from './AppShellBody'
 
 export type AppShellProps = {
@@ -30,7 +32,7 @@ export function AppShell({
     <Box
       display="flex"
       flexDirection="column"
-      height="100dvh"
+      {...keyboardFrame}
       isolation="isolate"
       overflow="visible"
       {...props}

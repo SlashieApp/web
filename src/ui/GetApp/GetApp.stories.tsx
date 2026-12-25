@@ -1,3 +1,4 @@
+import { Box, Stack } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
@@ -65,6 +66,38 @@ export const Button: Story = {
         page.getByLabelText('QR code that opens slashie.app'),
       ).toBeInTheDocument(),
     )
+  },
+}
+
+/**
+ * Beside the logo on a small phone, the button fits itself to the room it is
+ * given: tighter sides, then an icon that keeps the name.
+ */
+export const NarrowPlaces: Story = {
+  args: { open: false },
+  render: () => (
+    <Stack gap={4}>
+      {[100, 70, 44].map((room) => (
+        <Box key={room} w={`${room}px`} containerType="inline-size">
+          <GetAppButton variant="secondary" />
+        </Box>
+      ))}
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const buttons = within(canvasElement).getAllByRole('button', {
+      name: 'Get app',
+    })
+    await expect(buttons).toHaveLength(3)
+    for (const button of buttons) {
+      const room = button.parentElement as HTMLElement
+      await expect(button.offsetWidth).toBeLessThanOrEqual(room.offsetWidth)
+      await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+    }
+    // Only the last one has no room for the words.
+    await expect(
+      buttons.map((button) => button.querySelector('svg')?.checkVisibility()),
+    ).toEqual([false, false, true])
   },
 }
 

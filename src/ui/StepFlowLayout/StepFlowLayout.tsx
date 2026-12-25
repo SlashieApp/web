@@ -15,7 +15,16 @@ import {
 } from '@chakra-ui/react'
 import { LuArrowLeft, LuArrowRight, LuX } from 'react-icons/lu'
 
-import { READABLE_COLUMN_MAX_W, STATUS_CARD_MAX_W } from '@/theme/pageContainer'
+import {
+  PAGE_GUTTER_X,
+  READABLE_COLUMN_MAX_W,
+  STATUS_CARD_MAX_W,
+} from '@/theme/pageContainer'
+import {
+  WHILE_TYPING_TIGHT,
+  aboveHomeBar,
+  keyboardInset,
+} from '@/theme/safeArea'
 import { formSpace, sdlMotion } from '@/theme/styles'
 
 import { BrandWaveBands } from '../BrandWave'
@@ -181,11 +190,11 @@ export function StepFlowHeader({
 }
 
 /**
- * Horizontal padding of a step. Below lg it is the page gutter (16, 24 from
- * md), so a step starts on the logo line (R3); from lg it is the inset inside
- * the raised panel.
+ * Horizontal padding of a step. Below lg it is the page gutter, so a step
+ * starts on the logo line (R3); from lg it is the inset inside the raised
+ * panel.
  */
-export const STEP_FLOW_PX = { base: 4, md: 6, lg: 10 } as const
+export const STEP_FLOW_PX = { base: PAGE_GUTTER_X, lg: 10 } as const
 
 /**
  * The step's content width. Below lg a step flow is one column (R3): at most
@@ -228,7 +237,7 @@ export function StepFlowHeading({
         ref={headingRef}
         tabIndex={headingRef ? -1 : undefined}
         outline="none"
-        fontSize={{ base: '2xl', md: '3xl' }}
+        fontSize="2xl-3xl"
         fontWeight={500}
         lineHeight="short"
         color="text.default"
@@ -337,7 +346,10 @@ export function StepFlowActions({
       px={px}
       pt={0}
       position={sticky ? 'sticky' : 'static'}
-      bottom={0}
+      // Above an iPhone's keyboard; at the end of the form when the keyboard
+      // leaves room for the field alone.
+      bottom={keyboardInset}
+      css={{ [WHILE_TYPING_TIGHT]: { position: 'static' } }}
       zIndex={2}
       flexShrink={0}
       // What scrolls under the pinned bar fades out above the buttons, in
@@ -356,11 +368,7 @@ export function StepFlowActions({
             }
           : undefined
       }
-      pb={
-        card
-          ? STEP_FLOW_CARD_PADDING
-          : { base: 'calc(16px + env(safe-area-inset-bottom))', lg: 4 }
-      }
+      pb={card ? STEP_FLOW_CARD_PADDING : aboveHomeBar('{spacing.4}')}
     >
       <StepFlowColumn>
         <Reveal
@@ -628,7 +636,7 @@ export function StepFlowLayout({
     useBreakpointValue({ base: false, lg: true }, { fallback: 'base' }) ?? false
 
   return (
-    <Stack gap={0} flex={1} minH="100dvh" bg="bg.canvas">
+    <Stack gap={0} flex={1} minH="screen" bg="bg.canvas">
       {banner}
       {header}
 

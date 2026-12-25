@@ -560,7 +560,7 @@ export const LongText: Story = {
   },
 }
 
-/** Phone, signed out: one column, the main action in a bar above the nav. */
+/** Phone, signed out: one column, the main action in a bar at the foot. */
 export const Phone: Story = {
   ...WorkerGuest,
   globals: { viewport: { value: 'mobile1' } },
@@ -826,5 +826,65 @@ export const WorkerWithoutTitle: Story = {
   play: async ({ canvasElement }) => {
     await expectOneVisible(canvasElement, 'Worker')
     await expect(canvasElement.querySelector('[data-profile-pro]')).toBeNull()
+  },
+}
+
+const LONG_QUALIFICATION =
+  'Level 3 Electrical Installation (City and Guilds 2365) renewed 2025'
+
+/**
+ * The narrowest phone: a long qualification wraps inside its badge, and the
+ * contact bar has its own room at the end of the page, so it hides nothing.
+ */
+export const NarrowPhone: Story = {
+  ...viewportAt(320, 640),
+  args: {
+    view: 'worker.guest',
+    model: sampleWorker({
+      viewer: null,
+      qualifications: [LONG_QUALIFICATION],
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    expectWindowWidth(canvasElement, 320)
+    const canvas = within(canvasElement)
+    const doc = canvasElement.ownerDocument.documentElement
+    const badge = (await canvas.findByText(LONG_QUALIFICATION)).closest(
+      '.chakra-badge',
+    ) as HTMLElement
+    await expect(boxOf(badge).right).toBeLessThanOrEqual(
+      boxOf(badge.parentElement as HTMLElement).right + 1,
+    )
+    await expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth)
+    const bar = canvasElement.querySelector(
+      '[data-profile-contact-bar]',
+    ) as HTMLElement
+    await expect(getComputedStyle(bar).position).toBe('sticky')
+    const view = canvasElement.ownerDocument.defaultView as Window
+    view.scrollTo(0, doc.scrollHeight)
+    const note = canvas
+      .getAllByText(/Ticks confirm a contact check/)
+      .find((element) => element.checkVisibility()) as HTMLElement
+    await waitFor(() =>
+      expect(note.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        bar.getBoundingClientRect().top,
+      ),
+    )
+    view.scrollTo(0, 0)
+  },
+}
+
+/** A tablet: the bar is one row, the helper line beside the button. */
+export const TabletContactRow: Story = {
+  ...viewportAt(768),
+  args: { view: 'worker.guest', model: sampleWorker({ viewer: null }) },
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('button', { name: 'Back' })
+    const bar = canvasElement.querySelector(
+      '[data-profile-contact-bar]',
+    ) as HTMLElement
+    const helper = bar.querySelector('p') as HTMLElement
+    const action = within(bar).getByRole('link')
+    await expect(boxOf(helper).right).toBeLessThanOrEqual(boxOf(action).left)
   },
 }

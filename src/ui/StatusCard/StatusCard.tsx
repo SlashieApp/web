@@ -192,7 +192,7 @@ export function StatusCard({
     return (
       <Box
         as={landmark ? 'main' : 'div'}
-        minH="100dvh"
+        minH="screen"
         display="flex"
         alignItems="center"
         justifyContent="center"

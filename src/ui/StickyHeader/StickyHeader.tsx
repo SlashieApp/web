@@ -20,6 +20,7 @@ import {
 } from 'react'
 import { LuArrowLeft } from 'react-icons/lu'
 
+import { fluid } from '@/theme/fluid'
 import { PAGE_CONTAINER_MAX_W, PAGE_GUTTER_X } from '@/theme/pageContainer'
 import { sdlFocusRing } from '@/theme/styles'
 
@@ -114,8 +115,9 @@ export type StickyHeaderProps = {
    */
   titleMaxLines?: number
   /**
-   * The big title's step of the SDL type scale: `xl` (34/41, the default) or
-   * `lg` (24/30), which the task page uses. The bar copy is 18 either way.
+   * The big title's step of the SDL type scale: `xl` (28/34 on a phone growing
+   * to 34/41, the default) or `lg` (24/30), which the task page uses. The bar
+   * copy is 18 either way.
    */
   titleSize?: TitleSize
   /** The page. It scrolls under the bar, which sticks to the top of it. */
@@ -124,17 +126,18 @@ export type StickyHeaderProps = {
 
 /**
  * The big title's look, for the h1 and for the copy that moves into the bar:
- * `heading-xl` (34/41, the app's PAGE_TITLE_LINE_HEIGHT), or `heading-lg`
- * (24/30) for the task page.
+ * `heading-xl` (28/34 to 34/41, the app's PAGE_TITLE_LINE_HEIGHT), or
+ * `heading-lg` (24/30) for the task page.
  */
 function titleStyle(size: TitleSize, onWave = false) {
   const { px, line, tracking } = TITLE_SIZES[size]
+  const phone = size === 'xl' ? TITLE_SIZES.xl.phone : undefined
   return {
     fontFamily: 'heading',
-    fontSize: `${px}px`,
+    fontSize: phone ? fluid(phone.px, px) : `${px}px`,
     fontWeight: 500,
     letterSpacing: tracking,
-    lineHeight: `${line}px`,
+    lineHeight: phone ? fluid(phone.line, line) : `${line}px`,
     color: onWave ? 'text.onBrand' : 'text.default',
     overflowWrap: 'anywhere',
   } as const
@@ -199,7 +202,7 @@ const TitleClampContext = createContext<TitleClamp>({
 })
 
 /**
- * The page's one h1, in the big title's look (34px, 500). `StickyHeader`
+ * The page's one h1, in the big title's look (28 to 34px, 500). `StickyHeader`
  * draws it itself on an ordinary page; a page whose title rests lower (task
  * details, a public profile) renders it where it belongs, and the header
  * finds it there to collapse it into the bar. On its own it is a plain
@@ -309,9 +312,11 @@ export function StickyHeaderTitle({
         {children}
       </chakra.button>
     ) : tail ? (
-      // It fits: plain inline text, so what follows sits on its last line.
+      // It fits: plain inline text, so what follows sits on its last line. Its
+      // own key: what follows can come after the title, and the two are
+      // measured differently.
       <chakra.span
-        key={children}
+        key={`${children} inline`}
         ref={measure}
         id={textId}
         data-sticky-header-title-text=""
@@ -391,7 +396,7 @@ function BarRow({
  * follow the bar's row: Back, the option button, then the page (the big title
  * first).
  *
- * Open: Back alone in the bar, the 34px h1 under it, then the description.
+ * Open: Back alone in the bar, the big h1 under it, then the description.
  * Scrolled: the title shrinks to 18px and moves up beside Back (see
  * `headerCollapse.ts` for the numbers and `attachHeaderCollapse.ts` for how
  * the scroll drives it). The bar is the page's own colour with no rule or

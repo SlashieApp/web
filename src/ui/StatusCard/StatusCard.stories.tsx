@@ -10,6 +10,7 @@ import { expect, within } from 'storybook/test'
 import { Button } from '../Button'
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -218,7 +219,7 @@ export const Lg: Story = {
   },
 }
 
-/** Phone: the card fills the container (358 at 390), actions full width. */
+/** Phone: the card fills the container (357 at 390), actions full width. */
 export const Phone: Story = {
   ...viewportAt(390),
   args: { fullPage: true, logo: true, code: '404', title: 'Page not found' },
@@ -226,6 +227,9 @@ export const Phone: Story = {
   play: async ({ canvasElement }) => {
     expectWindowWidth(canvasElement, 390)
     await expectCentredCard(canvasElement, 'Page not found')
-    expectPx(boxOf(cardOf(canvasElement, 'Page not found')).width, 358)
+    expectPx(
+      boxOf(cardOf(canvasElement, 'Page not found')).width,
+      containerWidth(canvasElement),
+    )
   },
 }

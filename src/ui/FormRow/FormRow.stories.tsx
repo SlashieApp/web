@@ -107,3 +107,44 @@ export const BelowAField: Story = {
     await expect(gapBelow(title, from)).toBe(20)
   },
 }
+
+/**
+ * `stacksWhenNarrow`: one field under another while the row is narrower than
+ * 28rem (a phone), side by side from there, whatever the window.
+ */
+export const StacksWhenNarrow: Story = {
+  render: (args) => (
+    <>
+      {[288, 448].map((width) => (
+        <Box key={width} w={`${width}px`} mb={4}>
+          <FormRow {...args} stacksWhenNarrow>
+            <FormField label={`First name at ${width}`}>
+              <Input placeholder="Sam" />
+            </FormField>
+            <FormField label={`Last name at ${width}`}>
+              <Input placeholder="Lee" />
+            </FormField>
+          </FormRow>
+        </Box>
+      ))}
+    </>
+  ),
+  decorators: [
+    (Story) => (
+      <Box w="448px">
+        <Story />
+      </Box>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const field = (name: string) =>
+      canvas.getByText(name, { selector: 'label' }).parentElement as HTMLElement
+    await expect(
+      gapBelow(field('First name at 288'), field('Last name at 288')),
+    ).toBe(20)
+    await expect(
+      gapBeside(field('First name at 448'), field('Last name at 448')),
+    ).toBe(12)
+  },
+}

@@ -10,7 +10,7 @@
  * not zone).
  */
 
-import { COMPACT_DETAIL_HERO_H } from '../overlay/config'
+import { COMPACT_DETAIL_HERO_PX } from '../overlay/config'
 
 export type OffsetMapVariant = 'exact' | 'approximate'
 
@@ -24,9 +24,8 @@ export type OffsetPadding = {
 export type OffsetCompactRecipe = {
   top: number
   right: number
-  heroMin: number
+  /** The hero at its full height; a short window has less (`compactDetailHeroPx`). */
   heroMax: number
-  heroRatio: number
 }
 
 export type OffsetWebRecipe = {
@@ -36,26 +35,16 @@ export type OffsetWebRecipe = {
   bottomRatio: Record<OffsetMapVariant, number>
 }
 
-function cssPx(value: `${number}px`): number {
-  return Number.parseInt(value, 10)
-}
-
-const MOBILE_HERO_PX = cssPx(COMPACT_DETAIL_HERO_H.base)
-const TABLET_HERO_PX = cssPx(COMPACT_DETAIL_HERO_H.md)
-
 export const OFFSET_MOBILE: OffsetCompactRecipe = {
   top: 48,
   right: 20,
-  heroMin: MOBILE_HERO_PX,
-  heroMax: MOBILE_HERO_PX,
-  heroRatio: 1,
+  heroMax: COMPACT_DETAIL_HERO_PX.base,
 }
 
 /** Tablet uses the same compact framing; only the hero band is taller. */
 export const OFFSET_TABLET: OffsetCompactRecipe = {
   ...OFFSET_MOBILE,
-  heroMin: TABLET_HERO_PX,
-  heroMax: TABLET_HERO_PX,
+  heroMax: COMPACT_DETAIL_HERO_PX.md,
 }
 
 export const OFFSET_WEB: OffsetWebRecipe = {

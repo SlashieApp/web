@@ -61,7 +61,9 @@ describe('account dialogs: one rhythm from the form pieces', () => {
     expect(
       del.match(/description=\{t\.delete(?:Intro|BlockedBody)\}/g),
     ).toHaveLength(2)
-    expect(del.match(/<BulletList id=\{listId\}>/g)).toHaveLength(2)
+    // The blocked list's links are 44px rows, so it alone has no gap.
+    expect(del.match(/<BulletList id=\{listId\}>/g)).toHaveLength(1)
+    expect(del.match(/<BulletList id=\{listId\} gap=\{0\}>/g)).toHaveLength(1)
     expect(del).not.toContain('LeadInList')
     // The list is read with the sentence: the lead-in ends on a colon, so the
     // dialog is described by the sentence and then the list (both variants).

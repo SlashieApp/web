@@ -26,6 +26,8 @@ import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { LOCALE_LABELS } from '@/i18n/locales'
 import { useI11n } from '@/i18n/useI11n'
+import { TOUCH_MQ } from '@/theme/breakpoints'
+import { clearOfEdge, safeArea } from '@/theme/safeArea'
 import { sdlEyebrow, sdlFocusRing, sdlMotion } from '@/theme/styles'
 import { openCookieSettings } from '@/utils/analytics'
 import { APP_HOME, SAFETY_HREF } from '@/utils/appRoutes'
@@ -81,6 +83,15 @@ const linkMotion = {
   transitionProperty: 'color, background-color, border-color',
   transitionDuration: sdlMotion.duration.moderate,
   transitionTimingFunction: sdlMotion.easing.standard,
+} as const
+
+/**
+ * A link or button row: 44px to tap below `lg` (the accordions) and wherever a
+ * finger is one of the ways in, whatever the width (large tablets).
+ */
+const rowMinH = { base: '44px', lg: 'auto' } as const
+const rowTouchCss = {
+  [`@media ${TOUCH_MQ}`]: { minHeight: '44px' },
 } as const
 
 const externalLinkProps = {
@@ -187,7 +198,21 @@ export function Footer({
   ] as const
 
   const legalRow = (
-    <HStack gap={4} flexWrap="wrap">
+    <HStack
+      gap={4}
+      flexWrap="wrap"
+      css={{
+        // Fingers: every item 44px tall, and the wrapped lines touch.
+        [`@media ${TOUCH_MQ}`]: {
+          rowGap: 0,
+          '& > a, & > button': {
+            display: 'inline-flex',
+            alignItems: 'center',
+            minHeight: '44px',
+          },
+        },
+      }}
+    >
       <FeedbackTrigger variant="footerMeta" />
       {[{ label: t.legal.safety, href: legalHrefs.safety }, ...legalLinks].map(
         (link) => (
@@ -229,7 +254,11 @@ export function Footer({
       <PageContainer
         position="relative"
         zIndex={1}
-        py={variant === 'minimal' ? 6 : { base: 10, md: 12 }}
+        // The last thing on its pages, so it clears a phone's home bar. The
+        // default one ends in the wave.
+        {...(variant === 'minimal'
+          ? { pt: 6, pb: clearOfEdge(safeArea.bottom, 6) }
+          : { py: { base: 10, md: 12 } })}
       >
         {variant === 'minimal' ? (
           <Stack gap={3}>
@@ -398,7 +427,8 @@ function FooterLinkButton({
       onClick={onClick}
       display="inline-flex"
       alignItems="center"
-      minH={{ base: '44px', md: 'auto' }}
+      minH={rowMinH}
+      css={rowTouchCss}
       fontWeight={500}
       fontSize="sm"
       color="text.default"
@@ -425,7 +455,12 @@ function FooterColumn({
   return (
     <Stack gap={3} as="nav" aria-label={label}>
       <ColumnLabel>{label}</ColumnLabel>
-      <Stack gap={{ base: 0, md: 2.5 }} align="flex-start">
+      <Stack
+        gap={{ base: 0, md: 2.5 }}
+        align="flex-start"
+        // The 44px rows are the spacing under a finger.
+        css={{ [`@media ${TOUCH_MQ}`]: { gap: 0 } }}
+      >
         {children}
       </Stack>
     </Stack>
@@ -448,10 +483,10 @@ function FooterLink({
       fontWeight={500}
       fontSize="sm"
       color="text.default"
-      // 44px tap targets on phones (the stack gap closes on base to match).
       display="inline-flex"
       alignItems="center"
-      minH={{ base: '44px', md: 'auto' }}
+      minH={rowMinH}
+      css={rowTouchCss}
       {...(external ? externalLinkProps : null)}
       {...linkMotion}
     >

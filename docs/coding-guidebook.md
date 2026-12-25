@@ -103,7 +103,7 @@ kind       layout/     shells, grids, page chrome
 state      same file   loading / skeleton / empty via props — not sibling files
 ```
 
-Tablet (768–1023px) uses the **compact** `(mobile)` shell. Map overlay/offset may differ; do not add a `(tablet)` layout tree. The compact-vs-web split is `src/theme/breakpoints.ts` (`WEB_MIN_PX` / `WEB_MQ`) — do not hardcode `62em` or `992px`.
+Tablet (768–1023px) uses the **compact** `(mobile)` shell. Map overlay/offset may differ; do not add a `(tablet)` layout tree. The compact-vs-web split is `src/theme/breakpoints.ts` (`WEB_MIN_PX` / `WEB_MQ`) — do not hardcode `62em` or `992px`. That split is for the page's frame. A card, a row or a form asks its own container instead: see [UI Consistency](./ui-consistency.md), "Every width, short screens and touch".
 
 **How to find things**
 
@@ -336,7 +336,8 @@ When touching UI:
 - Dark ink on green CTAs — never white on green.
 - One primary CTA per focused region.
 - Visible `:focus-visible`; keyboard order matches visual order.
-- Touch targets ≥44×44 where practical.
+- Touch targets 44×44 on any touch screen. Grow the target, not the look, unless it would cover the control beside it.
+- Works from 320 to 1920 wide, on a phone held sideways and at 400% zoom, with long real words. Nothing pinned sits under the notch, the home bar or the keyboard.
 - SVG icons only (no emoji-as-icon).
 - Async > ~300ms → skeleton/progress; disable submit while loading.
 - Status never by color alone (dot + label, icon + text, etc.).
@@ -377,6 +378,8 @@ Registered barrels: `EXPORT_CONFIGS` in `scripts/generate-exports.ts`. Do not ha
 - Multiple competing state patterns on one page
 - Silent empty/error; layout-shifting loaders
 - New abstractions with a single caller (YAGNI)
+- A window breakpoint (`md:`, `@media`) inside a card, a row or a form: ask the container
+- Telling a phone from the user agent or from `innerWidth`
 - Marketplace EmptyState / TaskStatusPill living in primitives (compose in features)
 - Route-forked cards (`TaskCardBrowse` + `TaskCardOwner`)
 - Mega-global i11n dictionaries / thin `useFooI11n` wrappers

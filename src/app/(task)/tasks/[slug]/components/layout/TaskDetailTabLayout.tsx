@@ -9,7 +9,7 @@ import {
   MAP_FADE_EDGE,
   MAP_FADE_TITLE,
 } from '@/app/(task)/helpers/marketplaceMap'
-import { WEB_MIN_PX } from '@/theme/breakpoints'
+import { COMPACT_MQ } from '@/theme/breakpoints'
 import { HEADER_BAR_H, MOBILE_BOTTOM_NAV_MAX_W, Tabs } from '@ui'
 
 import { TASK_DETAIL_TAB_BODY_MIN_H } from '../../helpers/taskDetailLayout'
@@ -39,8 +39,6 @@ export type TaskDetailTabLayoutProps = {
   /** The desktop CTA is a lone button: size it to its content, not half the row. */
   mainCtaFit?: boolean
 }
-
-const COMPACT_MAX_PX = WEB_MIN_PX - 1
 
 /**
  * The room under the title's last line, before the line under it: 12 on
@@ -88,7 +86,7 @@ const COMPACT_TITLE_FADE_CSS = {
     position: 'relative',
     zIndex: 1,
   },
-  [`@media screen and (max-width: ${COMPACT_MAX_PX}px)`]: {
+  [`@media screen and ${COMPACT_MQ}`]: {
     '&::before': {
       content: '""',
       position: 'absolute',
@@ -110,7 +108,7 @@ const COMPACT_TITLE_FADE_CSS = {
  * can still rise above the clear title chrome.
  */
 const COMPACT_LINE_BAND_CSS = {
-  [`@media screen and (max-width: ${COMPACT_MAX_PX}px)`]: {
+  [`@media screen and ${COMPACT_MQ}`]: {
     isolation: 'isolate',
     '&::before': {
       content: '""',

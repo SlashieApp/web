@@ -281,10 +281,7 @@ export function LandingStory({
         {showcase}
         {/* Below lg the index is a bar: it sits right under the section's
             rule, as it does under the header once it sticks. */}
-        <PageContainer
-          pt={{ base: 0, lg: SECTION_PY.lg, xl: SECTION_PY.xl }}
-          pb={SECTION_PY}
-        >
+        <PageContainer pt={{ base: 0, lg: SECTION_PY }} pb={SECTION_PY}>
           {/* From lg two halves: the steps (with the index) on the left,
               the phone on the right. */}
           <Grid

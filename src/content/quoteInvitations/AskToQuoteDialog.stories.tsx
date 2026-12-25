@@ -280,7 +280,7 @@ export const ZhHk: Story = {
   },
 }
 
-/** Phone (390): the dialog fits the window with its gutters and nothing scrolls sideways. */
+/** Phone (390): the dialog is a sheet, the window's width and on its foot, and nothing scrolls sideways. */
 export const Phone: Story = {
   render,
   ...phone390,
@@ -290,13 +290,14 @@ export const Phone: Story = {
       'Ask Alex to quote',
     )
     const box = dialog.getBoundingClientRect()
-    await expect(box.left).toBeGreaterThanOrEqual(16)
-    await expect(window.innerWidth - box.right).toBeGreaterThanOrEqual(16)
+    await expect(box.left).toBe(0)
+    await expect(box.right).toBe(window.innerWidth)
+    await expect(Math.round(box.bottom)).toBe(window.innerHeight)
     expectNoHorizontalOverflow(body)
   },
 }
 
-/** The dialog at each width: inside the window, 16 from each edge, and no wider than its size. */
+/** The dialog from 480 up: inside the window, 16 from each edge, and no wider than its size. */
 async function expectFits(canvasElement: HTMLElement, width: number) {
   const { dialog, body } = await openDialog(canvasElement, 'Ask Alex to quote')
   const box = dialog.getBoundingClientRect()
@@ -306,10 +307,10 @@ async function expectFits(canvasElement: HTMLElement, width: number) {
   expectNoHorizontalOverflow(body)
 }
 
-export const Fits390: Story = {
+export const Fits480: Story = {
   render,
-  ...viewportAt(390),
-  play: ({ canvasElement }) => expectFits(canvasElement, 390),
+  ...viewportAt(480),
+  play: ({ canvasElement }) => expectFits(canvasElement, 480),
 }
 export const Fits820: Story = {
   render,

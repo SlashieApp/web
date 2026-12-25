@@ -9,6 +9,7 @@ import {
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { AppToastHost } from '@/utils/appToast'
 
 import {
@@ -330,7 +331,7 @@ export const WorkerOnMyWayRefused: Story = {
       dialog.getByRole('button', { name: 'Longer, or not sure' }),
     )
     await body.findByText("It's too late to say this for this booking.")
-    await expect(body.getByRole('dialog')).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
     await expect(
       dialog.getByRole('button', { name: 'About 10 minutes' }),
     ).toBeEnabled()
@@ -554,7 +555,7 @@ export const OwnerReopenRefused: Story = {
     )
     await userEvent.click(dialog.getByRole('button', { name: 'Reopen task' }))
     await body.findByText("This task can't be reopened.")
-    await expect(body.getByRole('dialog')).toBeVisible()
+    await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
   },
 }
 
@@ -948,6 +949,43 @@ function pinHeightPx(): number {
     (element) => element.getBoundingClientRect().height,
   )
   return Math.max(0, ...heights)
+}
+
+/**
+ * A phone held sideways: the pinned card gives the page its height back. It is
+ * 8 inside its edge and 4 off the foot of the screen, its wash ends 16 above
+ * it, and the page still clears it.
+ */
+export const SidewaysPinnedCard: Story = {
+  ...viewportAt(844, 390),
+  parameters: {
+    ...viewportAt(844, 390).parameters,
+    layout: 'fullscreen',
+  },
+  ...cta({
+    viewer: 'worker',
+    task: asked(false, 'Alexandria Montgomery-Featherstonehaugh'),
+  }),
+  play: async ({ canvasElement }) => {
+    const shown = (
+      await pin(canvasElement).findAllByRole('link', {
+        name: 'Send quote',
+      })
+    ).filter((element) => element.checkVisibility())
+    await expect(shown).toHaveLength(1)
+    const card = shown[0].parentElement as HTMLElement
+    await expect(getComputedStyle(card).padding).toBe('8px')
+    await expect(window.innerHeight - card.getBoundingClientRect().bottom).toBe(
+      4,
+    )
+    const wash = document.querySelector(
+      '[data-task-detail-main-cta-fade]',
+    ) as HTMLElement
+    await expect(wash.getBoundingClientRect().height).toBe(pinHeightPx() + 16)
+    await waitFor(() =>
+      expect(clearancePx()).toBeGreaterThanOrEqual(pinHeightPx()),
+    )
+  },
 }
 
 /** Phone: the note makes the pin taller; the page's clearance still covers it. */

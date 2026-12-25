@@ -4,10 +4,12 @@ import type { ComponentProps } from 'react'
 import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { KEYBOARD_OPEN_ATTR, KEYBOARD_VAR } from '@/theme/safeArea'
 import { formSpace } from '@/theme/styles'
 
 import { Button } from '../Button'
 import { gapBelow, gapBeside } from '../FormField/formGap.testing'
+import { viewportAt } from '../PageContainer/pageLines.testing'
 import { controlsUnderBar } from '../focusClearance.testing'
 import { Drawer, type DrawerPlacement, type DrawerSize } from './Drawer'
 import { DrawerBar } from './DrawerBar'
@@ -471,6 +473,57 @@ export const OpenScrollingBody: Story = {
 }
 
 /**
+ * A phone held sideways, the browser's bars showing (844 by 340): there is no
+ * room to keep the title and the button pinned, so they scroll with the body.
+ */
+export const OpenShortWindowScrollsAsOne: Story = {
+  tags: ['!autodocs'],
+  ...viewportAt(844, 340),
+  args: controlled,
+  render: OpenScrollingBody.render,
+  play: async ({ canvasElement }) => {
+    const dialog = await findOpenDialog(canvasElement, 'Filters')
+    const scroller = dialog.firstElementChild as HTMLElement
+    const body = dialog.querySelector('.chakra-drawer__body') as HTMLElement
+    const apply = within(dialog).getByRole('button', { name: 'Apply' })
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    await expect(body.scrollHeight).toBe(body.clientHeight)
+    await expect(apply.getBoundingClientRect().top).toBeGreaterThan(
+      dialog.getBoundingClientRect().bottom,
+    )
+    scroller.scrollTop = scroller.scrollHeight
+    await waitFor(() =>
+      expect(apply.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        dialog.getBoundingClientRect().bottom,
+      ),
+    )
+  },
+}
+
+/** An iPhone's keyboard covers the foot of the page: the drawer ends at the keyboard, its button in view. */
+export const OpenAboveKeyboard: Story = {
+  tags: ['!autodocs'],
+  ...viewportAt(390, 844),
+  args: controlled,
+  render: OpenScrollingBody.render,
+  beforeEach: () => {
+    const { style } = document.documentElement
+    style.setProperty(KEYBOARD_VAR, '336px')
+    return () => style.removeProperty(KEYBOARD_VAR)
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await findOpenDialog(canvasElement, 'Filters')
+    await expect(Math.round(dialog.getBoundingClientRect().bottom)).toBe(
+      844 - 336,
+    )
+    const apply = within(dialog).getByRole('button', { name: 'Apply' })
+    await expect(Math.round(apply.getBoundingClientRect().bottom)).toBe(
+      844 - 336 - 16,
+    )
+  },
+}
+
+/**
  * Open, the body ends in a bar of its own (`endsInBar` and `DrawerBar`: a form's
  * Cancel and Save). The body adds no padding under the bar, so the bar is
  * pinned 16 above the bottom edge and the buttons do not move between the top
@@ -537,6 +590,45 @@ export const OpenEndsInBar: Story = {
       Math.abs(gapBeside(cancel, save) - formSpace.inlineGap),
     ).toBeLessThanOrEqual(0.5)
     await expectNoLines(dialog)
+  },
+}
+
+/**
+ * An iPhone on its side with the keyboard open: 180 of the screen is left, and
+ * the window keeps its height. The title and a form's Cancel and Save scroll
+ * with the fields, which would have 34 between them otherwise.
+ */
+export const OpenSidewaysAboveKeyboard: Story = {
+  tags: ['!autodocs'],
+  ...viewportAt(844, 390),
+  args: OpenEndsInBar.args,
+  render: OpenEndsInBar.render,
+  beforeEach: () => {
+    const root = document.documentElement
+    root.style.setProperty(KEYBOARD_VAR, '210px')
+    root.setAttribute(KEYBOARD_OPEN_ATTR, 'tight')
+    return () => {
+      root.style.removeProperty(KEYBOARD_VAR)
+      root.removeAttribute(KEYBOARD_OPEN_ATTR)
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = await findOpenDialog(canvasElement, 'Filters')
+    await expect(Math.round(dialog.getBoundingClientRect().height)).toBe(180)
+    const scroller = dialog.firstElementChild as HTMLElement
+    const body = dialog.querySelector('.chakra-drawer__body') as HTMLElement
+    const save = within(dialog).getByRole('button', { name: 'Save' })
+    await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+    await expect(body.scrollHeight).toBe(body.clientHeight)
+    await expect(save.getBoundingClientRect().top).toBeGreaterThan(
+      dialog.getBoundingClientRect().bottom,
+    )
+    scroller.scrollTop = scroller.scrollHeight
+    await waitFor(() =>
+      expect(save.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        dialog.getBoundingClientRect().bottom,
+      ),
+    )
   },
 }
 

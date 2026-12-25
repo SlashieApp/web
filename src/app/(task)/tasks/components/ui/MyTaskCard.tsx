@@ -304,10 +304,11 @@ export function MyTaskCard({ row, layout }: MyTaskCardProps) {
     <MyTaskCardMenu row={row} />
   )
 
-  // The button drops under the text when the row is too narrow for both.
+  // The button drops under the text when the row is too narrow for both. The
+  // 44px menu stays beside it: a smaller basis fits next to it at 320.
   const content = (
     <HStack gap={3} rowGap={1} flexWrap="wrap">
-      <HStack gap={3} flex="1 1 16rem" minW={0}>
+      <HStack gap={3} flex={row.action ? '1 1 16rem' : '1 1 12rem'} minW={0}>
         <RowThumbnail row={row} />
         <Stack gap={0} flex={1} minW={0}>
           {time ? (

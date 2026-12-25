@@ -6,6 +6,7 @@ import { phone390 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
 import { formSpace } from '@/theme/styles'
 import { openDrawer } from '@/ui/Drawer/drawerSpacing.testing'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { revealsSettled } from '@/ui/Reveal/Reveal.testing'
 
 import { withTaskBrowseStory } from '../../../helpers/taskBrowseStoryDecorator'
@@ -119,6 +120,34 @@ export const OpenWithResultsTitle: Story = {
     await page(canvasElement).findByRole('heading', {
       name: '5 tasks near London',
     })
+  },
+}
+
+/**
+ * A phone on its side: the search, the filters and the results scroll as one,
+ * so the results are not left a strip under the filters.
+ */
+export const OpenOnItsSide: Story = {
+  ...viewportAt(844, 390),
+  args: { listHeader: <SearchResultsListTitle /> },
+  decorators: [withTaskBrowseStory({ isDesktop: false, sheetOpen: true })],
+  play: async ({ canvasElement }) => {
+    const { dialog } = await openDrawer(canvasElement, 'Search tasks')
+    const sheet = within(dialog)
+    const last = await sheet.findByText(storyBrowseTasks[4].title)
+    const search = sheet.getByRole('searchbox')
+    const scrollers = [...dialog.querySelectorAll('*')].filter(
+      (box) =>
+        box.scrollHeight > box.clientHeight + 1 &&
+        getComputedStyle(box).overflowY === 'auto',
+    )
+    await expect(scrollers).toHaveLength(1)
+    await expect(scrollers[0].contains(search)).toBe(true)
+    scrollers[0].scrollTop = scrollers[0].scrollHeight
+    // Against the scroller's own foot: the sheet may still be sliding up.
+    const foot = scrollers[0].getBoundingClientRect().bottom
+    await expect(last.getBoundingClientRect().bottom).toBeLessThan(foot)
+    await waitFor(() => expect(search).toHaveFocus())
   },
 }
 

@@ -70,7 +70,7 @@ const PANEL_PADDING = 2
  * hangs from (the panel starts 76 down, 8 under the trigger) and 12 of air. A
  * taller one scrolls inside.
  */
-const PANEL_MAX_H = 'calc(100dvh - 88px)'
+const PANEL_MAX_H = 'calc({sizes.screen} - 88px)'
 
 /**
  * Exit motion — mirrors the enter keyframes as a transition back to hidden.
@@ -333,7 +333,7 @@ function DropdownMobileDrawer({
       placement={drawerPlacement}
       size={placement === 'bottom' ? 'xs' : 'sm'}
       contentProps={
-        placement === 'bottom' ? { h: 'auto', maxH: '80dvh' } : undefined
+        placement === 'bottom' ? { h: 'auto', maxH: '80%' } : undefined
       }
     >
       {children}

@@ -17,6 +17,7 @@ import { COMPANY_SITE_HREF } from '@/content/legal/company'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { loadPageI11n } from '@/i18n/loadPageI11n'
 import { stripLocalePrefix } from '@/i18n/navigation'
+import { touchTargetCss } from '@/theme/styles'
 import { useOpenFeedbackDialog } from '@/ui/FeedbackDialog/FeedbackDialogProvider'
 import { HEADER_MIN_HEIGHT, HeaderToolbarSeparator } from '@/ui/Header'
 import { PageContainer } from '@/ui/PageContainer'
@@ -162,8 +163,10 @@ function MarketingNavigation({
       <HStack flex={1} minW={0} align="center" gap={{ base: 3, md: 4 }}>
         <Link
           href={MARKETING_HOME}
+          position="relative"
           _hover={{ textDecoration: 'none' }}
           flexShrink={0}
+          css={touchTargetCss}
         >
           {/* Fixed-size slot: reserving the box prevents CLS while the logo
               image loads. */}
@@ -207,6 +210,9 @@ function MarketingNavigation({
                 key={link.key}
                 href={link.href}
                 {...navLinkProps}
+                // 44px to tap under a finger; the line looks the same.
+                position="relative"
+                css={touchTargetCss}
                 aria-current={active ? 'page' : undefined}
                 // Weight + color: the active page is never colour-alone.
                 fontWeight={active ? 600 : 500}

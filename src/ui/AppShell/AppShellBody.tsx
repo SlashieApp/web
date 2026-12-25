@@ -9,6 +9,7 @@ import {
   useCallback,
 } from 'react'
 
+import { WHILE_TYPING } from '@/theme/safeArea'
 import { sdlMotion } from '@/theme/styles'
 
 import { Header } from '../Header'
@@ -52,6 +53,9 @@ const OVERLAY_PANE_SCROLLBAR_CSS = {
     height: 0,
   },
 } as const
+
+/** The dock steps aside for the keyboard, and so does the room kept for it. */
+const DOCK_AWAY_CSS = { [WHILE_TYPING]: { paddingBottom: 0 } }
 
 /** Taller than the 56/64px header + borders so the open state does not clip. */
 const HEADER_SLOT_MAX_H = '5rem'
@@ -127,7 +131,7 @@ export function AppShellBody({
         overflowY="auto"
         position="relative"
         zIndex={0}
-        css={hideMobileNav ? OVERLAY_PANE_SCROLLBAR_CSS : undefined}
+        css={hideMobileNav ? OVERLAY_PANE_SCROLLBAR_CSS : DOCK_AWAY_CSS}
         pb={hideMobileNav ? 0 : { base: MOBILE_BOTTOM_NAV_CLEARANCE, lg: 0 }}
         {...restMainProps}
         ref={onMainRef}

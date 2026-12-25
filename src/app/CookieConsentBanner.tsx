@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { WHILE_TYPING, safeArea } from '@/theme/safeArea'
 import { sdlMotion } from '@/theme/styles'
 import {
   type CookieConsentValue,
@@ -126,7 +127,11 @@ export function CookieConsentBanner() {
       bottom={0}
       zIndex="banner"
       bg="bg.canvas"
-      py={{ base: 3, md: 5 }}
+      pt={{ base: 3, md: 5 }}
+      pb={{
+        base: `calc({spacing.3} + ${safeArea.bottom})`,
+        md: `calc({spacing.5} + ${safeArea.bottom})`,
+      }}
       boxShadow="e3"
       data-leaving={leaving || undefined}
       pointerEvents={leaving ? 'none' : undefined}
@@ -134,6 +139,9 @@ export function CookieConsentBanner() {
         if (leaving && e.target === e.currentTarget) finishLeaving()
       }}
       css={{
+        // The keyboard leaves no room for both it and the page: it comes back
+        // when the keyboard closes.
+        [WHILE_TYPING]: { display: 'none' },
         '&[data-leaving]': {
           animation: `cookie-banner-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
         },

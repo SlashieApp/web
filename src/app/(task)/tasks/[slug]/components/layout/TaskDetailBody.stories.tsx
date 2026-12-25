@@ -18,6 +18,7 @@ import {
 } from '@/ui/PageContainer/pageLines.testing'
 import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
 import { AppToastHost } from '@/utils/appToast'
+import { HEADER_BAR_H } from '@ui'
 
 import { TaskDetailProvider } from '../../context/TaskDetailProvider'
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
@@ -688,6 +689,50 @@ export const PhoneWorkerBookedReady: Story = {
   ...page({ viewer: 'worker', task: bookedTask, order: storyTaskOrder() }),
   play: async ({ canvasElement }) =>
     expectView(canvasElement, 'Job time has started'),
+}
+
+// ------------------------------------------ a phone held sideways (FE-685)
+
+const LONG_TITLE =
+  'Take down three double wardrobes, carry them to the garage and build the new ones in the bedrooms'
+
+/**
+ * The page has just opened: the whole title and its status are under the bar
+ * and above the wash of the pinned button.
+ */
+async function expectTitleInView(canvasElement: HTMLElement) {
+  await expectTitle(canvasElement, LONG_TITLE)
+  const body = canvasElement.ownerDocument.body
+  const top = (selector: string) =>
+    body.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN
+  const heading = within(canvasElement).getByRole('heading', { level: 1 })
+  await expect(heading.getBoundingClientRect().top).toBeGreaterThan(
+    HEADER_BAR_H,
+  )
+  // The line under the title's block, below its last line and its status.
+  await waitFor(() =>
+    expect(top('[data-task-title-line]')).toBeLessThan(
+      top('[data-task-detail-main-cta-fade]'),
+    ),
+  )
+}
+
+/** The map takes less of the window, so the title is on the first screen. */
+export const SidewaysOwnerOpenWithQuotes: Story = {
+  ...viewportAt(844, 390),
+  ...page({ viewer: 'owner', task: storyTaskDetail({ title: LONG_TITLE }) }),
+  play: async ({ canvasElement }) => expectTitleInView(canvasElement),
+}
+
+/** The smallest phone on its side, with the pinned card and its two lines. */
+export const SidewaysWorkerBookedReady: Story = {
+  ...viewportAt(667, 375),
+  ...page({
+    viewer: 'worker',
+    task: { ...bookedTask, title: LONG_TITLE },
+    order: storyTaskOrder(),
+  }),
+  play: async ({ canvasElement }) => expectTitleInView(canvasElement),
 }
 
 /** Phone, task not found. */

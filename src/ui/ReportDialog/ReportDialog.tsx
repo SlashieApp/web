@@ -81,6 +81,7 @@ export function ReportDialog({
       }}
       title={reportKindPhrases(kind, t).title}
       description={t.description}
+      sheetOnPhones
       cancelLabel={t.cancel}
       submitLabel={t.submit}
       submitLoading={submitting}

@@ -1,5 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react'
 
+import { TOUCH_MQ } from './breakpoints'
+
 /**
  * SDL elevation scale (light mode): a hairline first, then the least shadow
  * that does the job, in ink at low alpha. `e3` and `e4` carry their own 1px
@@ -74,6 +76,10 @@ export const sdlMotion = {
  * quickly and stays mounted until the exit ends. Reduced motion: a plain
  * fade, nothing moves. Use with Chakra's `motionPreset="none"`.
  *
+ * The keyframes are in the theme (`chakraSystem`), because Chakra empties one
+ * that is written here. Where they start and end is a variable, for
+ * {@link sdlDialogFromFoot}.
+ *
  * The entrance ends in the panel's own resting look, so it has no fill: once
  * it ends, `getAnimations()` is empty, which is how stories know the dialog
  * has settled. Only the exit holds its last frame, until the panel unmounts.
@@ -87,15 +93,6 @@ export const sdlDialogMotion = {
     animation: `sdl-dialog-out ${sdlMotion.duration.moderate} ${sdlMotion.easing.accelerate} forwards`,
     pointerEvents: 'none',
   },
-  '@keyframes sdl-dialog-in': {
-    from: { opacity: 0, transform: 'translateY(8px) scale(0.98)' },
-    '20%': { opacity: 1 },
-    to: { opacity: 1, transform: 'translateY(0) scale(1)' },
-  },
-  '@keyframes sdl-dialog-out': {
-    from: { opacity: 1, transform: 'translateY(0) scale(1)' },
-    to: { opacity: 0, transform: 'translateY(4px) scale(0.99)' },
-  },
   '@media (prefers-reduced-motion: reduce)': {
     '&[data-state=open]': {
       animation: `fade-in ${sdlMotion.duration.base} linear`,
@@ -104,6 +101,19 @@ export const sdlDialogMotion = {
       animation: `fade-out ${sdlMotion.duration.base} linear forwards`,
     },
   },
+} as const
+
+/**
+ * Makes {@link sdlDialogMotion} bring a dialog up from the foot of the screen
+ * and take it back there: a form's dialog on a phone (`Modal` `sheetOnPhones`).
+ * It never names an animation of its own: in a media query a new name would
+ * play the entrance again on an open dialog each time the window crosses it.
+ */
+export const sdlDialogFromFoot = {
+  '--dialog-from': 'translateY(100%) scale(1)',
+  '--dialog-from-opacity': '1',
+  '--dialog-to': 'translateY(100%) scale(1)',
+  '--dialog-to-opacity': '1',
 } as const
 
 /** The scrim behind a dialog fades with it, on the tokens (not `ease`). */
@@ -130,14 +140,20 @@ type SdlTypeStep = {
   fontWeight: 400 | 500
   letterSpacing: string
   textTransform?: 'uppercase'
-  /** Size and line height below `md`, when a phone differs. */
+  /**
+   * Size and line height on a phone (360 and narrower), for a title that grows
+   * with the window: from there both rise in a straight line to `fontSize` and
+   * `lineHeight` at 1280 (`fluid`).
+   */
   phone?: { fontSize: string; lineHeight: string }
 }
 
 /**
  * SDL type scale: role → size / line height / weight / tracking (tone refresh,
- * Train 1). Every heading is 500 and none is heavier. Prices, counts and other
- * figures are 600 with tabular figures where they are set, not in a role.
+ * Train 1). The page and marketing titles (`phone`) grow with the window; every
+ * other size is fixed. Every heading is 500 and none is heavier. Prices, counts
+ * and other figures are 600 with tabular figures where they are set, not in a
+ * role.
  * Consumed by Chakra `textStyles` + docs. The eyebrow's colour is `text.subtle`,
  * set where it is used.
  */
@@ -160,12 +176,14 @@ export const sdlTypeScale = {
     lineHeight: '48px',
     fontWeight: 500,
     letterSpacing: '-0.035em',
+    phone: { fontSize: '34px', lineHeight: '41px' },
   },
   'heading-xl': {
     fontSize: '34px',
     lineHeight: '41px',
     fontWeight: 500,
     letterSpacing: '-0.03em',
+    phone: { fontSize: '28px', lineHeight: '34px' },
   },
   'heading-lg': {
     fontSize: '24px',
@@ -430,6 +448,29 @@ export const hitAreaOverlayCss: SystemStyleObject = {
     height: '100%',
     minHeight: `${minHitArea}px`,
     transform: 'translateY(-50%)',
+  },
+}
+
+/**
+ * The same for a finger only, and for a control that may be narrow as well as
+ * short: at least 44 by 44 round its middle, and nothing it draws changes. With
+ * a mouse the target stays the control itself. The control has to be positioned
+ * (`position: relative`; a `Button` is). Not for a control inside a strip that
+ * scrolls sideways: the layer would let the strip scroll up and down.
+ */
+export const touchTargetCss: SystemStyleObject = {
+  [`@media ${TOUCH_MQ}`]: {
+    _before: {
+      content: '""',
+      position: 'absolute',
+      top: '50%',
+      left: '50%',
+      width: '100%',
+      height: '100%',
+      minWidth: `${minHitArea}px`,
+      minHeight: `${minHitArea}px`,
+      transform: 'translate(-50%, -50%)',
+    },
   },
 }
 

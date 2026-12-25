@@ -7,6 +7,7 @@ import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { AppShell } from '@/ui/AppShell'
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -96,13 +97,13 @@ export const LoadFailed: Story = {
   },
 }
 
-/** Phone: the session error card is the container, 358 wide at 390. */
+/** Phone: the session error card is the container, 357 wide at 390. */
 export const LoadFailedPhone: Story = {
   ...viewportAt(390),
   decorators: [withSession({ token: true })],
   play: async ({ canvasElement }) => {
     expectWindowWidth(canvasElement, 390)
-    await expectSessionCard(canvasElement, 358)
+    await expectSessionCard(canvasElement, containerWidth(canvasElement))
     await expect(
       within(canvasElement).getByRole('button', { name: 'Try again' }),
     ).toBeVisible()

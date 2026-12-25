@@ -4,7 +4,6 @@ import { Stack, Text } from '@chakra-ui/react'
 
 import { useTaskBrowseData } from '@/app/(task)/context/TaskBrowseProvider'
 import { useI11n } from '@/i18n/useI11n'
-import { MOBILE_BOTTOM_NAV_CLEARANCE } from '@/ui/MobileBottomNav/mobileBottomNavLayout'
 import { Drawer, FormStack } from '@ui'
 
 import { useWorkerSearch } from '../../context/WorkerSearchProvider'
@@ -48,7 +47,6 @@ export function WorkersFiltersDrawer() {
         submitWorkerFilters()
         setIsFilterOpen(false)
       }}
-      contentProps={{ pb: MOBILE_BOTTOM_NAV_CLEARANCE }}
     >
       {/* Filters are fields of a form (FE-481): 20 apart, each label 8 above its
           control. The frame puts 24 under the title and ends the body 20 above

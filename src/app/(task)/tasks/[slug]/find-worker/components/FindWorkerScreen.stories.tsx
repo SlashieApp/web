@@ -3,7 +3,10 @@ import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
-import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import {
+  expectWindowWidth,
+  viewportAt,
+} from '@/ui/PageContainer/pageLines.testing'
 
 import type { FindWorkerMatch } from '../helpers/findWorker'
 import { FindWorkerScreen } from './FindWorkerScreen'
@@ -271,10 +274,14 @@ export const LoadFailed: Story = {
   },
 }
 
-/** A phone: a long name is cut, the button stays whole, nothing scrolls sideways. */
+/**
+ * A phone: Ask to quote is under the worker, a long name takes a second line,
+ * and nothing scrolls sideways.
+ */
 export const Phone320: Story = {
-  parameters: viewportAt(320),
+  ...viewportAt(320),
   play: async ({ canvasElement }) => {
+    expectWindowWidth(canvasElement, 320)
     const doc = canvasElement.ownerDocument.documentElement
     await expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth)
     for (const row of rowsOf(canvasElement)) {
@@ -284,6 +291,13 @@ export const Phone320: Story = {
       await expect(box.right).toBeLessThanOrEqual(doc.clientWidth)
       await expect(box.height).toBeGreaterThanOrEqual(36)
       await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
+      const who = row.querySelector('[data-find-worker-who]') as HTMLElement
+      await expect(box.top).toBeGreaterThanOrEqual(
+        who.getBoundingClientRect().bottom,
+      )
+      for (const text of who.querySelectorAll('p')) {
+        await expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
+      }
     }
   },
 }

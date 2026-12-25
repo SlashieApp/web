@@ -28,6 +28,7 @@ import { createPortal, flushSync } from 'react-dom'
 import { LuCameraOff, LuSwitchCamera, LuX } from 'react-icons/lu'
 
 import { useI11n } from '@/i18n/useI11n'
+import { safeArea } from '@/theme/safeArea'
 import { APP_OVERLAY_Z_INDEX } from '@/theme/styles'
 import { useIsBrowser } from '@/utils/useIsBrowser'
 
@@ -275,7 +276,7 @@ function CameraSession({
           aria-label={t.close}
           position="absolute"
           top="calc(12px + env(safe-area-inset-top, 0px))"
-          insetEnd={3}
+          insetEnd={`max({spacing.3}, ${safeArea.right})`}
           zIndex={1}
           {...controlProps}
         >
@@ -283,7 +284,14 @@ function CameraSession({
         </IconButton>
       </DialogCloseTrigger>
 
-      <Flex position="absolute" inset={0} align="center" justify="center">
+      <Flex
+        position="absolute"
+        inset={0}
+        align="center"
+        justify="center"
+        // The reason and its buttons can be taller than a phone on its side.
+        overflowY="auto"
+      >
         {viewing ? (
           <chakra.video
             ref={viewfinderRef}
@@ -323,6 +331,9 @@ function CameraSession({
             align="center"
             gap={5}
             px={6}
+            // Auto margins, so it scrolls from its top when it does not fit.
+            my="auto"
+            py={6}
             maxW="sm"
             textAlign="center"
           >
@@ -450,7 +461,7 @@ export function CameraCapture({
         bg="bg.invertedSurface"
         color="text.onInverted"
         w="100dvw"
-        h="100dvh"
+        h="screen"
         maxW="none"
         m={0}
         borderRadius={0}

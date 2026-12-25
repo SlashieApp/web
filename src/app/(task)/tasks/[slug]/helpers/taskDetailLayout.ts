@@ -10,9 +10,9 @@ export const TASK_DETAIL_DESKTOP_MAP_SPACER = 'max(6rem, 26dvh)' as const
  * Tab body fills the leftover viewport under the map hero (screen − map min-H).
  */
 export const TASK_DETAIL_TAB_BODY_MIN_H = {
-  base: `calc(100dvh - ${COMPACT_DETAIL_HERO_H.base})`,
-  md: `calc(100dvh - ${COMPACT_DETAIL_HERO_H.md})`,
-  lg: `calc(100dvh - ${TASK_DETAIL_DESKTOP_MAP_SPACER})`,
+  base: `calc({sizes.screen} - ${COMPACT_DETAIL_HERO_H.base})`,
+  md: `calc({sizes.screen} - ${COMPACT_DETAIL_HERO_H.md})`,
+  lg: `calc({sizes.screen} - ${TASK_DETAIL_DESKTOP_MAP_SPACER})`,
 } as const
 
 /**

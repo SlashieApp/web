@@ -37,6 +37,12 @@ export function lines(canvasElement: HTMLElement) {
   return { width, logo: logoLineLeft(width), menu: menuLineRight(width) }
 }
 
+/** How wide the container's content is here, logo line to menu line: 357 at 390. */
+export function containerWidth(canvasElement: HTMLElement) {
+  const { logo, menu } = lines(canvasElement)
+  return menu - logo
+}
+
 /** Left, right and width of an element, as the page lays it out. */
 export function boxOf(element: Element) {
   const { left, right, width } = element.getBoundingClientRect()

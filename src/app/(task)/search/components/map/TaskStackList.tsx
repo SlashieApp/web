@@ -6,13 +6,17 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlPressActiveCss, sdlTransitionWithPress } from '@/theme/styles'
+import { MAIN_CONTENT_ID } from '@/ui/SkipLink/mainContent'
 import { Drawer } from '@ui'
 
 import type { TaskMapStack, TaskMapTask } from '../../../components/ui/TaskMap'
 import bag from './i11n.json'
 
 const CARD_W = 288
+const CARD_MAX_H = 320
 const CARD_GAP_PX = 32
+/** The card stays this far from the edges of the window. */
+const CARD_EDGE_PX = 16
 
 type TaskStackListProps = {
   stack: TaskMapStack | null
@@ -106,7 +110,10 @@ export function TaskStackList({
   )
 }
 
-/** Desktop card above (or below, near the top) the cluster; Esc or an outside press closes it. */
+/**
+ * Desktop card on the side of the cluster with more room, never taller than
+ * that room: a long list scrolls in it. Esc or an outside press closes it.
+ */
 function StackCard({
   x,
   y,
@@ -141,9 +148,16 @@ function StackCard({
     }
   }, [onClose])
 
-  const half = CARD_W / 2 + 16
+  const half = CARD_W / 2 + CARD_EDGE_PX
   const left = Math.min(Math.max(x, half), window.innerWidth - half)
-  const above = y > 340
+  // The page's header lies over the top of the window: above the cluster the
+  // room starts where the page does.
+  const pageTop =
+    document.getElementById(MAIN_CONTENT_ID)?.getBoundingClientRect().top ?? 0
+  const roomAbove = y - pageTop
+  const roomBelow = window.innerHeight - y
+  const above = roomAbove > roomBelow
+  const room = Math.max(roomAbove, roomBelow) - CARD_GAP_PX - CARD_EDGE_PX
 
   return (
     <chakra.dialog
@@ -163,7 +177,7 @@ function StackCard({
           : `translate(-50%, ${CARD_GAP_PX}px)`
       }
       w={`${CARD_W}px`}
-      maxH="320px"
+      maxH={`${Math.min(CARD_MAX_H, room)}px`}
       overflowY="auto"
       p={2}
       bg="bg.surface"

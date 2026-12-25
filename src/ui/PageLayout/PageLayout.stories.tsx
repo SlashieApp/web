@@ -6,6 +6,7 @@ import { READABLE_COLUMN_MAX_W_CSS } from '@/theme/pageContainer'
 
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   lines,
@@ -148,13 +149,16 @@ export const ColumnTablet: Story = {
   },
 }
 
-/** Phone: the column is the container (358 at 390), the same bar with Back. */
+/** Phone: the column is the container (357 at 390), the same bar with Back. */
 export const ColumnPhone: Story = {
   ...viewportAt(390),
   play: async ({ canvasElement }) => {
     expectWindowWidth(canvasElement, 390)
     await expectColumnOnTheLine(canvasElement)
-    expectPx(boxOf(parts(canvasElement).column as HTMLElement).width, 358)
+    expectPx(
+      boxOf(parts(canvasElement).column as HTMLElement).width,
+      containerWidth(canvasElement),
+    )
     await expect(parts(canvasElement).back).toBeVisible()
   },
 }
@@ -220,7 +224,7 @@ export const WideWithRailPhone: Story = {
     expect(rail.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       block.getBoundingClientRect().bottom,
     )
-    expectPx(boxOf(rail).left, 16)
+    expectPx(boxOf(rail).left, lines(canvasElement).logo)
   },
 }
 

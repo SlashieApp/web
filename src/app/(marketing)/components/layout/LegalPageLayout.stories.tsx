@@ -7,6 +7,7 @@ import safetyBag from '@/app/(marketing)/help/safety/i11n.json'
 import privacyBag from '@/app/(marketing)/privacy/i11n.json'
 import termsBag from '@/app/(marketing)/terms/i11n.json'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
+import { fluidAt } from '@/theme/fluid'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
 import { LegalPageLayout } from './LegalPageLayout'
@@ -510,7 +511,7 @@ export const EmailLinks: Story = {
 }
 
 /**
- * Tablet: no rails below `lg`, 80px under the policy, and each row
+ * Tablet: no rails below `lg`, 93px under the policy, and each row
  * stacked, the heading over its text, in a column that is still 32em.
  */
 export const Tablet: Story = {
@@ -521,7 +522,9 @@ export const Tablet: Story = {
     await expect(getComputedStyle(rails).display).toBe('none')
     await expect(rules).toHaveLength(1)
     await expect(getComputedStyle(policy).paddingTop).toBe('0px')
-    await expect(getComputedStyle(policy).paddingBottom).toBe('80px')
+    await expect(
+      Number.parseFloat(getComputedStyle(policy).paddingBottom),
+    ).toBeCloseTo(fluidAt(56, 128, window.innerWidth), 1)
     for (const row of rows) {
       const heading = within(row).getByRole('heading', { level: 2 })
       const first = row.querySelector('p') as HTMLElement

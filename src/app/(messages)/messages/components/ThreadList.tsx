@@ -21,6 +21,7 @@ import { useMessages } from '@/app/(messages)/messages/context/MessagesProvider'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { SHORT_MQ } from '@/theme/breakpoints'
 import { sdlFigure, sdlMotion } from '@/theme/styles'
 import {
   Avatar,
@@ -34,6 +35,7 @@ import {
 
 import { useInboxSearch } from '../context/InboxSearchProvider'
 import { formatMessageTime, threadPreviewText } from '../helpers/messagesFormat'
+import { rowPx } from '../helpers/messagesFrame'
 import { INBOX_FILTERS, filterThreads } from '../helpers/messagesInbox'
 import { threadTitle } from '../helpers/messagesThread'
 import bag from '../i11n.json'
@@ -41,13 +43,19 @@ import { INBOX_VIEWS, getInboxView } from '../views'
 
 type Copy = (typeof bag)['en']
 
+/** Side padding of everything in the inbox. */
+const INBOX_PX = rowPx(4)
+
 /**
  * A row's fill (FE-621): rounded, and inset from the row's edges, so the
  * words keep 10px inside it. Hover and press draw it on the row itself. The
  * selected row's fill is one shape that slides between rows
  * (`SelectedRowFill`); a row draws its own only until that shape is placed.
  */
-const ROW_FILL_INSET_X = 6
+const ROW_FILL_INSET_X = {
+  base: `calc(${INBOX_PX.base} - 10px)`,
+  lg: '6px',
+} as const
 const ROW_FILL_INSET_Y = 4
 
 function ThreadRow({
@@ -77,7 +85,7 @@ function ThreadRow({
       data-thread-row=""
       display="flex"
       gap={3}
-      px={4}
+      px={INBOX_PX}
       py={3}
       position="relative"
       isolation="isolate"
@@ -87,7 +95,7 @@ function ThreadRow({
       _before={{
         content: '""',
         position: 'absolute',
-        insetInline: `${ROW_FILL_INSET_X}px`,
+        insetInline: ROW_FILL_INSET_X,
         insetBlock: `${ROW_FILL_INSET_Y}px`,
         zIndex: -1,
         borderRadius: 'md',
@@ -108,21 +116,21 @@ function ThreadRow({
       />
       <Stack gap={0.5} minW={0} flex={1}>
         <HStack justify="space-between" gap={2}>
-          <Text fontWeight={unread ? 600 : 500} fontSize="sm" lineClamp={1}>
+          <Text fontWeight={unread ? 600 : 500} fontSize="sm" truncate>
             {threadTitle(thread, t)}
           </Text>
           <Text fontSize="xs" color="text.muted" flexShrink={0}>
             {formatMessageTime(last?.createdAt ?? thread.updatedAt, locale, t)}
           </Text>
         </HStack>
-        <Text fontSize="xs" color="text.muted" lineClamp={1}>
+        <Text fontSize="xs" color="text.muted" truncate>
           {system ? t.systemSubtitle : (thread.task?.title ?? thread.title)}
         </Text>
         <HStack justify="space-between" gap={2}>
           <Text
             fontSize="sm"
             color={unread ? 'text.default' : 'text.muted'}
-            lineClamp={1}
+            truncate
           >
             {mine ? `${t.you}: ${preview}` : preview}
           </Text>
@@ -210,7 +218,7 @@ function SelectedRowFill({
       data-selected-row-fill=""
       position="absolute"
       top={0}
-      insetInline={`${ROW_FILL_INSET_X}px`}
+      insetInline={ROW_FILL_INSET_X}
       h={`${box.height - ROW_FILL_INSET_Y * 2 - 1}px`}
       borderRadius="md"
       bg="bg.subtle"
@@ -341,7 +349,7 @@ function InboxSkeleton({ label }: { label: string }) {
         <HStack
           key={row}
           gap={3}
-          px={4}
+          px={INBOX_PX}
           py={3}
           borderBottomWidth="1px"
           borderColor="border.default"
@@ -392,7 +400,7 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
     <>
       <Stack
         gap={3}
-        px={4}
+        px={INBOX_PX}
         py={4}
         borderBottomWidth="1px"
         borderColor="border.default"
@@ -402,25 +410,33 @@ export function ThreadList({ selectedId }: { selectedId: string | null }) {
         </Heading>
         {search ? <InboxSearch t={t} /> : null}
       </Stack>
-      <Box flex={1} minH={0} overflowY="auto">
+      <Box
+        flex={1}
+        minH={0}
+        overflowY="auto"
+        // In a short window the pane scrolls, not the rows (`MessagesScreen`).
+        css={{
+          [`@media ${SHORT_MQ}`]: { flex: 'none', overflow: 'visible' },
+        }}
+      >
         {body === 'skeleton' ? (
           <InboxSkeleton label={t.loading} />
         ) : body === 'error' ? (
-          <Stack px={4} py={6} gap={3} align="flex-start" role="alert">
+          <Stack px={INBOX_PX} py={6} gap={3} align="flex-start" role="alert">
             <Text fontSize="sm">{t.loadError}</Text>
             <Button size="sm" variant="secondary" onClick={refetchThreads}>
               {t.retry}
             </Button>
           </Stack>
         ) : body === 'empty' ? (
-          <Stack px={4} py={8} gap={1}>
+          <Stack px={INBOX_PX} py={8} gap={1}>
             <Text fontWeight={500}>{t.emptyTitle}</Text>
             <Text fontSize="sm" color="text.muted">
               {t.emptyBody}
             </Text>
           </Stack>
         ) : body === 'noMatches' ? (
-          <Stack px={4} py={8} gap={3} align="flex-start">
+          <Stack px={INBOX_PX} py={8} gap={3} align="flex-start">
             <Text as="output" display="block" fontWeight={500}>
               {t.inbox.noMatchTitle}
             </Text>

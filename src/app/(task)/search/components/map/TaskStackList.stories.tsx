@@ -1,10 +1,14 @@
+import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { type ReactNode, useState } from 'react'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
 import { phone390 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
 import { openDrawer } from '@/ui/Drawer/drawerSpacing.testing'
 import { expectFirstRowUnderTitle } from '@/ui/Dropdown/menuSpacing.testing'
 import { gapBelow } from '@/ui/FormField/formGap.testing'
+import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import { MAIN_CONTENT_ID } from '@/ui/SkipLink/mainContent'
 
 import type { TaskMapTask } from '../../../components/ui/TaskMap'
 import { TaskStackList } from './TaskStackList'
@@ -88,6 +92,54 @@ export const DesktopBelowCluster: Story = {
 /** Desktop, cluster at the left edge: the card stays inside the window. */
 export const DesktopNearEdge: Story = {
   args: { stack: { taskIds: ['t1', 't2', 't3'], x: 24, y: 420 } },
+}
+
+/** More tasks than the card has room for. */
+const manyTasks: TaskMapTask[] = Array.from({ length: 8 }, (_, i) => ({
+  id: `many-${i}`,
+  title: `Task ${i + 1} at the same address`,
+  priceLabel: `£${40 + i * 15}`,
+  location: 'Bushey',
+}))
+
+/** The page under the app's header (66 tall). The card opens once it is there, as in the app. */
+function PageUnderHeader({ children }: { children: ReactNode }) {
+  const [page, setPage] = useState<HTMLElement | null>(null)
+  return (
+    <Box pt="66px">
+      <main id={MAIN_CONTENT_ID} ref={setPage}>
+        {page ? children : null}
+      </main>
+    </Box>
+  )
+}
+
+/**
+ * A low laptop window with the cluster just under its middle: the card takes
+ * the room between the header and the cluster, and scrolls to its last row.
+ */
+export const DesktopLowWindow: Story = {
+  ...viewportAt(1024, 600),
+  args: {
+    tasks: manyTasks,
+    stack: { taskIds: manyTasks.map((task) => task.id), x: 700, y: 340 },
+  },
+  decorators: [
+    (Story) => (
+      <PageUnderHeader>
+        <Story />
+      </PageUnderHeader>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const card = await within(canvasElement).findByRole('dialog')
+    const { top, bottom } = card.getBoundingClientRect()
+    expect(top).toBeGreaterThanOrEqual(66)
+    expect(bottom).toBeLessThan(340)
+    card.scrollTop = card.scrollHeight
+    const last = within(card).getByRole('button', { name: /Task 8/ })
+    expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom)
+  },
 }
 
 /** Phone: the same list as a bottom sheet, with the task titles starting on the sheet title's left edge. */

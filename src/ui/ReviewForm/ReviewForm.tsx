@@ -75,6 +75,7 @@ function ReviewFormFields({
       onOpenChange={onOpenChange}
       title={title}
       size="md"
+      sheetOnPhones
       cancelLabel={locked ? t.close : t.cancel}
       submitLabel={locked ? undefined : mode === 'edit' ? t.save : t.submit}
       submitLoading={submitting}

@@ -9,6 +9,7 @@ import { useUserStore } from '@/app/(auth)/store/user'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import {
   boxOf,
+  containerWidth,
   expectPx,
   expectWindowWidth,
   viewportAt,
@@ -159,7 +160,7 @@ export const RetrySucceeds: Story = {
 }
 
 /**
- * Phone width: the card is the container (358 at 390), and the "Turn it back
+ * Phone width: the card is the container (357 at 390), and the "Turn it back
  * on" link wraps inside it instead of pushing the page sideways.
  */
 export const Mobile: Story = {
@@ -171,7 +172,7 @@ export const Mobile: Story = {
     ).closest('section') as HTMLElement
     expectWindowWidth(canvasElement, 390)
     expectCentredCardBox(canvasElement, card, 'card', { page: true })
-    expectPx(boxOf(card).width, 358)
+    expectPx(boxOf(card).width, containerWidth(canvasElement))
     const link = canvas.getByRole('link', { name: /Account settings/ })
     expect(boxOf(link).right).toBeLessThanOrEqual(boxOf(card).right)
     const root = canvasElement.ownerDocument.documentElement

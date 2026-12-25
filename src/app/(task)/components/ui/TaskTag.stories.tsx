@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { gapBelow } from '@/ui/FormField/formGap.testing'
+
 import { browseDatePresetRange } from '../../helpers/taskBrowseHelpers'
 import { withTaskBrowseStory } from '../../helpers/taskBrowseStoryDecorator'
 import { TaskTag } from './TaskTag'
@@ -50,6 +52,20 @@ export const AllFilters: Story = {
     await canvas.findByRole('button', { name: 'Remove This week filter' })
     // The budget applies after the typing pause.
     await canvas.findByRole('button', { name: 'Remove £50 – £200 filter' })
+  },
+}
+
+/** A small phone: the chips wrap, and the rows are 12 apart so a finger hits the right one. */
+export const WrappedRows: Story = {
+  ...AllFilters,
+  globals: { viewport: { value: 'mobile1' } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const budget = await canvas.findByRole('button', {
+      name: 'Remove £50 – £200 filter',
+    })
+    const search = canvas.getByRole('button', { name: /chandelier/ })
+    await expect(gapBelow(search, budget)).toBe(12)
   },
 }
 

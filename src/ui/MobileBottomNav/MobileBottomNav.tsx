@@ -27,6 +27,7 @@ import { useMessagesOptional } from '@/app/(messages)/messages/context/MessagesP
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { WHILE_TYPING } from '@/theme/safeArea'
 import {
   sdlElevation,
   sdlFigure,
@@ -208,6 +209,8 @@ export function MobileBottomNav() {
       zIndex={10}
       pointerEvents="none"
       overflowX="clip"
+      // Leaves the little a keyboard leaves to the page.
+      css={{ [WHILE_TYPING]: { display: 'none' } }}
     >
       <MobileBottomNavFade />
       <Box px={2} minW={0} overflow="visible">

@@ -40,7 +40,8 @@ import taskBag from '@/app/(task)/tasks/[slug]/i11n.json'
 import { TASK_DETAIL_VIEWS } from '@/app/(task)/tasks/[slug]/views'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
-import { sdlFigure, sdlFocusRing } from '@/theme/styles'
+import { TOUCH_MQ } from '@/theme/breakpoints'
+import { minHitArea, sdlFigure, sdlFocusRing } from '@/theme/styles'
 import { formatOrderAgreedPrice } from '@/utils/orderHelpers'
 import { formatTimeSlotLabel } from '@/utils/timeSlots'
 import { Avatar, Button, Drawer } from '@ui'
@@ -147,8 +148,10 @@ const PIN_BAND_BUTTON = {
   cursor: 'pointer',
   css: {
     touchAction: 'manipulation',
-    '&:hover': { bg: 'bg.subtle' },
+    _hover: { bg: 'bg.subtle' },
     '&:focus-visible': { ...sdlFocusRing, outlineOffset: '-2px' },
+    // The band is 38 tall in a short thread.
+    [`@media ${TOUCH_MQ}`]: { minHeight: `${minHitArea}px` },
   },
 } as const
 
@@ -163,14 +166,13 @@ const PIN_BAND_BUTTON = {
 export function ThreadBookingPin({
   attention,
   pill,
-  px,
-  py,
+  padding,
 }: {
   attention: ThreadFieldsFragment['attention']
   /** The task's status pill (Booked), from the pin. */
   pill: ReactNode
-  px: BoxProps['px']
-  py: BoxProps['py']
+  /** The band's padding, from the pin. */
+  padding: Pick<BoxProps, 'px' | 'py' | 'css'>
 }) {
   const t = useI11n(bag)
   const sheet = useThreadSheet()
@@ -207,7 +209,7 @@ export function ThreadBookingPin({
   )
   if (!sheet) {
     return (
-      <Box data-thread-booking="" px={px} py={py}>
+      <Box data-thread-booking="" {...padding}>
         {row}
       </Box>
     )
@@ -220,8 +222,8 @@ export function ThreadBookingPin({
       aria-label={label}
       onClick={() => sheet.open({ kind: 'booking' })}
       {...PIN_BAND_BUTTON}
-      px={px}
-      py={py}
+      {...padding}
+      css={[PIN_BAND_BUTTON.css, padding.css]}
     >
       {row}
     </CardButton>
@@ -364,7 +366,8 @@ function BookingSheetBody({
             lineHeight="20px"
             fontWeight={500}
             letterSpacing="-0.01em"
-            truncate
+            lineClamp={2}
+            overflowWrap="anywhere"
             maxW="full"
           >
             {summary.name}

@@ -21,6 +21,10 @@ type Story = StoryObj<typeof meta>
 /** Off: flipping it reports the new value. */
 export const Off: Story = {
   play: async ({ args, canvasElement }) => {
+    // The touch tap area hangs off the switch: it must be a positioned label,
+    // so a tap on that area toggles it.
+    const root = canvasElement.querySelector('label') as HTMLElement
+    await expect(getComputedStyle(root).position).toBe('relative')
     await userEvent.click(
       within(canvasElement).getByRole('checkbox', {
         name: 'Product news by email',

@@ -8,9 +8,12 @@ import {
   lightSemanticColors,
   system,
 } from './chakraSystem'
+import { fluid } from './fluid'
 import {
   sdlCard,
   sdlCardSurface,
+  sdlDialogFromFoot,
+  sdlDialogMotion,
   sdlElevation,
   sdlFonts,
   sdlTextAa,
@@ -396,11 +399,29 @@ describe('type scale', () => {
     }
   })
 
-  it('shrinks the largest display to 44/46 on a phone, and caps the eyebrow', () => {
-    expect(sdlTypeScale['display-2xl'].phone).toEqual({
-      fontSize: '44px',
-      lineHeight: '46px',
+  it('grows the hero, the headline and the page title with the window, and nothing else', () => {
+    const phones = Object.fromEntries(
+      Object.entries(sdlTypeScale).flatMap(([role, step]) =>
+        'phone' in step
+          ? [[role, `${step.phone.fontSize} ${step.phone.lineHeight}`]]
+          : [],
+      ),
+    )
+    expect(phones).toEqual({
+      'display-2xl': '44px 46px',
+      'display-lg': '34px 41px',
+      'heading-xl': '28px 34px',
     })
+    expect(system.css({ textStyle: 'heading-xl' })).toMatchObject({
+      fontSize: fluid(28, 34),
+      lineHeight: fluid(34, 41),
+    })
+    // The title of a form or a step, and a name: the same, as size tokens.
+    expect(system.token('fontSizes.2xl-3xl')).toBe(fluid(24, 28))
+    expect(system.token('fontSizes.xl-2xl')).toBe(fluid(20, 24))
+  })
+
+  it('caps the eyebrow', () => {
     expect(sdlTypeScale.eyebrow.textTransform).toBe('uppercase')
   })
 
@@ -439,6 +460,32 @@ describe('type scale', () => {
         letterSpacing,
       )
     }
+  })
+})
+
+describe('input and screen (FE-737)', () => {
+  it('answers a hover only with a mouse or trackpad, never after a tap', () => {
+    const hovered =
+      ':is(:hover, [data-hover]):not(:disabled, [data-disabled])' as const
+    expect(
+      system.css({ _hover: { opacity: 1 }, _groupHover: { opacity: 0.5 } }),
+    ).toEqual({
+      '@media (hover: hover) and (pointer: fine)': {
+        [`&${hovered}`]: { opacity: 1 },
+        [`.group${hovered} &`]: { opacity: 0.5 },
+      },
+    })
+  })
+
+  it('has one screen height: 100dvh, or 100vh in a browser without it', () => {
+    expect(system.css({ minH: 'screen' })).toEqual({
+      minHeight: 'var(--chakra-sizes-screen)',
+    })
+    const css = JSON.stringify(system.getTokenCss())
+    expect(css).toContain('"--chakra-sizes-screen":"100vh"')
+    expect(css).toMatch(
+      /"@supports \(height: 100dvh\)":\{[^{]*\{"--chakra-sizes-screen":"100dvh"\}/,
+    )
   })
 })
 
@@ -709,6 +756,35 @@ describe('neutral hover and press tints (FE-469 D3)', () => {
     expect(nav).toContain("active ? 'text.default' : 'text.subtle'")
     expect(nav).not.toMatch(/status\.success\.(fg|soft)/)
     expect(nav).not.toContain("'text.muted'")
+  })
+})
+
+describe('a dialog arrives and leaves', () => {
+  const keyframes = system._config.theme?.keyframes ?? {}
+
+  it('by keyframes the theme has', () => {
+    const styles = JSON.stringify(sdlDialogMotion)
+    const names = [...styles.matchAll(/"animation":"([\w-]+) /g)].map(
+      (match) => match[1],
+    )
+    expect(names).toHaveLength(4)
+    for (const name of names) {
+      expect(Object.keys(keyframes[name] ?? {}), name).not.toHaveLength(0)
+    }
+    // Chakra empties keyframes that are written in a component's styles.
+    expect(styles).not.toContain('@keyframes')
+  })
+
+  it('on the foot of a phone as anywhere, from another place', () => {
+    // A name of its own would play again when the window crosses the width.
+    const frames = JSON.stringify([
+      keyframes['sdl-dialog-in'],
+      keyframes['sdl-dialog-out'],
+    ])
+    for (const name of Object.keys(sdlDialogFromFoot)) {
+      expect(name).toMatch(/^--dialog-/)
+      expect(frames).toContain(`var(${name}, `)
+    }
   })
 })
 

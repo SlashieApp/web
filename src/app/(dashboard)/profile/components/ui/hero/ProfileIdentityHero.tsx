@@ -1,6 +1,6 @@
 'use client'
 
-import { HStack, Heading, Stack, Text } from '@chakra-ui/react'
+import { Box, HStack, Heading, Stack, Text } from '@chakra-ui/react'
 import { LuCalendarDays, LuCamera, LuExternalLink } from 'react-icons/lu'
 
 import { MeAvatar } from '@/app/(auth)/components/ui/MeAvatar'
@@ -42,84 +42,101 @@ export function ProfileIdentityHero({
   const joined = joinMonthYear(me.createdAt, dateLocale)
 
   return (
-    <Card layout="section" framed p={{ base: 4, md: 5 }} bg="bg.subtle">
-      <HStack
-        gap={4}
-        align="center"
-        justify="space-between"
-        flexWrap="wrap"
-        rowGap={4}
-      >
-        <HStack gap={4} align="center" minW={0}>
-          <Stack position="relative" flexShrink={0}>
-            <MeAvatar size="xl" name={name} fallback="initials" />
-            {readOnly ? null : (
-              <IconButton
-                type="button"
-                variant="outline"
-                aria-label={t.editPhoto}
-                position="absolute"
-                right="-6px"
-                bottom="-6px"
-                borderRadius="full"
-                bg="bg.surface"
-                onClick={onEditPhoto}
+    // The wrapper is what the photo and name ask for their width.
+    <Box containerType="inline-size">
+      <Card layout="section" framed p={{ base: 4, md: 5 }} bg="bg.subtle">
+        <HStack
+          gap={4}
+          align="center"
+          justify="space-between"
+          flexWrap="wrap"
+          rowGap={4}
+        >
+          {/* Photo above the name in a narrow card, so a long surname has the
+              whole line; beside it from 21rem. */}
+          <HStack
+            gap={4}
+            align="flex-start"
+            flexDirection="column"
+            minW={0}
+            css={{
+              '@container (width >= 21rem)': {
+                flexDirection: 'row',
+                alignItems: 'center',
+              },
+            }}
+          >
+            <Stack position="relative" flexShrink={0}>
+              <MeAvatar size="xl" name={name} fallback="initials" />
+              {readOnly ? null : (
+                <IconButton
+                  type="button"
+                  variant="outline"
+                  aria-label={t.editPhoto}
+                  position="absolute"
+                  right="-6px"
+                  bottom="-6px"
+                  borderRadius="full"
+                  bg="bg.surface"
+                  onClick={onEditPhoto}
+                >
+                  <LuCamera size={16} aria-hidden />
+                </IconButton>
+              )}
+            </Stack>
+            <Stack gap={1} minW={0} maxW="100%">
+              <Heading
+                as="h2"
+                overflowWrap="anywhere"
+                fontSize="xl-2xl"
+                letterSpacing={{ base: '-0.015em', md: '-0.02em' }}
               >
-                <LuCamera size={16} aria-hidden />
-              </IconButton>
-            )}
-          </Stack>
-          <Stack gap={1} minW={0}>
-            <Heading
-              as="h2"
-              fontSize={{ base: 'xl', md: '2xl' }}
-              letterSpacing={{ base: '-0.015em', md: '-0.02em' }}
-            >
-              {name}
-            </Heading>
-            <HStack gap={2} flexWrap="wrap" color="text.muted">
-              {joined ? (
-                <HStack gap={1.5}>
-                  <LuCalendarDays size={14} aria-hidden />
-                  <Text fontSize="xs">
-                    {formatMessage(t.joined, { date: joined })}
-                  </Text>
-                </HStack>
-              ) : null}
-              <Badge variant={config.badge.tone} dot shape="pill">
-                {copy.badge[config.badge.label]}
-              </Badge>
-            </HStack>
-          </Stack>
-        </HStack>
+                {name}
+              </Heading>
+              <HStack gap={2} flexWrap="wrap" color="text.muted">
+                {joined ? (
+                  <HStack gap={1.5}>
+                    <LuCalendarDays size={14} aria-hidden />
+                    <Text fontSize="xs">
+                      {formatMessage(t.joined, { date: joined })}
+                    </Text>
+                  </HStack>
+                ) : null}
+                <Badge variant={config.badge.tone} dot shape="pill">
+                  {copy.badge[config.badge.label]}
+                </Badge>
+              </HStack>
+            </Stack>
+          </HStack>
 
-        <HStack gap={2} flexWrap="wrap">
-          {readOnly ? null : (
-            <Button
-              type="button"
-              size="sm"
-              minH="44px"
-              variant="ghost"
-              onClick={onEditDetails}
-            >
-              {t.editDetails}
-            </Button>
-          )}
-          {config.publicLink ? (
-            <Button asChild size="sm" minH="44px" variant="secondary">
-              <Link
-                href={publicProfilePath(me.id)}
-                _hover={{ textDecoration: 'none' }}
+          <HStack gap={2} flexWrap="wrap">
+            {readOnly ? null : (
+              <Button
+                type="button"
+                size="sm"
+                minH="44px"
+                variant="ghost"
+                onClick={onEditDetails}
               >
-                {config.publicLink === 'preview'
-                  ? t.previewPublicProfile
-                  : t.viewPublicProfile}
-                <LuExternalLink size={14} aria-hidden />
-              </Link>
-            </Button>
-          ) : null}
+                {t.editDetails}
+              </Button>
+            )}
+            {config.publicLink ? (
+              <Button asChild size="sm" minH="44px" variant="secondary">
+                <Link
+                  href={publicProfilePath(me.id)}
+                  _hover={{ textDecoration: 'none' }}
+                >
+                  {config.publicLink === 'preview'
+                    ? t.previewPublicProfile
+                    : t.viewPublicProfile}
+                  <LuExternalLink size={14} aria-hidden />
+                </Link>
+              </Button>
+            ) : null}
+          </HStack>
         </HStack>
-      </HStack>
-    </Card>
+      </Card>
+    </Box>
   )
 }

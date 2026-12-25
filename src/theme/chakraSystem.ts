@@ -7,9 +7,11 @@ import {
   mergeConfigs,
 } from '@chakra-ui/react'
 
-import { chakraBreakpoints } from './breakpoints'
+import { HOVER_MQ, chakraBreakpoints } from './breakpoints'
+import { fluid } from './fluid'
 import {
   PAGE_CONTAINER_MAX_W_CSS,
+  PAGE_GUTTER_CSS,
   PAGE_GUTTER_X,
   READABLE_COLUMN_MAX_W_CSS,
   STATUS_CARD_MAX_W_CSS,
@@ -39,12 +41,16 @@ import {
  * Every green fill pairs with `text.onGreen` (#0A1512 ink) in BOTH modes.
  */
 
+/** `fluid` for the type scale's px strings. */
+const fluidPx = (phone: string, full: string) =>
+  fluid(Number.parseFloat(phone), Number.parseFloat(full))
+
 /**
  * SDL type roles exposed as Chakra `textStyles`, so components can write
  * `textStyle="heading-md"` instead of re-deriving size/line-height/weight.
  * Generated from the single `sdlTypeScale` source; the font family is assigned by
  * role prefix (display/heading -> display face, mono -> mono, else -> body).
- * A role with a `phone` size takes it below `md`.
+ * A role with a `phone` size grows from it as the window widens (`fluid`).
  */
 const sdlTextStyles = Object.fromEntries(
   Object.entries(sdlTypeScale).map(([role, step]) => {
@@ -64,10 +70,10 @@ const sdlTextStyles = Object.fromEntries(
         value: {
           fontFamily,
           fontSize: phone
-            ? { base: phone.fontSize, md: step.fontSize }
+            ? fluidPx(phone.fontSize, step.fontSize)
             : step.fontSize,
           lineHeight: phone
-            ? { base: phone.lineHeight, md: step.lineHeight }
+            ? fluidPx(phone.lineHeight, step.lineHeight)
             : step.lineHeight,
           fontWeight: `${step.fontWeight}`,
           letterSpacing: step.letterSpacing,
@@ -112,7 +118,30 @@ const sdlHeadingSizes = {
   '7xl': { textStyle: '7xl', letterSpacing: '-0.035em' },
 } as const
 
+/** What Chakra counts as hovered. */
+const HOVERED =
+  ':is(:hover, [data-hover]):not(:disabled, [data-disabled])' as const
+
+/**
+ * `minH="screen"`: the window without the browser's own bars, which on a phone
+ * come and go. A browser with no `dvh` gets 100vh, which starts under them.
+ */
+const screenSize = {
+  screen: { value: { base: '100vh', _supportsDvh: '100dvh' } },
+}
+
 const sharedTheme = {
+  conditions: {
+    /**
+     * A hover only counts with a mouse or trackpad (FE-737). On a finger the
+     * style stays on whatever was tapped last. Chakra checks half of this for
+     * `_hover` and none of it for `_groupHover`.
+     */
+    hover: [`@media ${HOVER_MQ}`, `&${HOVERED}`],
+    groupHover: [`@media ${HOVER_MQ}`, `.group${HOVERED} &`],
+    /** For the `screen` size below. */
+    supportsDvh: '@supports (height: 100dvh)',
+  },
   theme: {
     breakpoints: chakraBreakpoints,
     tokens: {
@@ -187,6 +216,11 @@ const sharedTheme = {
         '3xl': { value: '28px' },
         '4xl': { value: '36px' },
         '5xl': { value: '48px' },
+        // Titles that grow with the window, from the first size on a phone to
+        // the second at 1280 (`fluid`): a form, a step and a public profile
+        // (24 to 28), a name and an empty state (20 to 24).
+        'xl-2xl': { value: fluid(20, 24) },
+        '2xl-3xl': { value: fluid(24, 28) },
       },
       radii: {
         sm: { value: '6px' },
@@ -199,6 +233,8 @@ const sharedTheme = {
       spacing: {
         /** Form gaps (FE-481): `gap="form.fieldGap"`. Generated from `formSpace`. */
         form: sdlFormGaps,
+        /** The page gutter, 16 to 32: `px="pageGutter"`, `mx="-pageGutter"` (R1). */
+        [PAGE_GUTTER_X]: { value: PAGE_GUTTER_CSS },
       },
       sizes: {
         /** Page column — default `<Container>` max width (worker detail). */
@@ -276,6 +312,26 @@ const sharedTheme = {
       'message-in': {
         from: { opacity: '0', transform: 'translateY(4px)' },
         to: { opacity: '1', transform: 'translateY(0)' },
+      },
+      /**
+       * A dialog arriving and leaving (`sdlDialogMotion`, which has the times
+       * and the reduced motion). The variables are for a dialog that comes from
+       * the foot of the screen (`sdlDialogFromFoot`).
+       */
+      'sdl-dialog-in': {
+        from: {
+          opacity: 'var(--dialog-from-opacity, 0)',
+          transform: 'var(--dialog-from, translateY(8px) scale(0.98))',
+        },
+        '20%': { opacity: '1' },
+        to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+      },
+      'sdl-dialog-out': {
+        from: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        to: {
+          opacity: 'var(--dialog-to-opacity, 0)',
+          transform: 'var(--dialog-to, translateY(4px) scale(0.99))',
+        },
       },
       /**
        * A success moment's block settling in (Task posted; Ryan 22 Nov): it
@@ -585,7 +641,7 @@ export const lightConfig = defineConfig({
   ...sharedTheme,
   theme: {
     ...sharedTheme.theme,
-    semanticTokens: { colors: lightSemanticColors },
+    semanticTokens: { colors: lightSemanticColors, sizes: screenSize },
   },
 })
 
@@ -593,7 +649,7 @@ export const darkConfig = defineConfig({
   ...sharedTheme,
   theme: {
     ...sharedTheme.theme,
-    semanticTokens: { colors: darkSemanticColors },
+    semanticTokens: { colors: darkSemanticColors, sizes: screenSize },
   },
 })
 

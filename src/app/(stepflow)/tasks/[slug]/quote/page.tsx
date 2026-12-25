@@ -75,7 +75,7 @@ export default async function TaskQuotePage({
 
   return (
     <TaskDetailProvider taskId={slug} initialTask={task}>
-      <Box minH="100dvh" display="flex" flexDirection="column">
+      <Box minH="screen" display="flex" flexDirection="column">
         <TaskQuoteFlow />
       </Box>
     </TaskDetailProvider>

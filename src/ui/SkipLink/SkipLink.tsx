@@ -3,6 +3,7 @@
 import { chakra } from '@chakra-ui/react'
 
 import { useI11n } from '@/i18n/useI11n'
+import { safeArea } from '@/theme/safeArea'
 
 import bag from './i11n.json'
 import { MAIN_CONTENT_ID } from './mainContent'
@@ -21,7 +22,7 @@ export function SkipLink() {
       href={`#${MAIN_CONTENT_ID}`}
       position="absolute"
       top={2}
-      left={2}
+      left={`max({spacing.2}, ${safeArea.left})`}
       zIndex={100}
       px={4}
       py={2}

@@ -107,6 +107,7 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
       title={changing ? inv.formTitleChange : inv.formTitle}
       description={formatMessage(atLimit ? inv.limit : inv.formIntro, { name })}
       size="md"
+      sheetOnPhones
       cancelLabel={inv.keep}
       submitLabel={changing ? inv.submitChange : inv.submit}
       submitDisabled={atLimit}
@@ -154,6 +155,8 @@ export function SendInvoiceDialog({ open, onOpenChange }: DialogProps) {
               value: method,
               label: payment.method[method],
             }))}
+            // The dialog is 27rem inside: three across, one column on a phone.
+            columns={{ base: 1, wider: [{ from: '26rem', columns: 3 }] }}
             onChange={(paymentMethods) =>
               setDraft({
                 ...value,
@@ -245,6 +248,7 @@ export function DisputeInvoiceDialog({ open, onOpenChange }: DialogProps) {
       title={inv.disputeTitle}
       description={formatMessage(inv.disputeBody, { name })}
       size="md"
+      sheetOnPhones
       cancelLabel={inv.keep}
       submitLabel={inv.dispute}
       submitVariant="danger"

@@ -10,7 +10,7 @@ import {
   SectionHead,
   StepNumber,
 } from '@/app/(marketing)/components/layout/MarketingFrame'
-import { BREAKPOINT_PX } from '@/theme/breakpoints'
+import { PHONE_MQ } from '@/theme/breakpoints'
 
 import { DockedPhone, phoneLabel } from '../phone/PhoneDemo'
 import { PHONE_CROP_H, PHONE_DOCK_EXTRA } from '../phone/PhoneFrame'
@@ -29,16 +29,18 @@ import { setRailOnScreen, setStoryStage } from './storyState'
 import { type StepStage, stepDomId } from './storySteps'
 
 /**
- * The sideways story runs on phones (below `md`), unless the visitor asks for
- * reduced motion: then, as on a tablet, each step keeps its own phone in one
- * column (`LandingStory`). A tablet's screen is too wide for one card and too
- * tall for one phone: the rail left a band of white between them.
+ * The sideways story runs on phones held upright (below `md`, 30em tall or
+ * more), unless the visitor asks for reduced motion: then, as on a tablet,
+ * each step keeps its own phone in one column (`LandingStory`). A tablet's
+ * screen is too wide for one card and too tall for one phone: the rail left a
+ * band of white between them. A phone on its side has no room for the pinned
+ * card and the phone under it (FE-737).
  */
-const RAIL_WIDTH_QUERY = `(max-width: ${BREAKPOINT_PX.md - 1}px)`
+const RAIL_QUERY = `${PHONE_MQ} and (height >= 30em)`
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
 function subscribeRail(onChange: () => void) {
-  const queries = [RAIL_WIDTH_QUERY, REDUCED_MOTION_QUERY].map((query) =>
+  const queries = [RAIL_QUERY, REDUCED_MOTION_QUERY].map((query) =>
     window.matchMedia(query),
   )
   for (const query of queries) query.addEventListener('change', onChange)
@@ -48,7 +50,7 @@ function subscribeRail(onChange: () => void) {
 }
 
 const railSnapshot = () =>
-  window.matchMedia(RAIL_WIDTH_QUERY).matches &&
+  window.matchMedia(RAIL_QUERY).matches &&
   !window.matchMedia(REDUCED_MOTION_QUERY).matches
 
 /**

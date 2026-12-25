@@ -1,5 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react'
 
+import { COMPACT_MQ, SHORT_MQ } from '@/theme/breakpoints'
+import { safeArea } from '@/theme/safeArea'
 import { sdlMotion } from '@/theme/styles'
 import { BRAND_WAVE_EDGE_PX } from '@ui'
 
@@ -8,11 +10,39 @@ import { BRAND_WAVE_EDGE_PX } from '@ui'
  * third on Log in, a quarter on Sign up); in the desktop frame it is fixed,
  * so the card never stretches. Each floor fits the logo or Back row, the
  * title, a two-line subtitle and the clear strip over the sheet's curve
- * (FE-668).
+ * (FE-668). Below `lg` the wave fills the screen, so the header is also taller
+ * by what a phone keeps at the top (its notch or island).
  */
+const belowNotch = (height: string) => `calc(${height} + ${safeArea.top})`
+
 const HEADER = {
-  login: { base: 'clamp(224px, 32dvh, 280px)', lg: '252px' },
-  register: { base: 'clamp(196px, 24dvh, 224px)', lg: '212px' },
+  login: { base: belowNotch('clamp(224px, 32dvh, 280px)'), lg: '252px' },
+  register: { base: belowNotch('clamp(196px, 24dvh, 224px)'), lg: '212px' },
+} as const
+
+/**
+ * Log in on a short window (a phone held sideways): the logo row 64, a gap 8,
+ * the title and one line of subtitle about 60, and the 48 clear strip. It
+ * leaves more of the form on screen.
+ */
+const SHORT_LOGIN_HEADER = belowNotch('180px')
+/** The logo or Back row and 8 under it: the title never gets closer. */
+const UNDER_LOGO = belowNotch('72px')
+const UNDER_BACK = belowNotch('64px')
+
+/**
+ * The column the other auth pages have (the status card's width), centred on a
+ * wide phone or a tablet. In the `lg` frame the content is narrower already.
+ */
+const COLUMN = { maxW: '28rem', w: 'full', mx: 'auto' } as const
+
+/**
+ * Side padding below `lg`: the usual 24, or the notch of a phone held sideways
+ * when that is wider. The framed card from `lg` is clear of it.
+ */
+const SIDE_PADDING = {
+  paddingLeft: { base: `max(1.5rem, ${safeArea.left})`, lg: '{spacing.8}' },
+  paddingRight: { base: `max(1.5rem, ${safeArea.right})`, lg: '{spacing.8}' },
 } as const
 
 /**
@@ -68,6 +98,11 @@ const reducedMotion = {
     { animation: `fade-in ${sdlMotion.duration.base} linear` },
 }
 
+// Typed as one fixed key: a built-up `string` key would loosen the type of the
+// whole sheet.
+const shortWindowQuery =
+  `@media ${COMPACT_MQ} and ${SHORT_MQ}` as '@media short'
+
 /**
  * Log in and Sign up's shell (FE-664), keyed on the frame's data attributes:
  * `data-phase` (`splash` until the session is known, then `open`) and
@@ -91,11 +126,18 @@ export const authWaveFrameCss: SystemStyleObject = {
     flexDirection: 'column',
     justifyContent: 'flex-end',
     height: HEADER.login,
-    px: { base: 6, lg: 8 },
+    // Where the title and subtitle wrap further (a narrow or short window),
+    // the header grows to keep them under the logo or Back row.
+    minHeight: 'min-content',
+    paddingTop: { base: UNDER_LOGO, lg: 0 },
+    ...SIDE_PADDING,
     pb: `${HEADING_CLEAR_PX}px`,
     transition: `height ${MORPH}`,
   },
-  [`${signUp} [data-part=spacer]`]: { height: HEADER.register },
+  [`${signUp} [data-part=spacer]`]: {
+    height: HEADER.register,
+    paddingTop: { base: UNDER_BACK, lg: 0 },
+  },
 
   // The bands, their glow and their drift are the brand wave's own
   // (`@/ui/BrandWave`); the shell only sizes and places them.
@@ -131,7 +173,7 @@ export const authWaveFrameCss: SystemStyleObject = {
   '& [data-part=heading]': {
     // Bounded, so on a wide phone or tablet the text never runs out under
     // the bands' raised right side.
-    maxW: '28rem',
+    ...COLUMN,
     transition: `opacity ${SWAP} 240ms, transform ${OPEN}`,
   },
   [`${splash} [data-part=heading]`]: {
@@ -149,8 +191,12 @@ export const authWaveFrameCss: SystemStyleObject = {
   '& [data-part=logo]': {
     position: 'absolute',
     zIndex: 2,
-    top: { base: 5, lg: 6 },
-    left: { base: 6, lg: 8 },
+    top: { base: `calc({spacing.5} + ${safeArea.top})`, lg: 6 },
+    // Over the column's left edge, and clear of the notch.
+    left: {
+      base: `max(1.5rem, calc(50% - 14rem), ${safeArea.left})`,
+      lg: '{spacing.8}',
+    },
     transformOrigin: 'center',
     transition: `top ${OPEN}, left ${OPEN}, transform ${OPEN}, opacity ${SWAP}`,
   },
@@ -168,8 +214,12 @@ export const authWaveFrameCss: SystemStyleObject = {
   '& [data-part=back]': {
     position: 'absolute',
     zIndex: 2,
-    top: { base: 3, lg: 4 },
-    left: { base: 3, lg: 5 },
+    top: { base: `calc({spacing.3} + ${safeArea.top})`, lg: 4 },
+    // 12 left of the column, so the arrow lines up with it.
+    left: {
+      base: `max(0.75rem, calc(50% - 14.75rem), ${safeArea.left})`,
+      lg: '{spacing.5}',
+    },
     opacity: 0,
     transform: 'translateX(12px)',
     pointerEvents: 'none',
@@ -202,9 +252,9 @@ export const authWaveFrameCss: SystemStyleObject = {
     flexDirection: 'column',
     gap: 8,
     bg: 'wave.sheet',
-    px: { base: 6, lg: 8 },
+    ...SIDE_PADDING,
     pt: { base: 1, lg: 2 },
-    pb: { base: 6, lg: 7 },
+    pb: { base: `max(1.5rem, ${safeArea.bottom})`, lg: 7 },
     transition: `transform ${OPEN}`,
   },
   [`${splash} [data-part=sheet]`]: {
@@ -223,7 +273,8 @@ export const authWaveFrameCss: SystemStyleObject = {
   },
   [`${signUp} [data-part=edge]`]: { transform: 'translateX(-25%)' },
 
-  '& [data-part=content]': { flex: 1, w: 'full', minW: 0 },
+  '& [data-part=content]': { flex: 1, minW: 0, ...COLUMN },
+  '& [data-part=links]': COLUMN,
   '& [data-part=content][data-enter=forward]': {
     animation: `auth-wave-in-forward 480ms ${sdlMotion.easing.decelerate} 80ms backwards`,
   },
@@ -240,6 +291,14 @@ export const authWaveFrameCss: SystemStyleObject = {
   },
   [`${open} [data-part=links]`]: {
     animation: 'fade-in 400ms linear 520ms backwards',
+  },
+
+  // Sign up's header is already short. The splash keeps the bands full height.
+  [shortWindowQuery]: {
+    '&[data-entry=login] [data-part=spacer]': { height: SHORT_LOGIN_HEADER },
+    '&[data-entry=login][data-phase=open] [data-part=bands]': {
+      height: `calc(${SHORT_LOGIN_HEADER} + ${BRAND_WAVE_EDGE_PX}px)`,
+    },
   },
 
   // Reduced motion: nothing travels. The bands hold still (their own rule), the header and

@@ -1,13 +1,12 @@
 import { useCallback, useRef, useState } from 'react'
 
+import { COMPACT_MQ } from '@/theme/breakpoints'
+
 import {
   HEADER_HIDE_LOCK_MS,
   HEADER_HIDE_TOP_REVEAL_PX,
   nextHeaderHidden,
 } from './nextHeaderHidden'
-
-/** Matches Chakra `lg` (1024px): hide-on-scroll is mobile-only. */
-const MOBILE_HEADER_QUERY = '(max-width: 63.99rem)'
 
 /**
  * Tracks the scrolling `main` pane and returns whether the shell header should
@@ -40,7 +39,8 @@ export function useHideHeaderOnScroll(enabled: boolean) {
     setHidden(false)
     if (!node) return
 
-    const mq = window.matchMedia(MOBILE_HEADER_QUERY)
+    // Hiding on scroll is for phones and tablets only.
+    const mq = window.matchMedia(COMPACT_MQ)
 
     const apply = (next: boolean) => {
       if (next === hiddenRef.current) return
