@@ -98,12 +98,13 @@ export function ResetPasswordScreen() {
     () => isDev && !tokenFromUrl,
   )
   const [message, setMessage] = useState<ResetPasswordMessage | null>(null)
+  const [leaving, setLeaving] = useState(false)
 
   const {
     register,
     handleSubmit,
     control,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordFormSchema),
     defaultValues: {
@@ -118,8 +119,7 @@ export function ResetPasswordScreen() {
     key ? t.validation[key as ResetPasswordValidationKey] : undefined
 
   const getUser = useUserStore((s) => s.getUser)
-  const [resetPassword, { loading }] =
-    useMutation<ResetPasswordMutation>(ResetPassword)
+  const [resetPassword] = useMutation<ResetPasswordMutation>(ResetPassword)
 
   const onValid = async (data: ResetPasswordFormValues) => {
     setMessage(null)
@@ -136,6 +136,8 @@ export function ResetPasswordScreen() {
       setAuthToken(authToken)
       await getUser()
       trackFlowSucceeded(EVENTS.password_reset_success)
+      // Keep the button busy until the next page takes over.
+      setLeaving(true)
       router.push(localize(MY_TASKS_HREF))
     } catch (error: unknown) {
       trackFlowFailed(EVENTS.password_reset_fail, error, {
@@ -248,7 +250,14 @@ export function ResetPasswordScreen() {
               </Stack>
             ) : null}
 
-            <Button type="submit" loading={loading} w="full" size="form">
+            {/* Busy for the whole send: the account is still being read after
+                the new password is saved, and the link works only once. */}
+            <Button
+              type="submit"
+              loading={isSubmitting || leaving}
+              w="full"
+              size="form"
+            >
               {t.submit}
             </Button>
           </FormStack>

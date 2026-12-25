@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { clearRegisterFailCount } from '@/app/(auth)/helpers/authFailCount'
 import {
@@ -13,6 +13,7 @@ import { formSpace, minHitArea } from '@/theme/styles'
 import { gapBelow, gapBeside, heightOf } from '@/ui/FormField/formGap.testing'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 import { revealsSettled } from '@/ui/Reveal/Reveal.testing'
+import { getAuthToken } from '@/utils/auth'
 
 import { RegisterScreen } from './RegisterScreen'
 
@@ -419,6 +420,43 @@ export const SecurityCheck: Story = {
     await expect(gapBelow(check, p.consent)).toBe(formSpace.fieldGap)
     await expect(gapBelow(p.marketing.label, alert)).toBe(formSpace.fieldGap)
     await expect(gapBelow(alert, p.main)).toBe(formSpace.bodyToAction)
+  },
+}
+
+/**
+ * The account is made but still being read: Create account stays busy, so a
+ * second press can't send again and be told the email is taken.
+ */
+export const BusyAfterTheAccountIsMade: Story = {
+  decorators: decorate({
+    authLoading: true,
+    responses: {
+      Register: {
+        kind: 'data',
+        data: {
+          register: {
+            __typename: 'AuthPayload',
+            token: 'story-new-account',
+            user: {
+              __typename: 'User',
+              id: 'user-1',
+              email: 'alex@example.com',
+              emailVerified: false,
+            },
+          },
+        },
+      },
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await fillForm(canvas)
+    await waitFor(() => expect(getAuthToken()).toBe('story-new-account'))
+    // The sign-up call has answered; the account read has not.
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await expect(
+      canvas.getByRole('button', { name: 'Create account' }),
+    ).toHaveAttribute('aria-busy', 'true')
   },
 }
 

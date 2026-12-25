@@ -183,7 +183,7 @@ export const LoadingMore: Story = {
     await waitFor(() =>
       expect(
         canvasElement.querySelector('button[data-loading]'),
-      ).toBeDisabled(),
+      ).toHaveAttribute('aria-disabled', 'true'),
     )
   },
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@apollo/client/react'
-import { type ReactNode, useCallback, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useRef } from 'react'
 
 import { useMe, useUserStore } from '@/app/(auth)/store/user'
 import CreateFeedback from '@/graphql/CreateFeedback.graphql'
@@ -9,6 +9,7 @@ import { useI11n } from '@/i18n/useI11n'
 import { FeedbackDialogProvider as UiFeedbackDialogProvider } from '@/ui/FeedbackDialog/FeedbackDialogProvider'
 import type { FeedbackFormValues } from '@/ui/FeedbackDialog/feedbackFormSchema'
 import bag from '@/ui/FeedbackDialog/i11n.json'
+import { errorSayer } from '@/ui/Modal/useDialogError'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 
@@ -29,7 +30,6 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const t = useI11n(bag)
   const user = useUserStore((s) => s.user)
   const me = useMe()
-  const [submitError, setSubmitError] = useState<string>()
   const inFlightRef = useRef(false)
   const [createFeedback, { loading }] = useMutation<
     CreateFeedbackMutation,
@@ -44,7 +44,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     async (values: FeedbackFormValues) => {
       if (inFlightRef.current || loading) return false
       inFlightRef.current = true
-      setSubmitError(undefined)
+      const sayError = errorSayer()
       const page = {
         ...currentPageContext(),
         userAgent: currentUserAgent(),
@@ -75,13 +75,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             category: values.category,
           },
         })
-        const message = getFeedbackErrorMessage(error, t)
-        setSubmitError(message)
-        showAppToast({
-          title: t.errorFallback,
-          description: message,
-          type: 'error',
-        })
+        sayError(getFeedbackErrorMessage(error, t))
         return false
       } finally {
         inFlightRef.current = false
@@ -94,11 +88,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     <UiFeedbackDialogProvider
       onSubmit={onSubmit}
       submitting={loading}
-      submitError={submitError}
       defaultEmail={defaultEmail}
       defaultName={defaultName}
       emailLocked={emailLocked}
-      onOpen={() => setSubmitError(undefined)}
     >
       {children}
     </UiFeedbackDialogProvider>

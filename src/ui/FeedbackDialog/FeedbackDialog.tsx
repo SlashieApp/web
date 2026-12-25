@@ -1,9 +1,8 @@
 'use client'
 
-import { Text } from '@chakra-ui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback } from 'react'
-import { useForm } from 'react-hook-form'
+import { type ReactNode, useCallback } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
 
@@ -11,12 +10,15 @@ import { FormField } from '../FormField/FormField'
 import { FormStack } from '../FormStack/FormStack'
 import { Input } from '../Input/Input'
 import { Modal } from '../Modal/Modal'
+import { focusFirstInvalid } from '../Modal/focusFirstInvalid'
 import { Select } from '../Select/Select'
-import { Textarea } from '../Textarea/Textarea'
+import { CountedTextarea } from '../Textarea/CountedTextarea'
 import { StarRatingInput } from './StarRatingInput'
 import {
   FEEDBACK_CATEGORY_VALUES,
   FEEDBACK_FORM_DEFAULTS,
+  FEEDBACK_MESSAGE_MAX,
+  FEEDBACK_NAME_MAX,
   type FeedbackCategoryValue,
   type FeedbackFormValues,
   feedbackFormSchema,
@@ -28,7 +30,9 @@ export type FeedbackDialogProps = {
   onOpenChange: (open: boolean) => void
   onSubmit: (values: FeedbackFormValues) => Promise<boolean>
   submitting?: boolean
-  submitError?: string
+  submitError?: ReactNode
+  /** Send was pressed with a wrong field: the last `submitError` is over. */
+  onInvalid?: () => void
   defaultEmail?: string
   defaultName?: string
   emailLocked?: boolean
@@ -47,6 +51,7 @@ export function FeedbackDialog({
   onSubmit,
   submitting = false,
   submitError,
+  onInvalid,
   defaultEmail = '',
   defaultName = '',
   emailLocked = false,
@@ -59,6 +64,9 @@ export function FeedbackDialog({
       email: defaultEmail,
       name: defaultName,
     },
+    // It goes by the order fields register in, and knows no rating:
+    // `focusFirstInvalid` goes by the screen.
+    shouldFocusError: false,
   })
 
   const category = form.watch('category')
@@ -114,7 +122,13 @@ export function FeedbackDialog({
       submitLabel={t.submit}
       submitLoading={submitting}
       submitDisabled={submitting}
-      onSubmit={() => void form.handleSubmit(handleSubmit)()}
+      error={submitError}
+      onSubmit={(element) =>
+        void form.handleSubmit(handleSubmit, () => {
+          onInvalid?.()
+          focusFirstInvalid(element)
+        })()
+      }
     >
       <FormStack>
         <FormField label={t.categoryLabel} required errorText={categoryError}>
@@ -145,14 +159,25 @@ export function FeedbackDialog({
           />
         </FormField>
         <FormField label={t.messageLabel} required errorText={messageError}>
-          <Textarea
-            {...form.register('message')}
-            placeholder={t.messagePlaceholder}
-            minH="120px"
+          <Controller
+            control={form.control}
+            name="message"
+            render={({ field }) => (
+              <CountedTextarea
+                {...field}
+                placeholder={t.messagePlaceholder}
+                maxLength={FEEDBACK_MESSAGE_MAX}
+                minH="120px"
+              />
+            )}
           />
         </FormField>
         <FormField label={t.nameLabel}>
-          <Input {...form.register('name')} autoComplete="name" />
+          <Input
+            {...form.register('name')}
+            autoComplete="name"
+            maxLength={FEEDBACK_NAME_MAX}
+          />
         </FormField>
         <FormField
           label={t.emailLabel}
@@ -167,11 +192,6 @@ export function FeedbackDialog({
             readOnly={emailLocked}
           />
         </FormField>
-        {submitError ? (
-          <Text fontSize="sm" color="status.danger.fg" role="alert">
-            {submitError}
-          </Text>
-        ) : null}
       </FormStack>
     </Modal>
   )

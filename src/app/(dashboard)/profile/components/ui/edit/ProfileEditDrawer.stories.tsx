@@ -28,6 +28,7 @@ import { formSpace } from '@/theme/styles'
 import { gapBelow, gapBeside, heightOf } from '@/ui/FormField/formGap.testing'
 import { scrollToEnd } from '@/ui/Modal/taskDialogSpacing.testing'
 import { controlsUnderBar } from '@/ui/focusClearance.testing'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import { ProfileEditDrawer } from './ProfileEditDrawer'
 
@@ -332,10 +333,10 @@ export const WorkerFocusClearsBarKeyboard: Story = {
 }
 
 /**
- * A refused save shows its line first: a form-level line is a field group, so
- * it is 24 under the description and the first field is 20 under it.
+ * A refused save says why by the Save button, inside the pinned bar, so it is
+ * in view from anywhere in the form, and no pop-up repeats it.
  */
-export const WorkerSaveErrorSpacing: Story = {
+export const WorkerSaveError: Story = {
   ...desktop1280,
   args: { section: 'worker' },
   decorators: [
@@ -350,22 +351,63 @@ export const WorkerSaveErrorSpacing: Story = {
       },
     }),
   ],
+  render: (args) => (
+    <>
+      <ProfileEditDrawer {...args} />
+      <AppToastHost />
+    </>
+  ),
   play: async ({ canvasElement }) => {
-    const { dialog, description, stack } = await openEditor(
+    appToaster.remove()
+    const { dialog, stack } = await openEditor(
       canvasElement,
       'Edit worker profile',
     )
     await userEvent.type(within(dialog).getByLabelText('Legal name'), ' Jr')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     const alert = await within(dialog).findByRole('alert')
-    await expect(alert).toHaveTextContent(
-      'Keep your headline under 80 characters.',
+    const reason = 'Keep your headline under 80 characters.'
+    await expect(alert).toHaveTextContent(reason)
+    await expect(alert.parentElement).toBe(barOf(stack).bar)
+    await expect(drawer(canvasElement).getAllByText(reason)).toHaveLength(1)
+    await expect(
+      gapBelow(alert, within(dialog).getByRole('button', { name: 'Save' })),
+    ).toBe(formSpace.alternativesGap)
+  },
+}
+
+/** A failed save of the details is said the same way, not only in a pop-up. */
+export const PersonalSaveError: Story = {
+  decorators: [
+    withSession({
+      me: storyMe(),
+      responses: {
+        UpdateMyProfile: {
+          kind: 'graphqlError',
+          code: 'INTERNAL_SERVER_ERROR',
+        },
+      },
+    }),
+  ],
+  render: (args) => (
+    <>
+      <ProfileEditDrawer {...args} />
+      <AppToastHost />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    appToaster.remove()
+    const body = drawer(canvasElement)
+    const dialog = within(
+      await body.findByRole('dialog', { name: 'Edit details' }),
     )
-    await expect(alert.parentElement).toBe(stack)
-    await expect(stack.firstElementChild).toBe(alert)
-    await expect(gapBelow(description, alert)).toBe(formSpace.headerToBody)
-    await expect(gapBelow(alert, fieldByLabel(stack, 'Legal name'))).toBe(
-      formSpace.fieldGap,
+    await userEvent.type(dialog.getByLabelText('Display name'), ' Jr')
+    await userEvent.click(dialog.getByRole('button', { name: 'Save' }))
+    const alert = await dialog.findByRole('alert')
+    await expect(alert).toHaveTextContent('Couldn’t save your profile')
+    await expect(alert).toHaveTextContent('Try again.')
+    await expect(body.getAllByText(/Couldn’t save your profile/)).toHaveLength(
+      1,
     )
   },
 }

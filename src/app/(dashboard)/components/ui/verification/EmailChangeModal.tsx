@@ -9,11 +9,12 @@ import { useUserStore } from '@/app/(auth)/store/user'
 import RequestEmailChange from '@/app/(dashboard)/account/graphql/RequestEmailChange.gql'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
+import { focusFirstInvalid } from '@/ui/Modal/focusFirstInvalid'
+import { errorSayer, useDialogError } from '@/ui/Modal/useDialogError'
 import { EVENTS, trackFlowFailed, trackFlowSucceeded } from '@/utils/analytics'
 import { showAppToast } from '@/utils/appToast'
 import { FormField, FormStack, Input, Modal } from '@ui'
 
-import { focusFirstInvalid } from './focusFirstInvalid'
 import bag from './i11n.json'
 import { verificationErrorText } from './verificationError'
 
@@ -27,7 +28,7 @@ type EmailChangeModalProps = {
  * Starts an email change (BE-71): the current password, then a link to the new
  * address. `me.email` stays live until that link is opened. A check that
  * belongs to one field (not an address, the same address, no password) is that
- * field's error, 4 under it, with focus moved there; the line under the fields
+ * field's error, 4 under it, with focus moved there; the line above the buttons
  * is only for a failed request.
  */
 export function EmailChangeModal({
@@ -44,7 +45,7 @@ export function EmailChangeModal({
     email?: string
     password?: string
   }>({})
-  const [error, setError] = useState<string | null>(null)
+  const failure = useDialogError(open)
 
   const [requestEmailChange, { loading }] =
     useMutation<RequestEmailChangeMutation>(RequestEmailChange)
@@ -54,27 +55,26 @@ export function EmailChangeModal({
       setNewEmail('')
       setPassword('')
       setFieldErrors({})
-      setError(null)
     }
     onOpenChange(next)
   }
 
-  const submit = async () => {
+  const submit = async (form: HTMLFormElement) => {
+    const sayError = errorSayer()
     const email = newEmail.trim().toLowerCase()
-    setError(null)
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setFieldErrors({ email: t.invalidEmail })
-      focusFirstInvalid()
+      focusFirstInvalid(form)
       return
     }
     if (email === me?.email.trim().toLowerCase()) {
       setFieldErrors({ email: t.sameEmail })
-      focusFirstInvalid()
+      focusFirstInvalid(form)
       return
     }
     if (!password) {
       setFieldErrors({ password: t.needPassword })
-      focusFirstInvalid()
+      focusFirstInvalid(form)
       return
     }
 
@@ -99,7 +99,7 @@ export function EmailChangeModal({
         action: 'requestEmailChange',
         operation: 'RequestEmailChange',
       })
-      setError(verificationErrorText(errors, e, t.failed))
+      sayError(verificationErrorText(errors, e, t.failed))
     }
   }
 
@@ -124,8 +124,9 @@ export function EmailChangeModal({
       sheetOnPhones
       cancelLabel={cancel}
       submitLabel={t.submit}
-      onSubmit={() => void submit()}
+      onSubmit={(form) => void failure.run(() => submit(form))}
       submitLoading={loading}
+      error={failure.error}
     >
       <FormStack>
         <FormField label={t.newEmail} errorText={fieldErrors.email}>
@@ -157,11 +158,6 @@ export function EmailChangeModal({
             }}
           />
         </FormField>
-        {error ? (
-          <Text color="status.danger.fg" fontSize="sm" role="alert">
-            {error}
-          </Text>
-        ) : null}
       </FormStack>
     </Modal>
   )

@@ -135,7 +135,7 @@ export const AddsMessage: Story = {
     })
     await expect(message).toHaveFocus()
     await expect(message).toHaveAccessibleDescription(
-      'Don’t include your name or contact details.',
+      '0/250 Don’t include your name or contact details.',
     )
     await expect(
       canvas.queryByRole('button', { name: 'Add a message' }),

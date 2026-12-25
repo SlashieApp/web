@@ -166,7 +166,7 @@ export const SearchBarLocating: Story = {
       within(canvasElement).getByRole('button', {
         name: 'Use current location',
       }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
   },
 }
 

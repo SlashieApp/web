@@ -53,7 +53,8 @@ describe('profile editors: one rhythm from the form pieces', () => {
       SURFACES.ProfileWorkerForm,
     ]) {
       expect(source).toContain('<FormStack>')
-      expect(source).toContain('<DrawerBar>')
+      // With or without props: the bar also holds a failed save's reason.
+      expect(source).toMatch(/<DrawerBar[\s>]/)
       // Cancel and Save are the form's main buttons: 48 tall.
       expect(source.match(/size="form"/g)).toHaveLength(2)
     }

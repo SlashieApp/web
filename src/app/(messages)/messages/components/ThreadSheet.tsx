@@ -279,7 +279,7 @@ function BookingSheetBody({
   const taskCopy = useI11n(taskBag)
   const {
     orderActionPending,
-    jobActionError,
+    orderActionFailed,
     orderClose,
     permissions,
     view,
@@ -293,12 +293,12 @@ function BookingSheetBody({
   const [cancelOpen, setCancelOpen] = useState(false)
   const pill = TASK_DETAIL_VIEWS[view].pill
 
-  // An order action that went through (no error) closes the sheet.
+  // An order action that went through closes the sheet.
   const pending = useRef(orderActionPending)
   useEffect(() => {
-    if (pending.current && !orderActionPending && !jobActionError) onClose()
+    if (pending.current && !orderActionPending && !orderActionFailed) onClose()
     pending.current = orderActionPending
-  }, [orderActionPending, jobActionError, onClose])
+  }, [orderActionPending, orderActionFailed, onClose])
 
   if (!summary) return null
   // The invoice's buttons sit with what needs the viewer when that is the

@@ -2,8 +2,8 @@
 
 import { HStack, Stack, Text } from '@chakra-ui/react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useCallback } from 'react'
-import { useForm } from 'react-hook-form'
+import { type ReactNode, useCallback } from 'react'
+import { Controller, useForm } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
 import { sdlEyebrow } from '@/theme/styles'
@@ -13,10 +13,11 @@ import { FormField } from '../FormField/FormField'
 import { FormStack } from '../FormStack/FormStack'
 import { Modal } from '../Modal/Modal'
 import { Select } from '../Select/Select'
-import { Textarea } from '../Textarea/Textarea'
+import { CountedTextarea } from '../Textarea/CountedTextarea'
 import { Thumbnail } from '../Thumbnail/Thumbnail'
 import bag from './i11n.json'
 import {
+  REPORT_DETAILS_MAX,
   REPORT_REASON_VALUES,
   type ReportFormValues,
   type ReportReasonValue,
@@ -37,7 +38,7 @@ export type ReportDialogProps = {
   targetImageSrc?: string
   onSubmit: (values: ReportFormValues) => Promise<boolean>
   submitting?: boolean
-  submitError?: string
+  submitError?: ReactNode
 }
 
 export function ReportDialog({
@@ -86,6 +87,7 @@ export function ReportDialog({
       submitLabel={t.submit}
       submitLoading={submitting}
       submitDisabled={submitting}
+      error={submitError}
       onSubmit={() => void form.handleSubmit(handleSubmit)()}
     >
       <FormStack>
@@ -147,17 +149,19 @@ export function ReportDialog({
           </Select>
         </FormField>
         <FormField label={t.detailsLabel}>
-          <Textarea
-            {...form.register('details')}
-            placeholder={t.detailsPlaceholder}
-            minH="120px"
+          <Controller
+            control={form.control}
+            name="details"
+            render={({ field }) => (
+              <CountedTextarea
+                {...field}
+                placeholder={t.detailsPlaceholder}
+                maxLength={REPORT_DETAILS_MAX}
+                minH="120px"
+              />
+            )}
           />
         </FormField>
-        {submitError ? (
-          <Text fontSize="sm" color="status.danger.fg" role="alert">
-            {submitError}
-          </Text>
-        ) : null}
       </FormStack>
     </Modal>
   )

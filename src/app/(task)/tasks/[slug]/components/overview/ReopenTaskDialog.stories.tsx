@@ -6,12 +6,13 @@ import {
   TaskStatus,
 } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, within } from 'storybook/test'
+import { expect, fn, userEvent, within } from 'storybook/test'
 
 import {
   expectSentenceConfirm,
   openDialog,
 } from '@/app/(dashboard)/components/ui/dialogSpacing.testing'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import { withTaskDetailStory } from '../../helpers/taskDetailStoryDecorator'
 import {
@@ -63,6 +64,39 @@ export const CancelledTask: Story = {
     await expect(
       dialog.getByRole('button', { name: 'Not now' }),
     ).toBeInTheDocument()
+  },
+}
+
+/** Refused by the API: the dialog says why, once, and stays open. */
+export const Refused: Story = {
+  decorators: [
+    withTaskDetailStory({
+      viewer: 'owner',
+      task: storyTaskDetail({ status: TaskStatus.Cancelled, canReopen: true }),
+      responses: {
+        ReopenTask: { kind: 'graphqlError', code: 'TASK_SUSPENDED' },
+      },
+    }),
+  ],
+  render: (args) => (
+    <>
+      <ReopenTaskDialog {...args} />
+      <AppToastHost />
+    </>
+  ),
+  play: async ({ canvasElement, args }) => {
+    // The story before may have left its reason behind as a pop-up.
+    appToaster.remove()
+    const dialog = within(
+      await page(canvasElement).findByRole('dialog', {
+        name: 'Reopen this task?',
+      }),
+    )
+    await userEvent.click(dialog.getByRole('button', { name: 'Reopen task' }))
+    const reason = 'This task is suspended, so it can’t be changed.'
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    await expect(page(canvasElement).getAllByText(reason)).toHaveLength(1)
+    await expect(args.onOpenChange).not.toHaveBeenCalled()
   },
 }
 

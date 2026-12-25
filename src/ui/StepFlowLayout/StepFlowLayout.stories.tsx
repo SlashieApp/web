@@ -977,7 +977,7 @@ export const ActionsLoadingWithLabel: PartStory = {
     const canvas = within(canvasElement)
     await expect(
       canvas.getByRole('button', { name: 'Uploading photo 2 of 3' }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
     await expect(
       canvasElement.querySelector('[aria-live="polite"]'),
     ).toHaveTextContent('Uploading photo 2 of 3')

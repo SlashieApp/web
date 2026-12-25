@@ -4,12 +4,14 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { desktop1280 } from '@/app/(stepflow)/stepFlowSpacing.testing'
+import { AppToastHost, appToaster } from '@/utils/appToast'
 
 import {
   expectPanelPadding,
   openPopover,
   panelOf,
 } from '../Dropdown/menuSpacing.testing'
+import { errorSayer } from '../Modal/useDialogError'
 import {
   ReportControl,
   type ReportControlProps,
@@ -43,7 +45,7 @@ const meta = {
     targetMeta: 'Southwark · Tech setup',
     targetImageSrc: TASK_PHOTO,
     variant: 'button',
-    onSubmit: async () => true,
+    onSubmit: async (): Promise<boolean> => true,
     onOpened: fn(),
   },
 } satisfies Meta<typeof ReportControl>
@@ -320,4 +322,72 @@ export const AllVariants: Story = {
       ))}
     </Stack>
   ),
+}
+
+const REFUSAL = 'We couldn’t send your report. Try again.'
+
+/** A send the API refuses a moment after it was asked. */
+function refusedSend() {
+  const sayError = errorSayer()
+  return new Promise<boolean>((resolve) => {
+    setTimeout(() => {
+      sayError(REFUSAL)
+      resolve(false)
+    }, 200)
+  })
+}
+
+async function sendReport(canvasElement: HTMLElement) {
+  appToaster.remove()
+  await userEvent.click(
+    within(canvasElement).getByRole('button', { name: 'Report task' }),
+  )
+  const dialog = await findDialog(canvasElement, 'Report this task')
+  await userEvent.selectOptions(dialog.getByRole('combobox'), 'SCAM')
+  await userEvent.click(dialog.getByRole('button', { name: 'Send report' }))
+  return dialog
+}
+
+const withToasts: Story['render'] = (args) => (
+  <>
+    <ReportControl {...args} />
+    <AppToastHost />
+  </>
+)
+
+/**
+ * A refused send is said once, in the dialog, with no pop-up as well. Closing
+ * and reopening starts clean.
+ */
+export const SendRefused: Story = {
+  args: { onSubmit: refusedSend },
+  render: withToasts,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const dialog = await sendReport(canvasElement)
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(REFUSAL)
+    await expect(page.getAllByText(REFUSAL)).toHaveLength(1)
+
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await expect(page.queryByText(REFUSAL)).toBeNull()
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Report task' }),
+    )
+    const again = await findDialog(canvasElement, 'Report this task')
+    await expect(again.queryByRole('alert')).toBeNull()
+  },
+}
+
+/** Closed before the answer came: a pop-up says it, so it is not lost. */
+export const SendRefusedAfterClosing: Story = {
+  args: { onSubmit: refusedSend },
+  render: withToasts,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const dialog = await sendReport(canvasElement)
+    await userEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await expect(await page.findByText(REFUSAL)).toBeInTheDocument()
+  },
 }

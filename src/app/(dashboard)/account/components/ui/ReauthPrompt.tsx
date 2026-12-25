@@ -17,6 +17,8 @@ export type ReauthPromptProps = {
   next: string
   /** Runs when the user signed in again in place (same page). */
   onSignedIn?: () => void
+  /** Read out as it appears: it answers a press that could not go through. */
+  announced?: boolean
 }
 
 /**
@@ -34,10 +36,13 @@ export function ReauthPrompt({
   enabledLoginMethods,
   next,
   onSignedIn,
+  announced = false,
 }: ReauthPromptProps) {
   return (
     <Stack gap="form.labelToControl">
-      <Text fontSize="sm">{children}</Text>
+      <Text fontSize="sm" role={announced ? 'alert' : undefined}>
+        {children}
+      </Text>
       <FormAlternatives>
         {enabledLoginMethods.includes(LoginMethod.Google) ? (
           <GoogleAuthButton next={next} onSignedIn={onSignedIn} />

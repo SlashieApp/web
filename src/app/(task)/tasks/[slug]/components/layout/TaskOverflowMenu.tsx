@@ -302,7 +302,7 @@ export function TaskOverflowActions({
 }) {
   const close = onDone ?? (() => {})
   const t = useI11n(bag)
-  const { task, permissions, cancelError, menuActions } = useTaskDetail()
+  const { task, permissions, menuActions } = useTaskDetail()
   const insideDrawer = useInsideDrawer()
   const onShare = useShareTask(task?.title?.trim() || t.fallbackTask, task?.id)
 
@@ -372,30 +372,16 @@ export function TaskOverflowActions({
         <TaskReportControl variant="menu" onOpened={close} />
       )}
       {permissions.canCancelTask ? (
-        <>
-          <MenuAction
-            icon={<LuTrash2 />}
-            label={t.actions.cancelTask}
-            danger
-            onClick={() => {
-              // The dialog asks before anything is cancelled.
-              close()
-              onOpenDialog('cancelTask')
-            }}
-          />
-          {cancelError ? (
-            // On the rows' left line where they are flush (the card and the
-            // phone drawer); a little in from the panel edge in the popover.
-            <Text
-              px={flush ? 0 : 1}
-              fontSize="sm"
-              color="status.danger.fg"
-              role="alert"
-            >
-              {cancelError}
-            </Text>
-          ) : null}
-        </>
+        <MenuAction
+          icon={<LuTrash2 />}
+          label={t.actions.cancelTask}
+          danger
+          onClick={() => {
+            // The dialog asks before anything is cancelled.
+            close()
+            onOpenDialog('cancelTask')
+          }}
+        />
       ) : null}
     </Stack>
   )

@@ -90,7 +90,6 @@ export function TaskAskAfterPost() {
       open
       workerName={workerName}
       asking={invite.loading}
-      error={invite.error}
       onSkip={() => {
         capture(
           EVENTS.quote_invite_prompt_skipped,

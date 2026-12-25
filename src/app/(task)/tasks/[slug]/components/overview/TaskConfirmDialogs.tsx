@@ -1,6 +1,7 @@
 'use client'
 
 import { useI11n } from '@/i18n/useI11n'
+import { useDialogError } from '@/ui/Modal/useDialogError'
 import { Modal } from '@ui'
 
 import { useTaskDetail } from '../../context/TaskDetailProvider'
@@ -21,7 +22,7 @@ type ConfirmDialogProps = DialogProps & {
   busy: boolean
   /**
    * The action. Resolves true once it worked and the dialog closes; a failure
-   * keeps it open (the caller shows the error in a toast).
+   * keeps it open, saying why above the buttons.
    */
   onConfirm: () => Promise<boolean>
 }
@@ -44,6 +45,8 @@ export function ConfirmDialog({
   busy,
   onConfirm,
 }: ConfirmDialogProps) {
+  const failure = useDialogError(open)
+
   return (
     <Modal
       open={open}
@@ -55,8 +58,9 @@ export function ConfirmDialog({
       submitLabel={confirmLabel}
       submitVariant="danger"
       submitLoading={busy}
+      error={failure.error}
       onSubmit={() => {
-        void onConfirm().then((ok) => {
+        void failure.run(onConfirm).then((ok) => {
           if (ok) onOpenChange(false)
         })
       }}

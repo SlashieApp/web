@@ -106,13 +106,11 @@ describe('choice groups and helpers: label 8, rows 8, helper 4', () => {
   })
 
   it('a failed send, report or accept is announced (role alert), as ReviewForm already did', () => {
-    for (const name of [
-      'ReportDialog',
-      'FeedbackDialog',
-      'ReviewForm',
-    ] as const) {
-      expect(ALL[name], name).toContain('role="alert"')
+    // The two dialogs hand it to the Modal, whose error line is the alert.
+    for (const name of ['ReportDialog', 'FeedbackDialog'] as const) {
+      expect(ALL[name], name).toContain('error={submitError}')
     }
+    expect(ALL.ReviewForm).toContain('role="alert"')
     expect(ALL.useAcceptQuoteSafety).toContain('role="alert"')
   })
 

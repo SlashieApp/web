@@ -10,6 +10,11 @@ import {
 import { storyMe } from '@/app/(auth)/helpers/authStoryFixtures'
 import { formSpace } from '@/theme/styles'
 import { gapBelow, heightOf } from '@/ui/FormField/formGap.testing'
+import {
+  Closable,
+  LATE,
+  expectPopUpAfterClosing,
+} from '@/ui/Modal/closedWhileAsking.testing'
 
 import {
   barButton,
@@ -144,6 +149,48 @@ export const ChangeWrongCurrent: Story = {
   },
 }
 
+/** Closed before the API answered: a pop-up says why nothing changed. */
+export const ChangeFailsAfterClosing: Story = {
+  decorators: [
+    api({
+      ChangePassword: {
+        kind: 'graphqlError',
+        code: 'INVALID_CREDENTIALS',
+        ...LATE,
+      },
+    }),
+  ],
+  render: (args) => (
+    <Closable>
+      {(open, setOpen) => (
+        <AccountPasswordDialog {...args} open={open} onOpenChange={setOpen} />
+      )}
+    </Closable>
+  ),
+  play: async ({ canvasElement }) => {
+    await save(canvasElement, { current: 'wrong', next: 'new-password' })
+    await expectPopUpAfterClosing(canvasElement, {
+      dialog: 'Change your password',
+      reason: 'Your current password isn’t right.',
+    })
+  },
+}
+
+/** Refused, then pressed again with a wrong field: only the field's error is left. */
+export const ChangeRefusedThenInvalid: Story = {
+  decorators: ChangeWrongCurrent.decorators,
+  play: async (context) => {
+    await ChangeWrongCurrent.play?.(context)
+    const body = page(context.canvasElement)
+    await userEvent.type(body.getByLabelText('New password'), '-other')
+    await userEvent.click(body.getByRole('button', { name: 'Save password' }))
+    await body.findByText('The passwords don’t match.')
+    await expect(
+      body.queryByText('Your current password isn’t right.'),
+    ).toBeNull()
+  },
+}
+
 /** Google-only account: no current password, a first one is set. */
 export const SetFirst: Story = {
   args: { mode: 'set', enabledLoginMethods: [LoginMethod.Google] },
@@ -169,9 +216,11 @@ export const SetNeedsReauth: Story = {
   ],
   play: async ({ canvasElement }) => {
     await save(canvasElement, { next: 'new-password' })
+    // The block is the answer to the press, read out as it appears; the same
+    // thing is not said a second time by the buttons.
     await expect(
-      await page(canvasElement).findByText(/log in again first/),
-    ).toBeInTheDocument()
+      await page(canvasElement).findByRole('alert'),
+    ).toHaveTextContent(/log in again first/)
     await expect(
       page(canvasElement).getByRole('button', { name: 'Save password' }),
     ).toBeDisabled()
@@ -270,7 +319,7 @@ export const ChangeErrorSpacing: Story = {
   },
 }
 
-/** A form-level error (the API said no): one more field group, 20 under the last field. */
+/** Why the API said no: 20 under the last field, 8 above the buttons it came from. */
 export const ChangeFormErrorSpacing: Story = {
   decorators: [
     api({
@@ -284,8 +333,8 @@ export const ChangeFormErrorSpacing: Story = {
     const confirm = fieldOf(dialog, 'Confirm new password')
     const button = barButton(dialog, 'Save password')
 
-    await expect(gapBelow(confirm, alert)).toBe(formSpace.fieldGap)
-    await expect(gapBelow(alert, button)).toBe(formSpace.bodyToAction)
+    await expect(gapBelow(confirm, alert)).toBe(formSpace.bodyToAction)
+    await expect(gapBelow(alert, button)).toBe(formSpace.alternativesGap)
   },
 }
 
@@ -317,9 +366,9 @@ export const SetSpacing: Story = {
 }
 
 /**
- * Sign in again: the error is 20 under the last field, the re-auth block 20
- * under it. In the block the sentence is 8 above Google, Google and Apple are 8
- * apart and 48 tall, and Apple is 20 above the buttons.
+ * Sign in again: the re-auth block is 20 under the last field. In the block the
+ * sentence is 8 above Google, Google and Apple are 8 apart and 48 tall, and
+ * Apple is 20 above the buttons.
  */
 export const SetReauthSpacing: Story = {
   args: {
@@ -333,20 +382,20 @@ export const SetReauthSpacing: Story = {
   play: async ({ canvasElement }) => {
     await save(canvasElement, { next: 'new-password' })
     const { dialog } = await openDialog(canvasElement, 'Set a password')
-    const alert = await within(dialog).findByRole('alert')
+    const said = await within(dialog).findByRole('alert')
     const confirm = fieldOf(dialog, 'Confirm new password')
     const button = barButton(dialog, 'Save password')
 
-    await expect(gapBelow(confirm, alert)).toBe(formSpace.fieldGap)
+    await expect(gapBelow(confirm, said)).toBe(formSpace.fieldGap)
     const block = await expectReauthPrompt(dialog, /log in again first/)
     if (!block) return
-    await expect(gapBelow(alert, block.text)).toBe(formSpace.fieldGap)
+    await expect(block.text).toBe(said)
     await expect(gapBelow(block.apple, button)).toBe(formSpace.bodyToAction)
   },
 }
 
 /**
- * The same re-auth on a 320 by 640 phone: the body is taller than the room
+ * The same re-auth on a 320 by 568 phone: the body is taller than the room
  * between the header and the two-row bar, so it scrolls under the bar. The bar
  * shows a hairline while there is more below (the Apple button is cut by it at
  * the top of the scroll), and at the end of the scroll the line is gone and

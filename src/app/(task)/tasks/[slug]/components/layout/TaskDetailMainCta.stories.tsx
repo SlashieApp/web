@@ -295,7 +295,7 @@ export const WorkerOnMyWay: Story = {
   },
 }
 
-/** Refused by the API: its reason as a toast, and the dialog stays open. */
+/** Refused by the API: the dialog says why, once, and stays open. */
 export const WorkerOnMyWayRefused: Story = {
   ...desktop,
   decorators: [
@@ -330,8 +330,9 @@ export const WorkerOnMyWayRefused: Story = {
     await userEvent.click(
       dialog.getByRole('button', { name: 'Longer, or not sure' }),
     )
-    await body.findByText('It’s too late to say this for this booking.')
-    await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
+    const reason = 'It’s too late to say this for this booking.'
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    await expect(body.getAllByText(reason)).toHaveLength(1)
     await expect(
       dialog.getByRole('button', { name: 'About 10 minutes' }),
     ).toBeEnabled()

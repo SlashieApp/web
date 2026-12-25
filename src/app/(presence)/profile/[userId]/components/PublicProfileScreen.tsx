@@ -51,10 +51,6 @@ export type PublicProfileAskProps = {
   /** Sends it for the picked task, naming the worker as the page does; true once it went through. */
   onSubmit: (task: AskableTaskChoice, workerName: string) => Promise<boolean>
   submitting?: boolean
-  /** The refusal, shown in the dialog. */
-  error?: string | null
-  /** The dialog closed: forget the refusal. */
-  onClose?: () => void
 }
 
 export type PublicProfileScreenProps = {
@@ -353,16 +349,12 @@ function ProfilePage({
         {chooser ? (
           <AskToQuoteDialog
             open={askOpen}
-            onOpenChange={(next) => {
-              setAskOpen(next)
-              if (!next) ask.onClose?.()
-            }}
+            onOpenChange={setAskOpen}
             workerName={firstName}
             workerUserId={model.id}
             tasks={askChoices}
             onSubmit={(task) => ask.onSubmit(task, firstName)}
             submitting={ask.submitting}
-            error={ask.error}
           />
         ) : null}
       </StickyHeader>
