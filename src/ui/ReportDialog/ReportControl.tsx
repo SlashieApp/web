@@ -89,6 +89,27 @@ function ReportTrigger({
   )
 }
 
+/** The overflow menu's row. The menu closes, as every menu does from a row. */
+function ReportMenuRow({
+  kind,
+  onOpen,
+}: {
+  kind: ReportTargetKind
+  onOpen: () => void
+}) {
+  const closeMenu = useDropdownClose()
+  return (
+    <ReportTrigger
+      kind={kind}
+      variant="menu"
+      onOpen={() => {
+        closeMenu()
+        onOpen()
+      }}
+    />
+  )
+}
+
 /**
  * Presentational report entry. The connected adapter supplies `onSubmit`
  * (GraphQL `createReport`) and auth gating via `onRequestOpen`.
@@ -109,7 +130,6 @@ export function ReportControl({
 }: ReportControlProps) {
   const t = useI11n(bag)
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
-  const closeDropdown = useDropdownClose()
   const isControlled = openProp !== undefined
   const open = isControlled ? openProp : uncontrolledOpen
   const setOpen = (next: boolean) => {
@@ -120,7 +140,6 @@ export function ReportControl({
 
   const openDialog = () => {
     if (onRequestOpen && !onRequestOpen()) return
-    if (variant === 'overflow') closeDropdown()
     onOpened?.()
     setOpen(true)
   }
@@ -158,7 +177,7 @@ export function ReportControl({
             </IconButton>
           }
         >
-          <ReportTrigger kind={kind} variant="menu" onOpen={openDialog} />
+          <ReportMenuRow kind={kind} onOpen={openDialog} />
         </Dropdown>
         {dialog}
       </>
