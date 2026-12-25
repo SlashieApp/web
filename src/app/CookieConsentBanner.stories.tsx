@@ -178,6 +178,29 @@ export const EssentialOnlyChosen: Story = {
   },
 }
 
+/** After a choice the banner slides down and fades, then it is gone. */
+export const SlidesAway: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const banner = await canvas.findByRole('region', { name: 'Cookie consent' })
+    const top = banner.getBoundingClientRect().top
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Essential only' }),
+    )
+    const [exit] = banner.getAnimations()
+    if (!exit) throw new Error('No exit animation')
+    // Half way out: lower and fainter.
+    exit.pause()
+    exit.currentTime = 150
+    await expect(banner.getBoundingClientRect().top).toBeGreaterThan(top + 4)
+    await expect(Number(getComputedStyle(banner).opacity)).toBeLessThan(1)
+    // The exit never ends while it is paused: the banner goes all the same.
+    await waitFor(() => expect(banner.isConnected).toBe(false))
+    await expect(publishedHeight(canvasElement)).toBe('')
+    await expect(markedOpen(canvasElement)).toBe(false)
+  },
+}
+
 /** A choice is already stored: the banner renders nothing. */
 export const AlreadyDecided: Story = {
   parameters: { storedConsent: 'rejected' },

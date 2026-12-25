@@ -19,7 +19,8 @@ import { expectBar, expectNoLines } from './drawerSpacing.testing'
  * SDL Drawer (Foundations). A scrim-backed sheet that tracks the finger 1:1,
  * dismisses on drag, and settles with a critically damped spring (a slight
  * bounce only when the release is a flick). Grabbing mid-open or mid-close
- * retargets that spring. `prefers-reduced-motion` snaps open and closed.
+ * retargets that spring. Escape, the scrim and the buttons close it on a 200ms
+ * tween. `prefers-reduced-motion` fades it open and closed where it is.
  * Chakra's `DrawerRoot` provides the focus trap, ESC-to-close, and click-scrim
  * close. Bottom placement shows a drag handle. Renders under light + dark via
  * the global theme toolbar (do not hardcode a mode).
@@ -678,6 +679,87 @@ export const OpenFocusClearsBar: Story = {
     body.scrollTop = 0
     await userEvent.click(within(bar).getByRole('button', { name: 'Save' }))
     await expect(body.scrollTop).toBe(0)
+  },
+}
+
+/** What the sheet and its scrim look like on each of the next 12 frames. */
+async function watchSheet(page: Document) {
+  const seen: { scrim: number; panel: number; top: number }[] = []
+  for (let frame = 0; frame < 30 && seen.length < 12; frame++) {
+    await new Promise(requestAnimationFrame)
+    const panel = page.querySelector('[role="dialog"]')
+    const scrim = page.querySelector('.chakra-drawer__backdrop')
+    if (!panel || !scrim) continue
+    seen.push({
+      scrim: Number(getComputedStyle(scrim).opacity),
+      panel: Number(getComputedStyle(panel).opacity),
+      top: Math.round(panel.getBoundingClientRect().top),
+    })
+  }
+  return seen
+}
+
+/**
+ * A close with no drag is quick, and the sheet opens the second time as it did
+ * the first: the scrim only ever gets darker on the way in.
+ */
+export const ClosesQuicklyAndOpensAgain: Story = {
+  args: { open: false, onOpenChange: () => {}, children: null },
+  render: (args) => <DrawerDemo {...args} placement="bottom" />,
+  play: async ({ canvasElement }) => {
+    const page = canvasElement.ownerDocument
+    const opener = within(canvasElement).getByRole('button', {
+      name: 'Open drawer',
+    })
+    await userEvent.click(opener)
+    await findOpenDialog(canvasElement, 'Filters')
+    await waitFor(() => {
+      const scrim = page.querySelector('.chakra-drawer__backdrop') as Element
+      expect(getComputedStyle(scrim).opacity).toBe('1')
+    })
+    await userEvent.keyboard('{Escape}')
+    // The tween is 200ms; a settle like the entrance's would take 500.
+    await waitFor(
+      () => expect(page.querySelector('[role="dialog"]')).toBeNull(),
+      { timeout: 400, interval: 20 },
+    )
+    opener.click()
+    const scrim = (await watchSheet(page)).map((frame) => frame.scrim)
+    await expect(scrim[0]).toBeLessThan(0.5)
+    await expect(scrim).toEqual([...scrim].sort((a, b) => a - b))
+  },
+}
+
+/** Reduced motion: the sheet and its scrim fade in and out, and nothing moves. */
+export const ReducedMotionFades: Story = {
+  tags: ['!autodocs'],
+  args: controlled,
+  render: (args) => <DrawerDemo {...args} placement="bottom" />,
+  beforeEach: () => {
+    const real = window.matchMedia
+    window.matchMedia = (query) => {
+      const list = real.call(window, query)
+      return query === '(prefers-reduced-motion: reduce)'
+        ? Object.defineProperty(list, 'matches', { value: true })
+        : list
+    }
+    return () => {
+      window.matchMedia = real
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const page = canvasElement.ownerDocument
+    within(canvasElement).getByRole('button', { name: 'Open drawer' }).click()
+    const opening = await watchSheet(page)
+    const dialog = await findOpenDialog(canvasElement, 'Filters')
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'))
+    const rest = Math.round(dialog.getBoundingClientRect().top)
+    await userEvent.keyboard('{Escape}')
+    const leaving = await watchSheet(page)
+    for (const frames of [opening, leaving]) {
+      await expect(frames.filter((f) => f.top !== rest)).toEqual([])
+      await expect(frames.some((f) => f.panel > 0 && f.panel < 1)).toBe(true)
+    }
   },
 }
 

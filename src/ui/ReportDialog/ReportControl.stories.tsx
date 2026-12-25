@@ -8,6 +8,7 @@ import { desktop1280 } from '@/app/(stepflow)/stepFlowSpacing.testing'
 import {
   expectPanelPadding,
   openPopover,
+  panelOf,
 } from '../Dropdown/menuSpacing.testing'
 import {
   ReportControl,
@@ -177,6 +178,53 @@ export const OverflowMenuOpenOnPhone: Story = {
         ).toBeVisible(),
       { timeout: 3000 },
     )
+  },
+}
+
+/** The menu goes as its form opens; closing the form puts focus back on the ⋮. */
+export const OverflowMenuCloses: Story = {
+  ...desktop1280,
+  args: { variant: 'overflow' },
+  render: (args) => (
+    <EndSlot>
+      <ReportControl {...args} />
+    </EndSlot>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const more = within(canvasElement).getByRole('button', {
+      name: 'More actions',
+    })
+    await userEvent.click(more)
+    const menu = panelOf(more)
+    await userEvent.click(within(menu).getByRole('button'))
+    await findDialog(canvasElement, 'Report this task')
+    await waitFor(() => expect(menu).not.toBeVisible())
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(more).toHaveFocus())
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+  },
+}
+
+/** On a phone the menu's sheet leaves with the form it opened. */
+export const OverflowMenuClosesOnPhone: Story = {
+  ...OverflowMenuOpenOnPhone,
+  play: async (context) => {
+    await OverflowMenuOpenOnPhone.play?.(context)
+    const { canvasElement } = context
+    const page = within(canvasElement.ownerDocument.body)
+    // The sheet hides the page a frame after it opens (see `Dropdown`).
+    await waitFor(() =>
+      expect(canvasElement.closest('[aria-hidden="true"]')).not.toBeNull(),
+    )
+    await userEvent.click(page.getByRole('button', { name: 'Report task' }))
+    const form = await findDialog(canvasElement, 'Report this task')
+    await waitFor(() => expect(form.getByRole('combobox')).toBeVisible())
+    await userEvent.click(form.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull(), {
+      timeout: 3000,
+    })
   },
 }
 

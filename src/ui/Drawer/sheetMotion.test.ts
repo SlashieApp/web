@@ -147,9 +147,19 @@ describe('sheetTransition', () => {
     expect(flick.bounce).toBeLessThan(0.3)
   })
 
-  it('snaps when reduced motion is requested', () => {
-    expect(sheetTransition(false, true)).toEqual({ type: 'snap' })
-    expect(sheetTransition(true, true)).toEqual({ type: 'snap' })
+  it('leaves on the 200ms accelerate tween when no drag closed it', () => {
+    expect(sheetTransition(false, false, true)).toEqual({
+      type: 'tween',
+      duration: 0.2,
+      ease: [0.3, 0, 1, 1],
+    })
+  })
+
+  it('fades over 150ms under reduced motion, whatever closed or opened it', () => {
+    const fade = { type: 'tween', duration: 0.15, ease: 'linear' }
+    expect(sheetTransition(false, true)).toEqual(fade)
+    expect(sheetTransition(true, true)).toEqual(fade)
+    expect(sheetTransition(false, true, true)).toEqual(fade)
   })
 })
 
