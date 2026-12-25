@@ -14,9 +14,10 @@ describe('English copy', () => {
   })
 
   it("says log in and log out; sign in is only Apple's and Google's button (FE-695)", () => {
+    // The button's name has a capital. "Couldn’t sign in with Google" is ours.
     const ours = strings.map(({ where, text }) => ({
       where,
-      text: text.replace(/sign in with (Apple|Google)/gi, ''),
+      text: text.replace(/Sign in with (Apple|Google)/g, ''),
     }))
     expect(linesMatching(ours, /\bsign(ed|ing|s)?[ -](in|out)\b/i)).toEqual([])
   })

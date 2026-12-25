@@ -11,7 +11,7 @@
     },
     "apple": {
       "continue": "Continue with Apple",
-      "failedTitle": "Couldn’t sign in with Apple",
+      "failedTitle": "Couldn’t log in with Apple",
       "failedDescription": "Try again in a moment.",
       "popupBlocked": "Allow pop-ups for this site, then continue with Apple.",
       "unavailable": "Sign in with Apple is unavailable right now. Try again or use email instead.",
@@ -29,7 +29,7 @@
       "restoreFailed": "We couldn’t restore your account. Try again."
     },
     "google": {
-      "failedTitle": "Couldn’t sign in with Google",
+      "failedTitle": "Couldn’t log in with Google",
       "failedDescription": "Try again in a moment.",
       "popupFailedDescription": "Allow pop-ups for this site, then try again.",
       "blockedTitle": "Confirm you are 18 or over",
