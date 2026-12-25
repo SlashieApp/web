@@ -13,6 +13,7 @@ import { Badge, Card, IconButton, Link, Thumbnail } from '@ui'
 
 import { sdlFigure, sdlFocusRing, sdlMotion } from '@/theme/styles'
 import {
+  TASK_CARD_NARROW,
   taskCardLayout,
   taskCardMetaMinHeight,
   taskCardTitleMinHeight,
@@ -53,6 +54,19 @@ const thinTag = {
   fontSize: '11px',
   lineHeight: '16px',
 } as const
+
+/**
+ * The narrow home card's head with a two-line title is still no taller than
+ * the photo: 2px between its rows, and 2px of the card's padding above and 6px
+ * below given to it. So every home card stays one height, one title line or two.
+ */
+const HOME_HEAD_CSS = {
+  [TASK_CARD_NARROW]: { gap: 0.5, mt: -0.5, mb: -1.5 },
+} as const
+
+/** The ⋮ and the bookmark on a touch screen. */
+const OPTIONS_SHOWN = { opacity: 1, pointerEvents: 'auto' } as const
+const OPTIONS_AWAY = { opacity: 0, pointerEvents: 'none' } as const
 
 function metaPartStyle(
   part: TaskCardMetaPart,
@@ -328,6 +342,11 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
       />
     ) : null
 
+  // Touch: what can't be seen takes no tap (it is the card's). A press must
+  // not bring the ⋮ in under the finger, or that tap reaches neither, so only
+  // being picked or keyboard focus shows it.
+  const touchOptions = isActive ? OPTIONS_SHOWN : OPTIONS_AWAY
+
   const shell = (
     <Card
       isActive={isActive}
@@ -360,9 +379,12 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
                 '& [data-task-card-options]': { opacity: 1 },
               },
               '@media (hover: none)': {
-                '& [data-task-card-options]': { opacity: isActive ? 1 : 0 },
+                '& [data-task-card-options]': touchOptions,
                 _focusWithin: {
-                  '& [data-task-card-options]': { opacity: 1 },
+                  '& [data-task-card-options]': touchOptions,
+                },
+                '&:has(:focus-visible)': {
+                  '& [data-task-card-options]': OPTIONS_SHOWN,
                 },
               },
             }
@@ -399,136 +421,151 @@ function TaskCardBrowse(props: TaskCardBrowseProps) {
           pe={12}
         >
           <Stack flex={1} minW={0} gap={1.5}>
-            <Stack gap={1} minW={0} align="flex-start">
-              <HStack
-                gap={2}
-                w="full"
+            {/* What the title asks for its width: the card's text column. */}
+            <Box w="full" containerType="inline-size">
+              <Stack
+                gap={1}
                 minW={0}
-                minH="16px"
-                justify="space-between"
-                align="center"
+                align="flex-start"
+                css={isHome ? HOME_HEAD_CSS : undefined}
               >
-                <Text
-                  data-task-card-time
-                  data-urgent={urgent || undefined}
-                  fontSize="xs"
-                  fontWeight={timingTone === 'lead' ? 600 : 500}
-                  letterSpacing="0.04em"
-                  textTransform="uppercase"
-                  lineHeight="1"
-                  color={
-                    timingTone === 'overdue'
-                      ? 'status.danger.fg'
-                      : urgent
-                        ? 'status.premium.fg'
-                        : 'text.subtle'
-                  }
-                  lineClamp={1}
+                <HStack
+                  gap={2}
+                  w="full"
                   minW={0}
+                  minH="16px"
+                  justify="space-between"
+                  align="center"
                 >
-                  {timeEyebrow}
-                </Text>
-                {viewerRole === 'hosted' ? (
                   <Text
-                    data-task-card-posted
-                    flexShrink={0}
-                    fontSize="10px"
-                    fontWeight={600}
-                    lineHeight="1"
+                    data-task-card-time
+                    data-urgent={urgent || undefined}
+                    fontSize="xs"
+                    fontWeight={timingTone === 'lead' ? 600 : 500}
                     letterSpacing="0.04em"
                     textTransform="uppercase"
-                    color="status.success.fg"
-                    bg="status.success.soft"
-                    ps={2.5}
-                    pe={2}
-                    py={1}
-                    css={{
-                      clipPath:
-                        'polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%)',
-                    }}
+                    lineHeight="1"
+                    color={
+                      timingTone === 'overdue'
+                        ? 'status.danger.fg'
+                        : urgent
+                          ? 'status.premium.fg'
+                          : 'text.subtle'
+                    }
+                    lineClamp={1}
+                    minW={0}
                   >
-                    {t.viewerRole.hosted}
+                    {timeEyebrow}
                   </Text>
-                ) : null}
-              </HStack>
-              <Text
-                fontSize="md"
-                fontWeight={500}
-                letterSpacing="-0.01em"
-                color="text.default"
-                lineHeight={taskCardLayout.titleLineHeight}
-                lineClamp={taskCardLayout.titleLines}
-                minH={taskCardTitleMinHeight}
-                maxW="full"
-              >
-                {title}
-              </Text>
-              <HStack
-                data-task-card-tags
-                gap={1}
-                w="full"
-                minW={0}
-                minH="18px"
-                overflow="hidden"
-                flexWrap="nowrap"
-                align="center"
-                css={
-                  homePrice ||
-                  viewerRole === 'quoted' ||
-                  tags.length > 0 ||
-                  categories.length > 0
-                    ? BADGE_ROW_FADE
-                    : undefined
-                }
-              >
-                {homePrice ? (
-                  <Text
-                    data-task-card-price=""
-                    flexShrink={0}
-                    me={1}
-                    fontSize="sm"
-                    lineHeight="18px"
-                    {...META_PART_STYLE.budget}
-                  >
-                    {homePrice}
-                    {priceUnitLabel ? (
-                      <Text
-                        as="span"
-                        ms={1}
-                        fontSize="xs"
-                        fontWeight={500}
-                        color="text.muted"
-                      >
-                        {priceUnitLabel}
-                      </Text>
-                    ) : null}
-                  </Text>
-                ) : null}
-                {viewerRole === 'quoted' ? (
-                  <TaskRolePill {...thinTag} role={viewerRole} />
-                ) : null}
-                {tags.map((tag) => (
-                  <Badge
-                    key={`tag-${tag}`}
-                    shape="pill"
-                    variant="neutral"
-                    {...thinTag}
-                  >
-                    {tag}
-                  </Badge>
-                ))}
-                {categories.map((category) => (
-                  <Badge
-                    key={category}
-                    shape="pill"
-                    variant="neutral"
-                    {...thinTag}
-                  >
-                    {category}
-                  </Badge>
-                ))}
-              </HStack>
-            </Stack>
+                  {viewerRole === 'hosted' ? (
+                    <Text
+                      data-task-card-posted
+                      // 18 tall in a 16 row: it must not make the card taller.
+                      my="-1px"
+                      flexShrink={0}
+                      fontSize="10px"
+                      fontWeight={600}
+                      lineHeight="1"
+                      letterSpacing="0.04em"
+                      textTransform="uppercase"
+                      color="status.success.fg"
+                      bg="status.success.soft"
+                      ps={2.5}
+                      pe={2}
+                      py={1}
+                      css={{
+                        clipPath:
+                          'polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%)',
+                      }}
+                    >
+                      {t.viewerRole.hosted}
+                    </Text>
+                  ) : null}
+                </HStack>
+                <Text
+                  fontSize="md"
+                  fontWeight={500}
+                  letterSpacing="-0.01em"
+                  color="text.default"
+                  lineHeight={taskCardLayout.titleLineHeight}
+                  lineClamp={taskCardLayout.titleLines}
+                  css={{
+                    [TASK_CARD_NARROW]: {
+                      WebkitLineClamp: taskCardLayout.narrowTitleLines,
+                    },
+                  }}
+                  minH={taskCardTitleMinHeight}
+                  maxW="full"
+                >
+                  {title}
+                </Text>
+                <HStack
+                  data-task-card-tags
+                  gap={1}
+                  w="full"
+                  minW={0}
+                  minH="18px"
+                  overflow="hidden"
+                  flexWrap="nowrap"
+                  align="center"
+                  css={
+                    homePrice ||
+                    viewerRole === 'quoted' ||
+                    tags.length > 0 ||
+                    categories.length > 0
+                      ? BADGE_ROW_FADE
+                      : undefined
+                  }
+                >
+                  {homePrice ? (
+                    <Text
+                      data-task-card-price=""
+                      flexShrink={0}
+                      me={1}
+                      fontSize="sm"
+                      lineHeight="18px"
+                      {...META_PART_STYLE.budget}
+                    >
+                      {homePrice}
+                      {priceUnitLabel ? (
+                        <Text
+                          as="span"
+                          ms={1}
+                          fontSize="xs"
+                          fontWeight={500}
+                          color="text.muted"
+                        >
+                          {priceUnitLabel}
+                        </Text>
+                      ) : null}
+                    </Text>
+                  ) : null}
+                  {viewerRole === 'quoted' ? (
+                    <TaskRolePill {...thinTag} role={viewerRole} />
+                  ) : null}
+                  {tags.map((tag) => (
+                    <Badge
+                      key={`tag-${tag}`}
+                      shape="pill"
+                      variant="neutral"
+                      {...thinTag}
+                    >
+                      {tag}
+                    </Badge>
+                  ))}
+                  {categories.map((category) => (
+                    <Badge
+                      key={category}
+                      shape="pill"
+                      variant="neutral"
+                      {...thinTag}
+                    >
+                      {category}
+                    </Badge>
+                  ))}
+                </HStack>
+              </Stack>
+            </Box>
 
             <HStack
               data-task-card-meta

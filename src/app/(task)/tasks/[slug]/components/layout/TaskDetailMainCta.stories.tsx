@@ -295,7 +295,7 @@ export const WorkerOnMyWay: Story = {
   },
 }
 
-/** Refused by the API: its reason as a toast, and the dialog stays open. */
+/** Refused by the API: the dialog says why, once, and stays open. */
 export const WorkerOnMyWayRefused: Story = {
   ...desktop,
   decorators: [
@@ -330,8 +330,9 @@ export const WorkerOnMyWayRefused: Story = {
     await userEvent.click(
       dialog.getByRole('button', { name: 'Longer, or not sure' }),
     )
-    await body.findByText('It’s too late to say this for this booking.')
-    await waitFor(() => expect(body.getByRole('dialog')).toBeVisible())
+    const reason = 'It’s too late to say this for this booking.'
+    await expect(await dialog.findByRole('alert')).toHaveTextContent(reason)
+    await expect(body.getAllByText(reason)).toHaveLength(1)
     await expect(
       dialog.getByRole('button', { name: 'About 10 minutes' }),
     ).toBeEnabled()
@@ -953,8 +954,9 @@ function pinHeightPx(): number {
 
 /**
  * A phone held sideways: the pinned card gives the page its height back. It is
- * 8 inside its edge and 4 off the foot of the screen, its wash ends 16 above
- * it, and the page still clears it.
+ * 8 inside its edge and 4 off the foot of the screen, it has no note line (a
+ * screen reader still says the note), its wash ends 16 above it, and the page
+ * still clears it.
  */
 export const SidewaysPinnedCard: Story = {
   ...viewportAt(844, 390),
@@ -975,6 +977,8 @@ export const SidewaysPinnedCard: Story = {
     await expect(shown).toHaveLength(1)
     const card = shown[0].parentElement as HTMLElement
     await expect(getComputedStyle(card).padding).toBe('8px')
+    const note = within(card).getByText(/asked you to quote/)
+    await expect(note.getBoundingClientRect().height).toBe(1)
     await expect(window.innerHeight - card.getBoundingClientRect().bottom).toBe(
       4,
     )
