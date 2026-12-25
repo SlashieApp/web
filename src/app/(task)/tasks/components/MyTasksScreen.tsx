@@ -2,18 +2,21 @@
 
 import { Box, Flex, HStack, Heading, Stack, Text } from '@chakra-ui/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { AccountAuthGate } from '@/app/(dashboard)/components/layout/AccountAuthGate'
 import { useAccountOrders } from '@/app/(dashboard)/helpers/useAccountOrders'
 import { useMyQuotes } from '@/app/(dashboard)/helpers/useMyQuotes'
 import { useMyRequests } from '@/app/(dashboard)/helpers/useMyRequests'
+import { rememberListHref } from '@/app/(task)/helpers/openTaskDetailFromBrowse'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { EVENTS, capture } from '@/utils/analytics'
+import { MY_TASKS_HREF } from '@/utils/appRoutes'
 import { buildTaskFilter } from '@/utils/taskListQuery'
+import { usePlaceMemory } from '@/utils/usePlaceMemory'
 import { PageBleed } from '@ui'
 
 import { buildMyTasksHub } from '../helpers/myTasksHub'
@@ -65,12 +68,17 @@ export function MyTasksScreen() {
   const applyQuery = useCallback(
     (next: MyTasksQuery) => {
       setQuery(next)
-      router.replace(`${localize('/tasks')}${myTasksQueryString(next)}`, {
+      router.replace(`${localize(MY_TASKS_HREF)}${myTasksQueryString(next)}`, {
         scroll: false,
       })
     },
     [localize, router],
   )
+
+  // Task detail's Back returns to this view (FE-210).
+  useEffect(() => {
+    rememberListHref('tasks', `${MY_TASKS_HREF}${myTasksQueryString(query)}`)
+  }, [query])
 
   const me = useUserStore((s) => s.me)
   const blocker = quoteBlocker(me)
@@ -149,6 +157,7 @@ export function MyTasksScreen() {
   // jump right when the rail appears. A message with nothing to filter
   // (no tasks, a failed load) has no rail and uses the full width.
   const railRoom = !config.search && config.body === 'skeleton'
+  const placeRef = usePlaceMemory(config.body !== 'skeleton')
 
   const categories = useMemo(
     () => hubCategoryOptions(categoryCodes.hubTaskCategories),
@@ -197,6 +206,7 @@ export function MyTasksScreen() {
           py: { base: 4, md: 6 },
         }}
       >
+        <span hidden ref={placeRef} />
         <Stack gap={1}>
           <HStack justify="space-between" align="center" gap={3}>
             <Heading
@@ -248,18 +258,20 @@ export function MyTasksScreen() {
           <Stack gap={4} flex={{ lg: 1 }} minW={0}>
             {blocker ? <MyTasksQuoteBlocker blocker={blocker} /> : null}
 
-            {config.body === 'groups' ? (
-              <Text srOnly aria-live="polite">
-                {formatMessage(
-                  visibleCount === 1
-                    ? t.filters.resultCountOne
-                    : t.filters.resultCount,
-                  { count: visibleCount },
-                )}
-              </Text>
-            ) : null}
+            {/* Always here, so it is read out. Empty while a search loads. */}
+            <Text srOnly aria-live="polite">
+              {config.body === 'groups' && !searchLoading
+                ? formatMessage(
+                    visibleCount === 1
+                      ? t.filters.resultCountOne
+                      : t.filters.resultCount,
+                    { count: visibleCount },
+                  )
+                : ''}
+            </Text>
             <MyTasksList
               config={config}
+              busy={searchLoading}
               sections={visibleSections}
               filtered={filtered}
               failed={failed}

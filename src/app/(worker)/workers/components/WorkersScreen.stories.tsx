@@ -22,8 +22,10 @@ import { storyWorkers } from './workersStoryFixtures'
 const meta = {
   title: 'Workers/WorkersScreen',
   component: WorkersScreen,
-  parameters: { layout: 'fullscreen' },
-  args: { initialUrlState: {} },
+  parameters: {
+    layout: 'fullscreen',
+    nextjs: { navigation: { pathname: '/workers' } },
+  },
 } satisfies Meta<typeof WorkersScreen>
 
 export default meta
@@ -45,11 +47,12 @@ export const Default: Story = {
 
 /** Opened from a shared link: skills search, identity filter and a 25 mile radius already applied. */
 export const SharedFilters: Story = {
-  args: {
-    initialUrlState: {
-      radiusMiles: 25,
-      searchText: 'plumbing',
-      verifiedOnly: true,
+  parameters: {
+    nextjs: {
+      navigation: {
+        pathname: '/workers',
+        query: { radius: '25', q: 'plumbing', verified: '1' },
+      },
     },
   },
   decorators: [
@@ -80,9 +83,9 @@ export const Empty: Story = {
   decorators: [withWorkersApollo({ workers: [] })],
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText(
-        'No workers near London yet',
-        {},
+      await within(canvasElement).findByRole(
+        'heading',
+        { name: 'No workers near London yet' },
         { timeout: 5000 },
       ),
     ).toBeVisible()

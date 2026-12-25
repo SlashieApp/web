@@ -1,6 +1,6 @@
 'use client'
 
-import { Box, Stack } from '@chakra-ui/react'
+import { Box, Portal, Stack, VisuallyHidden } from '@chakra-ui/react'
 import { Button } from '@ui'
 import { motion } from 'motion/react'
 import { useCallback, useRef } from 'react'
@@ -15,8 +15,12 @@ import { captureSearchCardImpression } from '@/app/(task)/search/components/anal
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { SHORT_MQ } from '@/theme/breakpoints'
+import { usePlaceMemory } from '@/utils/usePlaceMemory'
 import { useTaskBrowseData } from '../../../context/TaskBrowseProvider'
+import { formatTasksListTitle } from '../../../search/helpers/searchResultsListTitle'
+import searchBag from '../../../search/i11n.json'
 import { LoadFailedNotice } from '../../ui/LoadFailedNotice'
+import { RefreshingBar } from '../../ui/RefreshingBar'
 import { TaskCard } from '../../ui/TaskCard'
 import { TaskEmptyState } from '../../ui/TaskEmptyState'
 
@@ -59,6 +63,49 @@ const withSheet = {
 }
 
 /**
+ * Says how many results there are each time a new set settles, for a screen
+ * reader. In `body`, so it is heard with the list hidden (a phone) and with the
+ * search sheet open over the page.
+ */
+function ResultsAnnouncer() {
+  const t = useI11n(searchBag)
+  const emptyCopy = useI11n(bag)
+  const {
+    filteredSorted,
+    activeFilterTags,
+    referenceLocation,
+    hasMoreTasks,
+    loading,
+    isInitialTasksLoad,
+    error,
+  } = useTaskBrowseData()
+
+  const count = filteredSorted.length
+  let text = ''
+  // Empty while loading, so the same count is said again for a new search.
+  if (!loading && !isInitialTasksLoad && !error) {
+    if (count > 0) {
+      text = formatTasksListTitle(
+        count,
+        referenceLocation.label,
+        t,
+        hasMoreTasks,
+      )
+    } else if (activeFilterTags.length > 0) {
+      text = emptyCopy.emptyTitle
+    }
+  }
+
+  return (
+    <Portal>
+      <VisuallyHidden aria-live="polite" data-results-announcer="">
+        {text}
+      </VisuallyHidden>
+    </Portal>
+  )
+}
+
+/**
  * Search results, nearest first (FE-201). Desktop: the first tap highlights
  * the pin, the second opens the task, and each card shows its pin's price
  * (FE-703). In the mobile sheet (`onOpenTask`), tapping a card opens the task
@@ -92,6 +139,7 @@ export function TaskList({
     hasMoreTasks,
     loadingMoreTasks,
     loadMoreTasks,
+    resultsSearchKey,
   } = useTaskBrowseData()
   const viewerId = useUserStore((state) => state.user?.id)
   const words = useTaskCardWords()
@@ -100,6 +148,19 @@ export function TaskList({
   const cardRefs = useRef<Map<string, HTMLDivElement | null>>(new Map())
   const seenImpressionsRef = useRef(new Set<string>())
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const scrolledSearchRef = useRef(resultsSearchKey)
+  // Results of a new search, filter or area start at the nearest task. Load
+  // more keeps the place, and so does the map until they search its area.
+  const onScrollerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollRef.current = node
+      if (!node || scrolledSearchRef.current === resultsSearchKey) return
+      scrolledSearchRef.current = resultsSearchKey
+      node.scrollTop = 0
+    },
+    [resultsSearchKey],
+  )
+  const placeRef = usePlaceMemory(!isInitialTasksLoad)
 
   const scrollTaskCardIntoView = useCallback(
     (taskId: string) => {
@@ -240,49 +301,18 @@ export function TaskList({
       pointerEvents="auto"
     >
       {/* New results loading: the old ones stay, a slim bar shows progress. */}
-      {isRefreshing ? (
-        <Box
-          role="progressbar"
-          aria-label={t.updatingResults}
-          position="absolute"
-          top={0}
-          left={0}
-          right={0}
-          h="3px"
-          zIndex={2}
-          overflow="hidden"
-          borderRadius="full"
-          bg="bg.subtle"
-        >
-          <Box
-            h="full"
-            w="40%"
-            borderRadius="full"
-            bg="action.primary"
-            css={{
-              animation: 'slashieSearchProgress 1.1s ease-in-out infinite',
-              '@keyframes slashieSearchProgress': {
-                from: { transform: 'translateX(-100%)' },
-                to: { transform: 'translateX(250%)' },
-              },
-              '@media (prefers-reduced-motion: reduce)': {
-                animation: 'none',
-                width: '100%',
-                opacity: 0.6,
-              },
-            }}
-          />
-        </Box>
-      ) : null}
+      {isRefreshing ? <RefreshingBar top={0} /> : null}
+      {sheetMode ? null : <ResultsAnnouncer />}
       <Box
-        ref={scrollRef}
+        ref={onScrollerRef}
         h="full"
         maxH="full"
         overflowY="auto"
         scrollbarWidth="none"
         css={scrollsWithSheet ? withSheet.scroller : hiddenScrollbarCss}
       >
-        <Stack gap={3} py={5} pb={10}>
+        {/* The phone's sheet closes as a task opens: there is no way back to it. */}
+        <Stack ref={sheetMode ? undefined : placeRef} gap={3} py={5} pb={10}>
           {header ? (
             // No count, no gap: the title draws nothing over an empty list.
             <Box px={0.5} _empty={{ display: 'none' }}>

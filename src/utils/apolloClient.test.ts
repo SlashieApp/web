@@ -111,6 +111,17 @@ describe('session cache', () => {
     expect(cached()).toEqual({})
   })
 
+  it('clearSessionCache forgets where the last person was and what they searched for', async () => {
+    const removeItem = vi.fn()
+    vi.stubGlobal('sessionStorage', { removeItem })
+    await client.clearSessionCache()
+    expect(removeItem.mock.calls.flat().sort()).toEqual([
+      'slashie.last-search-href',
+      'slashie.last-tasks-href',
+      'slashie.places',
+    ])
+  })
+
   it('a request the API refuses as signed out drops the token and the cache', async () => {
     auth.setAuthToken('old-token')
     expect(auth.getAuthToken()).toBe('old-token')

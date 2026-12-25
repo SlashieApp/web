@@ -61,6 +61,7 @@ export const storyListingSeed: TaskCardTask = {
  * - `error`: the request fails (error card with Try again).
  * - `listingSeed`: in flight, but the listing card seeds title, price,
  *   place and photo, as when a task opens from /search.
+ * - `seededError`: the listing card seeded it, then the request fails.
  * - `viewerLoading`: the public task is in, but the viewer's slice (Task:
  *   quotes, Activity, bookings) is still in flight.
  */
@@ -68,6 +69,7 @@ export type TaskDetailPendingMode =
   | 'loading'
   | 'error'
   | 'listingSeed'
+  | 'seededError'
   | 'viewerLoading'
 
 function TaskDetailPendingRoot({
@@ -82,10 +84,12 @@ function TaskDetailPendingRoot({
     // auth cookie is shared with other test iframes, so it is left alone.
     useUserStore.getState().setMe(null)
     useUserStore.getState().setUser(null)
-    setTaskHandoff(mode === 'listingSeed' ? storyListingSeed : NO_HANDOFF)
+    const seeded = mode === 'listingSeed' || mode === 'seededError'
+    const fails = mode === 'error' || mode === 'seededError'
+    setTaskHandoff(seeded ? storyListingSeed : NO_HANDOFF)
     const apollo = new ApolloClient({
       link: new ApolloLink((operation) =>
-        mode === 'error' && operation.operationName === 'TaskCore'
+        fails && operation.operationName === 'TaskCore'
           ? new Observable<ApolloLink.Result>((subscriber) => {
               subscriber.error(new Error('Failed to fetch'))
             })

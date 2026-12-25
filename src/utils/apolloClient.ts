@@ -15,6 +15,7 @@ import { GraphQLWsLink } from '@apollo/client/link/subscriptions'
 import { isSubscriptionOperation } from '@apollo/client/utilities'
 import { type Client, createClient } from 'graphql-ws'
 
+import { forgetListHrefs } from '@/app/(task)/helpers/openTaskDetailFromBrowse'
 import { markAccountDisabled } from '@/utils/accountDisabledState'
 import { captureApiError, getCurrentRoute } from '@/utils/analytics'
 
@@ -25,6 +26,7 @@ import {
   isAccountDisabledError,
   isSessionEndedError,
 } from './graphqlErrors'
+import { clearPlaces } from './usePlaceMemory'
 
 /** What waits for the API to answer again (`whenApiAnswers`). */
 const waitingForApi = new Set<() => void>()
@@ -223,12 +225,15 @@ export const apolloClient = new ApolloClient({
 /**
  * Ends what this tab holds for the signed-in person (FE-474): every cached
  * result (exact task addresses, order snapshots, quotes, threads, `me`) and
- * the live-updates socket, which reconnects with whatever token is current.
+ * the live-updates socket, which reconnects with whatever token is current;
+ * and where they were in each list, and what they searched it for.
  * For log out, a session the API ended, and a sign-in as someone else.
  * Nothing is kept on disk, so a reload already starts clean. Never throws.
  */
 export async function clearSessionCache(): Promise<void> {
   restartRealtimeConnection()
+  clearPlaces()
+  forgetListHrefs()
   try {
     await apolloClient.clearStore()
   } catch {

@@ -60,45 +60,61 @@ export function taskDetailHrefFromMyTasks(taskId: string): string {
   return `/tasks/${taskId}?from=tasks`
 }
 
-const LAST_SEARCH_KEY = 'slashie.last-search-href'
+/** Each list as it was left, for task detail's back. */
+const LAST_HREF_KEYS = {
+  search: 'slashie.last-search-href',
+  tasks: 'slashie.last-tasks-href',
+} as const
 
-/** Remember the current search view (bare path + query) for task detail's back. */
-export function rememberSearchHref(href: string): void {
+type RememberedList = keyof typeof LAST_HREF_KEYS
+
+/** Remember the list's current view (bare path + query). */
+export function rememberListHref(list: RememberedList, href: string): void {
   try {
-    sessionStorage.setItem(LAST_SEARCH_KEY, href)
+    sessionStorage.setItem(LAST_HREF_KEYS[list], href)
   } catch {
-    // Storage can be blocked; back then lands on plain /search.
+    // Storage can be blocked; back then lands on the plain list.
   }
 }
 
-export function readRememberedSearchHref(): string | null {
+export function readListHref(list: RememberedList): string | null {
   try {
-    return sessionStorage.getItem(LAST_SEARCH_KEY)
+    return sessionStorage.getItem(LAST_HREF_KEYS[list])
   } catch {
     return null
   }
 }
 
+/** For logging out: the words in them are not for the next person. */
+export function forgetListHrefs(): void {
+  try {
+    for (const key of Object.values(LAST_HREF_KEYS)) {
+      sessionStorage.removeItem(key)
+    }
+  } catch {
+    // Nothing was kept.
+  }
+}
+
 /**
- * Where task detail's back goes (FE-210): only ever My Tasks or search.
- * From My Tasks it returns there; from search it returns to the search view
- * the poster left (query and map centre); every other entry (direct link,
- * message, after create, edit or quote) lands on /search, or on the home page
- * for a visitor (`fallback`, FE-445).
+ * Where task detail's back goes (FE-210): only ever My Tasks or search. Each is
+ * the view the person left: My Tasks with its search and filters, search with
+ * its query, filters and map centre. Every other entry (direct link, message,
+ * after create, edit or quote) lands on /search, or on the home page for a
+ * visitor (`fallback`, FE-445).
  */
 export function taskDetailBackHref(
   locationSearch: string,
-  rememberedSearchHref: string | null,
+  remembered: Partial<Record<RememberedList, string | null>>,
   fallback: string = APP_HOME,
 ): string {
   const from = new URLSearchParams(locationSearch).get('from')
-  if (from === 'tasks') return MY_TASKS_HREF
-  if (
-    from === 'search' &&
-    rememberedSearchHref &&
-    isSearchBrowsePath(rememberedSearchHref)
-  ) {
-    return rememberedSearchHref
+  const { search, tasks } = remembered
+  if (from === 'tasks') {
+    return tasks && barePathname(tasks) === MY_TASKS_HREF
+      ? tasks
+      : MY_TASKS_HREF
   }
+  if (from === 'search' && search && isSearchBrowsePath(search)) return search
   return fallback
 }

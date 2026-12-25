@@ -1,12 +1,13 @@
 'use client'
 
 import { Box, useBreakpointValue } from '@chakra-ui/react'
-import { useRef } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 
 import { BrowseGeolocationInit } from '../../components/analytics/BrowseGeolocationInit'
 import { TaskBrowseProvider } from '../../context/TaskBrowseProvider'
 import {
-  type SearchUrlState,
+  parseSearchUrlState,
   referenceFromSearchUrlState,
 } from '../helpers/searchQueryParams'
 import { SearchRefreshListener } from './SearchRefreshListener'
@@ -17,17 +18,19 @@ import { SearchMapLayer } from './map/SearchMapLayer'
 /**
  * Map-first task search: map + search panel (desktop) or sheet (mobile),
  * sharing one search / date / budget filter.
+ *
+ * It opens on the address as it is now, not on what the server read: the
+ * browser's Back draws the page again as it first came, before the search was
+ * typed, while the address has it (`SearchUrlSync`).
  */
-export function SearchScreen({
-  initialUrlState,
-}: {
-  initialUrlState: SearchUrlState
-}) {
+export function SearchScreen() {
   const isDesktopSplit =
     useBreakpointValue({ base: false, lg: true }, { fallback: 'base' }) ?? false
 
-  const initialRef = useRef(initialUrlState)
-  const initial = initialRef.current
+  const searchParams = useSearchParams()
+  const [initial] = useState(() =>
+    parseSearchUrlState(Object.fromEntries(searchParams)),
+  )
   const seededReference = referenceFromSearchUrlState(initial)
 
   return (
@@ -38,6 +41,8 @@ export function SearchScreen({
         reference: seededReference,
         radiusMiles: initial.radiusMiles,
         searchText: initial.taskSearchText,
+        dateFilter: initial.dateFilter,
+        budget: initial.budget,
       }}
     >
       {seededReference ? null : <BrowseGeolocationInit />}

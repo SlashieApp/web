@@ -122,6 +122,8 @@ type TaskBrowseDataContextValue = {
   budgetMaxInput: string
   setBudgetMinInput: (v: string) => void
   setBudgetMaxInput: (v: string) => void
+  /** Budget sent to the API. */
+  budget: BrowseBudgetFilter
   /** Minimum above maximum: the budget filter is not sent. */
   budgetRangeInvalid: boolean
   activeFilterTags: readonly BrowseFilterTag[]
@@ -143,6 +145,12 @@ type TaskBrowseDataContextValue = {
   loading: boolean
   /** New results loading while the previous ones stay on screen. */
   isRefreshing: boolean
+  /**
+   * The words, filters and area of the last search that answered or failed. It
+   * changes when the list should start again at the top; a centre set on
+   * arrival (their saved area, their location) does not change it.
+   */
+  resultsSearchKey: string
   error: { message: string } | null | undefined
   retryTasks: () => void
   dataLoaded: boolean
@@ -209,6 +217,8 @@ export type TaskBrowseInitialState = {
   reference?: BrowseReferenceLocation | null
   radiusMiles?: number | null
   searchText?: string | null
+  dateFilter?: BrowseDateFilter | null
+  budget?: BrowseBudgetFilter | null
 }
 
 type TaskBrowseProviderProps = {
@@ -279,6 +289,7 @@ export function TaskBrowseProvider({
       DEFAULT_BROWSE_SUBMITTED_RADIUS_MILES,
   )
   const seededSearchText = initialStateRef.current?.searchText?.trim() ?? ''
+  const seededBudget = initialStateRef.current?.budget ?? NO_BUDGET
 
   const windowOffsetWidth = useSyncExternalStore(
     subscribeWindowResize,
@@ -307,11 +318,15 @@ export function TaskBrowseProvider({
   const [searchInput, setSearchInputRaw] = useState(seededSearchText)
   const [searchText, setSearchText] = useState(seededSearchText)
   const [dateFilter, setDateFilterState] = useState<BrowseDateFilter | null>(
-    null,
+    initialStateRef.current?.dateFilter ?? null,
   )
-  const [budgetMinInput, setBudgetMinInput] = useState('')
-  const [budgetMaxInput, setBudgetMaxInput] = useState('')
-  const [budget, setBudget] = useState<BrowseBudgetFilter>(NO_BUDGET)
+  const [budgetMinInput, setBudgetMinInput] = useState(
+    String(seededBudget.min ?? ''),
+  )
+  const [budgetMaxInput, setBudgetMaxInput] = useState(
+    String(seededBudget.max ?? ''),
+  )
+  const [budget, setBudget] = useState<BrowseBudgetFilter>(seededBudget)
 
   const setSearchInput = useCallback((v: string) => {
     setSearchInputRaw(v)
@@ -349,12 +364,13 @@ export function TaskBrowseProvider({
     capture(EVENTS.browse_search, { query_length: searchText.length })
   }, [searchText, skipTasksQuery])
   useEffect(() => {
-    if (skipTasksQuery || (budget.min == null && budget.max == null)) return
+    if (skipTasksQuery || budget === seededBudget) return
+    if (budget.min == null && budget.max == null) return
     capture(EVENTS.browse_filter_budget, {
       has_min: budget.min != null,
       has_max: budget.max != null,
     })
-  }, [budget, skipTasksQuery])
+  }, [budget, seededBudget, skipTasksQuery])
 
   const setDateFilter = useCallback((next: BrowseDateFilter | null) => {
     setDateFilterState(next)
@@ -375,6 +391,8 @@ export function TaskBrowseProvider({
   const [selectedTaskSelectionToken, setSelectedTaskSelectionToken] =
     useState(0)
   const [recenterToken, setRecenterToken] = useState(0)
+  /** Bumps with each area searched from the map. */
+  const [areaSearches, setAreaSearches] = useState(0)
   const [isNavRoutePresenting, setIsNavRoutePresenting] = useState(false)
   const isNavRoutePresentingRef = useRef(false)
   const navRoutePresentingLockTimerRef = useRef<ReturnType<
@@ -474,6 +492,18 @@ export function TaskBrowseProvider({
   const shown = data ?? previousData
   const filteredSorted = shown?.tasks ?? initialTasks
 
+  const searchKey = JSON.stringify([
+    searchText,
+    dateFilter,
+    budget,
+    areaSearches,
+    recenterToken,
+  ])
+  const [resultsSearchKey, setResultsSearchKey] = useState(searchKey)
+  if ((data || error) && resultsSearchKey !== searchKey) {
+    setResultsSearchKey(searchKey)
+  }
+
   const [loadingMoreTasks, setLoadingMoreTasks] = useState(false)
   const [exhaustedKey, setExhaustedKey] = useState<string | null>(null)
   const variablesKey = JSON.stringify(queryVariables)
@@ -568,13 +598,15 @@ export function TaskBrowseProvider({
       setRadiusMiles(nextRadius)
       setSubmittedRadiusMiles(nextRadius)
       const token = mapboxToken?.trim()
-      const apply = (name?: string | null) =>
+      const apply = (name?: string | null) => {
         applyReference({
           lat,
           lng,
           label: name?.trim() || coordsLabel(lat, lng),
           source: 'manual',
         })
+        setAreaSearches((count) => count + 1)
+      }
       if (!token) {
         apply()
         return
@@ -780,6 +812,7 @@ export function TaskBrowseProvider({
       setDateFilter,
       budgetMinInput,
       budgetMaxInput,
+      budget,
       setBudgetMinInput,
       setBudgetMaxInput,
       budgetRangeInvalid: parsedBudget.invalid,
@@ -794,6 +827,7 @@ export function TaskBrowseProvider({
       onNavRoutePresentingChange,
       loading,
       isRefreshing,
+      resultsSearchKey,
       error,
       retryTasks,
       dataLoaded,
@@ -815,6 +849,7 @@ export function TaskBrowseProvider({
       activeFilterTags,
       applyGeolocatedSearch,
       areaLocationInput,
+      budget,
       budgetMaxInput,
       budgetMinInput,
       canShowBrowseEmptyState,
@@ -844,6 +879,7 @@ export function TaskBrowseProvider({
       referenceLocation,
       removeBrowseFilterTag,
       requestUseMyLocation,
+      resultsSearchKey,
       retryTasks,
       searchCenterLat,
       searchCenterLng,

@@ -1,6 +1,7 @@
-import type { InMemoryCache } from '@apollo/client/core'
+import { ApolloLink, type InMemoryCache } from '@apollo/client/core'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
+import { NEVER, of, throwError } from 'rxjs'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
@@ -16,6 +17,7 @@ import { expectMyTasksOnLines } from '@/app/(task)/helpers/taskPageRules.testing
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { AppShell } from '@/ui/AppShell'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
+import { clearPlaces, markBack, savePlace } from '@/utils/usePlaceMemory'
 
 import { MyTasksScreen } from './MyTasksScreen'
 
@@ -602,3 +604,80 @@ export const OnTheLines820: Story = onTheLines(820)
 export const OnTheLines1024: Story = onTheLines(1024)
 export const OnTheLines1366: Story = onTheLines(1366)
 export const OnTheLines1920: Story = onTheLines(1920)
+
+// --------------------------------------------- searching and coming back
+
+/** The lists answer; a search or category then does `search` instead. */
+function searchThat(search: 'loads' | 'fails') {
+  const plain = answers() as Record<string, { data: Record<string, unknown> }>
+  return session({
+    seed: (client) => {
+      mergeMe(client)
+      client.setLink(
+        new ApolloLink((operation) => {
+          if (operation.variables.filter) {
+            return search === 'loads'
+              ? NEVER
+              : throwError(() => new TypeError('Network request failed'))
+          }
+          const answer = plain[operation.operationName ?? '']
+          return answer ? of({ data: answer.data }) : NEVER
+        }),
+      )
+    },
+  })
+}
+
+/** The rows stay while a search loads, and no count is read out until it is in. */
+export const SearchKeepsRows: Story = {
+  decorators: [searchThat('loads')],
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvasElement }) => {
+    const canvas = await listLoaded(canvasElement)
+    // The count's own region: the same element before and during the search.
+    const count = await canvas.findByText(/^\d+ tasks?/)
+    await expect(count).toHaveAttribute('aria-live', 'polite')
+    const rows = canvas.getAllByRole('listitem').length
+    await userEvent.type(canvas.getByRole('searchbox'), 'tap')
+    await canvas.findByRole('progressbar', { name: 'Updating results…' })
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(rows)
+    await expect(canvasElement.querySelector('[aria-busy="true"]')).toBeTruthy()
+    await expect(count).toBeInTheDocument()
+    await expect(count).toHaveTextContent('')
+  },
+}
+
+/** A search that fails says so: the rows from before are not its answer. */
+export const SearchFailed: Story = {
+  decorators: [searchThat('fails')],
+  globals: { viewport: { value: 'desktop' } },
+  play: async ({ canvasElement }) => {
+    const canvas = await listLoaded(canvasElement)
+    await userEvent.type(canvas.getByRole('searchbox'), 'tap')
+    await canvas.findByRole('alert', {}, { timeout: 3000 })
+    await expect(canvas.queryAllByRole('listitem')).toHaveLength(0)
+  },
+}
+
+/** Back from a task: the app's pane returns to where it was, once rows are in. */
+export const BackToTheSamePlace: Story = {
+  ...viewportAt(390, 500),
+  decorators: [
+    (Story) => (
+      <AppShell>
+        <Story />
+      </AppShell>
+    ),
+    session(),
+  ],
+  beforeEach: () => {
+    savePlace(window.location.pathname + window.location.search, 200)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await listLoaded(canvasElement)
+    const main = canvasElement.querySelector('main') as HTMLElement
+    await waitFor(() => expect(main.scrollTop).toBe(200))
+  },
+}

@@ -18,7 +18,6 @@ const meta = {
     layout: 'fullscreen',
     nextjs: { navigation: { pathname: '/search' } },
   },
-  args: { initialUrlState: {} },
   decorators: [
     (Story) => (
       <Box
@@ -46,6 +45,11 @@ async function expectShown(find: () => HTMLElement[]) {
     ),
   )
 }
+
+/** The address the screen opens on. */
+const openedAt = (query: Record<string, string>) => ({
+  nextjs: { navigation: { pathname: '/search', query } },
+})
 
 const desktop = { globals: { viewport: { value: 'desktop' } } } as const
 const phone = { globals: { viewport: { value: 'mobile1' } } } as const
@@ -83,7 +87,7 @@ export const DesktopLoading: Story = {
 /** Desktop, nothing matches the search: the empty state with Clear filters. */
 export const DesktopNoResults: Story = {
   ...desktop,
-  args: { initialUrlState: { taskSearchText: 'chandelier' } },
+  parameters: openedAt({ q: 'chandelier' }),
   decorators: [withTaskBrowseQuery({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -116,22 +120,31 @@ export const DesktopLoadFailed: Story = {
   },
 }
 
-/** A shared link: centre, radius and search come from the URL. */
+/**
+ * A shared link, and a search gone back to: the centre, radius, words, date and
+ * budget come from the URL.
+ */
 export const DesktopSharedLink: Story = {
   ...desktop,
-  args: {
-    initialUrlState: {
-      lat: 51.5362,
-      lng: -0.1033,
-      radiusMiles: 5,
-      taskSearchText: 'tap',
-    },
-  },
+  parameters: openedAt({
+    lat: '51.5362',
+    lng: '-0.1033',
+    radius: '5',
+    q: 'tap',
+    date: 'week',
+    max: '100',
+  }),
   decorators: [withTaskBrowseQuery()],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', { name: '5 tasks near this area' })
     await expectShown(() => canvas.queryAllByDisplayValue('tap'))
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'This week' }),
+    )
+    await expectShown(() =>
+      canvas.queryAllByRole('button', { name: 'Up to £100' }),
+    )
   },
 }
 
@@ -190,7 +203,7 @@ export const MobileLoadFailed: Story = {
 /** Phone, nothing matches the search: the empty-state card replaces the cards. */
 export const MobileNoResults: Story = {
   ...phone,
-  args: { initialUrlState: { taskSearchText: 'chandelier' } },
+  parameters: openedAt({ q: 'chandelier' }),
   decorators: [withTaskBrowseQuery({ tasks: [] })],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

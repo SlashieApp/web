@@ -1,3 +1,4 @@
+import { Box } from '@chakra-ui/react'
 import {
   Currency,
   OrderCloseKind,
@@ -8,6 +9,7 @@ import {
   TaskStatus,
 } from '@codegen/schema'
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import { expectTaskDetailOnLines } from '@/app/(task)/helpers/taskPageRules.testing'
@@ -18,6 +20,13 @@ import {
 } from '@/ui/PageContainer/pageLines.testing'
 import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
 import { AppToastHost } from '@/utils/appToast'
+import {
+  clearPlaces,
+  isGoingBack,
+  markBack,
+  readPlace,
+  savePlace,
+} from '@/utils/usePlaceMemory'
 import { HEADER_BAR_H } from '@ui'
 
 import { TaskDetailProvider } from '../../context/TaskDetailProvider'
@@ -741,5 +750,121 @@ export const PhoneNotFound: Story = {
   ...page({ viewer: 'visitor', task: undefined }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText('Task not found')
+  },
+}
+
+/** Story-only: the page scrolls in a pane, as in the app's `main`. */
+const withPane: Decorator = (Story) => (
+  <Box data-pane="" h="480px" overflowY="auto">
+    <Story />
+  </Box>
+)
+
+const here = () => window.location.pathname + window.location.search
+
+function paneOf(canvasElement: HTMLElement) {
+  return canvasElement.querySelector('[data-pane]') as HTMLElement
+}
+
+/** Back from a worker's profile: the task is where it was, once it is in. */
+export const BackToTheSamePlace: Story = {
+  decorators: [withPane, withTaskDetailStory({}, { maxWidth: '100%' })],
+  beforeEach: () => {
+    savePlace(here(), 300)
+    markBack(window.location.href)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
+  },
+}
+
+/** Story-only: a parent's ref runs after the page's own, in the same draw. */
+const hearBackLate = (node: HTMLDivElement | null) => {
+  if (node) window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
+/**
+ * The router draws the page it goes back to before `popstate` reaches a
+ * listener added after its own: the place is still restored.
+ */
+export const BackHeardAfterThePageIsDrawn: Story = {
+  decorators: [
+    withPane,
+    withTaskDetailStory({}, { maxWidth: '100%' }),
+    (Story) => (
+      <Box ref={hearBackLate}>
+        <Story />
+      </Box>
+    ),
+  ],
+  beforeEach: () => {
+    clearPlaces()
+    savePlace(here(), 300)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(paneOf(canvasElement).scrollTop).toBe(300))
+  },
+}
+
+/** Any other arrival starts at the top, and the old place is forgotten. */
+export const AFreshVisitStartsAtTheTop: Story = {
+  decorators: [withPane, withTaskDetailStory({}, { maxWidth: '100%' })],
+  beforeEach: () => {
+    clearPlaces()
+    savePlace(here(), 300)
+    return clearPlaces
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await waitFor(() => expect(readPlace(here())).toBe(0))
+    await expect(paneOf(canvasElement).scrollTop).toBe(0)
+  },
+}
+
+/** The page's own Back says it is one, so the list it opens keeps its place. */
+export const BackSaysItIsBack: Story = {
+  ...page({ viewer: 'visitor' }),
+  beforeEach: () => clearPlaces,
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Go back' }),
+    )
+    await expect(getRouter().push).toHaveBeenCalled()
+    await expect(isGoingBack()).toBe(true)
+  },
+}
+
+/** The owner's preview was opened from the task: its Back returns there. */
+export const PreviewBackGoesToThePageBefore: Story = {
+  ...page({ viewer: 'visitor' }),
+  beforeEach: () => {
+    const before = window.location.href
+    // A second entry, so there is a page to go back to.
+    window.history.pushState(null, '', '/tasks/task-1/preview')
+    return () => window.history.replaceState(null, '', before)
+  },
+  play: async ({ canvasElement }) => {
+    await expectTitle(canvasElement, TITLE)
+    await userEvent.click(
+      within(canvasElement).getByRole('button', { name: 'Go back' }),
+    )
+    await expect(getRouter().back).toHaveBeenCalledTimes(1)
+    await expect(getRouter().push).not.toHaveBeenCalled()
+  },
+}
+
+/** A row in My tasks seeded the page, then it could not load: say so. */
+export const LoadErrorFromARow: Story = {
+  ...desktop,
+  decorators: [withTaskDetailPending('seededError')],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('alert', { name: 'Couldn’t load this task' })
+    expect(canvas.queryByText('Task not found')).toBeNull()
   },
 }

@@ -1,0 +1,183 @@
+'use client'
+
+import { useCallback, useRef } from 'react'
+
+import { findScrollParent } from './findScrollParent'
+
+const STORE_KEY = 'slashie.places'
+/** Enough for a long walk back; the oldest goes first. */
+export const PLACES_KEPT = 20
+/** How long rows still being drawn can move a restore along. */
+const SETTLE_MS = 2000
+/** The person doing something: from here the page's place is theirs. */
+const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+
+/** The path being gone back to. An arrival anywhere else is a fresh visit. */
+let backTo: string | null = null
+
+type Place = [address: string, top: number]
+
+const pathOf = (href: string) => new URL(href, window.location.origin).pathname
+
+const currentAddress = () => window.location.pathname + window.location.search
+
+// Storage can be blocked (private browsing): every place is then the top.
+function readPlaces(): Place[] {
+  try {
+    const places = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? '[]')
+    return Array.isArray(places) ? places : []
+  } catch {
+    return []
+  }
+}
+
+export function readPlace(address: string): number {
+  return readPlaces().find(([saved]) => saved === address)?.[1] ?? 0
+}
+
+export function savePlace(address: string, top: number) {
+  const places = readPlaces().filter(([saved]) => saved !== address)
+  if (top > 0) places.push([address, Math.round(top)])
+  try {
+    sessionStorage.setItem(
+      STORE_KEY,
+      JSON.stringify(places.slice(-PLACES_KEPT)),
+    )
+  } catch {
+    // Nothing to remember it in.
+  }
+}
+
+/** For logging out: the next person on this tab starts at the top. */
+export function clearPlaces() {
+  backTo = null
+  try {
+    sessionStorage.removeItem(STORE_KEY)
+  } catch {
+    // Nothing was kept.
+  }
+}
+
+/** A page's own Back says where it is going; the browser's is heard by itself. */
+export function markBack(href: string) {
+  backTo = pathOf(href)
+}
+
+/** Whether a Back is still arriving: nothing has been done since it was pressed. */
+export function isGoingBack(): boolean {
+  return backTo !== null
+}
+
+/** A sideways swipe (the trackpad's Back) is not scrolling the page. */
+function isSideways(event: Event): boolean {
+  if (event.type !== 'wheel') return false
+  const { deltaX, deltaY } = event as WheelEvent
+  return Math.abs(deltaX) > Math.abs(deltaY)
+}
+
+/**
+ * Listens for which arrivals are by Back. Once per document, never removed.
+ * The router can draw the page it goes back to before this hears `popstate`,
+ * so nothing asks until a frame after the page arrives.
+ */
+function watchArrivals(target: Window) {
+  target.addEventListener('popstate', () => {
+    backTo = target.location.pathname
+  })
+  const forget = (event: Event) => {
+    if (!isSideways(event)) backTo = null
+  }
+  for (const type of INPUTS) {
+    target.addEventListener(type, forget, { capture: true, passive: true })
+  }
+  // A Back that loaded the document afresh, such as from another site.
+  const [load] = target.performance.getEntriesByType(
+    'navigation',
+  ) as PerformanceNavigationTiming[]
+  if (load?.type === 'back_forward') markBack(load.name)
+}
+
+if (typeof window !== 'undefined') watchArrivals(window)
+
+/**
+ * Keeps a scroll pane's place by address, and puts the person back there when
+ * they arrive by Back; any other arrival starts at the top. Give the ref to an
+ * element inside the pane (the nearest scrolling ancestor), and `ready` once
+ * its rows are drawn.
+ */
+export function usePlaceMemory(ready: boolean) {
+  // The page as it arrived. `restore` is the place still to go back to: unset
+  // until it is known whether this is a Back, null when there is none.
+  const arrival = useRef<{
+    path: string
+    address: string
+    restore?: number | null
+  } | null>(null)
+
+  return useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return
+      const pane = findScrollParent(node) ?? document.documentElement
+      // Read now: the page may rewrite its own address once it has drawn.
+      arrival.current ??= {
+        path: window.location.pathname,
+        address: currentAddress(),
+      }
+      const place = arrival.current
+
+      // Not while a restore may be on its way, and never under another page's
+      // address: the browser's Back changes it before this page has gone.
+      const save = () => {
+        if (place.restore !== null) return
+        if (window.location.pathname !== place.path) return
+        savePlace(currentAddress(), pane.scrollTop)
+      }
+      let frame = 0
+      const takeOver = (event: Event) => {
+        if (isSideways(event)) return
+        cancelAnimationFrame(frame)
+        place.restore = null
+        // Where they are as they act: the tap that leaves the page is one.
+        save()
+      }
+      pane.addEventListener('scroll', save, { passive: true })
+      for (const type of INPUTS) {
+        window.addEventListener(type, takeOver, {
+          capture: true,
+          passive: true,
+        })
+      }
+
+      // A frame at a time: after the router's own scroll, and again while late
+      // rows make the pane tall enough. A shorter list ends where it ends.
+      let until = 0
+      const settle = () => {
+        if (place.restore === undefined) {
+          const back = backTo === place.path
+          place.restore = back ? readPlace(place.address) : null
+          if (!back) {
+            pane.scrollTop = 0
+            savePlace(place.address, 0)
+          }
+        }
+        const target = place.restore
+        if (target === null || !ready) return
+        until ||= performance.now() + SETTLE_MS
+        pane.scrollTop = target
+        const there = Math.abs(pane.scrollTop - target) < 1
+        if (there || performance.now() > until) place.restore = null
+        else frame = requestAnimationFrame(settle)
+      }
+      frame = requestAnimationFrame(settle)
+
+      return () => {
+        cancelAnimationFrame(frame)
+        pane.removeEventListener('scroll', save)
+        for (const type of INPUTS) {
+          window.removeEventListener(type, takeOver, true)
+        }
+      }
+    },
+    [ready],
+  )
+}

@@ -44,6 +44,8 @@ type WorkerSearchContextValue = {
   setIsFilterOpen: (open: boolean) => void
   workers: WorkerSearchItem[]
   listState: WorkersListState
+  /** A newer search is loading; the workers on screen are the ones before it. */
+  isRefreshing: boolean
   retryWorkers: () => void
 }
 
@@ -119,12 +121,15 @@ export function WorkerSearchProvider({
     submittedVerifiedOnly,
   ])
 
-  const { data, loading, error, refetch } = useQuery<WorkersSearchQuery>(
-    WorkersSearch,
-    { variables, notifyOnNetworkStatusChange: true },
-  )
+  const { data, previousData, loading, error, refetch } =
+    useQuery<WorkersSearchQuery>(WorkersSearch, {
+      variables,
+      notifyOnNetworkStatusChange: true,
+    })
 
-  const workers = useMemo(() => data?.workers ?? [], [data])
+  // The cards stay while a new search loads; a failed one still shows its error.
+  const shown = data ?? (loading ? previousData : undefined)
+  const workers = useMemo(() => shown?.workers ?? [], [shown])
   const listState = workersListState({
     // Until an answer or a failure is in, the list is still loading.
     loading: loading || !(data || error),
@@ -134,6 +139,7 @@ export function WorkerSearchProvider({
     verifiedOnly: submittedVerifiedOnly,
     radiusMiles: submittedRadiusMiles,
   })
+  const isRefreshing = loading && workers.length > 0
   const retryWorkers = useCallback(() => {
     void refetch()
   }, [refetch])
@@ -153,6 +159,7 @@ export function WorkerSearchProvider({
       setIsFilterOpen,
       workers,
       listState,
+      isRefreshing,
       retryWorkers,
     }),
     [
@@ -166,6 +173,7 @@ export function WorkerSearchProvider({
       isFilterOpen,
       workers,
       listState,
+      isRefreshing,
       retryWorkers,
     ],
   )

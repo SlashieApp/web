@@ -13,7 +13,7 @@ import type { TaskListVariables } from '@/utils/taskListQuery'
 /** Worker inbox: tasks where the caller has submitted at least one quote. */
 export function useMyQuotes(variables?: TaskListVariables) {
   const me = useUserStore((s) => s.me)
-  const { data, loading, error, refetch } = useQuery<
+  const { data, previousData, loading, error, refetch } = useQuery<
     MyQuotesQueryData,
     TaskListVariables
   >(MyQuotes, {
@@ -22,7 +22,9 @@ export function useMyQuotes(variables?: TaskListVariables) {
     skip: !me,
   })
 
-  const quotedTasks = data?.me?.worker?.quotedTasks ?? []
+  // The rows stay while a new search loads; a failed one still shows its error.
+  const shown = data ?? (loading ? previousData : undefined)
+  const quotedTasks = shown?.me?.worker?.quotedTasks ?? []
 
   const sentQuotes = useMemo((): MyQuoteItem[] => {
     if (!me) return []
