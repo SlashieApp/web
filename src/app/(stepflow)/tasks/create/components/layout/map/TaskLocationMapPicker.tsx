@@ -9,6 +9,7 @@ import { useIsTouchMobileDevice } from '@/app/(task)/helpers/touchMobileDevice'
 import { useI11n } from '@/i18n/useI11n'
 import { BRAND_MAP_PIN, BRAND_MAP_PIN_STROKE } from '@/theme/brand'
 import { sdlFocusRing } from '@/theme/styles'
+import { isComposing } from '@/utils/isComposing'
 import { Button, Input } from '@ui'
 
 import { mapGestureHintCss } from '../../../helpers/mapGestures'
@@ -128,7 +129,7 @@ export function TaskLocationSearchBar({
       onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
       onBlur={onSearch}
       onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Enter') return
+        if (e.key !== 'Enter' || isComposing(e)) return
         e.preventDefault()
         e.currentTarget.blur()
       }}

@@ -7,6 +7,7 @@ import { LuPlus, LuX } from 'react-icons/lu'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { sdlFocusRing, sdlMotion } from '@/theme/styles'
 import { removeKeepingFocus } from '@/utils/focusAfterRemoval'
+import { isComposing } from '@/utils/isComposing'
 import { Button, FormField, Input, formControlRootProps } from '@ui'
 
 import {
@@ -165,7 +166,7 @@ export function WorkerSetupChipsField({
                 setDropped(null)
               }}
               onKeyDown={(e) => {
-                if (e.key !== 'Enter') return
+                if (e.key !== 'Enter' || isComposing(e)) return
                 e.preventDefault()
                 commitDraft()
               }}
