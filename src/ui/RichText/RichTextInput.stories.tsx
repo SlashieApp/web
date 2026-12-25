@@ -416,6 +416,31 @@ export const PasteLinesInsideAnItem: Story = {
   },
 }
 
+/** The same with the caret before the bold word that starts the new line. */
+export const PasteLinesBeforeABoldWord: Story = {
+  args: {
+    value: '<ul><li>Bring a washer<br><b>Note</b> this</li></ul>',
+    onValue: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const editor = within(canvasElement).getByRole('textbox')
+    const start = editor.innerHTML
+    const bold = editor.querySelector('b')?.firstChild as Text
+    editor.focus()
+    document.getSelection()?.collapse(bold, 0)
+    pasteInto(editor, '', 'a spanner\ntape')
+    await waitFor(() =>
+      expect(editor.innerText.trim()).toBe(
+        'Bring a washer\na spanner\ntapeNote this',
+      ),
+    )
+    await expect(editor.querySelectorAll('li')).toHaveLength(1)
+    await expect(lastValue(args.onValue)).toBe(editor.innerHTML)
+    document.execCommand('undo')
+    await expect(editor.innerHTML).toBe(start)
+  },
+}
+
 /** Plain text keeps its lines and spaces, and markup in it stays words. */
 export const PasteLongPlainText: Story = {
   args: { onValue: fn() },

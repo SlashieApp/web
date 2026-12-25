@@ -186,14 +186,17 @@ function fromText(text: string): string {
     .replace(/\n/g, '<br>')
 }
 
-/** Whether the caret stands right after a line break in the item (Shift+Enter). */
+/**
+ * Whether the caret stands right after a line break in the item (Shift+Enter),
+ * also when it is already inside the bold word that starts the line.
+ */
 function startsALine(item: Element, caret: Range): boolean {
   const before = document.createRange()
   before.setStart(item, 0)
   before.setEnd(caret.startContainer, caret.startOffset)
   const box = document.createElement('div')
   box.append(before.cloneContents())
-  return /<br>(<\/\w+>)*$/.test(box.innerHTML)
+  return /<br>(<\/?(b|i|u|strong|em)>)*$/.test(box.innerHTML)
 }
 
 /** With the caret in a list each line is an item, as it is when typed. */
