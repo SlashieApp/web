@@ -35,11 +35,11 @@ export function TaskDetailBody({ taskId }: { taskId: string }) {
 
 function TaskDetailContent() {
   const t = useI11n(bag)
-  const { task, pending, error, refetch } = useTaskDetail()
+  const { task, pending, error, viewerLoadFailed, refetch } = useTaskDetail()
 
   // A row's title and price (the seed) do not hide a failed load: with no task
   // the page would read "not found".
-  if (error && !task) {
+  if ((error && !task) || viewerLoadFailed) {
     return (
       <StatusCard
         role="alert"

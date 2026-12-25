@@ -7,7 +7,7 @@ fits wins. `TaskReviewScreen` draws it.
 |---|---|---|
 | `loading` | The task, the account or the review is still loading | The form's shape, filling in |
 | `guest` | Signed out | A card: log in, then back here |
-| `loadFailed` | The task or the review could not be loaded | A card: check the connection, Try again |
+| `loadFailed` | The task, the account or the review could not be loaded | A card: check the connection, Try again |
 | `notParty` | Signed in, but not the customer or the booked worker | A card: who can review it, back to the task |
 | `locked` | Their review is more than 48 hours old | Their stars, comment and date, read only |
 | `taskSuspended` | The task is suspended (BE-108) | A card: why nothing can change, back to the task |

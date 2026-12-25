@@ -183,6 +183,37 @@ export const LoadErrorPhone: Story = {
   },
 }
 
+/** Try again asks for what failed: the card goes, and the page loads. */
+async function expectTryAgainLoads(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const card = await canvas.findByRole('alert', {
+    name: 'Couldn’t load this task',
+  })
+  await expect(canvas.queryByText('Task not found')).toBeNull()
+  await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
+  await waitFor(() => expect(card).not.toBeInTheDocument())
+}
+
+/**
+ * The task came, and the viewer's part of it did not (FE-746): what they can do
+ * here is unknown, so the page says so instead of loading for ever.
+ */
+export const ViewerLoadError: Story = {
+  ...desktop,
+  decorators: [withTaskDetailPending('viewerError')],
+  play: ({ canvasElement }) => expectTryAgainLoads(canvasElement),
+}
+
+/**
+ * Someone signed in whose account did not load (FE-746): the same card, and
+ * never the page a stranger would get.
+ */
+export const AccountLoadError: Story = {
+  ...desktop,
+  decorators: [withTaskDetailPending('accountError')],
+  play: ({ canvasElement }) => expectTryAgainLoads(canvasElement),
+}
+
 /**
  * No such task (or no access): the "Task not found" status card (R6), centred
  * in the container at the one card width.

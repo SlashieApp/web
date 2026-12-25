@@ -9,6 +9,8 @@ type Changes = Partial<Omit<QuoteViewInput, 'permissions'>> & {
 /** A worker with everything in place, on an open task they have not quoted. */
 function view({ permissions, ...rest }: Changes = {}) {
   return getQuoteView({
+    task: 'ready',
+    loadFailed: false,
     isAuthenticated: true,
     accountLoading: false,
     emailVerified: true,
@@ -67,6 +69,28 @@ describe('what the quote page shows', () => {
         permissions: { isOpen: false, canSubmitQuote: false },
       }),
     ).toBe('accepted')
+  })
+})
+
+describe('a page that could not load says that, and nothing it does not know', () => {
+  it('not that a worker has no profile, when their account did not come', () => {
+    expect(
+      view({
+        loadFailed: true,
+        permissions: { hasWorkerProfile: false, canSubmitQuote: false },
+      }),
+    ).toBe('loadFailed')
+  })
+
+  it('to a visitor too', () => {
+    expect(view({ ...GUEST, loadFailed: true })).toBe('loadFailed')
+  })
+
+  it('the task is only missing once the API has said so', () => {
+    expect(view({ ...GUEST, task: 'loading' })).toBe('loading')
+    expect(view({ task: 'missing', accountLoading: true })).toBe('loading')
+    expect(view({ task: 'missing' })).toBe('notFound')
+    expect(view({ ...GUEST, task: 'missing' })).toBe('notFound')
   })
 })
 
