@@ -55,8 +55,9 @@ A search box and a filter icon button sit under the Messages title, on phones
 and in the desktop left pane. `me.threads` already returns every conversation,
 so both work on the device, instantly, with no request. A conversation must
 pass both. `filterThreads` (`../helpers/messagesInbox.ts`) does the matching.
-When nothing matches, a screen reader hears it once the typing has stopped
-(`InboxResultStatus`), not when a new message changes the list. A new message
+With a search or a filter on, a screen reader hears how many conversations match
+once the typing has stopped (`InboxResultStatus`), not when a new message
+changes the list. A new message
 lifts its conversation to its new place over the rows it passes; a search or a
 filter shows its rows at once (`useReorderTravel`, `sameItems`).
 
