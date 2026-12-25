@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
+
 import { buildAchievementPanels } from '../../helpers/taskAchievements'
 import { MyTasksActivityDetails } from './MyTasksActivityDetails'
 
@@ -281,5 +283,23 @@ export const EightCategoriesNarrow: Story = {
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
       canvasElement.clientWidth,
     )
+  },
+}
+
+/** On a Chinese page the bars name the starter categories in Chinese (FE-755). */
+export const CategoriesInChinese: Story = {
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // Cleaning in both panels; Handyman is not one of the starters.
+    await expect(await canvas.findAllByText('清潔')).toHaveLength(2)
+    await canvas.findByText('Handyman')
   },
 }

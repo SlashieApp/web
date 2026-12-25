@@ -207,6 +207,56 @@ describe('toPublicProfileModel', () => {
   })
 })
 
+describe('categories on a Chinese profile (FE-755)', () => {
+  const zh = toPublicProfileModel(
+    record({
+      isSelf: true,
+      userType: PublicProfileUserType.Worker,
+      worker: {
+        id: 'worker-1',
+        skills: [],
+        qualifications: [],
+        portfolioUrls: [],
+        completedJobsCount: 1,
+        completedJobs: [
+          {
+            taskId: 'task-2',
+            title: 'Clear the gutters',
+            categories: ['Gardening', 'Roofing'],
+            completedAt: '2026-09-10T12:00:00.000Z',
+          },
+        ],
+      } as never,
+      workHistory: [
+        {
+          orderId: 'order-1',
+          taskId: 'task-2',
+          role: PublicProfileWorkRole.Worker,
+          title: 'Clear the gutters',
+          categories: ['CLEANING', 'Gardening'],
+          areaLabel: 'Camden',
+          completedAt: '2026-09-10T12:00:00.000Z',
+        },
+      ],
+    }),
+    'zh-hk',
+  )
+
+  it('reads the starters in Chinese on finished jobs and work history', () => {
+    expect(zh.completedJobs[0]?.category).toBe('園藝、Roofing')
+    expect(zh.workHistory[0]?.categoryLabel).toBe('清潔、園藝')
+  })
+
+  it('finds a job by the word shown or the saved English one', () => {
+    const now = new Date(2026, 8, 20)
+    for (const search of ['清潔', 'cleaning', 'gardening']) {
+      expect(filterWorkHistory(zh.workHistory, 'month', now, search)).toEqual(
+        zh.workHistory,
+      )
+    }
+  })
+})
+
 describe('profileStats', () => {
   const worker = pageConfig('worker.visitor').stats
 

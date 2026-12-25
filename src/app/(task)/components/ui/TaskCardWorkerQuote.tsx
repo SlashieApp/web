@@ -31,6 +31,7 @@ import {
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
 import { taskCategoriesSummary } from '@/app/(task)/helpers/taskCategories'
 import detailBag from '@/app/(task)/tasks/[slug]/i11n.json'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure, sdlMotion } from '@/theme/styles'
@@ -60,6 +61,7 @@ export function TaskCardWorkerQuote({
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
   const detail = useI11n(detailBag)
   const budgetCopy = useI11n(taskBudgetBag)
+  const locale = useLocale()
   const stage = workerQuoteStage(task, quote, workerOrder)
   const photos = (task.images ?? [])
     .filter((src): src is string => Boolean(src?.trim()))
@@ -74,7 +76,7 @@ export function TaskCardWorkerQuote({
   const quotePence = workerQuotePricePence(quote, workerOrder)
   const orderClosed = workerOrder ? isOrderClosed(workerOrder.status) : false
   const jobHref = taskOrderSectionHref(task.id)
-  const categoryLabel = taskCategoriesSummary(task.categories)
+  const categoryLabel = taskCategoriesSummary(task.categories, 1, locale)
   const priceKindLabel = taskBudgetUnitLabel(task.budget, budgetCopy)
   const locationLabel = taskPublicLocationLabel(task) || 'Location TBC'
   const sentLabel = formatRelativePosted(quote.createdAt).replace(

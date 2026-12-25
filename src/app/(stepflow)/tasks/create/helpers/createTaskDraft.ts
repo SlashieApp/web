@@ -1,4 +1,5 @@
 import { taskBudgetBag } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { savedTaskCategories } from '@/app/(task)/helpers/taskCategories'
 import { orderedPaymentMethods } from '@/app/(task)/helpers/taskPayment/taskPayment'
 
 import type { CreateTaskFormFieldValues } from '../createTaskFormSchema'
@@ -52,7 +53,9 @@ export function readCreateTaskDraft(
     const draft = withJoinedSteps(withExactAddress(stored))
     // A step the flow no longer has can't be reopened.
     if (!CREATE_TASK_STEPS.some((view) => view.step === draft.step)) return null
-    return withPaymentMethods(withBudgetAnswer(withLegacyBudgetType(draft)))
+    return withStarterCategories(
+      withPaymentMethods(withBudgetAnswer(withLegacyBudgetType(draft))),
+    )
   } catch {
     return null
   }
@@ -161,6 +164,16 @@ function withPaymentMethods(draft: CreateTaskDraft): CreateTaskDraft {
   return {
     ...draft,
     values: kept.length > 0 ? { ...values, paymentMethods: kept } : values,
+  }
+}
+
+/** A draft from before FE-755 may hold a starter's Chinese word. */
+function withStarterCategories(draft: CreateTaskDraft): CreateTaskDraft {
+  const { categories } = draft.values
+  if (!categories) return draft
+  return {
+    ...draft,
+    values: { ...draft.values, categories: savedTaskCategories(categories) },
   }
 }
 

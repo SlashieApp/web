@@ -14,6 +14,7 @@ import {
   budgetUnitFromText,
   taskBudgetBag,
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
+import { shownTaskCategory } from '@/app/(task)/helpers/taskCategories'
 import {
   paymentMethodsLine,
   taskPaymentBag,
@@ -132,12 +133,13 @@ export function CreateTaskSummarySection({
   const units = useI11n(taskBudgetBag)
   const paymentCopy = useI11n(taskPaymentBag)
   const s = t.summary
-  const locale = useLocale() === 'zh-hk' ? 'zh-HK' : 'en-GB'
+  const locale = useLocale()
+  const dateLocale = locale === 'zh-hk' ? 'zh-HK' : 'en-GB'
   const editLabel = (part: SummaryPart) =>
     formatMessage(s.editStep, { step: t.steps[part].label })
 
   const day = (ymd: string) =>
-    new Date(`${ymd}T12:00:00`).toLocaleDateString(locale, {
+    new Date(`${ymd}T12:00:00`).toLocaleDateString(dateLocale, {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -191,7 +193,11 @@ export function CreateTaskSummarySection({
           onEdit={() => onEdit('details')}
         >
           <Text fontWeight={500}>{summary.title}</Text>
-          <Text color="text.muted">{summary.categories.join(' · ')}</Text>
+          <Text color="text.muted">
+            {summary.categories
+              .map((category) => shownTaskCategory(category, locale))
+              .join(' · ')}
+          </Text>
         </Row>
         <Row
           label={s.area}

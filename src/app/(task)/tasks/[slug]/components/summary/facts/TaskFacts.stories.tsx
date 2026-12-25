@@ -561,6 +561,38 @@ export const CategoryGuessedFromTitle: Story = fact(CategoriesFact, {
   }),
 })
 
+const threeCategories = {
+  ...visitor,
+  task: storyTaskDetail({
+    categories: ['CLEANING', 'Gardening', 'Dog walking'],
+  }),
+}
+
+/**
+ * On a Chinese page the starter categories read in Chinese (FE-755); each link
+ * still searches for the saved word.
+ */
+export const CategoriesInChinese: Story = {
+  ...fact(CategoriesFact, threeCategories),
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks/task-1' } } },
+  decorators: [
+    withTaskDetailStory(threeCategories, { maxWidth: '640px' }),
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole('link', { name: '園藝' }),
+    ).toHaveAttribute('href', expect.stringContaining('category=Gardening'))
+    await canvas.findByRole('link', { name: '清潔' })
+    await canvas.findByRole('link', { name: 'Dog walking' })
+  },
+}
+
 // ---------------------------------------------------------------- poster
 
 /** Posted by someone else: their avatar and name link to their profile. */

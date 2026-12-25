@@ -205,3 +205,60 @@ export const Spacing: Story = {
     await expect(legend.lineHeight).toBe('20px')
   },
 }
+
+/**
+ * On a Chinese page the starter categories read in Chinese (FE-755). The order
+ * stays, and a pin still reports the saved code.
+ */
+export const CategoriesInChinese: Story = {
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/tasks' } } },
+  render: (args) => (
+    <LocaleProvider>
+      <FieldsInPage {...args} />
+    </LocaleProvider>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const pins = within(
+      canvas.getByRole('group', { name: '類別' }),
+    ).getAllByRole('button')
+    await expect(pins.map((pin) => pin.textContent)).toEqual([
+      '所有類別',
+      '清潔',
+      'Handyman',
+      '搬運',
+    ])
+    await userEvent.click(canvas.getByRole('button', { name: '搬運' }))
+    await expect(args.onCategoryChange).toHaveBeenCalledWith('MOVING')
+    await expect(canvas.getByRole('button', { name: '搬運' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  },
+}
+
+/**
+ * A task from before saved 清潔 itself. It is a pin of its own, so Cleaning
+ * keeps its English name beside it: two pins never read the same.
+ */
+export const CategoriesInChineseWithAnOldOne: Story = {
+  ...CategoriesInChinese,
+  args: {
+    categories: [...categories, { category: '清潔', label: '清潔' }],
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    const pins = within(
+      canvas.getByRole('group', { name: '類別' }),
+    ).getAllByRole('button')
+    await expect(pins.map((pin) => pin.textContent)).toEqual([
+      '所有類別',
+      'Cleaning',
+      'Handyman',
+      '搬運',
+      '清潔',
+    ])
+    await userEvent.click(canvas.getByRole('button', { name: '清潔' }))
+    await expect(args.onCategoryChange).toHaveBeenCalledWith('清潔')
+  },
+}

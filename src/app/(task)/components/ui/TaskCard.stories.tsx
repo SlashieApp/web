@@ -2,7 +2,9 @@ import { Box, Stack } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 
+import { useUserStore } from '@/app/(auth)/store/user'
 import { storyQuoteRow } from '@/app/(dashboard)/quotes/components/workerQuoteStoryFixtures'
+import { LocaleProvider } from '@/i18n/LocaleProvider'
 
 import { withIdleApollo } from '../../helpers/taskBrowseStoryDecorator'
 
@@ -715,4 +717,45 @@ export const WorkerQuoteVariant: Story = {
       <TaskCard variant="workerQuote" {...storyQuoteRow()} />
     </Box>
   ),
+}
+
+/**
+ * On a Chinese page the starter categories read in Chinese (FE-755), on the card
+ * and in what Report says about the task. Others stay as typed.
+ */
+export const StarterCategoriesInChinese: Story = {
+  args: {
+    task: {
+      ...defaultTask,
+      categories: ['Cleaning', 'Moving', 'Dog walking'],
+    },
+  },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk/search' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  // Report opens its form for someone signed in; a guest is sent to log in.
+  beforeEach: () => {
+    useUserStore.setState({ user: { id: 'viewer' } as never })
+    return () => useUserStore.setState({ user: null })
+  },
+  play: async ({ canvasElement }) => {
+    const tags = canvasElement.querySelector('[data-task-card-tags]')
+    await expect(tags).toHaveTextContent('清潔搬運Dog walking')
+
+    const more = canvasElement.querySelector(
+      '[data-task-card-options] button',
+    ) as HTMLElement
+    await userEvent.click(more)
+    const menu = document.getElementById(
+      more.getAttribute('aria-controls') as string,
+    ) as HTMLElement
+    await userEvent.click(within(menu).getByRole('button'))
+    const dialog = await within(document.body).findByRole('dialog')
+    await expect(dialog).toHaveTextContent('Southwark · 清潔')
+  },
 }

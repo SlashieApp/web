@@ -11,11 +11,13 @@ import {
 import { type ReactNode, useState } from 'react'
 import { LuCheck } from 'react-icons/lu'
 
+import { shownTaskCategoryList } from '@/app/(task)/helpers/taskCategories'
 import { publicProfilePath } from '@/app/helpers/publicProfilePath'
 import {
   QUOTE_INVITE_LIMITS,
   quoteInviteUsage,
 } from '@/content/quoteInvitations/limits'
+import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { safeArea } from '@/theme/safeArea'
@@ -109,6 +111,7 @@ export function FindWorkerScreen({
   askError = null,
 }: FindWorkerScreenProps) {
   const t = useI11n(bag)
+  const locale = useLocale()
   // The page before, so the task still knows where it was opened from; the
   // task itself when this page was opened straight away (FE-445).
   const back = useGoBack(() => `/tasks/${taskId}`)
@@ -117,7 +120,7 @@ export function FindWorkerScreen({
   // Asked here since the list was read, so the row changes at once.
   const [askedHere, setAskedHere] = useState<readonly string[]>([])
 
-  const rows = findWorkerRows(matches, t)
+  const rows = findWorkerRows(matches, t, locale)
   const usage = task ? quoteInviteUsage(task) : null
   // Each one asked here uses one of what the API said was left.
   const pending = rows.filter(
@@ -129,7 +132,10 @@ export function FindWorkerScreen({
       ? findWorkerLeftLabel({ limit: usage.limit, left }, t)
       : null
   const taskTitle = task?.title?.trim() || null
-  const categories = (task?.categories ?? []).filter(Boolean).join(', ')
+  const categories = shownTaskCategoryList(
+    (task?.categories ?? []).filter(Boolean),
+    locale,
+  )
 
   const askRow = async (row: FindWorkerRow) => {
     setAskingId(row.workerUserId)
