@@ -14,6 +14,7 @@ import { useMarketplaceMapDispatch } from '../context/MarketplaceMapSession'
 import { useTaskBrowseData } from '../context/TaskBrowseProvider'
 import {
   isSearchBrowsePath,
+  rememberListOpen,
   rememberSearchPick,
   taskDetailHrefFromBrowse,
 } from './openTaskDetailFromBrowse'
@@ -37,7 +38,11 @@ export function useOpenTaskDetailFromBrowse() {
   )
 
   const openTaskDetail = useCallback(
-    (taskId: string, surface: TaskDetailOpenedFromSearchSurface) => {
+    (
+      taskId: string,
+      surface: TaskDetailOpenedFromSearchSurface,
+      inSheet = false,
+    ) => {
       if (fromSearch) {
         captureTaskDetailOpenedFromSearch({
           taskId,
@@ -47,6 +52,7 @@ export function useOpenTaskDetailFromBrowse() {
         mapSession?.prepareDetail(taskId)
         // From the phone's list or a cluster it need not be the picked card.
         rememberSearchPick(taskId)
+        rememberListOpen(inSheet)
       }
       router.push(localize(taskDetailHref(taskId)))
     },

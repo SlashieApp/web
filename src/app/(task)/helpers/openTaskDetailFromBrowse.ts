@@ -86,6 +86,7 @@ export function readListHref(list: RememberedList): string | null {
 }
 
 const LAST_PICK_KEY = 'slashie.last-search-pick'
+const LIST_OPEN_KEY = 'slashie.search-list-open'
 
 /**
  * Remember the task picked in the search, or none: the card in the middle of
@@ -108,10 +109,35 @@ export function readSearchPick(): string | null {
   }
 }
 
+/**
+ * Remember that they left the search from the phone's list, which lies over
+ * the map: back opens it again, however often, until they close it.
+ */
+export function rememberListOpen(open: boolean): void {
+  try {
+    if (open) sessionStorage.setItem(LIST_OPEN_KEY, '1')
+    else sessionStorage.removeItem(LIST_OPEN_KEY)
+  } catch {
+    // Storage can be blocked; back then shows the map.
+  }
+}
+
+export function wasListOpen(): boolean {
+  try {
+    return sessionStorage.getItem(LIST_OPEN_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 /** For logging out: the words in them are not for the next person. */
 export function forgetListHrefs(): void {
   try {
-    for (const key of [...Object.values(LAST_HREF_KEYS), LAST_PICK_KEY]) {
+    for (const key of [
+      ...Object.values(LAST_HREF_KEYS),
+      LAST_PICK_KEY,
+      LIST_OPEN_KEY,
+    ]) {
       sessionStorage.removeItem(key)
     }
   } catch {

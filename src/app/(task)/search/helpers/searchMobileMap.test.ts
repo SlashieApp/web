@@ -138,7 +138,7 @@ describe('search mobile map chrome', () => {
       join(dir, '../../components/(mobile)/layout/MobileTaskSearchSheet.tsx'),
       'utf8',
     )
-    expect(src).toContain("fallback: 'lg'")
+    expect(src).toContain('useMatches(COMPACT_MQ)')
     expect(src).toContain('if (!showMobileSheet) return null')
     expect(src).toContain('open={isFilterOpen}')
   })

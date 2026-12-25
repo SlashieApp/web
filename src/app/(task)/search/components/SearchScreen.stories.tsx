@@ -1,15 +1,23 @@
 import { Box } from '@chakra-ui/react'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
+import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
+import { useState } from 'react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { findScrollParent } from '@/utils/findScrollParent'
 import { clearPlaces, markBack } from '@/utils/usePlaceMemory'
 
 import {
   forgetListHrefs,
+  rememberListOpen,
   rememberSearchPick,
+  wasListOpen,
 } from '../../helpers/openTaskDetailFromBrowse'
 import { withTaskBrowseQuery } from '../../helpers/taskBrowseStoryDecorator'
-import { storyBrowseTasks } from '../../helpers/taskBrowseStoryFixtures'
+import {
+  storyBrowseTaskPage,
+  storyBrowseTasks,
+} from '../../helpers/taskBrowseStoryFixtures'
 import { SearchScreen } from './SearchScreen'
 
 /**
@@ -258,6 +266,218 @@ export const MobileBackToTheSameCard: Story = {
   beforeEach: backFromTheThirdTask,
   play: async ({ canvasElement }) => {
     await expectRowAt(canvasElement, storyBrowseTasks[2].title)
+  },
+}
+
+/** The screen, and the task's page, whose Back draws the screen afresh. */
+function SearchAndTaskPage() {
+  const [page, setPage] = useState<'search' | 'task'>('search')
+  return (
+    <>
+      {page === 'search' ? <SearchScreen /> : null}
+      <button type="button" onClick={() => setPage('task')}>
+        To the task
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          markBack(window.location.href)
+          setPage('search')
+        }}
+      >
+        Back
+      </button>
+    </>
+  )
+}
+
+const thereAndBack = {
+  ...phone,
+  render: () => <SearchAndTaskPage />,
+  decorators: [withTaskBrowseQuery({ tasks: storyBrowseTaskPage(12) })],
+  beforeEach: () => () => {
+    clearPlaces()
+    forgetListHrefs()
+  },
+} satisfies Story
+
+/** On to the task's page, as by the browser's Forward: nothing is pressed. */
+async function toTheTask(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  canvas.getByRole('button', { name: 'To the task', hidden: true }).click()
+  await waitFor(() => expect(canvas.queryByRole('textbox')).toBeNull())
+}
+
+function goBack(canvasElement: HTMLElement) {
+  within(canvasElement)
+    .getByRole('button', { name: 'Back', hidden: true })
+    .click()
+}
+
+/** Presses the card of a task, then goes to its page and back. */
+async function openTaskAndGoBack(canvasElement: HTMLElement, card: Element) {
+  await userEvent.click(card)
+  await expect(getRouter().push).toHaveBeenCalledOnce()
+  await toTheTask(canvasElement)
+  goBack(canvasElement)
+}
+
+const ninth = { name: /\(9\)\. View task details\.$/ }
+
+/** Phone: opens the list by hand and finds its ninth card. */
+async function ninthInTheList(canvasElement: HTMLElement) {
+  await userEvent.click(
+    within(canvasElement).getByRole('textbox', { name: 'Search a task' }),
+  )
+  return within(canvasElement.ownerDocument.body).findByRole('button', ninth)
+}
+
+/** The ninth card has the focus and stands in the list's view. */
+async function expectNinthInView(canvasElement: HTMLElement) {
+  const page = within(canvasElement.ownerDocument.body)
+  const card = await page.findByRole('button', ninth)
+  await waitFor(() => expect(card).toHaveFocus())
+  const view = (findScrollParent(card) as HTMLElement).getBoundingClientRect()
+  await waitFor(() => {
+    const { top, bottom } = card.getBoundingClientRect()
+    expect(top).toBeGreaterThanOrEqual(view.top)
+    expect(bottom).toBeLessThanOrEqual(view.bottom)
+  })
+}
+
+/**
+ * Phone, back from a task opened in the list: the list lies over the map again,
+ * from the first draw, where it was. The keyboard stays down: the focus is on
+ * the card, not in the search. Opened by hand, it is a search as always (FE-746).
+ */
+export const MobileBackToTheList: Story = {
+  ...thereAndBack,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const card = await ninthInTheList(canvasElement)
+    const pane = findScrollParent(card) as HTMLElement
+    pane.scrollTop = 777
+    await openTaskAndGoBack(canvasElement, card)
+
+    const sheet = page.getByRole('dialog', { name: 'Search tasks' })
+    const opened = await within(sheet).findByRole('button', ninth)
+    const samePane = findScrollParent(opened) as HTMLElement
+    await waitFor(() => expect(samePane.scrollTop).toBe(777))
+    await expect(samePane).not.toBe(pane)
+    await expect(opened).toHaveAttribute('aria-current', 'true')
+    await waitFor(() => expect(opened).toHaveFocus())
+    // The row under the sheet slides to that card too: it leaves the list alone.
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await expect(samePane.scrollTop).toBe(777)
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await userEvent.click(
+      within(canvasElement).getByRole('textbox', { name: 'Search a task' }),
+    )
+    await waitFor(() =>
+      expect(
+        page.getByRole('searchbox', { name: 'Search a task' }),
+      ).toHaveFocus(),
+    )
+    // Opened by hand, it goes to the card the row stands at, not to the top.
+    const picked = await page.findByRole('button', ninth)
+    await waitFor(() => {
+      const { scrollTop } = findScrollParent(picked) as HTMLElement
+      expect(scrollTop).toBeGreaterThan(600)
+    })
+  },
+}
+
+/**
+ * Phone: the list is there at every Back, not only the first, until they close
+ * it (FE-746).
+ */
+export const MobileBackToTheListTwice: Story = {
+  ...thereAndBack,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await openTaskAndGoBack(canvasElement, await ninthInTheList(canvasElement))
+    await expectNinthInView(canvasElement)
+    await toTheTask(canvasElement)
+    goBack(canvasElement)
+    await expectNinthInView(canvasElement)
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull())
+    await toTheTask(canvasElement)
+    goBack(canvasElement)
+    await expectRowAt(canvasElement, storyBrowseTaskPage(12)[8].title)
+    await expect(page.queryByRole('dialog')).toBeNull()
+  },
+}
+
+/**
+ * Phone, turned on the task's page: the place in the list was kept with it the
+ * other way up, so it is another card's now. The card they opened is in view.
+ */
+export const MobileBackToTheListTurned: Story = {
+  ...thereAndBack,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await ninthInTheList(canvasElement))
+    await toTheTask(canvasElement)
+    const { pathname, search } = window.location
+    const place = [`${pathname}${search}#sheet`, 0, window.innerHeight]
+    sessionStorage.setItem('slashie.places', JSON.stringify([place]))
+    goBack(canvasElement)
+    await expectNinthInView(canvasElement)
+  },
+}
+
+/**
+ * Phone, back with the results to be loaded again (the task's page was
+ * reloaded): the dialog gives the focus to Close, the card gets it when it is
+ * there.
+ */
+export const MobileBackToTheListLoading: Story = {
+  ...phone,
+  decorators: [
+    withTaskBrowseQuery({ tasks: storyBrowseTaskPage(12), query: 'slow' }),
+  ],
+  beforeEach: () => {
+    rememberSearchPick(storyBrowseTaskPage(12)[8].id)
+    rememberListOpen(true)
+    markBack('/search')
+    return () => {
+      clearPlaces()
+      forgetListHrefs()
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const close = await page.findByRole('button', { name: 'Close' })
+    await waitFor(() => expect(close).toHaveFocus())
+    await waitFor(() => expect(page.getByRole('button', ninth)).toHaveFocus())
+  },
+}
+
+/**
+ * Phone, back from a task opened from the row: the map, and no list (FE-746).
+ * A list they left open before they came here another way does not count.
+ */
+export const MobileBackToTheMap: Story = {
+  ...thereAndBack,
+  beforeEach: () => {
+    rememberListOpen(true)
+    return thereAndBack.beforeEach()
+  },
+  play: async ({ canvasElement }) => {
+    await expect(wasListOpen()).toBe(false)
+    const { title } = storyBrowseTaskPage(1)[0]
+    await expectRowAt(canvasElement, title)
+    const card = within(canvasElement)
+      .getAllByLabelText(`${title}. View task details.`)
+      .find((el) => el.checkVisibility()) as HTMLElement
+    await openTaskAndGoBack(canvasElement, card)
+    await expectRowAt(canvasElement, title)
+    await expect(
+      within(canvasElement.ownerDocument.body).queryByRole('dialog'),
+    ).toBeNull()
   },
 }
 
