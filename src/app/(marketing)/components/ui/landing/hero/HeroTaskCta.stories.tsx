@@ -132,7 +132,19 @@ export const Mobile: Story = {
     await expect(box.width).toBe(field.getBoundingClientRect().width)
     await expect(submit).toHaveAttribute('data-page-green-action', '')
     await expectWholePlaceholder(canvasElement)
+    await expectClearOfTheEnds(canvasElement, 'both')
   },
+}
+
+/** With no pencil in front, the words start 16 in, clear of the round end. */
+async function expectClearOfTheEnds(
+  canvasElement: HTMLElement,
+  ends: 'start' | 'both',
+) {
+  const input = within(canvasElement).getByRole('textbox')
+  const { paddingLeft, paddingRight } = getComputedStyle(input)
+  await expect(paddingLeft).toBe('16px')
+  await expect(paddingRight).toBe(ends === 'both' ? '16px' : '0px')
 }
 
 /** One 52px pill with the button inside, the placeholder whole, the pencil or not. */
@@ -175,7 +187,10 @@ export const SmallPhone: Story = {
       </Box>
     ),
   ],
-  play: ({ canvasElement }) => expectOnePill(canvasElement, false),
+  play: async ({ canvasElement }) => {
+    await expectOnePill(canvasElement, false)
+    await expectClearOfTheEnds(canvasElement, 'start')
+  },
 }
 
 /** Traditional Chinese copy (zh_hk bag) in the same bar. */
