@@ -15,12 +15,12 @@
     "validation": {
       "tokenRequired": "Reset token is required.",
       "passwordTooShort": "Use at least 8 characters.",
-      "passwordsDontMatch": "Passwords don't match."
+      "passwordsDontMatch": "Passwords don’t match."
     },
     "messages": {
       "linkExpired": "This reset link is invalid or has expired. Request a new one.",
       "weakPassword": "Use at least 8 characters.",
-      "failed": "Couldn't reset your password. Try again."
+      "failed": "Couldn’t reset your password. Try again."
     }
   },
   "zh_hk": {

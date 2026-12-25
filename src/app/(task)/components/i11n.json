@@ -40,8 +40,8 @@
     "budgetMax": "Max (£)",
     "budgetInvalid": "The minimum is above the maximum.",
     "loadMore": "Load more tasks",
-    "loadMoreFailed": "Couldn't load more tasks. Try again.",
-    "loadError": "Couldn't load tasks.",
+    "loadMoreFailed": "Couldn’t load more tasks. Try again.",
+    "loadError": "Couldn’t load tasks.",
     "retry": "Try again",
     "updatingResults": "Updating results…",
     "viewerRole": {

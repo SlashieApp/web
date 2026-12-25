@@ -11,7 +11,7 @@
     },
     "apple": {
       "continue": "Continue with Apple",
-      "failedTitle": "Couldn't sign in with Apple",
+      "failedTitle": "Couldn’t sign in with Apple",
       "failedDescription": "Try again in a moment.",
       "popupBlocked": "Allow pop-ups for this site, then continue with Apple.",
       "unavailable": "Sign in with Apple is unavailable right now. Try again or use email instead.",
@@ -26,10 +26,10 @@
       "restore": "Restore my account",
       "signOut": "Log out",
       "restored": "Welcome back. Your account is restored.",
-      "restoreFailed": "We couldn't restore your account. Try again."
+      "restoreFailed": "We couldn’t restore your account. Try again."
     },
     "google": {
-      "failedTitle": "Couldn't sign in with Google",
+      "failedTitle": "Couldn’t sign in with Google",
       "failedDescription": "Try again in a moment.",
       "popupFailedTitle": "Google login failed",
       "popupFailedDescription": "Allow pop-ups for this site, then try again.",
@@ -60,12 +60,12 @@
       "securityCheckRequired": "Complete the security check to continue.",
       "securityCheckFailed": "Security check failed or expired. Complete it again and retry.",
       "rateLimited": "Too many attempts right now. Wait a bit and try again.",
-      "networkError": "Can't reach Slashie. Check your connection and try again."
+      "networkError": "Can’t reach Slashie. Check your connection and try again."
     },
     "resend": {
       "sent": "Verification email sent. Check your inbox.",
       "tooSoon": "Wait 2 minutes before resending.",
-      "failed": "Couldn't send the verification email. Try again shortly."
+      "failed": "Couldn’t send the verification email. Try again shortly."
     },
     "verifyBanner": {
       "ariaLabel": "Verify your email",
@@ -74,7 +74,7 @@
       "resend": "Resend email"
     },
     "consent": {
-      "line": "By continuing, you confirm you're 18 or over and agree to the {terms} and {privacy}.",
+      "line": "By continuing, you confirm you’re 18 or over and agree to the {terms} and {privacy}.",
       "terms": "Terms of Service",
       "privacy": "Privacy Policy"
     }

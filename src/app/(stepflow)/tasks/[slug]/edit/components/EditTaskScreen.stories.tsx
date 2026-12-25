@@ -79,7 +79,7 @@ export const NoProChoicesWithoutPro: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByLabelText(/^Amount/)
-    await expect(canvas.queryByText("What's it for?")).toBeNull()
+    await expect(canvas.queryByText('What’s it for?')).toBeNull()
     const urgent = canvas.getByRole('checkbox', { name: /Mark as urgent/ })
     await expect(urgent).toBeDisabled()
     await expect(
@@ -109,7 +109,7 @@ export const KeepsItsProChoicesWithoutPro: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const units = await canvas.findByRole('radiogroup', {
-      name: "What's it for?",
+      name: 'What’s it for?',
     })
     await expect(within(units).getAllByRole('radio')).toHaveLength(2)
     await expect(
@@ -195,7 +195,7 @@ export const LocateUnavailable: Story = {
     )
     await expect(
       await canvas.findByText(
-        "We couldn't get your location. Search or drag the map instead.",
+        'We couldn’t get your location. Search or drag the map instead.',
       ),
     ).toBeVisible()
   },
@@ -207,7 +207,7 @@ export const OpenWithQuotes: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByText(
-        "2 workers have already quoted. They won't be told about your changes, so message them if something important changes.",
+        '2 workers have already quoted. They won’t be told about your changes, so message them if something important changes.',
       ),
     ).toBeVisible()
   },
@@ -274,7 +274,7 @@ export const DiscardChanges: Story = {
     // The one sentence is the dialog's description, so it is read on opening.
     await expect(
       dialog.getByRole('dialog', { name: 'Discard your changes?' }),
-    ).toHaveAccessibleDescription("Your changes to this task won't be saved.")
+    ).toHaveAccessibleDescription('Your changes to this task won’t be saved.')
   },
 }
 

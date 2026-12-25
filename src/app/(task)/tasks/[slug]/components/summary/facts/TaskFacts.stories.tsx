@@ -568,7 +568,7 @@ export const PostedByVisitor: Story = {
   ...fact(PostedByFact, { ...visitor }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByRole('link', {
-      name: "View Alex Chen's profile",
+      name: 'View Alex Chen’s profile',
     })
   },
 }

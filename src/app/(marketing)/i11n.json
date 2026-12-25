@@ -151,7 +151,7 @@
             },
             "chat": {
               "title": "Message once you accept",
-              "body": "Plan the job in the task's chat. Quotes, bookings and replies all land in Messages."
+              "body": "Plan the job in the task’s chat. Quotes, bookings and replies all land in Messages."
             },
             "review": {
               "title": "Leave a review",
@@ -312,7 +312,7 @@
           "reviews": "({count})",
           "jobs": "{count} jobs done",
           "replies": "Replies in about an hour",
-          "expand": "Read {name}'s quote",
+          "expand": "Read {name}’s quote",
           "items": [
             {
               "name": "Alex M.",
@@ -441,7 +441,7 @@
             "submit": "Send £60 quote",
             "open": "Open",
             "sentHeadline": "Quote sent",
-            "sentSubline": "The customer has your quote. We'll tell you when they reply.",
+            "sentSubline": "The customer has your quote. We’ll tell you when they reply.",
             "yourQuote": "Your quote",
             "proposedTimes": "Proposed times",
             "slot": "Thu 12, 18:00",
@@ -453,7 +453,7 @@
           "save": "Save",
           "reviewsCount": "{count} reviews",
           "jobsLabel": "jobs done",
-          "yearsLabel": "years' experience",
+          "yearsLabel": "years’ experience",
           "joinedLabel": "joined",
           "skillsTitle": "Skills",
           "reviewsTitle": "Reviews",

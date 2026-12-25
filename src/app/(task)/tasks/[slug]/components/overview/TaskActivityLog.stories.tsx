@@ -319,7 +319,7 @@ export const SuspendedAndReopened: Story = {
       'You reopened the task',
       'Slashie suspended the task',
       'The task is no longer suspended',
-      "The task was suspended because the customer's account is suspended",
+      'The task was suspended because the customer’s account is suspended',
     ]),
 }
 
@@ -343,7 +343,7 @@ export const SuspendedAndReopenedWorker: Story = {
       'Alex Chen reopened the task',
       'Slashie suspended the task',
       'The task is no longer suspended',
-      "The task was suspended because the customer's account is suspended",
+      'The task was suspended because the customer’s account is suspended',
     ]),
 }
 

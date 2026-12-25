@@ -15,7 +15,7 @@
       "blocked": "We need your camera to take a photo. Tap Allow camera, then choose Allow when your browser asks.",
       "blockedInSettings": "Camera access is blocked for this site. Tap the lock or site info icon next to the address, open site settings, allow Camera, then tap Allow camera.",
       "busy": "Another app is using the camera.",
-      "unavailable": "The camera isn't available in this browser."
+      "unavailable": "The camera isn’t available in this browser."
     }
   },
   "zh_hk": {

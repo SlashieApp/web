@@ -173,7 +173,7 @@ export const WorkerQuoteInvitationsSaveFails: Story = {
     const canvas = within(canvasElement)
     const toggle = await canvas.findByRole('checkbox', { name: QUOTE_SWITCH })
     await userEvent.click(toggle)
-    await canvas.findByText("Couldn't save that. Try again.")
+    await canvas.findByText('Couldn’t save that. Try again.')
     await waitFor(() => expect(toggle).toBeChecked())
   },
 }

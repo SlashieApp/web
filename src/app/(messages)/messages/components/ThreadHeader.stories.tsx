@@ -108,7 +108,7 @@ export const Booked: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('link', { name: "View Jordan Lee's profile" }),
+      await canvas.findByRole('link', { name: 'View Jordan Lee’s profile' }),
     ).toHaveAttribute('href', `/profile/${STORY_WORKER_ID}`)
     await expect(
       canvas.getByRole('link', { name: `Open task: ${STORY_THREAD_TITLE}` }),
@@ -124,7 +124,7 @@ export const BookedUnverified: Story = {
   decorators: messagesStory({ viewer: 'owner', task: bookedTask }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('link', { name: "View Jordan Lee's profile" })
+    await canvas.findByRole('link', { name: 'View Jordan Lee’s profile' })
     await expect(canvas.queryByRole('img', { name: 'Verified' })).toBeNull()
   },
 }
@@ -140,7 +140,7 @@ export const BookedVerified: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const link = await canvas.findByRole('link', {
-      name: "View Jordan Lee's profile",
+      name: 'View Jordan Lee’s profile',
     })
     const tick = canvas.getByRole('img', { name: 'Verified' })
     await expect(tick).toBeVisible()
@@ -175,7 +175,7 @@ export const Worker: Story = {
   play: async ({ canvasElement }) => {
     await expect(
       await within(canvasElement).findByRole('link', {
-        name: "View Alex Chen's profile",
+        name: 'View Alex Chen’s profile',
       }),
     ).toHaveAttribute('href', `/profile/${STORY_OWNER_ID}`)
   },

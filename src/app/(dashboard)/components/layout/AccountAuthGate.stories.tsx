@@ -65,7 +65,7 @@ export const SignedOut: Story = {
 /** The session error card: the shared status card (R6), centred, 448 wide. */
 const expectSessionCard = async (canvasElement: HTMLElement, width: number) => {
   const card = await within(canvasElement).findByRole('alert', {
-    name: "We couldn't load your account",
+    name: 'We couldn’t load your account',
   })
   // The alert is the card itself: no live region around the page's main.
   expect(card.tagName).toBe('SECTION')
@@ -85,7 +85,7 @@ export const LoadFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("We couldn't load your account"),
+      await canvas.findByText('We couldn’t load your account'),
     ).toBeVisible()
     expectWindowWidth(canvasElement, 1366)
     await expectSessionCard(canvasElement, 448)
@@ -127,7 +127,7 @@ export const LoadFailedInShell: Story = {
   ],
   play: async ({ canvasElement }) => {
     const card = await within(canvasElement).findByRole('alert', {
-      name: "We couldn't load your account",
+      name: 'We couldn’t load your account',
     })
     expect(card.tagName).toBe('SECTION')
     expect(canvasElement.querySelectorAll('[role="alert"]')).toHaveLength(1)

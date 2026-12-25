@@ -19,7 +19,7 @@ type Canvas = ReturnType<typeof within>
 
 /** The consent line under Google and Apple (FE-570, FE-668). */
 const CONSENT =
-  "By continuing, you confirm you're 18 or over and agree to the Terms of Service and Privacy Policy."
+  'By continuing, you confirm you’re 18 or over and agree to the Terms of Service and Privacy Policy.'
 
 /** The consent line's paragraph. */
 async function consentLine(canvas: Canvas) {
@@ -430,7 +430,7 @@ export const NetworkError: Story = {
   args: { message: 'networkError' },
   play: async ({ canvasElement }) => {
     expect(await within(canvasElement).findByRole('alert')).toHaveTextContent(
-      "Can't reach Slashie. Check your connection and try again.",
+      'Can’t reach Slashie. Check your connection and try again.',
     )
   },
 }

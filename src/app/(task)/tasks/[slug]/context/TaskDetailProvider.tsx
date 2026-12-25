@@ -139,7 +139,7 @@ const ORDER_POLL_MS = 30_000
 /**
  * Codes that mean the task or booking changed under the viewer (BE-108 adds
  * the suspensions): read it again so the page shows where it stands. The last
- * three are "I'm on my way" (FE-718) said on another device, said for a time
+ * three are "I’m on my way" (FE-718) said on another device, said for a time
  * that has been moved, or said once the invoice is out.
  */
 const STALE_TASK_CODES = new Set([

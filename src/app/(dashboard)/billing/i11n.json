@@ -24,18 +24,18 @@
         "customer": "Slashie Pro for customers is coming soon. Workers can get it now for unlimited quotes.",
         "workerSetup": "Plans start once your worker profile is set up.",
         "free": "Quote on {count} new tasks a month, or go unlimited.",
-        "priceUnavailable": "We couldn't load the price right now.",
-        "lapsed": "Your Slashie Pro ended on {date}. You're on the free plan.",
-        "lapsedNoDate": "Your Slashie Pro ended. You're on the free plan.",
+        "priceUnavailable": "We couldn’t load the price right now.",
+        "lapsed": "Your Slashie Pro ended on {date}. You’re on the free plan.",
+        "lapsedNoDate": "Your Slashie Pro ended. You’re on the free plan.",
         "trialing": "Free until {date}.",
-        "trialingNoDate": "You're on the free trial.",
+        "trialingNoDate": "You’re on the free trial.",
         "subscribed": "Renews on {date}.",
         "subscribedNoDate": "Unlimited quotes.",
         "cancelling": "Unlimited quotes until {date}.",
         "cancellingNoDate": "Unlimited quotes until the end of this period.",
-        "paymentProblem": "Your last payment failed. Quoting is paused until it's fixed.",
+        "paymentProblem": "Your last payment failed. Quoting is paused until it’s fixed.",
         "paused": "Your plan is paused. Open Manage billing to resume it.",
-        "incomplete": "Your checkout didn't finish. If you paid, it can take a few minutes to show here.",
+        "incomplete": "Your checkout didn’t finish. If you paid, it can take a few minutes to show here.",
         "activating": "Activating your plan. This usually takes a few seconds.",
         "activationDelayed": "This is taking longer than usual. Check again in a minute."
       },
@@ -93,8 +93,8 @@
       "checkoutCancelledTitle": "Checkout cancelled",
       "checkoutCancelledBody": "You can start again anytime from this page.",
       "activatedTitle": "Slashie Pro is active",
-      "checkoutFailedTitle": "Couldn't start checkout",
-      "portalFailedTitle": "Couldn't open billing",
+      "checkoutFailedTitle": "Couldn’t start checkout",
+      "portalFailedTitle": "Couldn’t open billing",
       "tryAgainShortly": "Try again shortly."
     },
     "promo": {
@@ -115,13 +115,13 @@
         "amountForever": "{amount} off every month"
       },
       "problems": {
-        "NOT_FOUND": "We couldn't find that code. Check it and try again.",
+        "NOT_FOUND": "We couldn’t find that code. Check it and try again.",
         "EXPIRED": "This code has expired.",
         "USED_UP": "This code has been fully used.",
-        "NOT_FOR_THIS_PLAN": "This code isn't for Slashie Pro.",
-        "FIRST_TIME_ONLY": "This code can't be used with a free trial.",
+        "NOT_FOR_THIS_PLAN": "This code isn’t for Slashie Pro.",
+        "FIRST_TIME_ONLY": "This code can’t be used with a free trial.",
         "RATE_LIMITED": "Too many tries. Wait a few minutes and try again.",
-        "FAILED": "We couldn't check the code. Try again."
+        "FAILED": "We couldn’t check the code. Try again."
       }
     }
   },

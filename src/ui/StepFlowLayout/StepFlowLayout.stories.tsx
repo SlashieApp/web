@@ -932,14 +932,14 @@ export const ActionsError: PartStory = {
       showBack={false}
       isFinal
       continueLabel="Send £85 quote"
-      error="We couldn't send your quote. What you entered is still here. Try again."
+      error="We couldn’t send your quote. What you entered is still here. Try again."
       onContinue={() => {}}
     />
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const alert = canvas.getByRole('alert')
-    await expect(alert).toHaveTextContent(/^We couldn't send your quote/)
+    await expect(alert).toHaveTextContent(/^We couldn’t send your quote/)
     await expect(
       gapBelow(alert, canvas.getByRole('button', { name: 'Send £85 quote' })),
     ).toBe(8)

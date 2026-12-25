@@ -53,7 +53,7 @@ export const Disabled: Story = {
 export const WithReason: Story = {
   args: {
     label: 'Browser notifications',
-    description: "This browser doesn't support notifications.",
+    description: 'This browser doesn’t support notifications.',
     disabled: true,
   },
 }

@@ -217,10 +217,10 @@ export const UnlinkSpacing: Story = {
     const sentence = description as HTMLElement
 
     await expect(sentence).toHaveTextContent(
-      /You won't be able to sign in with Google any more/,
+      /You won’t be able to log in with Google any more/,
     )
     await expect(dialog).toHaveAccessibleDescription(
-      /You won't be able to sign in with Google any more/,
+      /You won’t be able to log in with Google any more/,
     )
     await expect(body.children).toHaveLength(0)
     await expect(gapBelow(title, sentence)).toBe(formSpace.titleToSubtitle)
@@ -243,7 +243,7 @@ export const UnlinkErrorSpacing: Story = {
     const { dialog } = await openDialog(canvasElement, 'Unlink Google?')
     const alert = await within(dialog).findByRole('alert')
     const sentence = within(dialog).getByText(
-      /You won't be able to sign in with Google any more/,
+      /You won’t be able to log in with Google any more/,
     )
 
     await expect(gapBelow(sentence, alert)).toBe(formSpace.headerToBody)

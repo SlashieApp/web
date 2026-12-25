@@ -69,7 +69,7 @@ export const CancelTask: Story = {
         name: 'Cancel this task?',
       }),
     )
-    await dialog.findByText("Workers won't be able to send quotes any more.")
+    await dialog.findByText('Workers won’t be able to send quotes any more.')
     await expect(
       dialog.getByRole('button', { name: 'Keep task' }),
     ).toBeEnabled()
@@ -135,7 +135,7 @@ export const WithdrawQuote: Story = {
         name: 'Withdraw your quote?',
       }),
     )
-    await dialog.findByText("The customer won't see it any more.")
+    await dialog.findByText('The customer won’t see it any more.')
     await expect(
       dialog.getByRole('button', { name: 'Keep quote' }),
     ).toBeEnabled()
@@ -215,7 +215,7 @@ async function expectConfirmSpacing(
   )
 }
 
-const CANCEL_TASK_SENTENCE = "Workers won't be able to send quotes any more."
+const CANCEL_TASK_SENTENCE = 'Workers won’t be able to send quotes any more.'
 
 /** Cancel task, desktop. */
 export const CancelTaskSpacing: Story = {
@@ -252,7 +252,7 @@ export const WithdrawQuoteSpacing: Story = {
     expectConfirmSpacing(
       canvasElement,
       'Withdraw quote',
-      "The customer won't see it any more.",
+      'The customer won’t see it any more.',
       'Withdraw quote',
     ),
 }

@@ -11,7 +11,7 @@ function form(patch: Partial<WorkerSetupFormState>): WorkerSetupFormState {
 }
 
 const complete = form({
-  tagline: 'Handyman with 8 years experience',
+  tagline: 'Handyman with 8 years’ experience',
   bio: 'I fit and repair kitchens across North London. Customers choose me for tidy work and honest quotes with no surprises.',
   primaryCategory: 'handyman',
   skills: ['TV Mounting', 'Shelving', 'Flat-pack'],

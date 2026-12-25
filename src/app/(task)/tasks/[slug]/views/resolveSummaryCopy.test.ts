@@ -135,11 +135,11 @@ describe('on the way', () => {
   it('tells the worker what the customer was told', () => {
     const due = { isOnTheWay: true, time: '13:40' }
     expect(lines('worker.booked.onTheWay', due)).toEqual([
-      "You're on the way",
-      "You told Jordan you're due about 13:40. Send your invoice when the work is done.",
+      'You’re on the way',
+      'You told Jordan you’re due about 13:40. Send your invoice when the work is done.',
     ])
     expect(lines('worker.booked.onTheWay', { isOnTheWay: true })).toEqual([
-      "You're on the way",
+      'You’re on the way',
       'You told Jordan it may be more than 30 minutes. Send your invoice when the work is done.',
     ])
     expect(lines('worker.booked.onTheWay', due, 'zh_hk')).toEqual([

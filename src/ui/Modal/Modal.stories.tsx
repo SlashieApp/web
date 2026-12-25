@@ -583,7 +583,7 @@ const houseRules = [
   'Take photos of the work before and after, and keep receipts for any materials.',
   'If a job needs a licensed tradesperson, ask to see their certificate first.',
   'Leave a review afterwards so the next customer knows what to expect.',
-  "Check that the worker's name and photo match the profile you booked.",
+  'Check that the worker’s name and photo match the profile you booked.',
   'Clear the work area of valuables and keep pets in another room.',
   'Agree how rubbish and leftover materials will be taken away.',
   'Ask for a receipt that lists labour and materials separately.',
@@ -869,7 +869,7 @@ export const OpenDescriptionOnly: Story = {
   parameters: overlayDocs,
   args: {
     title: 'Cancel task',
-    description: "Workers won't be able to send quotes any more.",
+    description: 'Workers won’t be able to send quotes any more.',
     size: 'sm',
     submitLabel: 'Cancel task',
     submitVariant: 'danger',
@@ -885,7 +885,7 @@ export const OpenDescriptionOnly: Story = {
     const body = dialog.querySelector('.chakra-dialog__body') as HTMLElement
 
     await expect(dialog).toHaveAccessibleDescription(
-      "Workers won't be able to send quotes any more.",
+      'Workers won’t be able to send quotes any more.',
     )
     await expect(gapBelow(title, sentence)).toBe(formSpace.titleToSubtitle)
     await expect(gapBelow(sentence, keep)).toBe(formSpace.headerToBody)

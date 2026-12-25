@@ -8,7 +8,7 @@
       "backAria": "Go back"
     },
     "session": {
-      "errorTitle": "We couldn't load your account",
+      "errorTitle": "We couldn’t load your account",
       "errorBody": "Check your connection and try again.",
       "retry": "Try again",
       "logout": "Log out"

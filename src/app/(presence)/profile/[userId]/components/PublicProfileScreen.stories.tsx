@@ -179,7 +179,7 @@ export const WorkerVisitor: Story = {
     ).toHaveAttribute('href', '/tasks/create')
     await expectOneVisible(
       canvasElement,
-      "Contact details unlock after you accept Alex's quote.",
+      'Contact details unlock after you accept Alex’s quote.',
     )
     await expect(
       canvas.getByRole('link', { name: 'Leave a review' }),
@@ -316,7 +316,7 @@ export const WorkerQuoted: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByRole('link', { name: "View Alex's quote" }),
+      await canvas.findByRole('link', { name: 'View Alex’s quote' }),
     ).toHaveAttribute('href', '/tasks/task-7#task-quotes')
     await expectOneVisible(canvasElement, 'Alex has quoted on your task.')
   },

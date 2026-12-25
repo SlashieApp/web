@@ -151,7 +151,7 @@ export const LoadError: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByRole('alert', {
-      name: "Couldn't load this task",
+      name: 'Couldn’t load this task',
     })
     await canvas.findByRole('button', { name: 'Try again' })
     expectWindowWidth(canvasElement, 1366)
@@ -166,7 +166,7 @@ export const LoadErrorPhone: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const card = await canvas.findByRole('alert', {
-      name: "Couldn't load this task",
+      name: 'Couldn’t load this task',
     })
     await canvas.findByRole('button', { name: 'Try again' })
     expectWindowWidth(canvasElement, 390)
@@ -432,7 +432,7 @@ export const CustomerWorkerSuspended: Story = {
   play: async ({ canvasElement }) => {
     await expectNoticeFirst(
       canvasElement,
-      "Jordan Lee's account has been suspended",
+      'Jordan Lee’s account has been suspended',
       'Worker booked',
     )
     const canvas = within(canvasElement)
@@ -468,7 +468,7 @@ export const WorkerCustomerSuspended: Story = {
   play: ({ canvasElement }) =>
     expectNoticeFirst(
       canvasElement,
-      "Alex Chen's account has been suspended",
+      'Alex Chen’s account has been suspended',
       'You are booked for this job',
     ),
 }
@@ -646,7 +646,7 @@ const onTheWayPage: Partial<TaskDetailStoryConfig> = {
 }
 
 /**
- * Phone, booked worker on the day of the job (FE-718): "I'm on my way" pinned
+ * Phone, booked worker on the day of the job (FE-718): "I’m on my way" pinned
  * at the bottom. A choice sends it, and the page follows.
  */
 export const PhoneWorkerSetOff: Story = {

@@ -12,7 +12,7 @@
       "browse": "Search tasks"
     },
     "error": {
-      "heading": "Couldn't load this task",
+      "heading": "Couldn’t load this task",
       "description": "Check your connection and try again.",
       "retry": "Try again",
       "browse": "Search tasks"
@@ -62,7 +62,7 @@
       "yourCustomer": "Your customer",
       "signInToQuote": "Log in to quote",
       "browseTasks": "Browse other tasks",
-      "clientBudget": "Customer's budget"
+      "clientBudget": "Customer’s budget"
     },
     "reviews": {
       "heading": "Reviews",
@@ -122,7 +122,7 @@
         },
         "TASK_SUSPENDED": {
           "SLASHIE": "Slashie suspended the task",
-          "POSTER_SUSPENDED": "The task was suspended because the customer's account is suspended"
+          "POSTER_SUSPENDED": "The task was suspended because the customer’s account is suspended"
         },
         "TASK_UNSUSPENDED": "The task is no longer suspended",
         "QUOTE_SENT": {
@@ -232,11 +232,11 @@
       "cancelTask": "Cancel task",
       "cancelTitle": "Cancel this task?",
       "linkCopied": "Link copied",
-      "cancelConfirm": "Workers won't be able to send quotes any more.",
+      "cancelConfirm": "Workers won’t be able to send quotes any more.",
       "keepTask": "Keep task",
       "withdrawQuote": "Withdraw quote",
       "withdrawTitle": "Withdraw your quote?",
-      "withdrawQuoteConfirm": "The customer won't see it any more.",
+      "withdrawQuoteConfirm": "The customer won’t see it any more.",
       "keepQuote": "Keep quote",
       "repostTask": "Repost this task"
     },
@@ -250,7 +250,7 @@
       "payment": "Payment",
       "photoAlt": "{title} photo {n}",
       "ownerFallback": "Customer",
-      "viewProfile": "View {name}'s profile",
+      "viewProfile": "View {name}’s profile",
       "viewsColdStart": "New: reaching workers",
       "locationApproxPill": "Approximate area. Exact address after booking.",
       "locationOwnerNote": "Until you accept a quote, workers only see the town and an approximate area on the map, not your exact address.",
@@ -361,7 +361,7 @@
       "respondedDays": "Responded {count} days ago",
       "pickSlot": "Pick a time",
       "pickSlotHint": "The time you pick becomes the booking.",
-      "noFutureSlots": "All of this worker's times have passed. Ask them to send a new quote.",
+      "noFutureSlots": "All of this worker’s times have passed. Ask them to send a new quote.",
       "proposedTimes": "Proposed times",
       "pastSlot": "Passed"
     },
@@ -391,18 +391,18 @@
       }
     },
     "provider": {
-      "taskNotLoaded": "Task details haven't loaded yet.",
+      "taskNotLoaded": "Task details haven’t loaded yet.",
       "quotesLoading": "Still loading quotes. One moment.",
       "needWorkerProfile": "Create a worker profile before submitting quotes.",
       "notAcceptingQuotes": "This task is no longer accepting new quotes.",
       "verifyEmailBeforeQuote": "Verify your email before sending quotes. Check your inbox or resend from the banner.",
-      "quoteFailed": "We couldn't send your quote. What you entered is still here. Try again.",
+      "quoteFailed": "We couldn’t send your quote. What you entered is still here. Try again.",
       "quoteSentTitle": "Quote sent",
       "quoteSentSuccess": "Quote submitted successfully.",
-      "acceptFailed": "Couldn't accept this quote. Try again.",
+      "acceptFailed": "Couldn’t accept this quote. Try again.",
       "quoteAcceptedTitle": "Quote accepted",
-      "cancelFailed": "Couldn't cancel this task. Try again.",
-      "withdrawQuoteFailed": "Couldn't withdraw your quote. Try again.",
+      "cancelFailed": "Couldn’t cancel this task. Try again.",
+      "withdrawQuoteFailed": "Couldn’t withdraw your quote. Try again.",
       "quoteWithdrawnTitle": "Quote withdrawn",
       "quoteWithdrawnSuccess": "The customer will no longer see your quote.",
       "slotsInvalid": "Check your proposed times: each needs a day and a start time in the future."
@@ -411,7 +411,7 @@
       "cancel": "Cancel",
       "completedToast": "Job completed",
       "cancelledToast": "Booking cancelled",
-      "actionFailed": "That didn't go through. Try again."
+      "actionFailed": "That didn’t go through. Try again."
     },
     "invoice": {
       "heading": "Invoice",
@@ -423,7 +423,7 @@
       "paidOn": "Marked paid {date}",
       "disputed": "Disputed",
       "yourReason": "Your reason",
-      "theirReason": "{name}'s reason",
+      "theirReason": "{name}’s reason",
       "send": "Send invoice",
       "sendCorrected": "Send corrected invoice",
       "change": "Change invoice",
@@ -445,7 +445,7 @@
       "submitChange": "Send new invoice",
       "keep": "Not now",
       "paidTitle": "Mark this invoice as paid?",
-      "paidBody": "Only do this once {name} has paid you {amount}. It completes the job and can't be undone.",
+      "paidBody": "Only do this once {name} has paid you {amount}. It completes the job and can’t be undone.",
       "disputeTitle": "Dispute this invoice?",
       "disputeBody": "Tell {name} what is wrong. They can send a corrected invoice. Slashie does not step in, and you can report {name} at any time.",
       "disputeReasonLabel": "What is wrong?",
@@ -463,13 +463,13 @@
       }
     },
     "onTheWay": {
-      "action": "I'm on my way",
+      "action": "I’m on my way",
       "title": "How far away are you?",
       "intro": "{name} gets a message as soon as you choose.",
       "minutes": "About {minutes} minutes",
       "longer": "Longer, or not sure",
       "notNow": "Not now",
-      "toast": "{name} knows you're on the way"
+      "toast": "{name} knows you’re on the way"
     },
     "requests": {
       "reschedule": "Reschedule",
@@ -481,7 +481,7 @@
       "cancelBody": "{name} needs to accept before the booking is cancelled.",
       "cancelSubmit": "Ask to cancel",
       "keepBooking": "Keep booking",
-      "lapseNote": "If there's no answer by the booked time, the request lapses and the booking stays on.",
+      "lapseNote": "If there’s no answer by the booked time, the request lapses and the booking stays on.",
       "confirmSlot": "Use this time",
       "declineReschedule": "Keep current time",
       "withdraw": "Withdraw request",
@@ -490,11 +490,11 @@
       "requestSentToast": "Request sent",
       "updatedToast": "Booking updated",
       "cancelNowTitle": "Cancel this booking?",
-      "cancelNowBody": "This ends the booking for you and {name}, and it can't be undone. {name} is told straight away.",
+      "cancelNowBody": "This ends the booking for you and {name}, and it can’t be undone. {name} is told straight away.",
       "cancelNowSubmit": "Cancel booking",
       "counterPropose": "Propose other times",
       "counterTitle": "Propose other times",
-      "counterBody": "Offer one or two times. They replace {name}'s request, and {name} picks one.",
+      "counterBody": "Offer one or two times. They replace {name}’s request, and {name} picks one.",
       "answerHint": "None of these work? Message {name}, or propose other times.",
       "askToCancel": "Ask to cancel booking",
       "askLaterNote": "The booking stays on until {name} accepts."
@@ -502,10 +502,10 @@
     "notice": {
       "taskSuspendedTitle": "This task is suspended",
       "taskSuspendedBody": "Slashie has suspended this task, so no one can quote, book or message on it. Contact support if you think this is a mistake.",
-      "workerTaskSuspendedBody": "Slashie has suspended this task. Your quote and any booking are on hold until it's restored.",
+      "workerTaskSuspendedBody": "Slashie has suspended this task. Your quote and any booking are on hold until it’s restored.",
       "contactSupport": "Contact support",
-      "accountSuspendedTitle": "{name}'s account has been suspended",
-      "bookingOnHoldBody": "This booking is on hold. You can't message, reschedule or use the invoice while their account is suspended.",
+      "accountSuspendedTitle": "{name}’s account has been suspended",
+      "bookingOnHoldBody": "This booking is on hold. You can’t message, reschedule or use the invoice while their account is suspended.",
       "bookingOnHoldReopenBody": "This booking is on hold. Reopen the task to cancel it and choose another quote.",
       "quoteOnHoldBody": "Your quote is on hold while their account is suspended."
     },
@@ -519,15 +519,15 @@
       "toast": "Task reopened"
     },
     "serverErrors": {
-      "TASK_SUSPENDED": "This task is suspended, so it can't be changed.",
+      "TASK_SUSPENDED": "This task is suspended, so it can’t be changed.",
       "WORKER_VERIFICATION_REQUIRED": "You need to finish your worker checks before you can send quotes.",
-      "WORKER_NOT_VERIFIED": "This worker hasn't finished their checks yet, so you can't book them right now.",
-      "COUNTERPARTY_SUSPENDED": "The other person's account is suspended, so this can't be done right now.",
+      "WORKER_NOT_VERIFIED": "This worker hasn’t finished their checks yet, so you can’t book them right now.",
+      "COUNTERPARTY_SUSPENDED": "The other person’s account is suspended, so this can’t be done right now.",
       "TASK_ALREADY_OPEN": "This task is already open.",
-      "TASK_NOT_REOPENABLE": "This task can't be reopened.",
-      "WORKER_NOT_SUSPENDED": "This booking can't be reopened because the worker's account is active.",
+      "TASK_NOT_REOPENABLE": "This task can’t be reopened.",
+      "WORKER_NOT_SUSPENDED": "This booking can’t be reopened because the worker’s account is active.",
       "TASK_CHANGED": "This task just changed. Refresh and try again.",
-      "QUOTE_NOT_AVAILABLE": "You can't send a quote on this task right now.",
+      "QUOTE_NOT_AVAILABLE": "You can’t send a quote on this task right now.",
       "QUOTE_ALREADY_EXISTS": "You already have a quote on this task. Refresh to see it.",
       "QUOTE_NOT_PENDING": "This quote is no longer open. Refresh to see the latest.",
       "SLOT_IN_PAST": "That time has passed. Pick a later one.",
@@ -536,18 +536,18 @@
       "ORDER_CHANGED": "This booking just changed. Check the latest and try again.",
       "ORDER_REQUEST_PENDING": "A request is already waiting. Answer or withdraw it first.",
       "ORDER_NO_PENDING_REQUEST": "That request is no longer open. Refresh to see the latest.",
-      "ORDER_ALREADY_STARTED": "The booked time has started, so the time can't be changed.",
+      "ORDER_ALREADY_STARTED": "The booked time has started, so the time can’t be changed.",
       "TASK_NOT_OPEN": "This task is no longer taking quotes.",
       "TASK_HAS_ACCEPTED_QUOTE": "A quote is already accepted. Refresh to see the booking.",
-      "WORKER_QUOTE_LIMIT_REACHED": "You've used this month's free quotes. Get Slashie Pro or wait until next month.",
+      "WORKER_QUOTE_LIMIT_REACHED": "You’ve used this month’s free quotes. Get Slashie Pro or wait until next month.",
       "RATE_LIMITED": "Too many tries. Wait a moment and try again.",
       "ACCOUNT_DISABLED": "Your account has been suspended. Contact accounts@slashie.app.",
       "ORDER_CLOSE_RETIRED": "Jobs are now completed with an invoice. Refresh the page to see it.",
       "ORDER_NOT_STARTED": "You can do this once the booked time starts.",
       "ORDER_NOT_ACTIVE": "This booking has changed. Refresh and try again.",
       "ON_THE_WAY_TOO_EARLY": "You can say this from 3 hours before the booked time.",
-      "ON_THE_WAY_TOO_LATE": "It's too late to say this for this booking.",
-      "ON_THE_WAY_ALREADY_SENT": "You've already said you're on the way.",
+      "ON_THE_WAY_TOO_LATE": "It’s too late to say this for this booking.",
+      "ON_THE_WAY_ALREADY_SENT": "You’ve already said you’re on the way.",
       "INVOICE_REQUIRED": "Send an invoice first.",
       "INVOICE_ALREADY_PAID": "This invoice is already marked as paid.",
       "INVOICE_ALREADY_DISPUTED": "This invoice is already disputed.",
@@ -567,8 +567,8 @@
       "workerBookedHeadline": "You are booked for this job",
       "workerBookedSubline": "Coordinate the job in Messages. When it is done, send your invoice here and get paid directly.",
       "workerSetOffSubline": "Tell {name} when you set off. Send your invoice when the work is done.",
-      "onTheWayWorkerHeadline": "You're on the way",
-      "onTheWayWorkerSubline": "You told {name} you're due about {time}. Send your invoice when the work is done.",
+      "onTheWayWorkerHeadline": "You’re on the way",
+      "onTheWayWorkerSubline": "You told {name} you’re due about {time}. Send your invoice when the work is done.",
       "onTheWayWorkerNoTimeSubline": "You told {name} it may be more than 30 minutes. Send your invoice when the work is done.",
       "onTheWayOwnerHeadline": "{name} is on the way",
       "onTheWayOwnerSubline": "Due about {time}. When the work is done, {name} sends you an invoice and you pay them directly.",
@@ -606,7 +606,7 @@
       "openQuotesSubline": "Send your price and availability to win this job.",
       "quoteSentHeadline": "Quote sent",
       "quoteUpdatedHeadline": "Quote updated",
-      "quoteSentSubline": "The customer has your quote. We'll tell you when they reply.",
+      "quoteSentSubline": "The customer has your quote. We’ll tell you when they reply.",
       "earnHeadline": "You can earn {amount}",
       "earnHourlyHeadline": "You can earn {amount} an hour",
       "earnDailyHeadline": "You can earn {amount} a day",

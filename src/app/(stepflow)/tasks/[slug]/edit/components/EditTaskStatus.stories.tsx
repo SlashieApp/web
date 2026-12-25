@@ -38,7 +38,7 @@ export const LoadError: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('heading', { name: "We couldn't load this task" }),
+      canvas.getByRole('heading', { name: 'We couldn’t load this task' }),
     ).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Try again' }))
     await expect(args.onRetry).toHaveBeenCalled()

@@ -4,7 +4,7 @@
       "title": "Profile | Slashie",
       "description": "Public profile on Slashie.",
       "titleWithName": "{name} | Slashie",
-      "descriptionWithName": "See {name}'s public profile on Slashie."
+      "descriptionWithName": "See {name}’s public profile on Slashie."
     },
     "fallbackName": "Slashie member",
     "back": "Back",
@@ -19,7 +19,7 @@
       "saved": "Saved",
       "saveAria": "Save this worker",
       "savedAria": "Remove saved worker",
-      "saveFailed": "Couldn't update your saved workers. Try again.",
+      "saveFailed": "Couldn’t update your saved workers. Try again.",
       "leaveReview": "Leave a review",
       "pro": "Pro",
       "proLabel": "Slashie Pro"
@@ -33,8 +33,8 @@
       "job": "job done",
       "hosted": "bookings completed",
       "hostedOne": "booking completed",
-      "years": "years' experience",
-      "year": "year's experience",
+      "years": "years’ experience",
+      "year": "year’s experience",
       "openTasks": "open tasks",
       "openTask": "open task",
       "joined": "joined"
@@ -73,11 +73,11 @@
         "signIn": "Log in to contact {name}",
         "postTask": "Post a task",
         "askToQuote": "Ask {name} to quote",
-        "viewQuote": "View {name}'s quote",
+        "viewQuote": "View {name}’s quote",
         "openJob": "Open your job"
       },
       "helpers": {
-        "locked": "Contact details unlock after you accept {name}'s quote.",
+        "locked": "Contact details unlock after you accept {name}’s quote.",
         "ask": "{name} gets a notification and decides whether to send a quote.",
         "quoted": "{name} has quoted on your task.",
         "booked": "You have a job with {name}. Message them from the job page."
@@ -103,7 +103,7 @@
     },
     "status": {
       "error": {
-        "title": "Couldn't load this profile",
+        "title": "Couldn’t load this profile",
         "body": "Check your connection and try again."
       },
       "unavailable": {

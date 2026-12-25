@@ -40,7 +40,7 @@
       "quote.message": {
         "label": "Message",
         "title": "Message to customer",
-        "description": "Say how you'd do the job and what's included."
+        "description": "Say how you’d do the job and what’s included."
       },
       "quote.availability": {
         "label": "Times",
@@ -60,9 +60,9 @@
     },
     "price": {
       "label": "Your quote",
-      "helperWithBudget": "Customer budget: {budget}. Enter the total price you'd like to charge.",
+      "helperWithBudget": "Customer budget: {budget}. Enter the total price you’d like to charge.",
       "invalid": "Enter a valid total price.",
-      "helperOpenBudget": "Open budget: the customer wants your price. Enter the total price you'd like to charge.",
+      "helperOpenBudget": "Open budget: the customer wants your price. Enter the total price you’d like to charge.",
       "under": "{difference} under their {budget} budget",
       "same": "Matches their {budget} budget",
       "over": "{difference} over their {budget} budget"
@@ -70,10 +70,10 @@
     "message": {
       "label": "Message to customer",
       "add": "Add a message",
-      "privacy": "Don't include your name or contact details.",
+      "privacy": "Don’t include your name or contact details.",
       "placeholder": "Hi! I can help with…",
       "tooLong": "Message must be {max} characters or fewer.",
-      "visibilityNote": "Your message, price and times will be public. Don't include your name or contact details."
+      "visibilityNote": "Your message, price and times will be public. Don’t include your name or contact details."
     },
     "photos": {
       "label": "Add photos",
@@ -87,7 +87,7 @@
       "photos": "Photos",
       "noPrice": "No price entered",
       "noMessage": "No message",
-      "terms": "By sending, you agree to Slashie's {terms}. Payment is arranged directly between you and the customer outside Slashie.",
+      "terms": "By sending, you agree to Slashie’s {terms}. Payment is arranged directly between you and the customer outside Slashie.",
       "termsLink": "Terms of Service",
       "checksLink": "Finish your checks"
     },
@@ -101,7 +101,7 @@
       "logIn": "Log in",
       "workerProfileBody": "Create your worker profile before you can send quotes.",
       "createWorkerProfile": "Create worker profile",
-      "limitBody": "You've used this month's free quotes. Quotes you've already sent stay editable.",
+      "limitBody": "You’ve used this month’s free quotes. Quotes you’ve already sent stay editable.",
       "verifyEmailTitle": "Verify your email",
       "checkInbox": "Check inbox",
       "ownerTitle": "You posted this task",
@@ -109,15 +109,15 @@
       "closedTitle": "This task is not accepting quotes",
       "closedBody": "This task is no longer open, so new quotes are closed.",
       "acceptedTitle": "Your quote was accepted",
-      "acceptedBody": "Your quote can't be edited now. Open the task to see your booking.",
-      "cannotSendTitle": "You can't send a quote",
+      "acceptedBody": "Your quote can’t be edited now. Open the task to see your booking.",
+      "cannotSendTitle": "You can’t send a quote",
       "cannotSendBooked": "This task already has an accepted worker, so new quotes are closed.",
       "cannotSendBody": "This task is not available for quoting right now."
     },
     "discard": {
       "new": {
         "title": "Discard your quote?",
-        "body": "Your price, times and message won't be saved.",
+        "body": "Your price, times and message won’t be saved.",
         "keep": "Keep editing",
         "discard": "Discard"
       },

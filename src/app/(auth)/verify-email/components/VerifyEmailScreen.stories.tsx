@@ -213,11 +213,11 @@ export const Failed: Story = {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', {
       level: 1,
-      name: "Couldn't verify your email",
+      name: 'Couldn’t verify your email',
     })
     await expect(
       canvas.getByText(
-        "We couldn't verify your email. Open the link again, or request a new one.",
+        'We couldn’t verify your email. Open the link again, or request a new one.',
       ),
     ).toBeVisible()
     await expect(canvas.queryByText(/expired/)).toBeNull()
@@ -238,7 +238,7 @@ export const EmailInUse: Story = {
     const canvas = within(canvasElement)
     await canvas.findByRole('heading', {
       level: 1,
-      name: "Couldn't verify your email",
+      name: 'Couldn’t verify your email',
     })
     await canvas.findByText(
       'This email is already registered to another account.',

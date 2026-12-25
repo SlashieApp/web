@@ -5,7 +5,7 @@
       "description": "Tasks you posted and tasks you quoted: upcoming, open and past."
     },
     "title": "My tasks",
-    "description": "View and manage the tasks you've posted and quoted, along with their progress and status.",
+    "description": "View and manage the tasks you’ve posted and quoted, along with their progress and status.",
     "loading": "Loading your tasks…",
     "sections": {
       "upcoming": "Upcoming",
@@ -74,7 +74,7 @@
     },
     "views": {
       "error": {
-        "title": "Couldn't load your tasks",
+        "title": "Couldn’t load your tasks",
         "description": "Check your connection and try again."
       },
       "empty": {

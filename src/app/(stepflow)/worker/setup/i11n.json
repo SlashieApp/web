@@ -13,14 +13,14 @@
     "continue": "Continue",
     "finish": "Start quoting",
     "optional": "Optional",
-    "loadErrorTitle": "We couldn't load your setup",
+    "loadErrorTitle": "We couldn’t load your setup",
     "loadErrorBody": "Check your connection and try again. Anything you saved is still there.",
     "retry": "Try again",
     "leave": "Leave setup",
-    "completeTitle": "You're set up as a worker",
+    "completeTitle": "You’re set up as a worker",
     "completeBody": "You can send quotes now.",
     "completeBodyVerifyEmail": "Verify your email next: you need it to send quotes.",
-    "saveFailed": "We couldn't save this step. Try again.",
+    "saveFailed": "We couldn’t save this step. Try again.",
     "screens": {
       "about": {
         "label": "About you",
@@ -81,7 +81,7 @@
       "photoAlt": "Your profile photo",
       "photoWrongType": "Use a JPG, PNG, WebP, HEIC or AVIF photo.",
       "photoTooLarge": "Use a photo under 15 MB.",
-      "photoUploadFailed": "We couldn't upload your photo. Try again.",
+      "photoUploadFailed": "We couldn’t upload your photo. Try again.",
       "trade": "What kind of work do you do most?",
       "tradeHelper": "It leads your profile and suggests your skills and headline.",
       "years": "Years of experience",
@@ -105,8 +105,8 @@
       "removeItem": "Remove {item}",
       "tooShort": "“{text}” is too short. Use at least {min} characters.",
       "tooLong": "Keep each skill under {max} characters.",
-      "duplicate": "You've already added {text}.",
-      "full": "That's the most skills ({max}). Remove one to add another.",
+      "duplicate": "You’ve already added {text}.",
+      "full": "That’s the most skills ({max}). Remove one to add another.",
       "defaults": [
         "Furniture Assembly",
         "TV Mounting",
@@ -124,15 +124,15 @@
     },
     "qualifications": {
       "label": "Qualifications and certificates",
-      "helper": "Licences or trade cards you hold. Slashie doesn't check DBS, insurance or qualifications: customers see what you write.",
+      "helper": "Licences or trade cards you hold. Slashie doesn’t check DBS, insurance or qualifications: customers see what you write.",
       "placeholder": "e.g. City & Guilds Level 2",
       "add": "Add",
       "addItem": "Add {item}",
       "removeItem": "Remove {item}",
       "tooShort": "“{text}” is too short. Use at least {min} characters.",
       "tooLong": "Keep each qualification under {max} characters.",
-      "duplicate": "You've already added {text}.",
-      "full": "That's the most qualifications ({max}). Remove one to add another."
+      "duplicate": "You’ve already added {text}.",
+      "full": "That’s the most qualifications ({max}). Remove one to add another."
     },
     "bio": {
       "label": "Short bio",
@@ -161,10 +161,10 @@
       "photo": "Photo {number}",
       "removePhoto": "Remove photo {number}",
       "full": "You can add up to {max} photos.",
-      "photoTooLarge": "{name} is over {size} MB, so it wasn't added.",
-      "photoTypeUnsupported": "{name} wasn't added. Use a JPG, PNG, WebP, HEIC or AVIF photo.",
-      "notAPhoto": "{name} isn't a photo, so it wasn't added.",
-      "uploadFailed": "{name} didn't upload. Try again.",
+      "photoTooLarge": "{name} is over {size} MB, so it wasn’t added.",
+      "photoTypeUnsupported": "{name} wasn’t added. Use a JPG, PNG, WebP, HEIC or AVIF photo.",
+      "notAPhoto": "{name} isn’t a photo, so it wasn’t added.",
+      "uploadFailed": "{name} didn’t upload. Try again.",
       "oldLinksTitle": "Links are no longer shown on your profile",
       "oldLinksBody": "Upload these photos instead, then remove the links.",
       "removeLink": "Remove link {item}"
@@ -199,8 +199,8 @@
         "portfolio": "Add photos of your work"
       },
       "previewTitle": "How customers will see you",
-      "paymentsNote": "Customers pay you directly for the work. Slashie doesn't handle job payments.",
-      "verifyEmailNote": "You'll also need to verify your email before you can send quotes."
+      "paymentsNote": "Customers pay you directly for the work. Slashie doesn’t handle job payments.",
+      "verifyEmailNote": "You’ll also need to verify your email before you can send quotes."
     },
     "errors": {
       "firstNameRequired": "Enter your first name.",
@@ -221,7 +221,7 @@
       "bioTooLong": "Keep your bio under {bioMax} characters.",
       "bioJunk": "Tell customers about your work in full sentences. This reads like placeholder text.",
       "areaRequired": "Add the town or postcode where you usually work.",
-      "areaNotFound": "We couldn't find that place. Try a town or a full postcode, like Watford or WD17 2AW.",
+      "areaNotFound": "We couldn’t find that place. Try a town or a full postcode, like Watford or WD17 2AW.",
       "phoneRequired": "Verify your phone number to continue. You need it to send quotes.",
       "shareCodeRequired": "Enter your share code.",
       "shareCodeInvalid": "A share code is nine characters and starts with W, for example W12 345 678.",
@@ -235,9 +235,9 @@
       "INVALID_DATE_OF_BIRTH": "Enter a real date of birth.",
       "UNDERAGE": "You must be 18 or over to work on Slashie.",
       "AVATAR_REQUIRED": "Add a profile photo before you continue.",
-      "UPLOAD_NOT_FOUND": "Your photo didn't finish uploading. Try again.",
+      "UPLOAD_NOT_FOUND": "Your photo didn’t finish uploading. Try again.",
       "IMAGE_TOO_LARGE": "That photo is too large. Try a smaller one.",
-      "UNSUPPORTED_IMAGE": "We couldn't read that photo. Try a different one.",
+      "UNSUPPORTED_IMAGE": "We couldn’t read that photo. Try a different one.",
       "PRIMARY_CATEGORY_REQUIRED": "Choose the kind of work you do most.",
       "YEARS_EXPERIENCE_REQUIRED": "Enter your years of experience.",
       "YEARS_EXPERIENCE_INVALID": "Enter a whole number of years between 0 and 60.",
@@ -248,23 +248,23 @@
       "TOO_MANY_QUALIFICATIONS": "Keep it to 10 qualifications.",
       "QUALIFICATION_TOO_SHORT": "Each qualification needs at least 2 characters.",
       "QUALIFICATION_TOO_LONG": "Keep each qualification under 40 characters.",
-      "LOCATION_REQUIRED": "We couldn't find that place. Try a town or a full postcode.",
+      "LOCATION_REQUIRED": "We couldn’t find that place. Try a town or a full postcode.",
       "LOCATION_LABEL_REQUIRED": "Add the town or postcode where you usually work.",
-      "INVALID_COORDINATES": "We couldn't put that place on the map. Try a town or a full postcode.",
+      "INVALID_COORDINATES": "We couldn’t put that place on the map. Try a town or a full postcode.",
       "INVALID_RADIUS": "Choose a travel distance of up to 50 miles.",
       "TOO_MANY_PORTFOLIO_URLS": "You can add up to 12 photos.",
-      "INVALID_PORTFOLIO_URL": "One of your portfolio entries can't be saved. Remove it and try again.",
-      "TOO_MANY_PORTFOLIO_UPLOADS": "You've uploaded a lot of photos in a short time. Try again in an hour.",
+      "INVALID_PORTFOLIO_URL": "One of your portfolio entries can’t be saved. Remove it and try again.",
+      "TOO_MANY_PORTFOLIO_UPLOADS": "You’ve uploaded a lot of photos in a short time. Try again in an hour.",
       "PHONE_NOT_VERIFIED": "Verify your phone number before you continue.",
       "WORKER_SETUP_INCOMPLETE": "Finish the earlier steps first.",
-      "WORKER_PROFILE_INCOMPLETE": "Your profile isn't complete yet.",
+      "WORKER_PROFILE_INCOMPLETE": "Your profile isn’t complete yet.",
       "RIGHT_TO_WORK_SHARE_CODE_INVALID": "A share code is nine characters and starts with W. Check it and try again.",
       "RIGHT_TO_WORK_ALREADY_VERIFIED": "Your right to work is already verified. There is nothing to send.",
       "RIGHT_TO_WORK_PASSPORT_UNAVAILABLE": "Passport checks are not open yet. We will tell you when they are.",
       "DATE_OF_BIRTH_REQUIRED": "Add your date of birth in About you first.",
-      "VERIFICATION_UNAVAILABLE": "We can't save this yet. Try again later.",
-      "TAX_DETAILS_UNAVAILABLE": "We can't save this yet. Try again later.",
-      "TAX_DETAILS_NI_NUMBER_INVALID": "That National Insurance number isn't valid. Check it and try again.",
+      "VERIFICATION_UNAVAILABLE": "We can’t save this yet. Try again later.",
+      "TAX_DETAILS_UNAVAILABLE": "We can’t save this yet. Try again later.",
+      "TAX_DETAILS_NI_NUMBER_INVALID": "That National Insurance number isn’t valid. Check it and try again.",
       "TAX_DETAILS_UTR_INVALID": "A UTR is ten numbers. Check it and try again."
     },
     "missing": {
@@ -274,8 +274,8 @@
       "AGE_REQUIREMENT": "You must be 18 or over to work on Slashie."
     },
     "headlines": {
-      "years": "{noun} with {years} years experience",
-      "oneYear": "{noun} with 1 year experience",
+      "years": "{noun} with {years} years’ experience",
+      "oneYear": "{noun} with 1 year’s experience",
       "area": "{noun} serving {area}",
       "local": "{noun} for local jobs"
     },
@@ -462,7 +462,7 @@
           },
           "failed": {
             "badge": "Not passed",
-            "body": "We couldn't verify your ID. We will tell you when you can try again."
+            "body": "We couldn’t verify your ID. We will tell you when you can try again."
           }
         }
       },
@@ -483,7 +483,7 @@
         "shareCodeOnly": {
           "notStarted": "Send us a share code from the Home Office and we will check it.",
           "recheckDue": "Your right to work ends soon. Send a new share code to keep quoting after that date.",
-          "passportFailed": "We couldn't confirm your right to work with your passport. If you have a share code, send it to us.",
+          "passportFailed": "We couldn’t confirm your right to work with your passport. If you have a share code, send it to us.",
           "expired": "Your right to work on record has ended. Send a new share code."
         },
         "states": {
@@ -517,11 +517,11 @@
           },
           "failed": {
             "badge": "Not passed",
-            "body": "We couldn't confirm your right to work with that share code. Get a new code and send it again."
+            "body": "We couldn’t confirm your right to work with that share code. Get a new code and send it again."
           },
           "passportFailed": {
             "badge": "Not passed",
-            "body": "We couldn't confirm your right to work with your passport. Send a share code or ask for another check."
+            "body": "We couldn’t confirm your right to work with your passport. Send a share code or ask for another check."
           },
           "expired": {
             "badge": "Expired",

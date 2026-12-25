@@ -10,8 +10,8 @@
     "description": "Changes show to workers straight away.",
     "save": "Save changes",
     "saved": "Changes saved",
-    "quotesWarning": "{count} workers have already quoted. They won't be told about your changes, so message them if something important changes.",
-    "quotesWarningOne": "1 worker has already quoted. They won't be told about your changes, so message them if something important changes.",
+    "quotesWarning": "{count} workers have already quoted. They won’t be told about your changes, so message them if something important changes.",
+    "quotesWarningOne": "1 worker has already quoted. They won’t be told about your changes, so message them if something important changes.",
     "quotesWarningHeading": "Workers have quoted",
     "contactKeep": "Leave this to keep your current choice.",
     "sections": {
@@ -28,13 +28,13 @@
       "contactSupport": "Contact support"
     },
     "status": {
-      "loadErrorTitle": "We couldn't load this task",
+      "loadErrorTitle": "We couldn’t load this task",
       "loadErrorBody": "Check your connection and try again.",
-      "notFoundTitle": "This task isn't available",
+      "notFoundTitle": "This task isn’t available",
       "notFoundBody": "It may have been removed, or the link is wrong.",
       "notOwnerTitle": "Only the person who posted this task can edit it",
       "notOwnerBody": "You can still view it and send a quote.",
-      "bookedTitle": "This task can't be edited now",
+      "bookedTitle": "This task can’t be edited now",
       "bookedBody": "A worker is booked, so the details are locked. Message them about any change.",
       "cancelledTitle": "This task was cancelled",
       "cancelledBody": "Post it again if you still need help."
@@ -47,15 +47,15 @@
     },
     "discard": {
       "title": "Discard your changes?",
-      "body": "Your changes to this task won't be saved.",
+      "body": "Your changes to this task won’t be saved.",
       "keep": "Keep editing",
       "discard": "Discard"
     },
     "errors": {
-      "saveFailed": "We couldn't save your changes. Try again.",
-      "fixFields": "Some details need fixing. We've highlighted them.",
-      "photosFailed": "Saved, but {count} photos didn't upload",
-      "photoFailed": "Saved, but 1 photo didn't upload",
+      "saveFailed": "We couldn’t save your changes. Try again.",
+      "fixFields": "Some details need fixing. We’ve highlighted them.",
+      "photosFailed": "Saved, but {count} photos didn’t upload",
+      "photoFailed": "Saved, but 1 photo didn’t upload",
       "photosFailedBody": "Try adding them again from Edit task."
     }
   },

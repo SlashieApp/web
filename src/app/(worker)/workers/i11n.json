@@ -33,7 +33,7 @@
     "noWorkersDescriptionWorker": "Post your task and workers can quote as they join.",
     "emptyTitle": "No workers match your filters",
     "emptyDescription": "Try a wider distance around {area}, or another skill.",
-    "loadError": "Couldn't load workers.",
+    "loadError": "Couldn’t load workers.",
     "retry": "Try again",
     "clearFilters": "Clear filters",
     "backAria": "Back",

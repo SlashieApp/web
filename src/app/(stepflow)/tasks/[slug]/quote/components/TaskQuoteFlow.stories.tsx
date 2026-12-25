@@ -141,7 +141,7 @@ export const WithdrawAsks: Story = {
         name: 'Withdraw your quote?',
       }),
     )
-    await dialog.findByText("The customer won't see it any more.")
+    await dialog.findByText('The customer won’t see it any more.')
     await dialog.findByRole('button', { name: 'Keep quote' })
   },
 }
@@ -314,7 +314,7 @@ export const QuoteLimitReached: Story = {
     const canvas = within(canvasElement)
     await expect(
       await canvas.findByText(
-        "You've used this month's free quotes. Quotes you've already sent stay editable.",
+        'You’ve used this month’s free quotes. Quotes you’ve already sent stay editable.',
       ),
     ).toBeVisible()
     await expect(

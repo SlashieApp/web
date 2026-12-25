@@ -73,7 +73,7 @@ export const Empty: Story = {
     await expect(
       await findPriceField(canvasElement),
     ).toHaveAccessibleDescription(
-      "Customer budget: £120. Enter the total price you'd like to charge.",
+      'Customer budget: £120. Enter the total price you’d like to charge.',
     )
   },
 }
@@ -214,7 +214,7 @@ export const SpacingMessage: Story = {
     await expectLineUnder(
       message.parentElement as HTMLElement,
       field,
-      "Don't include your name or contact details.",
+      'Don’t include your name or contact details.',
     )
   },
 }

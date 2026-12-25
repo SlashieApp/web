@@ -153,7 +153,7 @@ export const WrongPassword: Story = {
   play: async ({ canvasElement }) => {
     await confirmWithPassword(canvasElement)
     await expect(
-      await page(canvasElement).findByText("That password isn't right."),
+      await page(canvasElement).findByText('That password isn’t right.'),
     ).toBeInTheDocument()
   },
 }
@@ -322,7 +322,7 @@ async function expectDeletePasswordSpacing(canvasElement: HTMLElement) {
   )
   const field = fieldOf(dialog, 'Your password')
   const helper = within(field).getByText(
-    "Enter your password to confirm it's you.",
+    'Enter your password to confirm it’s you.',
   )
   const confirm = barButton(dialog, 'Delete my account')
 
@@ -360,9 +360,9 @@ export const WrongPasswordSpacing: Story = {
     const { dialog } = await openDialog(canvasElement, 'Delete your account?')
     const field = fieldOf(dialog, 'Your password')
     const helper = within(field).getByText(
-      "Enter your password to confirm it's you.",
+      'Enter your password to confirm it’s you.',
     )
-    const error = await within(field).findByText("That password isn't right.")
+    const error = await within(field).findByText('That password isn’t right.')
 
     await expect(gapBelow(helper, error)).toBe(formSpace.helperGap)
     await expect(gapBelow(field, barButton(dialog, 'Delete my account'))).toBe(

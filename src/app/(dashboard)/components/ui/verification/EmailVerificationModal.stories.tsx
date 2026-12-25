@@ -142,7 +142,7 @@ async function expectUnverifiedSpacing(canvasElement: HTMLElement) {
   const resend = barButton(dialog, 'Resend email')
 
   await expect(dialog).toHaveAccessibleDescription(
-    /We'll send a verification link to sam@example.com/,
+    /We’ll send a verification link to sam@example.com/,
   )
   await expect(gapBelow(title, description as HTMLElement)).toBe(
     formSpace.titleToSubtitle,

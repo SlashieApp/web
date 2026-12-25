@@ -20,10 +20,10 @@
     "resendLink": "Resend link",
     "linkSent": "Link sent. Check your inbox.",
     "linkTooSoon": "Wait 2 minutes before resending.",
-    "linkFailed": "Couldn't send the link. Try again shortly.",
+    "linkFailed": "Couldn’t send the link. Try again shortly.",
     "enterCode": "Enter code",
     "cancelChange": "Cancel change",
-    "cancelFailed": "Couldn't cancel the change. Try again.",
+    "cancelFailed": "Couldn’t cancel the change. Try again.",
     "panel": {
       "intro": "Confirm email or phone so Slashie can reach you. This is contact proof only, not an identity, DBS, or safety check. Payment is arranged directly between you and the customer outside Slashie.",
       "readyPhone": "Your phone number is verified. You can continue when ready.",

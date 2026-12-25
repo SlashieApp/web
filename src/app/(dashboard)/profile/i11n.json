@@ -27,7 +27,7 @@
       },
       "finishChecks": {
         "heading": "Finish your checks",
-        "body": "Customers can't see your profile until your checks are complete.",
+        "body": "Customers can’t see your profile until your checks are complete.",
         "action": "Finish checks"
       },
       "verifyPhone": {
@@ -79,7 +79,7 @@
       "publicHint": "People can find and open your public profile.",
       "contactStaysPrivate": "Contact info stays private",
       "contactStaysPrivateHint": "Email, phone and exact address never show on your profile.",
-      "error": "Couldn't save that. Try again."
+      "error": "Couldn’t save that. Try again."
     },
     "editor": {
       "photoTitle": "Edit profile photo",
@@ -95,7 +95,7 @@
       "cancel": "Cancel",
       "save": "Save",
       "saved": "Details saved",
-      "saveFailed": "Couldn't save your profile",
+      "saveFailed": "Couldn’t save your profile",
       "tryAgain": "Try again.",
       "errors": {
         "displayName": "Enter a display name shown on your profile.",
@@ -110,13 +110,13 @@
       "replace": "Replace photo",
       "hint": "JPG, PNG, WebP, HEIC, or AVIF. Up to 15 MB.",
       "updated": "Profile photo updated",
-      "failed": "Couldn't upload your photo. Try again.",
+      "failed": "Couldn’t upload your photo. Try again.",
       "wrongType": "Use a JPG, PNG, WebP, HEIC, or AVIF image.",
       "tooBig": "Image must be 15 MB or smaller.",
       "serverErrors": {
-        "UPLOAD_NOT_FOUND": "Your photo didn't finish uploading. Try again.",
+        "UPLOAD_NOT_FOUND": "Your photo didn’t finish uploading. Try again.",
         "IMAGE_TOO_LARGE": "That image is too large. Try a smaller photo.",
-        "UNSUPPORTED_IMAGE": "We couldn't read that image. Try a different photo."
+        "UNSUPPORTED_IMAGE": "We couldn’t read that image. Try a different photo."
       }
     },
     "workerForm": {
@@ -135,13 +135,13 @@
       "areaHelp": "The town or postcode where you usually work.",
       "areaPlaceholder": "London or WD17 2AW",
       "saved": "Worker profile saved",
-      "saveFailed": "Couldn't save your worker profile",
+      "saveFailed": "Couldn’t save your worker profile",
       "setupIncomplete": "Finish worker setup first, then edit your profile here.",
       "errors": {
         "legalName": "Enter your legal name as it should appear on your worker profile.",
         "headlineShort": "Add a professional headline of at least {count} characters.",
         "headlineLong": "Keep your headline under {count} characters.",
-        "headlineWords": "Use a few words, e.g. \"Handyman with 8 years experience\".",
+        "headlineWords": "Use a few words, e.g. “Handyman with 8 years’ experience”.",
         "bioShort": "Write at least {count} characters. Customers read this before accepting your quote.",
         "bioLong": "Keep your bio under {count} characters.",
         "bioJunk": "Tell customers about your work in full sentences. This reads as placeholder text.",
@@ -154,22 +154,22 @@
         "area": "Add a service area.",
         "radius": "Travel radius must be a positive number of miles.",
         "portfolioMany": "Keep it to {count} photos.",
-        "portfolioUrl": "One of your portfolio entries can't be saved. Remove it and try again."
+        "portfolioUrl": "One of your portfolio entries can’t be saved. Remove it and try again."
       },
       "title": {
         "label": "Title",
         "none": "Worker (no title)",
-        "help": "Shown with your name on your profile, your quotes and in Find workers. Without one, you're shown as a worker.",
+        "help": "Shown with your name on your profile, your quotes and in Find workers. Without one, you’re shown as a worker.",
         "pro": "Pro",
         "locked": "Pick a title with Slashie Pro.",
-        "lockedKept": "Hidden while you're not on Slashie Pro. It shows again when you are.",
+        "lockedKept": "Hidden while you’re not on Slashie Pro. It shows again when you are.",
         "seePlans": "See plans",
-        "saveFailed": "Couldn't save your title. Try again."
+        "saveFailed": "Couldn’t save your title. Try again."
       },
       "payment": {
         "label": "How you prefer to be paid",
         "help": "Each new invoice starts with these. You can change them on any invoice. Slashie stores no bank details.",
-        "saveFailed": "Couldn't save how you prefer to be paid. Try again."
+        "saveFailed": "Couldn’t save how you prefer to be paid. Try again."
       }
     }
   },

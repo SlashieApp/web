@@ -62,11 +62,11 @@
         "given": "Given by Slashie",
         "givenNote": "Unlimited quotes, with no end date.",
         "paymentProblem": "Payment problem",
-        "paymentProblemNote": "Your last payment failed. Quoting is paused until it's fixed.",
+        "paymentProblemNote": "Your last payment failed. Quoting is paused until it’s fixed.",
         "paused": "Paused",
         "pausedNote": "Your plan is paused. Open Manage billing to resume it.",
         "notFinished": "Not finished",
-        "notFinishedNote": "Your checkout didn't finish. If you paid, it can take a few minutes to show here."
+        "notFinishedNote": "Your checkout didn’t finish. If you paid, it can take a few minutes to show here."
       },
       "cardNeeded": "Card needed to start",
       "customerSoon": "Slashie Pro for customers is coming soon."
@@ -94,8 +94,8 @@
       }
     },
     "unavailable": {
-      "heading": "Pricing isn't loading",
-      "body": "We couldn't load plan details just now. Customers always post tasks for free, and workers can start free.",
+      "heading": "Pricing isn’t loading",
+      "body": "We couldn’t load plan details just now. Customers always post tasks for free, and workers can start free.",
       "retry": "Try again",
       "browse": "Browse tasks"
     },
@@ -111,7 +111,7 @@
       },
       "unlimited": {
         "question": "What does Slashie Pro include?",
-        "answer": "Unlimited quotes. It's a subscription for sending quotes, not a fee on the jobs you win."
+        "answer": "Unlimited quotes. It’s a subscription for sending quotes, not a fee on the jobs you win."
       },
       "payments": {
         "question": "How do workers get paid?",

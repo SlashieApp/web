@@ -11,7 +11,7 @@
     "messages": {
       "sent": "If an account exists for this email, we sent a password reset link.",
       "tooSoon": "Wait a bit before requesting another reset link.",
-      "failed": "Couldn't start the password reset. Try again."
+      "failed": "Couldn’t start the password reset. Try again."
     }
   },
   "zh_hk": {

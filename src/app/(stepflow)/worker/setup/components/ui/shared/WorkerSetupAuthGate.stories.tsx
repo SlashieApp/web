@@ -80,7 +80,7 @@ export const LoadFailed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("We couldn't load your account"),
+      await canvas.findByText('We couldn’t load your account'),
     ).toBeVisible()
     await expect(
       canvas.getByRole('button', { name: 'Try again' }),

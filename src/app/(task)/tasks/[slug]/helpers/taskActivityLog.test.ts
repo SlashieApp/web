@@ -152,7 +152,7 @@ describe('taskActivityLines: suspensions (BE-108)', () => {
           viewer,
         ),
       ).toBe(
-        "The task was suspended because the customer's account is suspended",
+        'The task was suspended because the customer’s account is suspended',
       )
       expect(
         say(

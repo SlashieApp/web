@@ -15,7 +15,7 @@
     "registerLink": "Create an account",
     "deletionScheduled": "Your account will be deleted on {date}. Log in before then to restore it.",
     "deletionScheduledNoDate": "Your account will be deleted in 30 days. Log in before then to restore it.",
-    "restoreNotice": "Log in to restore your account. You'll be asked to confirm.",
+    "restoreNotice": "Log in to restore your account. You’ll be asked to confirm.",
     "validation": {
       "emailRequired": "Enter your email.",
       "emailInvalid": "Enter a valid email.",
@@ -23,7 +23,7 @@
     },
     "messages": {
       "invalidCredentials": "Email or password is incorrect.",
-      "failed": "We couldn't log you in. Try again."
+      "failed": "We couldn’t log you in. Try again."
     }
   },
   "zh_hk": {

@@ -13,14 +13,14 @@
     "invalidTitle": "Invalid link",
     "invalidDescription": "This link is incomplete. Open it again from your email, or request a new one.",
     "errorTitle": "Link expired or invalid",
-    "failedTitle": "Couldn't verify your email",
+    "failedTitle": "Couldn’t verify your email",
     "errorDescription": "This verification link is invalid or has expired.",
     "resend": "Resend verification email",
     "loginToResend": "Log in to resend",
     "messages": {
       "emailMismatch": "This link is no longer valid. Request a new verification email.",
       "emailInUse": "This email is already registered to another account.",
-      "failed": "We couldn't verify your email. Open the link again, or request a new one."
+      "failed": "We couldn’t verify your email. Open the link again, or request a new one."
     }
   },
   "zh_hk": {

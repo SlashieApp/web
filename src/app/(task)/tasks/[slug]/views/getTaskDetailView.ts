@@ -89,7 +89,7 @@ function bookingView(
   if (Number.isFinite(start) && start <= now.getTime()) {
     return `${party}.booked.ready`
   }
-  // On the day, "I'm on my way" is what the worker does next (FE-718). From
+  // On the day, "I’m on my way" is what the worker does next (FE-718). From
   // the start of the job it is their invoice, whether they said it or not.
   if (party === 'worker') {
     if (order.onTheWay) return 'worker.booked.onTheWay'

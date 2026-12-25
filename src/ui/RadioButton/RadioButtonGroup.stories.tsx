@@ -31,7 +31,7 @@ function Demo(props: { errorText?: string; columns?: number }) {
   const [value, setValue] = useState<Pay>('cash')
   return (
     <RadioButtonGroup
-      label="How you'll pay"
+      label="How you’ll pay"
       helperText="You pay your worker directly."
       value={value}
       options={options}
@@ -58,7 +58,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const group = canvas.getByRole('radiogroup', { name: "How you'll pay" })
+    const group = canvas.getByRole('radiogroup', { name: 'How you’ll pay' })
     await expect(group).toBeVisible()
     await userEvent.click(canvas.getByRole('radio', { name: 'Bank transfer' }))
     await expect(
@@ -80,7 +80,7 @@ export const WithError: Story = {
   args: { errorText: 'Choose how you will pay.' },
   play: async ({ canvasElement }) => {
     const group = within(canvasElement).getByRole('radiogroup', {
-      name: "How you'll pay",
+      name: 'How you’ll pay',
     })
     await expect(group).toHaveAttribute('aria-invalid', 'true')
     // The error is the field error line (12 on 16, with a dot), announced when
@@ -110,7 +110,7 @@ export const Spacing: Story = {
   ...phone390,
   args: { errorText: 'Choose how you will pay.' },
   play: async ({ canvasElement }) => {
-    await expectChoiceGroup(canvasElement, "How you'll pay", [
+    await expectChoiceGroup(canvasElement, 'How you’ll pay', [
       'You pay your worker directly.',
       'Card payments are coming soon.',
       'Choose how you will pay.',
@@ -122,7 +122,7 @@ export const Spacing: Story = {
 export const SpacingWide: Story = {
   ...desktop1280,
   play: async ({ canvasElement }) => {
-    await expectChoiceGroup(canvasElement, "How you'll pay", [
+    await expectChoiceGroup(canvasElement, 'How you’ll pay', [
       'You pay your worker directly.',
       'Card payments are coming soon.',
     ])
@@ -177,7 +177,7 @@ export const ByItsOwnWidth: Story = {
     await expect(perRow('Distance at 357')).toBe(3)
     await expect(perRow('Distance at 600')).toBe(5)
     // A plain number of columns stacks under 28rem.
-    await expect(perRow("How you'll pay")).toBe(1)
+    await expect(perRow('How you’ll pay')).toBe(1)
     // One line each: a tile that wraps is taller than 44.
     for (const row of canvas.getAllByRole('radio', { name: /miles/ })) {
       await expect(row.getBoundingClientRect().height).toBe(44)

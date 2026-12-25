@@ -202,7 +202,7 @@ describe('buildTaskDetailMainCta', () => {
     expect(cta('onMyWay', { order })).toEqual({
       action: 'onMyWay',
       presentation: 'quoted',
-      buttonLabel: "I'm on my way",
+      buttonLabel: 'I’m on my way',
       dialog: 'onTheWay',
       content: { eyebrow: 'Agreed price', value: '£85', meta: 'Ava' },
     })

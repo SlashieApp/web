@@ -5,11 +5,11 @@
       "description": "Workers who fit your task, best match first."
     },
     "title": "Find worker",
-    "description": "Workers who cover this task's area and fit its categories, best match first. Ask one to quote and they decide whether to send a price.",
+    "description": "Workers who cover this task’s area and fit its categories, best match first. Ask one to quote and they decide whether to send a price.",
     "back": "Back to task",
     "left": "You can ask {left} more for this task.",
     "leftOne": "You can ask 1 more for this task.",
-    "leftNone": "You've asked {limit} workers about this task, the most for one task.",
+    "leftNone": "You’ve asked {limit} workers about this task, the most for one task.",
     "listLabel": "Matching workers",
     "matches": "Fits: {categories}",
     "distance": "{miles} miles away",
@@ -18,7 +18,7 @@
     "rating": "{average} ({count})",
     "proBadge": "Pro",
     "proBadgeLabel": "Slashie Pro",
-    "viewProfile": "View {name}'s profile",
+    "viewProfile": "View {name}’s profile",
     "ask": "Ask to quote",
     "askFor": "Ask {name} to quote",
     "asked": "Asked",
@@ -36,17 +36,17 @@
         "action": "See Slashie Pro"
       },
       "closed": {
-        "title": "This task isn't open for quotes any more",
+        "title": "This task isn’t open for quotes any more",
         "body": "Find worker is for tasks that are open.",
         "action": "Back to task"
       },
       "unavailable": {
-        "title": "We couldn't open this",
+        "title": "We couldn’t open this",
         "body": "Find worker is for the person who posted the task.",
         "action": "Go to My tasks"
       },
       "error": {
-        "title": "Couldn't load workers",
+        "title": "Couldn’t load workers",
         "body": "Check your connection and try again.",
         "action": "Try again"
       }

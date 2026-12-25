@@ -121,7 +121,7 @@ export const ChangeInvalid: Story = {
       await page(canvasElement).findByText('Use at least 8 characters.'),
     ).toBeInTheDocument()
     await expect(
-      page(canvasElement).getByText("The passwords don't match."),
+      page(canvasElement).getByText('The passwords don’t match.'),
     ).toBeInTheDocument()
   },
 }
@@ -140,7 +140,7 @@ export const ChangeWrongCurrent: Story = {
     })
     await expect(
       await page(canvasElement).findByRole('alert'),
-    ).toHaveTextContent("Your current password isn't right.")
+    ).toHaveTextContent('Your current password isn’t right.')
   },
 }
 
@@ -259,7 +259,7 @@ export const ChangeErrorSpacing: Story = {
     const confirm = fieldOf(dialog, 'Confirm new password')
     const hint = within(next).getByText('At least 8 characters.')
     const error = await within(next).findByText('Use at least 8 characters.')
-    const mismatch = within(confirm).getByText("The passwords don't match.")
+    const mismatch = within(confirm).getByText('The passwords don’t match.')
 
     await expect(gapBelow(shellOf(next), hint)).toBe(formSpace.controlToHelper)
     await expect(gapBelow(hint, error)).toBe(formSpace.helperGap)

@@ -139,7 +139,7 @@ export const TitleKeptAfterLapse: Story = {
     await expect(select).toBeDisabled()
     await expect(select).toHaveValue('plumbing')
     await expect(
-      within(canvasElement).getByText(/Hidden while you're not on Slashie Pro/),
+      within(canvasElement).getByText(/Hidden while you’re not on Slashie Pro/),
     ).toBeVisible()
   },
 }
@@ -193,7 +193,7 @@ export const TitleSaveFails: Story = {
     await userEvent.selectOptions(await titleSelect(canvasElement), 'Carpenter')
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Couldn't save your title. Try again.",
+      'Couldn’t save your title. Try again.',
     )
   },
 }
@@ -274,7 +274,7 @@ export const PaymentMethodsSaveFails: Story = {
     await userEvent.click(within(group).getAllByRole('checkbox')[0])
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
-      "Couldn't save how you prefer to be paid. Try again.",
+      'Couldn’t save how you prefer to be paid. Try again.',
     )
   },
 }

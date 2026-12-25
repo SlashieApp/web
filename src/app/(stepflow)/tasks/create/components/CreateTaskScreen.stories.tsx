@@ -737,9 +737,9 @@ export const Budget: Story = {
     ).toBeChecked()
     await expect(await canvas.findByLabelText(/^Amount/)).toHaveValue(80)
     // Without Slashie Pro every budget is for the whole job (FE-603): no
-    // "What's it for?", with an amount typed.
+    // "What’s it for?", with an amount typed.
     await expect(canvas.getByText('Your accepted payment method')).toBeVisible()
-    await expect(canvas.queryByText("What's it for?")).toBeNull()
+    await expect(canvas.queryByText('What’s it for?')).toBeNull()
     await expect(canvas.queryByRole('radio', { name: 'Per day' })).toBeNull()
     await userEvent.click(canvas.getByRole('radio', { name: 'Open budget' }))
     await expect(
@@ -968,7 +968,7 @@ export const ReviewMissingAddress: Story = {
     )
     await expect(
       canvas.getByText(
-        "Some details are missing. We've taken you to the first one.",
+        'Some details are missing. We’ve taken you to the first one.',
       ),
     ).toBeVisible()
     const field = canvas.getByLabelText(/Address line 1/)

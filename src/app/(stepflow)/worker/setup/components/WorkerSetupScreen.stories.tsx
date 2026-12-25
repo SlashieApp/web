@@ -56,7 +56,7 @@ export const Profile: Story = {
   decorators: [
     withWorkerSetup({
       screen: 'profile',
-      form: { ...WORK_FORM, tagline: 'Plumber with 8 years experience' },
+      form: { ...WORK_FORM, tagline: 'Plumber with 8 years’ experience' },
     }),
   ],
 }
@@ -153,7 +153,7 @@ export const LoadError: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      await canvas.findByText("We couldn't load your setup"),
+      await canvas.findByText('We couldn’t load your setup'),
     ).toBeVisible()
     await expect(
       canvas.getByRole('link', { name: 'Leave setup' }),

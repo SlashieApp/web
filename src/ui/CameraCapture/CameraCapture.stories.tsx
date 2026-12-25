@@ -32,8 +32,8 @@ function CameraCaptureDemo({ facing }: DemoProps) {
         onPhoto={(file) => setResult(`Photo: ${file.name} (${file.type})`)}
         fallbackActions={[
           {
-            label: "Use your browser's camera",
-            onSelect: () => setResult("Chose: Use your browser's camera"),
+            label: 'Use your browser’s camera',
+            onSelect: () => setResult('Chose: Use your browser’s camera'),
           },
           {
             label: 'Choose from library',
@@ -143,7 +143,7 @@ const neverAllowed = refusing(Number.POSITIVE_INFINITY)
 /** The fallbacks every blocked screen keeps next to Allow camera. */
 async function expectFallbacks(dialog: HTMLElement) {
   await expect(
-    within(dialog).getByRole('button', { name: "Use your browser's camera" }),
+    within(dialog).getByRole('button', { name: 'Use your browser’s camera' }),
   ).toBeVisible()
   await expect(
     within(dialog).getByRole('button', { name: 'Choose from library' }),
@@ -439,12 +439,12 @@ export const BlockedUseBrowserCamera: Story = {
     const dialog = await openCamera(canvasElement)
     await userEvent.click(
       await within(dialog).findByRole('button', {
-        name: "Use your browser's camera",
+        name: 'Use your browser’s camera',
       }),
     )
     await waitFor(() => expect(body().queryByRole('dialog')).toBeNull())
     await expect(
-      within(canvasElement).getByText("Chose: Use your browser's camera"),
+      within(canvasElement).getByText('Chose: Use your browser’s camera'),
     ).toBeVisible()
   },
 }
@@ -473,7 +473,7 @@ export const Unavailable: Story = {
     const dialog = await openCamera(canvasElement)
     await expect(
       await within(dialog).findByText(
-        "The camera isn't available in this browser.",
+        'The camera isn’t available in this browser.',
         shown,
       ),
     ).toBeVisible()

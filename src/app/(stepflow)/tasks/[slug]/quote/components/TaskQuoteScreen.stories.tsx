@@ -135,7 +135,7 @@ export const AddsMessage: Story = {
     })
     await expect(message).toHaveFocus()
     await expect(message).toHaveAccessibleDescription(
-      "Don't include your name or contact details.",
+      'Don’t include your name or contact details.',
     )
     await expect(
       canvas.queryByRole('button', { name: 'Add a message' }),
@@ -183,7 +183,7 @@ export const SendFailed: Story = {
     await typeQuotePrice(canvasElement)
     await press(canvasElement, 'Send £85 quote')
     const alert = await canvas.findByText(
-      "We couldn't send your quote. What you entered is still here. Try again.",
+      'We couldn’t send your quote. What you entered is still here. Try again.',
       undefined,
       { timeout: 3000 },
     )
@@ -242,7 +242,7 @@ export const CloseAsks: Story = {
       { timeout: 5000 },
     )
     await expect(dialog).toHaveAccessibleDescription(
-      "Your price, times and message won't be saved.",
+      'Your price, times and message won’t be saved.',
     )
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Keep editing' }),

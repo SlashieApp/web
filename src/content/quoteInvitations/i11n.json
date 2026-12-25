@@ -21,13 +21,13 @@
     },
     "toast": "{name} has been asked to quote on {task}.",
     "errors": {
-      "alreadySent": "You've already asked {name} about this task.",
-      "taskLimit": "You've asked {limit} workers about this task, the most for one task.",
+      "alreadySent": "You’ve already asked {name} about this task.",
+      "taskLimit": "You’ve asked {limit} workers about this task, the most for one task.",
       "taskLimitFree": "You can ask one worker per task. With Slashie Pro you can ask up to {proLimit}.",
-      "dailyLimit": "You've asked {limit} workers in the last 24 hours. Try again later.",
-      "notAvailable": "{name} can't be asked to quote right now.",
-      "taskClosed": "This task isn't open for quotes any more.",
-      "generic": "That didn't go through. Try again."
+      "dailyLimit": "You’ve asked {limit} workers in the last 24 hours. Try again later.",
+      "notAvailable": "{name} can’t be asked to quote right now.",
+      "taskClosed": "This task isn’t open for quotes any more.",
+      "generic": "That didn’t go through. Try again."
     }
   },
   "zh_hk": {

@@ -61,7 +61,7 @@ describe('workerSetupErrorMessage', () => {
 
   it('falls back to a plain retry message', () => {
     expect(workerSetupErrorMessage(new Error('Failed to fetch'), bag.en)).toBe(
-      "We couldn't save this step. Try again.",
+      'We couldn’t save this step. Try again.',
     )
   })
 })

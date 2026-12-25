@@ -20,12 +20,12 @@
       "emailRequired": "Enter your email.",
       "emailInvalid": "Enter a valid email.",
       "passwordTooShort": "Use at least 8 characters.",
-      "passwordsDontMatch": "Passwords don't match."
+      "passwordsDontMatch": "Passwords don’t match."
     },
     "messages": {
       "emailTaken": "An account with this email already exists. Log in instead.",
       "weakPassword": "Use at least 8 characters.",
-      "failed": "We couldn't create your account. Try again."
+      "failed": "We couldn’t create your account. Try again."
     }
   },
   "zh_hk": {

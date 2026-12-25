@@ -169,7 +169,7 @@ describe('how many more can be asked', () => {
       'You can ask 1 more for this task.',
     )
     expect(findWorkerLeftLabel({ limit: 30, left: 0 }, en)).toBe(
-      "You've asked 30 workers about this task, the most for one task.",
+      'You’ve asked 30 workers about this task, the most for one task.',
     )
     expect(findWorkerLeftLabel(null, en)).toBeNull()
   })

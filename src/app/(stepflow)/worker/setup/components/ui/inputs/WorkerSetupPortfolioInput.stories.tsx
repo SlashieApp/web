@@ -192,7 +192,7 @@ export const UploadFails: Story = {
     ])
     await waitFor(() =>
       expect(
-        canvas.getByText("broken.jpg didn't upload. Try again."),
+        canvas.getByText('broken.jpg didn’t upload. Try again.'),
       ).toBeVisible(),
     )
     await waitFor(() => expect(canvas.getAllByRole('img')).toHaveLength(1))
@@ -211,11 +211,11 @@ export const RejectsOtherFiles: Story = {
       { applyAccept: false },
     )
     await expect(
-      canvas.getByText("notes.pdf isn't a photo, so it wasn't added."),
+      canvas.getByText('notes.pdf isn’t a photo, so it wasn’t added.'),
     ).toBeVisible()
     await expect(
       canvas.getByText(
-        "clip.gif wasn't added. Use a JPG, PNG, WebP, HEIC or AVIF photo.",
+        'clip.gif wasn’t added. Use a JPG, PNG, WebP, HEIC or AVIF photo.',
       ),
     ).toBeVisible()
     await expect(args.upload).not.toHaveBeenCalled()
