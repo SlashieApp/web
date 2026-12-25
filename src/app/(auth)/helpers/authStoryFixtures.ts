@@ -8,6 +8,8 @@ import {
   WorkerSubscriptionStatus,
 } from '@codegen/schema'
 
+import { AUTH_COOKIE_NAME } from '@/utils/auth'
+
 import type { MeSnapshot } from '../store/user'
 
 export type StoryWorker = NonNullable<MeSnapshot['worker']>
@@ -294,4 +296,20 @@ export function storyWorkerMe(overrides: StoryMeOverrides = {}): MeSnapshot {
     ...rest,
     profile: { contactNumber: '+447700900123', ...profile },
   })
+}
+
+/**
+ * Story-only: this page's `document.cookie` reports the auth cookie. Real
+ * cookies are shared by every test file running at the same time, so setting
+ * or clearing one could flip other stories between signed in and out.
+ */
+export function stubAuthCookie(token = 'story-token') {
+  Object.defineProperty(document, 'cookie', {
+    configurable: true,
+    get: () => `${AUTH_COOKIE_NAME}=${token}`,
+    set: () => {},
+  })
+  return () => {
+    Reflect.deleteProperty(document, 'cookie')
+  }
 }

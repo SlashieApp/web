@@ -1,6 +1,7 @@
 import type { ApolloClient } from '@apollo/client/core'
+import { WorkerSubscriptionStatus } from '@codegen/schema'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, within } from 'storybook/test'
 
 import {
   type StoryResponse,
@@ -335,6 +336,41 @@ export const Activating: Story = {
     await expect(
       canvas.queryByRole('button', { name: 'Start free trial' }),
     ).toBeNull()
+  },
+}
+
+/**
+ * FE-746: the connection drops while the plan is checked. The card says it is
+ * taking longer and offers Check again: it does not wait for ever.
+ */
+export const CheckFailsOffline: Story = {
+  decorators: [
+    withSession({
+      me: storyWorkerMe({
+        membership: storyMembership('free', {
+          subscriptionStatus: WorkerSubscriptionStatus.Incomplete,
+        }),
+      }),
+      responses: {
+        SyncWorkerBilling: { kind: 'networkError' },
+        Me: { kind: 'networkError' },
+      },
+      seed: seedPricing,
+    }),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Check again' }),
+    )
+    await expect(
+      await canvas.findByText(
+        'This is taking longer than usual. Check again in a minute.',
+      ),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole('button', { name: 'Check again' }),
+    ).toBeEnabled()
   },
 }
 

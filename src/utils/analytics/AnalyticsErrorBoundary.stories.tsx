@@ -10,7 +10,6 @@ import {
   viewportAt,
 } from '@/ui/PageContainer/pageLines.testing'
 import { expectCentredCardBox } from '@/ui/StatusCard/statusCard.testing'
-import { APP_HOME } from '@/utils/appRoutes'
 
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 
@@ -30,15 +29,7 @@ const meta = {
   beforeEach: () => {
     // The boundary reports the error with `capture`, which only queues it in
     // memory unless analytics were accepted: start with nothing stored.
-    const restoreStorage = stubLocalStorage()
-    // On an app route that needs the API it sends the visitor to the landing
-    // page instead of showing the card. Show it as on a public browse page.
-    const { pathname, search } = window.location
-    window.history.replaceState(null, '', APP_HOME)
-    return () => {
-      window.history.replaceState(null, '', `${pathname}${search}`)
-      restoreStorage()
-    }
+    return stubLocalStorage()
   },
 } satisfies Meta<typeof AnalyticsErrorBoundary>
 
@@ -83,6 +74,36 @@ export const Retry: Story = {
     await expect(
       await within(canvasElement).findByRole('button', { name: 'Try again' }),
     ).toBeVisible()
+  },
+}
+
+const signedInPage = { crashes: true }
+
+function SignedInPage() {
+  if (signedInPage.crashes) throw new Error('Story-only render error')
+  return <p>Your account</p>
+}
+
+/** FE-746: on a signed-in page too, the card shows there and Try again brings the page back. */
+export const SignedInPageStays: Story = {
+  args: { children: <SignedInPage /> },
+  beforeEach: () => {
+    signedInPage.crashes = true
+    const { pathname, search } = window.location
+    window.history.replaceState(null, '', '/account')
+    return () => window.history.replaceState(null, '', `${pathname}${search}`)
+  },
+  play: async ({ canvasElement }) => {
+    const card = cardOf(canvasElement)
+    await expect(card).toBeVisible()
+    signedInPage.crashes = false
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Try again' }),
+    )
+    await expect(
+      await within(canvasElement).findByText('Your account'),
+    ).toBeVisible()
+    await expect(window.location.pathname).toBe('/account')
   },
 }
 

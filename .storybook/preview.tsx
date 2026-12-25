@@ -153,10 +153,9 @@ const preview: Preview = {
    * Every story starts signed out (FE-550). Test pages share one cookie jar,
    * and a story's clean-up does not run when its page is torn down, so a
    * story that signs in (`setAuthToken`) could leave its fake token to the
-   * next file. With a token, the app's `getUser()` asks the live API who is
-   * signed in; that fails, and the app sends the page to `/home`, which
-   * stopped the next file from running. Stories that need a session set the
-   * token in their own decorator, after this.
+   * next file. With a token, the app's `getUser()` asks the API who is signed
+   * in, and the header waits for the answer. Stories that need a session set
+   * the token in their own decorator, after this.
    *
    * A desktop browser never matches the touch-screen query, so a story with
    * `parameters: { touchScreen: true }` answers it as a phone or tablet does:

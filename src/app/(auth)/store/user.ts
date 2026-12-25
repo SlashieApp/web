@@ -9,10 +9,12 @@ import type {
   LoginWithGoogleMutationVariables,
   MeQuery,
 } from '@codegen/schema'
+import { useSyncExternalStore } from 'react'
 import { create } from 'zustand/react'
 
 import {
   clearAccountDisabled,
+  getAccountDisabledFlag,
   isAccountDisabledError,
   markAccountDisabled,
   syncAccountDisabledFromMe,
@@ -25,7 +27,10 @@ import LoginWithApple from '@/app/(auth)/login/graphql/LoginWithApple.gql'
 import LoginWithGoogle from '@/app/(auth)/login/graphql/LoginWithGoogle.gql'
 import { signUpConsent } from '@/content/legal/termsVersion'
 import Me from '@/graphql/Me.gql'
-import { clearDeletionScheduled } from '@/utils/accountDeletionState'
+import {
+  clearDeletionScheduled,
+  getDeletionScheduledFlag,
+} from '@/utils/accountDeletionState'
 import {
   EVENTS,
   identifyAuthenticatedUser,
@@ -33,8 +38,11 @@ import {
   trackFlowFailed,
   trackFlowSucceeded,
 } from '@/utils/analytics'
-import { clearApiUnavailable } from '@/utils/apiAvailability'
-import { apolloClient, clearSessionCache } from '@/utils/apolloClient'
+import {
+  apolloClient,
+  clearSessionCache,
+  whenApiAnswers,
+} from '@/utils/apolloClient'
 import { clearAuthToken, getAuthToken, setAuthToken } from '@/utils/auth'
 import {
   cacheGooglePhotoUrl,
@@ -161,7 +169,6 @@ async function hydrateMeAfterAuth(authUser: unknown): Promise<AuthUser | null> {
     applyDisabledFromAuthPayload(authUser)
     useUserStore.setState({ ...synced, isLoading: false })
     syncAnalyticsIdentity(synced.me)
-    clearApiUnavailable()
     return synced.user
   } catch (error) {
     if (!isAccountDisabledError(error)) throw error
@@ -355,7 +362,6 @@ export const useUserStore = create<UserStore>((set, get) => ({
       await clearCacheIfUserChanged(synced.user?.id)
       set({ ...synced, isLoading: false })
       syncAnalyticsIdentity(synced.me)
-      clearApiUnavailable()
       return synced.user
     } catch (error) {
       if (isAccountDisabledError(error)) {
@@ -366,6 +372,9 @@ export const useUserStore = create<UserStore>((set, get) => ({
       // Network or server trouble is not a sign-out: keep the session.
       if (!isSessionEndedError(error)) {
         set({ isLoading: false })
+        // With no account loaded the header and a task's page treat the person
+        // as signed out, and their Try again asks for something else.
+        if (!get().me) whenApiAnswers(loadMissedAccount)
         return get().user
       }
       clearAuthToken()
@@ -380,6 +389,12 @@ export const useUserStore = create<UserStore>((set, get) => ({
   },
 }))
 
+/** Loads the account a lost connection kept back, unless it has come since. */
+function loadMissedAccount() {
+  const { me, getUser } = useUserStore.getState()
+  if (!me) void getUser()
+}
+
 /**
  * Clears the cache when `nextUserId` isn't the person this tab last held
  * (FE-474). Signing in again as the same person keeps it.
@@ -389,6 +404,26 @@ async function clearCacheIfUserChanged(nextUserId: string | null | undefined) {
   if (previous && nextUserId && previous !== nextUserId) {
     await clearSessionCache()
   }
+}
+
+const accountIsPending = () =>
+  !useUserStore.getState().user &&
+  Boolean(getAuthToken()) &&
+  !getAccountDisabledFlag() &&
+  !getDeletionScheduledFlag()
+
+/**
+ * Someone is signed in, but their account is not here: it is on its way, or
+ * the connection dropped (FE-746). They are not a guest. False on the server
+ * and in the first render, which have no cookie to read, and for a suspended
+ * or closing account, which has its own screens.
+ */
+export function useAccountPending() {
+  return useSyncExternalStore(
+    useUserStore.subscribe,
+    accountIsPending,
+    () => false,
+  )
 }
 
 /** Stable selector hook for the current `me` snapshot (Zustand-mirrored). */

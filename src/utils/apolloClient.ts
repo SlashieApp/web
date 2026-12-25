@@ -17,10 +17,6 @@ import { type Client, createClient } from 'graphql-ws'
 
 import { markAccountDisabled } from '@/utils/accountDisabledState'
 import { captureApiError, getCurrentRoute } from '@/utils/analytics'
-import {
-  clearApiUnavailable,
-  redirectToLandingIfAppRoute,
-} from '@/utils/apiAvailability'
 
 import { markDeletionScheduled } from './accountDeletionState'
 import { clearAuthToken, getAuthToken, isReplacedSession } from './auth'
@@ -30,8 +26,28 @@ import {
   isSessionEndedError,
 } from './graphqlErrors'
 
+/** What waits for the API to answer again (`whenApiAnswers`). */
+const waitingForApi = new Set<() => void>()
+
+/**
+ * Runs `task` once, after the next request the API answers. For something that
+ * was lost with the connection and that no Try again on the page asks for.
+ */
+export function whenApiAnswers(task: () => void) {
+  waitingForApi.add(task)
+}
+
 const httpLink = createHttpLink({
   uri: `${process.env.NEXT_PUBLIC_GRAPHQL_URL}/graphql`,
+  fetch: async (...request) => {
+    const response = await fetch(...request)
+    if (response.ok && waitingForApi.size > 0) {
+      const tasks = [...waitingForApi]
+      waitingForApi.clear()
+      for (const task of tasks) task()
+    }
+    return response
+  },
 })
 
 const authLink = setContext((_, { headers }) => {
@@ -95,20 +111,16 @@ const errorLink = onError(({ error, operation }) => {
     return
   }
 
-  if (error) {
-    captureApiError(error, {
-      flow: 'graphql',
-      action: 'apollo_onError',
-      source: 'graphql',
-      url_or_operation: operationName,
-      route: getCurrentRoute(),
-      operation_type: opType,
-    })
-
-    if (!CombinedGraphQLErrors.is(error)) {
-      redirectToLandingIfAppRoute()
-    }
-  }
+  // No connection, or a server fault: recorded, and nobody is moved (FE-746).
+  // The page that asked says what it could not load, with Try again.
+  captureApiError(error, {
+    flow: 'graphql',
+    action: 'apollo_onError',
+    source: 'graphql',
+    url_or_operation: operationName,
+    route: getCurrentRoute(),
+    operation_type: opType,
+  })
 })
 
 let wsClient: Client | null = null
@@ -152,8 +164,8 @@ const realtimeLink = new GraphQLWsLink({
 } as Client)
 
 export const apolloClient = new ApolloClient({
-  // Subscriptions skip the error link: a dropped socket must not trigger the
-  // offline redirect; the Messages provider handles it.
+  // Subscriptions skip the error link: a dropped socket opens again by itself,
+  // so it is not a failed request to record.
   link: split(
     ({ query }) => isSubscriptionOperation(query),
     realtimeLink,

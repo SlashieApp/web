@@ -12,7 +12,7 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useState } from 'react'
 
 import { AppStatusBanners } from '@/app/(auth)/components/ui/AppStatusBanners'
-import { useUserStore } from '@/app/(auth)/store/user'
+import { useAccountPending, useUserStore } from '@/app/(auth)/store/user'
 import { useMessagesOptional } from '@/app/(messages)/messages/context/MessagesProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
@@ -176,6 +176,7 @@ function HeaderAuthSkeleton() {
 function AppHeaderNavigation({ hasSession }: { hasSession: boolean }) {
   const pathname = usePathname()
   const user = useUserStore((state) => state.user)
+  const accountPending = useAccountPending()
   const getUser = useUserStore((state) => state.getUser)
   const [hasMounted, setHasMounted] = useState(false)
   const [sessionResolved, setSessionResolved] = useState(!hasSession)
@@ -197,7 +198,10 @@ function AppHeaderNavigation({ hasSession }: { hasSession: boolean }) {
 
   const routePathname = hasMounted ? pathname : null
   const isLoggedIn = Boolean(user)
-  const showAuthSkeleton = hasSession && !isLoggedIn && !sessionResolved
+  // Not Log in for someone whose account could not load (FE-746): it comes
+  // with the next request the API answers.
+  const showAuthSkeleton =
+    !isLoggedIn && (accountPending || (hasSession && !sessionResolved))
   const loginHref =
     hasMounted && routePathname
       ? `/login?next=${encodeURIComponent(routePathname)}`
