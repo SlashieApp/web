@@ -4,6 +4,11 @@ import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import { CreateTaskLocationMap } from './CreateTaskLocationMap'
+import {
+  STORY_MAP_TOKEN,
+  storyMapbox,
+  twoFingerParts,
+} from './mapGestures.testing'
 import { taskLocationMapStyle } from './useTaskLocationMap'
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
@@ -138,4 +143,33 @@ export const MissingMapboxToken: Story = {
  */
 export const Mobile: Story = {
   globals: { viewport: { value: 'mobile1' } },
+}
+
+/**
+ * Under a finger, below desktop, the map takes two to move (FE-753), so one
+ * scrolls the page, and Mapbox says so in the reader's words.
+ */
+export const TwoFingersOnTouch: Story = {
+  args: { accessToken: STORY_MAP_TOKEN, collapsed: false },
+  beforeEach: storyMapbox({ finger: true }),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(twoFingerParts(canvasElement)).toEqual({
+        hint: 'Use two fingers to move the map',
+        pageScrolls: true,
+      }),
+    )
+  },
+}
+
+/** With a mouse the map is as it has always been. */
+export const MouseAsBefore: Story = {
+  args: { accessToken: STORY_MAP_TOKEN, collapsed: false },
+  beforeEach: storyMapbox(),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelector('.mapboxgl-canvas')).not.toBeNull(),
+    )
+    await expect(twoFingerParts(canvasElement).pageScrolls).toBe(false)
+  },
 }

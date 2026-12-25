@@ -4,6 +4,7 @@ import type { MapOptions, Map as MapboxMap } from 'mapbox-gl'
 import { useCallback, useRef, useState } from 'react'
 
 import { currentPosition } from '@/app/(stepflow)/tasks/create/helpers/currentPosition'
+import { useMapGestureLocale } from '@/app/(stepflow)/tasks/create/helpers/mapGestures'
 import {
   TASK_MAP_PREVIEW_LAT,
   TASK_MAP_PREVIEW_LNG,
@@ -116,6 +117,9 @@ export function useTaskLocationMap({
   mapOptionsRef.current = mapOptions
   const onMapCreatedRef = useRef(onMapCreated)
   onMapCreatedRef.current = onMapCreated
+  const gestureLocale = useMapGestureLocale()
+  const gestureLocaleRef = useRef(gestureLocale)
+  gestureLocaleRef.current = gestureLocale
   const onPinAddressRef = useRef(onPinAddress)
   onPinAddressRef.current = onPinAddress
   /** Counts the pin's places, so a slow answer never names an older one. */
@@ -259,6 +263,7 @@ export function useTaskLocationMap({
             center: [lng, lat],
             zoom: 12,
             logoPosition: 'bottom-right',
+            locale: gestureLocaleRef.current,
             ...mapOptionsRef.current,
           })
           map.addControl(new mapboxgl.default.NavigationControl(), 'top-right')

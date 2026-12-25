@@ -3,12 +3,19 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
+import { LocaleProvider } from '@/i18n/LocaleProvider'
+
 import {
   TaskLocationAreaHalo,
   TaskLocationCentrePin,
   TaskLocationMapPicker,
   TaskLocationSearchBar,
 } from './TaskLocationMapPicker'
+import {
+  STORY_MAP_TOKEN,
+  storyMapbox,
+  twoFingerParts,
+} from './mapGestures.testing'
 import { taskLocationMapStyle } from './useTaskLocationMap'
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN
@@ -159,6 +166,28 @@ export const SearchBarLocating: Story = {
       within(canvasElement).getByRole('button', {
         name: 'Use current location',
       }),
-    ).toBeDisabled()
+    ).toHaveAttribute('aria-disabled', 'true')
+  },
+}
+
+/** Two fingers for everybody, as before, said in the reader's language. */
+export const HintInChinese: Story = {
+  args: { accessToken: STORY_MAP_TOKEN },
+  parameters: { nextjs: { navigation: { pathname: '/zh-hk' } } },
+  decorators: [
+    (Story) => (
+      <LocaleProvider>
+        <Story />
+      </LocaleProvider>
+    ),
+  ],
+  beforeEach: storyMapbox(),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(twoFingerParts(canvasElement)).toEqual({
+        hint: '用兩隻手指移動地圖',
+        pageScrolls: true,
+      }),
+    )
   },
 }

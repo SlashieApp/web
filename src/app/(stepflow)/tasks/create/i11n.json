@@ -84,7 +84,10 @@
       "addressHelper": "Shared only with the worker you accept.",
       "usePinAddress": "Use {address}",
       "usePinAddressEmpty": "Use pin address",
-      "mapUnavailable": "The map isn’t available right now. Type the address instead."
+      "mapUnavailable": "The map isn’t available right now. Type the address instead.",
+      "twoFingers": "Use two fingers to move the map",
+      "ctrlScroll": "Use Ctrl and scroll to zoom the map",
+      "cmdScroll": "Use ⌘ and scroll to zoom the map"
     },
     "band": {
       "near": "Near {area}",
@@ -309,7 +312,10 @@
       "addressHelper": "只會分享給你接受的工作者。",
       "usePinAddress": "使用 {address}",
       "usePinAddressEmpty": "使用地圖位置的地址",
-      "mapUnavailable": "地圖暫時未能使用，請直接輸入地址。"
+      "mapUnavailable": "地圖暫時未能使用，請直接輸入地址。",
+      "twoFingers": "用兩隻手指移動地圖",
+      "ctrlScroll": "按住 Ctrl 並捲動以縮放地圖",
+      "cmdScroll": "按住 ⌘ 並捲動以縮放地圖"
     },
     "band": {
       "near": "{area} 附近",
