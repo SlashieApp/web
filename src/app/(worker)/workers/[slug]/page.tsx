@@ -1,8 +1,8 @@
 import { notFound, permanentRedirect } from 'next/navigation'
 
-import { PublicProfileStatus } from '@/app/(presence)/profile/[userId]/components/ui/PublicProfileStatus'
-import { loadError } from '@/app/(presence)/profile/[userId]/views/loadError'
 import { fetchWorkerProfileUserId } from '@/app/helpers/legacyProfileRedirect'
+
+import { LegacyWorkerLoadError } from './components/LegacyWorkerLoadError'
 
 type Search = Record<string, string | string[] | undefined>
 
@@ -38,5 +38,5 @@ export default async function LegacyWorkerProfilePage({
   }
   if (lookup.status === 'missing') notFound()
 
-  return <PublicProfileStatus config={loadError} />
+  return <LegacyWorkerLoadError />
 }

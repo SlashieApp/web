@@ -18,7 +18,7 @@ import {
  * The profile's status screens: it could not load (Try again), or there is no
  * public profile (Back to search). The shared StatusCard, centred in the page
  * container and 448 wide like every status card (R6). The retired
- * `/workers/[slug]` page shows the same error screen.
+ * `/workers/[slug]` page shows the same error screen, with Try again too.
  */
 const meta = {
   title: 'Public profile/PublicProfileStatus',
@@ -48,7 +48,20 @@ export const LoadError: Story = {
   },
 }
 
-/** Without a retry callback (the retired worker page) the error screen has no button. */
+/** A retry on its way: the button is busy, and pressing it again does nothing. */
+export const Retrying: Story = {
+  args: { retrying: true },
+  play: async ({ canvasElement, args }) => {
+    const button = await within(canvasElement).findByRole('button', {
+      name: 'Try again',
+    })
+    await expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
+    await expect(args.onRetry).not.toHaveBeenCalled()
+  },
+}
+
+/** Without a retry callback the error screen has no button. */
 export const LoadErrorWithoutRetry: Story = {
   args: { onRetry: undefined },
   play: async ({ canvasElement }) => {
