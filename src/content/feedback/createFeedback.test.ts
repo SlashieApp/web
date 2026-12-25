@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { FEEDBACK_CATEGORY_VALUES } from '@/ui/FeedbackDialog/feedbackFormSchema'
+import bag from '@/ui/FeedbackDialog/i11n.json'
 
 import {
   FEEDBACK_ERROR_CODE,
@@ -22,7 +23,7 @@ function gqlError(code: string, extensions?: Record<string, unknown>): unknown {
 }
 
 const copy = {
-  rateLimited: 'Wait {seconds}s.',
+  rateLimited: 'Wait {time}.',
   rateLimitedGeneric: 'Wait a bit.',
   errorFallback: 'Failed.',
 }
@@ -79,17 +80,34 @@ describe('createFeedback helpers', () => {
       getFeedbackErrorMessage(
         gqlError(FEEDBACK_ERROR_CODE.RATE_LIMITED, { retryAfterSeconds: 12.2 }),
         copy,
+        'en',
       ),
-    ).toBe('Wait 13s.')
+    ).toBe('Wait 13 seconds.')
     expect(
-      getFeedbackErrorMessage(gqlError(FEEDBACK_ERROR_CODE.RATE_LIMITED), copy),
+      getFeedbackErrorMessage(
+        gqlError(FEEDBACK_ERROR_CODE.RATE_LIMITED),
+        copy,
+        'en',
+      ),
     ).toBe('Wait a bit.')
-    expect(getFeedbackErrorMessage(gqlError('RATE_LIMITED'), copy)).toBe(
+    expect(getFeedbackErrorMessage(gqlError('RATE_LIMITED'), copy, 'en')).toBe(
       'Wait a bit.',
     )
-    expect(getFeedbackErrorMessage(gqlError('UNAUTHENTICATED'), copy)).toBe(
-      'Failed.',
-    )
+    expect(
+      getFeedbackErrorMessage(gqlError('UNAUTHENTICATED'), copy, 'en'),
+    ).toBe('Failed.')
     expect(getFeedbackRetryAfterSeconds(gqlError('OTHER'))).toBeNull()
+  })
+
+  it('says a long wait in minutes, in the reader’s language', () => {
+    const error = gqlError(FEEDBACK_ERROR_CODE.RATE_LIMITED, {
+      retryAfterSeconds: 2400,
+    })
+    expect(getFeedbackErrorMessage(error, bag.en, 'en')).toBe(
+      'You’ve sent too much feedback. Try again in 40 minutes.',
+    )
+    expect(getFeedbackErrorMessage(error, bag.zh_hk, 'zh-hk')).toBe(
+      '傳送次數過多。請在 40 分鐘後再試。',
+    )
   })
 })

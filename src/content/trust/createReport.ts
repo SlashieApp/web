@@ -1,8 +1,10 @@
+import type { AppLocale } from '@/i18n/locales'
 import type {
   ReportReasonValue,
   ReportTargetKind,
 } from '@/ui/ReportDialog/reportFormSchema'
 import { getGraphQLErrorCode, pickGraphQLError } from '@/utils/graphqlErrors'
+import { waitInWords } from '@/utils/waitInWords'
 
 /** BE-40 `ReportTargetType` — local so builds do not require codegen enums. */
 export type ReportTargetTypeValue =
@@ -41,6 +43,9 @@ export const REPORT_ERROR_CODE = {
   SELF_NOT_ALLOWED: 'REPORT_SELF_NOT_ALLOWED',
   TARGET_NOT_FOUND: 'REPORT_TARGET_NOT_FOUND',
 } as const
+
+/** With `REPORT_RATE_LIMITED`: this very target was reported in the last day. */
+const ALREADY_REPORTED = 'ALREADY_REPORTED'
 
 export const REPORT_QUERY_PARAM = 'report'
 export const REPORT_TARGET_QUERY_PARAM = 'reportTarget'
@@ -101,6 +106,7 @@ export function getReportRetryAfterSeconds(error: unknown): number | null {
 }
 
 export type ReportCopy = {
+  alreadyReported: string
   rateLimited: string
   rateLimitedGeneric: string
   selfNotAllowed: string
@@ -112,6 +118,7 @@ export type ReportCopy = {
 export function getReportErrorMessage(
   error: unknown,
   copy: ReportCopy,
+  locale: AppLocale,
 ): string {
   const code = getGraphQLErrorCode(error)
   if (code === 'UNAUTHENTICATED') return copy.loginRequired
@@ -119,8 +126,12 @@ export function getReportErrorMessage(
   if (code === REPORT_ERROR_CODE.TARGET_NOT_FOUND) return copy.targetNotFound
   if (code === REPORT_ERROR_CODE.RATE_LIMITED) {
     const seconds = getReportRetryAfterSeconds(error)
-    if (seconds) return copy.rateLimited.replace('{seconds}', String(seconds))
-    return copy.rateLimitedGeneric
+    if (!seconds) return copy.rateLimitedGeneric
+    const line =
+      pickGraphQLError(error)?.extensions?.reason === ALREADY_REPORTED
+        ? copy.alreadyReported
+        : copy.rateLimited
+    return line.replace('{time}', waitInWords(seconds, locale))
   }
   return copy.errorFallback
 }
