@@ -868,20 +868,23 @@ export const OpenWithoutDescription: Story = {
 export const OpenDescriptionOnly: Story = {
   parameters: overlayDocs,
   args: {
-    title: 'Cancel task',
+    title: 'Cancel this task?',
     description: 'Workers won’t be able to send quotes any more.',
     size: 'sm',
     submitLabel: 'Cancel task',
     submitVariant: 'danger',
-    cancelLabel: 'Keep',
+    cancelLabel: 'Keep task',
   },
   render: (args) => (
     <ModalDemo {...args} initialOpen triggerLabel="Cancel the task" />
   ),
   play: async ({ canvasElement }) => {
-    const { dialog, title } = await openFrame(canvasElement, 'Cancel task')
-    const sentence = within(dialog).getByText(/Cancel this task\?/)
-    const keep = within(dialog).getByRole('button', { name: 'Keep' })
+    const { dialog, title } = await openFrame(
+      canvasElement,
+      'Cancel this task?',
+    )
+    const sentence = within(dialog).getByText(/Workers won’t be able/)
+    const keep = within(dialog).getByRole('button', { name: 'Keep task' })
     const body = dialog.querySelector('.chakra-dialog__body') as HTMLElement
 
     await expect(dialog).toHaveAccessibleDescription(

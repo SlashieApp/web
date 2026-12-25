@@ -120,7 +120,7 @@ export const UnlinkLastMethod: Story = {
     )
     await expect(
       await page(canvasElement).findByRole('alert'),
-    ).toHaveTextContent('Set a password or keep your other sign-in')
+    ).toHaveTextContent('Set a password or keep your other login')
   },
 }
 

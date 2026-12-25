@@ -223,7 +223,7 @@ export const CancelTaskSpacing: Story = {
   play: ({ canvasElement }) =>
     expectConfirmSpacing(
       canvasElement,
-      'Cancel task',
+      'Cancel this task?',
       CANCEL_TASK_SENTENCE,
       'Cancel task',
     ),
@@ -237,7 +237,7 @@ export const CancelTaskSpacingPhone: Story = {
     expectPhoneWidth(canvasElement)
     await expectConfirmSpacing(
       canvasElement,
-      'Cancel task',
+      'Cancel this task?',
       CANCEL_TASK_SENTENCE,
       'Cancel task',
     )
@@ -251,7 +251,7 @@ export const WithdrawQuoteSpacing: Story = {
   play: ({ canvasElement }) =>
     expectConfirmSpacing(
       canvasElement,
-      'Withdraw quote',
+      'Withdraw your quote?',
       'The customer won’t see it any more.',
       'Withdraw quote',
     ),

@@ -9,8 +9,8 @@ import { ProgressBar } from '../ProgressBar/ProgressBar'
 export type BrandLoadingProps = Omit<BoxProps, 'ref'> & {
   /** Caption under the indeterminate bar. Omit for a silent branded wait. */
   label?: ReactNode
-  /** Accessible name for the progress track. */
-  trackLabel?: string
+  /** What a screen reader calls the bar, in the reader's language. */
+  trackLabel: string
   /** Mount callback / host element. Auth gates hydrate session from this node. */
   ref?: Ref<HTMLDivElement>
 }
@@ -21,7 +21,7 @@ export type BrandLoadingProps = Omit<BoxProps, 'ref'> & {
  */
 export function BrandLoading({
   label,
-  trackLabel = 'Loading',
+  trackLabel,
   ref,
   ...rest
 }: BrandLoadingProps) {

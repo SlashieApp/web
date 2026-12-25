@@ -78,7 +78,7 @@ export const Desktop1024: Story = {
     expectWindowWidth(canvasElement, 1024)
     expectCentredCardBox(
       canvasElement,
-      cardOf(canvasElement, /could not load/i),
+      cardOf(canvasElement, /couldn’t load/i),
       'load error',
     )
   },
@@ -105,7 +105,7 @@ export const Wide1920: Story = {
     expectWindowWidth(canvasElement, 1920)
     expectCentredCardBox(
       canvasElement,
-      cardOf(canvasElement, /could not load/i),
+      cardOf(canvasElement, /couldn’t load/i),
       'load error',
     )
   },
@@ -119,7 +119,7 @@ export const Phone: Story = {
     expectWindowWidth(canvasElement, 390)
     expectCentredCardBox(
       canvasElement,
-      cardOf(canvasElement, /could not load/i),
+      cardOf(canvasElement, /couldn’t load/i),
       'load error',
     )
   },

@@ -60,9 +60,7 @@ export const ValidationError: Story = {
     const canvas = within(canvasElement)
     await userEvent.clear(await canvas.findByLabelText('Legal name'))
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await expect(
-      await canvas.findByText(/Please enter your legal name/),
-    ).toBeVisible()
+    await expect(await canvas.findByText(/Enter your legal name/)).toBeVisible()
   },
 }
 

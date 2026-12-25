@@ -63,7 +63,9 @@ export function WorkerSetupScreen() {
   }
 
   // Loading, or an existing worker being sent on.
-  if (view.layout !== 'screen') return <BrandLoading label={t.loading} />
+  if (view.layout !== 'screen') {
+    return <BrandLoading label={t.loading} trackLabel={t.loading} />
+  }
 
   const copy = t.screens[view.screen]
   const finish = view.primary === 'finish'

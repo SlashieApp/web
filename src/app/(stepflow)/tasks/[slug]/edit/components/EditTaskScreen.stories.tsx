@@ -247,9 +247,7 @@ export const SaveNeedsFixing: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Save changes' }))
     await expect(await canvas.findByText('Add a title.')).toBeVisible()
     await expect(
-      canvas.getByText(
-        'Some details need fixing. We’ve highlighted them.'.replace('’', "'"),
-      ),
+      canvas.getByText('Some details need fixing. We’ve highlighted them.'),
     ).toBeVisible()
   },
 }
