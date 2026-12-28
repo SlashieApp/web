@@ -222,6 +222,7 @@ const preview: Preview = {
           'Review flow',
           'Edit task',
           'Messages',
+          'Ask AI',
           'Dashboard',
           'Worker setup',
           'Workers',

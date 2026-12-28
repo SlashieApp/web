@@ -1663,7 +1663,10 @@ export const SendFailsChinese: Story = {
 function liveThread(
   thread: ThreadFieldsFragment,
   items: readonly ThreadItemFieldsFragment[],
-  { older = [] }: { older?: readonly ThreadItemFieldsFragment[] } = {},
+  {
+    older = [],
+    askAi = false,
+  }: { older?: readonly ThreadItemFieldsFragment[]; askAi?: boolean } = {},
 ) {
   let client: ApolloClient
   let releaseThread = () => {}
@@ -1674,6 +1677,9 @@ function liveThread(
   const link = new ApolloLink((operation) => {
     if (operation.operationName === 'SendMessage') {
       return throwError(() => new TypeError('Network request failed'))
+    }
+    if (operation.operationName === 'AskAiEnabled') {
+      return of({ data: { askAiEnabled: askAi } })
     }
     if (operation.operationName !== 'MessageThread') return NEVER
     const before = Boolean(operation.variables.before)
@@ -2043,12 +2049,17 @@ export const LoadEarlierFails: Story = {
   },
 }
 
+const ASK_AI_ON = {
+  AskAiEnabled: { kind: 'data', data: { askAiEnabled: true } },
+} as const
+
 /** Where the header, the timeline and the message box start. */
 function frameTops(canvasElement: HTMLElement) {
   const canvas = within(canvasElement)
   const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
   const heading = canvas.getByRole('heading', { name: 'Jordan Lee' })
-  let timeline = composer.closest('form')?.previousElementSibling as HTMLElement
+  const foot = composer.closest('form')?.parentElement
+  let timeline = foot?.previousElementSibling as HTMLElement
   timeline = timeline.firstElementChild as HTMLElement
   return [heading, timeline, composer].map((el) =>
     Math.round(el.getBoundingClientRect().top),
@@ -2058,7 +2069,7 @@ function frameTops(canvasElement: HTMLElement) {
 function firstOpen() {
   const items = bookedConversation('owner')
   const thread = taskThread('owner', {}, items)
-  const live = liveThread(thread, items)
+  const live = liveThread(thread, items, { askAi: true })
   return {
     live,
     decorators: [
@@ -2091,6 +2102,10 @@ async function checkFirstOpen(
   await expect(composer).toHaveValue('')
   await expect(getComputedStyle(composer).borderBottomStyle).toBe('solid')
   await expect(canvas.getByRole('button', { name: 'Send' })).toBeDisabled()
+  // Ask AI's row takes its place now, not once the messages are in (FE-769).
+  await expect(
+    await canvas.findByRole('button', { name: /Ask AI/ }),
+  ).toBeVisible()
   await expect(canvas.getByText('Loading messages…')).toBeInTheDocument()
   await expect(canvas.queryByRole('log')).toBeNull()
   await expect(document.activeElement).toBe(document.body)
@@ -2228,5 +2243,81 @@ export const EnterThatPicksAWord: Story = {
     enter(13)
     await within(log).findByText('你好')
     await expect(composer).toHaveValue('')
+  },
+}
+
+const ASK_AI_REPLY = 'Yes, right outside. The tap is on the ground floor.'
+
+/**
+ * Ask AI on a phone (FE-769): what it writes goes in the message box, over
+ * what was there, and Undo brings that back. Nothing is sent.
+ */
+export const AskAiWritesInTheBox: Story = {
+  ...viewportAt(390, 844),
+  render: (args) => (
+    <>
+      <ThreadView {...args} />
+      <AppToastHost />
+    </>
+  ),
+  decorators: messagesStory({
+    viewer: 'owner',
+    pro: true,
+    thread: taskThread('owner', {}, ownerItems),
+    items: ownerItems,
+    ...BOOKED,
+    responses: {
+      ...ASK_AI_ON,
+      AskAiAboutThread: {
+        kind: 'data',
+        data: {
+          askAiAboutThread: {
+            text: 'A short answer to the last message.',
+            message: ASK_AI_REPLY,
+            suggestions: ['Make it friendlier'],
+          },
+        },
+      },
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+    const log = await canvas.findByRole('log')
+    const composer = canvas.getByRole('textbox', { name: 'Message Jordan Lee' })
+    await userEvent.type(composer, 'Yes you can')
+    await userEvent.click(await canvas.findByRole('button', { name: /Ask AI/ }))
+    const panel = within(await body.findByRole('dialog'))
+    await userEvent.type(
+      panel.getByRole('textbox'),
+      'What should I reply?{Enter}',
+    )
+    await userEvent.click(
+      await panel.findByRole('button', { name: 'Put in message box' }),
+    )
+    await waitFor(() => expect(body.queryByRole('dialog')).toBeNull())
+    await expect(composer).toHaveValue(ASK_AI_REPLY)
+    await waitFor(() => expect(composer).toHaveFocus())
+    await expect(within(log).queryByText(ASK_AI_REPLY)).toBeNull()
+    await userEvent.click(await body.findByRole('button', { name: 'Undo' }))
+    await expect(composer).toHaveValue('Yes you can')
+  },
+}
+
+/** Without Slashie Pro the row says what it is, and can't be pressed. */
+export const AskAiWithoutPro: Story = {
+  decorators: messagesStory({
+    viewer: 'owner',
+    thread: taskThread('owner', {}, ownerItems),
+    items: ownerItems,
+    ...BOOKED,
+    responses: ASK_AI_ON,
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(
+      await canvas.findByRole('button', { name: /Ask AI/ }),
+    ).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Send' })).toBeVisible()
   },
 }

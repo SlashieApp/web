@@ -2,24 +2,9 @@ import type { NextConfig } from 'next'
 
 import { COMPANY_SITE_HREF } from './src/content/legal/company'
 
-/** First-party PostHog reverse-proxy host (same Vercel project as www). */
-const POSTHOG_PROXY_HOST = 'e.slashie.app'
-
-/**
- * Local development only (FE-619): task photos served by a local S3 on this
- * machine, as the wiki's Tech-Stack page sets up. Production and preview
- * builds keep the list below and never fetch a local address.
- */
-const isDevelopment = process.env.NODE_ENV === 'development'
-const LOCAL_IMAGE_HOSTS = isDevelopment
-  ? (['127.0.0.1', 'localhost'] as const).map((hostname) => ({
-      protocol: 'http' as const,
-      hostname,
-    }))
-  : []
-
 const nextConfig: NextConfig = {
-  // PostHog capture paths use trailing slashes (e.g. /e/); do not 308-strip them.
+  // An address that ends in a slash is answered as it is. The `/about/` rows in
+  // `redirects` are there because of this.
   skipTrailingSlashRedirect: true,
   // Next would write notes of its own into AGENTS.md each time `next dev` starts,
   // and stop an agent's first run to talk about updates. That file is ours.
@@ -45,31 +30,14 @@ const nextConfig: NextConfig = {
     })
     return config
   },
-  /**
-   * First-party PostHog reverse proxy for EU cloud.
-   * Only active on `e.slashie.app` so apex/app routes are untouched.
-   * @see https://posthog.com/docs/advanced/proxy/nextjs
-   */
-  async rewrites() {
-    const onProxyHost = {
-      type: 'host' as const,
-      value: POSTHOG_PROXY_HOST,
-    }
+  // HTTPS only. The old host added this by itself, and Cloudflare does not.
+  async headers() {
     return [
       {
-        source: '/static/:path*',
-        has: [onProxyHost],
-        destination: 'https://eu-assets.i.posthog.com/static/:path*',
-      },
-      {
-        source: '/array/:path*',
-        has: [onProxyHost],
-        destination: 'https://eu-assets.i.posthog.com/array/:path*',
-      },
-      {
         source: '/:path*',
-        has: [onProxyHost],
-        destination: 'https://eu.i.posthog.com/:path*',
+        headers: [
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
+        ],
       },
     ]
   },
@@ -241,30 +209,9 @@ const nextConfig: NextConfig = {
       ),
     ]
   },
-  images: {
-    dangerouslyAllowLocalIP: isDevelopment,
-    remotePatterns: [
-      ...LOCAL_IMAGE_HOSTS,
-      {
-        protocol: 'https',
-        hostname: 'cdn.slashie.app',
-      },
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-      {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
-        pathname: '/**',
-      },
-      {
-        protocol: 'https',
-        hostname: '**.googleusercontent.com',
-        pathname: '/**',
-      },
-    ],
-  },
+  // Cloudflare Workers has no image service of its own here: photos come from
+  // the CDN in the size the API stored them.
+  images: { unoptimized: true },
 }
 
 export default nextConfig

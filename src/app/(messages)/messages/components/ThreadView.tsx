@@ -43,6 +43,7 @@ import SendMessage from '@/app/(messages)/messages/graphql/SendMessage.gql'
 import UnblockUser from '@/app/(messages)/messages/graphql/UnblockUser.gql'
 import { TaskDetailContext } from '@/app/(task)/tasks/[slug]/context/TaskDetailContext'
 import { TaskDetailProvider } from '@/app/(task)/tasks/[slug]/context/TaskDetailProvider'
+import askAiBag from '@/content/askAi/i11n.json'
 import { useLocale } from '@/i18n/LocaleProvider'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
@@ -84,6 +85,7 @@ import {
   getThreadView,
   threadOtherBooking,
 } from '../views'
+import { ThreadAskAi } from './ThreadAskAi'
 import { ThreadAttentionRefresh } from './ThreadAttentionRefresh'
 import { ThreadHeader } from './ThreadHeader'
 import { THREAD_COMPOSER_ATTR, ThreadSheetProvider } from './ThreadSheet'
@@ -127,16 +129,21 @@ function Composer({
   name,
   t,
   waiting,
+  askAiThreadId,
   onSend,
 }: {
   name: string
   t: Copy
   /** The thread is still on its way: the box is there, not yet to write in. */
   waiting: boolean
+  /** The conversation Ask AI can help with: one about a task. */
+  askAiThreadId: string | null
   /** The trimmed text: it joins the conversation and goes to the server. */
   onSend: (text: string) => void
 }) {
   const [body, setBody] = useState('')
+  const boxRef = useRef<HTMLTextAreaElement>(null)
+  const askAi = useI11n(askAiBag)
   const text = body.trim()
 
   const submit = () => {
@@ -145,7 +152,18 @@ function Composer({
     onSend(text)
   }
 
-  return (
+  /** Ask AI's message goes in the box, to read and send. What was there can come back. */
+  const putMessage = (message: string) => {
+    setBody(message)
+    if (!text) return
+    showAppToast({
+      title: askAi.messageReplaced,
+      type: 'info',
+      action: { label: askAi.undo, onClick: () => setBody(body) },
+    })
+  }
+
+  const form = (
     <HStack
       as="form"
       align="flex-end"
@@ -154,8 +172,6 @@ function Composer({
       pt={3}
       pb={lastRowPb(3)}
       css={{ [SHORT_THREAD]: { pt: 1.5, pb: lastRowPb(1.5) } }}
-      borderTopWidth="1px"
-      borderColor="border.default"
       onSubmit={(e) => {
         e.preventDefault()
         submit()
@@ -176,6 +192,7 @@ function Composer({
         }}
       >
         <Textarea
+          ref={boxRef}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           readOnly={waiting}
@@ -228,6 +245,30 @@ function Composer({
       </Box>
     </HStack>
   )
+
+  // Ask AI's panel has a form of its own, so it stands beside this one. In a
+  // short thread its row makes room while a message is being written.
+  return (
+    <Box
+      borderTopWidth="1px"
+      borderColor="border.default"
+      css={{
+        [SHORT_THREAD_STEPS.short]: {
+          '&:has(textarea:focus) [data-ask-ai]': { display: 'none' },
+        },
+        [SHORT_THREAD_STEPS.tight]: { '& [data-ask-ai]': { display: 'none' } },
+      }}
+    >
+      {askAiThreadId ? (
+        <ThreadAskAi
+          threadId={askAiThreadId}
+          onMessage={putMessage}
+          messageBox={() => boxRef.current}
+        />
+      ) : null}
+      {form}
+    </Box>
+  )
 }
 
 /**
@@ -242,12 +283,14 @@ function ThreadComposerArea({
   name,
   t,
   waiting,
+  askAiThreadId,
   onSend,
 }: {
   view: Omit<ThreadViewInput, 'suspended' | 'otherBooking'>
   name: string
   t: Copy
   waiting: boolean
+  askAiThreadId: string | null
   onSend: (text: string) => void
 }) {
   const detail = useContext(TaskDetailContext)
@@ -258,7 +301,15 @@ function ThreadComposerArea({
   if (config.layout !== 'conversation') return null
 
   if (config.composer === 'open') {
-    return <Composer name={name} t={t} waiting={waiting} onSend={onSend} />
+    return (
+      <Composer
+        name={name}
+        t={t}
+        waiting={waiting}
+        askAiThreadId={askAiThreadId}
+        onSend={onSend}
+      />
+    )
   }
   return (
     <Box
@@ -1030,6 +1081,7 @@ export function ThreadView({
         name={name}
         t={t}
         waiting={!thread}
+        askAiThreadId={shown.task ? shown.id : null}
         onSend={send}
       />
     </>

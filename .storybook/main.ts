@@ -105,7 +105,7 @@ const config: StorybookConfig = {
   },
   addons: [
     '@chromatic-com/storybook',
-    // Vitest UI is dev-only; excluding it keeps static builds smaller and avoids test-runtime bundling on Vercel.
+    // Vitest UI is dev-only; excluding it keeps static builds smaller and avoids test-runtime bundling.
     ...(isStaticBuild ? [] : ['@storybook/addon-vitest']),
     '@storybook/addon-a11y',
     '@storybook/addon-docs',

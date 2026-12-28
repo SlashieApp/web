@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { UseFormRegister } from 'react-hook-form'
 
 import { useI11n } from '@/i18n/useI11n'
@@ -19,6 +20,8 @@ export type CreateTaskBasicsSectionProps = {
   /** Tag-style categories (FE-211); not a registered input. */
   categories: string[]
   onCategoriesChange: (categories: string[]) => void
+  /** Under the title: Ask AI in the create flow (FE-769). */
+  titleHelp?: ReactNode
   /** Copy keys from the form schema. */
   fieldErrors?: {
     title?: string
@@ -33,6 +36,7 @@ export function CreateTaskBasicsSection({
   register,
   categories,
   onCategoriesChange,
+  titleHelp,
   fieldErrors,
 }: CreateTaskBasicsSectionProps) {
   const t = useI11n(bag)
@@ -47,6 +51,7 @@ export function CreateTaskBasicsSection({
       >
         <Input {...register('title')} placeholder={f.titlePlaceholder} />
       </FormField>
+      {titleHelp}
 
       <CreateTaskCategoriesInput
         value={categories}

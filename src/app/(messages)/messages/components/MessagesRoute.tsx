@@ -2,6 +2,8 @@
 
 import { useParams } from 'next/navigation'
 
+import { useAskAiView } from '@/content/askAi/useAskAiView'
+
 import { MessagesScreen } from './MessagesScreen'
 
 /**
@@ -12,6 +14,9 @@ import { MessagesScreen } from './MessagesScreen'
  * from the URL here; the pages themselves render nothing.
  */
 export function MessagesRoute() {
+  // Asked with the inbox, so that a conversation opens with the Ask AI row in
+  // its place and nothing moves when the answer comes (FE-769).
+  useAskAiView()
   const params = useParams<{ threadId?: string }>()
   return <MessagesScreen threadId={params.threadId ?? null} />
 }

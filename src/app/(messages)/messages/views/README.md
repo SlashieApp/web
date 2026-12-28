@@ -107,7 +107,7 @@ answers FORBIDDEN (`extensions.code`, or nothing) for a conversation you're not 
 | `thread.loadError` | Network or server error | Couldn't load your messages · Try again · Back to messages | none |
 | `thread.notFound` | Not your conversation, removed, or a bad id | This conversation isn't available · Back to messages | none |
 | `thread.system` | Slashie announcements | Header, timeline, no pins (`pins: false`) | You can't reply here |
-| `thread.open` | `canSend` | Header, top pin (the booking card once booked), timeline, and the sheet when something is tapped (`pins: true`) | One-line composer in a rounded box (`messageBoxField`, 44px, grows to 160px, or 88px in a short thread), the one text field in the app that is not underlined |
+| `thread.open` | `canSend` | Header, top pin (the booking card once booked), timeline, and the sheet when something is tapped (`pins: true`) | One-line composer in a rounded box (`messageBoxField`, 44px, grows to 160px, or 88px in a short thread), the one text field in the app that is not underlined. Task threads have Ask AI above it (below) |
 | `thread.blocked` | You blocked them | Same | Unblock them to send |
 | `thread.suspended` | The task or booking is frozen by a suspension (task detail's `permissions.isFrozen`, BE-108) | Same | Messaging is paused while this account or task is suspended. |
 | `thread.bookedByOther` | The viewer's quote is still PENDING while someone else is booked (task detail's `worker.bookedByOther`, BE-113) | Same | Booked by someone else. You can't message here. |
@@ -136,6 +136,17 @@ five minutes shows one time (`timelineRows`). While the reader is at the
 newest item it stays in view when the timeline changes height (the pins load,
 a phone's keyboard opens, the message box grows). Scrolled up, the line at the
 bottom edge stays there instead.
+
+### Ask AI (FE-769, Slashie Pro)
+
+A row above the message box, in `thread.open` on a task thread
+(`ThreadAskAi`). Its panel answers questions about the conversation and
+drafts a reply. The draft goes into the message box, never straight to the
+other person; if it takes the place of typed text, a toast offers Undo. The
+API reads the latest messages itself, so this page sends only the question.
+Without Pro the button is locked with the Pro tag; while the API's
+`WEB_ASK_AI` is off the row isn't there. It gives way to the conversation
+while someone types in a short thread, and in a very tight one.
 
 ### On phones and in short windows (`../helpers/messagesFrame.ts`)
 

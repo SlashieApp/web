@@ -16,7 +16,11 @@ import {
   type StoryResponse,
   withSession,
 } from '@/app/(auth)/helpers/authStoryDecorator'
-import { storyMe, storyWorkerMe } from '@/app/(auth)/helpers/authStoryFixtures'
+import {
+  storyMe,
+  storyMembership,
+  storyWorkerMe,
+} from '@/app/(auth)/helpers/authStoryFixtures'
 import Task from '@/app/(task)/tasks/[slug]/graphql/Task.gql'
 import TaskCore from '@/app/(task)/tasks/[slug]/graphql/TaskCore.gql'
 import {
@@ -39,6 +43,8 @@ import { type MessagesViewer, messagesValue } from './messagesStoryFixtures'
 export type MessagesStoryConfig = {
   /** Signed in as the task owner (Alex) or the booked worker (Jordan). */
   viewer?: MessagesViewer
+  /** The viewer's account has Slashie Pro: Ask AI is theirs to open (FE-769). */
+  pro?: boolean
   /** Inbox state for the messages context. */
   inbox?: Partial<MessagesContextValue>
   /** The open thread and its items (newest first, as the API returns them). */
@@ -230,6 +236,7 @@ export function messagesStory<TArgs>(
 ): Decorator<TArgs>[] {
   const {
     viewer = 'owner',
+    pro = false,
     inbox,
     height,
     maxW,
@@ -268,10 +275,11 @@ export function messagesStory<TArgs>(
       </InboxSearchProvider>
     </MessagesContext.Provider>
   )
+  const me = viewer === 'owner' ? owner : bookedWorker
   return [
     frame,
     withSession({
-      me: viewer === 'owner' ? owner : bookedWorker,
+      me: pro ? { ...me, membership: storyMembership('active') } : me,
       seed: (client) => seed(client, config),
       responses,
     }),

@@ -17,16 +17,6 @@ import { AUTH_COOKIE_NAME } from '@/utils/authCookie'
 
 const PUBLIC_FILE = /\.[^/]+$/
 
-/** Same host as next.config PostHog reverse-proxy rewrites. */
-const POSTHOG_PROXY_HOST = 'e.slashie.app'
-
-function hostnameOf(request: NextRequest): string {
-  return (
-    request.headers.get('host')?.split(':')[0]?.toLowerCase() ??
-    request.nextUrl.hostname.toLowerCase()
-  )
-}
-
 function shouldSkip(pathname: string): boolean {
   if (pathname.startsWith('/_next')) return true
   if (pathname.startsWith('/api')) return true
@@ -94,16 +84,9 @@ export function proxy(
   request: NextRequest,
 ): NextResponse | Promise<NextResponse> {
   const { pathname } = request.nextUrl
-  const host = hostnameOf(request)
 
-  // First-party PostHog ingest host: never locale-prefix or redirect.
-  // Rewrites in next.config.ts handle /static, /array, and capture paths.
-  if (host === POSTHOG_PROXY_HOST) {
-    return NextResponse.next()
-  }
-
-  // Redirects between slashie.app and www.slashie.app are set in Vercel's
-  // Domains settings only (FE-616). Doing it here too made a loop.
+  // slashie.app goes to www.slashie.app through a Cloudflare redirect rule only
+  // (FE-616). Doing it here too would make a loop.
 
   if (shouldSkip(pathname)) {
     return NextResponse.next()

@@ -1,0 +1,9 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Storybook at ui.slashie.app: files only, made by `bun run build-storybook`.
+  "name": "slashie-ui",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../storybook-static" },
+  "workers_dev": false,
+  "preview_urls": false
+}

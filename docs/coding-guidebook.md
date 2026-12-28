@@ -356,6 +356,7 @@ Do **not** introduce `useEffect` by default. Prefer event-driven `useCallback` a
 | `src/app/(worker)/workers/` | `Workers/<Component>` |
 | `src/app/(dashboard)/<section>/` | `Dashboard/<Section>/<Component>` (Account, Billing, Profile, Shared) |
 | `src/app/(messages)/` | `Messages/<Component>` |
+| `src/content/askAi/` | `Ask AI/<Component>` |
 | `src/app/(auth)/` | `Auth/<Component>` |
 | `src/app/(presence)/` | `Public profile/<Component>` |
 | `src/app/(marketing)/` | `Marketing/Layout/*`, `Marketing/Landing/*`, `Marketing/Pricing/*`, `Marketing/About/*` |
