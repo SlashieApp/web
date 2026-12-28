@@ -14,7 +14,7 @@ if (!url || !token) {
   console.error(
     [
       '[ensure-codegen] Missing required environment variables.',
-      'Set NEXT_PUBLIC_GRAPHQL_URL and SCHEMA_ACCESS_TOKEN (e.g. in .env or on Vercel).',
+      'Set NEXT_PUBLIC_GRAPHQL_URL and SCHEMA_ACCESS_TOKEN (in .env, or as build variables on Cloudflare).',
     ].join('\n'),
   )
   process.exit(1)

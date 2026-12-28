@@ -23,8 +23,8 @@ Copy lives in `../i11n.json` (en + zh-HK); form errors are copy keys in
 | `create.loadError` | The account didn't load | none | We couldn't load your account | Try again, Back to search |
 | `create.verifyEmail` | Signed in, email not verified (FE-447) | none | "Verify your email to post", "Verify your email before you post.", and "Confirm {email} before posting a task." | Verify email (goes to `/verify-email/sent?next=` this page, so Continue there comes back to Post a task) |
 | `create.location` | Step 1 | Full | "Where is the task?", that workers only see this approximate area, and "Workers will see: {town}" (or "Move the map to set the area.") under the pin; then **Exact address** (required, private): "Use {address}", line 1, line 2, city, county, postcode | Continue |
-| `create.details` | Step 2, "Task" | Band on desktop; phones: none | "What needs doing?": title, categories | Continue |
-| `create.photos` | Step 3, "Details" | Band on desktop; phones: none | Optional: description, then photos (up to 10, each up to 10 MB; public, so no house numbers or faces) | Continue (waits while a HEIC converts) |
+| `create.details` | Step 2, "Task" | Band on desktop; phones: none | "What needs doing?": title, Ask AI (below), categories | Continue |
+| `create.photos` | Step 3, "Details" | Band on desktop; phones: none | Optional: description, Ask AI (below), then photos (up to 10, each up to 10 MB; public, so no house numbers or faces) | Continue (waits while a HEIC converts) |
 | `create.timingBudget` | Step 4, "Timing and budget" | Band on desktop; phones: none | **When do you need it?** Flexible / Before a date / On a date and time (the picker starts today in London, `londonToday`, as the API checks), Mark as urgent. **Do you have a budget in mind?** Set a budget (the amount, then what it's for with Slashie Pro) or Open budget, then the payment methods | Continue |
 | `create.review` | Step 5 | Band on desktop; phones: none | What workers will see (each row edits its step), then the exact address in its own box, marked private | Post task |
 
@@ -87,6 +87,12 @@ Copy lives in `../i11n.json` (en + zh-HK); form errors are copy keys in
   (`createTaskFirstErroredStep`; never the details step, which is optional).
 - **What an answer opens** (the amount, the open budget note) stays above the
   pinned bar (`Reveal keepInView`).
+- **Ask AI** (FE-769, Slashie Pro): a button under the title and under the
+  description opens a panel that writes them. A draft goes into the form only
+  when the poster taps it, with Undo. Only the title, description and
+  categories are sent, never the address or photos. The chat lives as long as
+  the page. Without Pro the button is locked with the Pro tag; while the API has no
+  Anthropic key it isn't there (`src/content/askAi/`).
 - **Dates:** Before and On a date need a real day that is today or later in
   London (`dateRequired`, `dateInvalid`, `dateInPast`); the API's
   DATE_REQUIRED, INVALID_DATE and DATE_IN_PAST show `serverErrors` copy.

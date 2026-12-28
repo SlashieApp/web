@@ -1,0 +1,8 @@
+# Sends nothing: the person puts the message in the message box and sends it.
+mutation AskAiAboutThread($input: AskAiAboutThreadInput!) {
+  askAiAboutThread(input: $input) {
+    text
+    message
+    suggestions
+  }
+}

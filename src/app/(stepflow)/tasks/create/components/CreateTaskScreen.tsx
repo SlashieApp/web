@@ -36,6 +36,9 @@ import {
 } from '@/app/(task)/helpers/taskBudget/taskBudget'
 import { taskToEditFormValues } from '@/app/(task)/helpers/taskEditHelpers'
 import TaskForEdit from '@/app/(task)/tasks/[slug]/graphql/TaskForEdit.gql'
+import { AskAiButton } from '@/content/askAi/AskAiButton'
+import { AskAiPanel } from '@/content/askAi/AskAiPanel'
+import { useAskAiView } from '@/content/askAi/useAskAiView'
 import { useAccountHasPro } from '@/content/pro/useAccountHasPro'
 import {
   parseAskWorkerParam,
@@ -109,6 +112,7 @@ import {
 import { publishOnce } from '../helpers/publishOnce'
 import { taskFieldError } from '../helpers/taskFieldError'
 import { useCreateTaskLocation } from '../helpers/useCreateTaskLocation'
+import { useTaskAskAi } from '../helpers/useTaskAskAi'
 import { useTaskPhotos } from '../helpers/useTaskPhotos'
 import bag from '../i11n.json'
 import {
@@ -287,6 +291,15 @@ export function CreateTaskScreen({
   // a unit a draft or a copied task carried is not shown, and never sent.
   const hasPro = useAccountHasPro()
   const unitText = allowedBudgetUnit(values.budgetUnit, hasPro)
+  // One chat for the whole form: it is the same on both steps that open it.
+  const askAi = useTaskAskAi(form)
+  const askAiButton = (
+    <AskAiButton
+      view={useAskAiView()}
+      about="task"
+      onOpen={() => askAi.setOpen(true)}
+    />
+  )
 
   const [step, setStep] = useState<CreateTaskStepId>(draft?.step ?? 'location')
   const [allowedChecked, setAllowedChecked] = useState(false)
@@ -697,6 +710,7 @@ export function CreateTaskScreen({
             register={register}
             categories={values.categories}
             onCategoriesChange={(next) => setValue('categories', next, UPDATE)}
+            titleHelp={askAiButton}
             fieldErrors={{
               title: errors.title?.message,
               categories: errors.categories?.message,
@@ -718,6 +732,7 @@ export function CreateTaskScreen({
             onDescriptionChange={(next) =>
               setValue('description', next, UPDATE)
             }
+            descriptionHelp={askAiButton}
           />
         )
       case 'timing':
@@ -954,6 +969,7 @@ export function CreateTaskScreen({
           ))}
         </FormStack>
       </CreateTaskMapLayout>
+      <AskAiPanel about="task" state={askAi} />
       {/* The question the form asks before leaving (`useDiscardChanges`). */}
       <Modal
         open={startOverAsked}

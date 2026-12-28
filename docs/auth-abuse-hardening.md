@@ -74,7 +74,7 @@ Never send raw emails in event properties (sanitizer already strips `email`).
 
 ## Infra / WAF (ops checklist)
 
-- Cloudflare / Vercel Bot Fight Mode or WAF rules on `/login`, `/register`,
+- Cloudflare Bot Fight Mode or WAF rules on `/login`, `/register`,
   `/forgot-password` (and GraphQL auth mutations)
 - Turnstile site key + secret configured in prod; site key only in web env
 

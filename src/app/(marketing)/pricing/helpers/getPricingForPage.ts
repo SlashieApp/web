@@ -12,18 +12,11 @@ export type PricingPageData = {
   pricing: PricingRecord | null
 }
 
-/**
- * Public plans, data-cached for 5 minutes. GraphQL errors arrive as HTTP 200,
- * so a failure can be cached too: a miss gets one uncached retry, and an API
- * blip doesn't stick for the whole window.
- */
+/** Public plans, with one more try when the first gives none. */
 export const getPricingForPage = cache(async (): Promise<PricingPageData> => {
-  const cached = await fetch<PricingQuery>({
-    query: Pricing,
-    next: { revalidate: 300 },
-  })
-  if (cached?.data?.pricing) return { pricing: cached.data.pricing }
+  const first = await fetch<PricingQuery>({ query: Pricing })
+  if (first?.data?.pricing) return { pricing: first.data.pricing }
 
-  const fresh = await fetch<PricingQuery>({ query: Pricing })
-  return { pricing: fresh?.data?.pricing ?? null }
+  const second = await fetch<PricingQuery>({ query: Pricing })
+  return { pricing: second?.data?.pricing ?? null }
 })

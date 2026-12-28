@@ -7,10 +7,10 @@ Before changing this repo, follow the canonical playbook in the **wiki**:
 
 Short rules for **web**:
 
-1. Read relevant wiki notes + the Linear **`FE-*`** ticket (create or **reuse/update** — do not duplicate).
+1. Read the wiki pages and the GitHub issue the work belongs to. Update the issue that exists before opening another. Pair it with one in `apollo` when the API must change.
 2. Implement here; keep product truth and decisions in the wiki.
-3. Open a **PR** against `main` and mark it **ready for review**; set Linear to **In Review**.
-4. Sync roadmap / domain wiki notes when scope or delivery status changes.
+3. Open a **pull request** against `main` for Ryan to merge. The steps are under "GitHub Issues" below.
+4. Update the page in the wiki's `06-Progress/` that the work belongs to.
 
 Wiki docs ship on **`main`** directly; do not treat this file as the only source of process truth.
 
@@ -93,18 +93,20 @@ Single Next.js 16 frontend app (no local backend/DB). All data comes from an ext
 - Vitest + Playwright for Storybook-driven browser tests (run via `npx vitest` or through Storybook addon).
 - No standalone backend tests — this is a frontend-only codebase.
 
-## Linear
+## GitHub Issues
 
-Linear is the PM centre. Other agents pick up tickets and update the board too. Also read the wiki page `00-Meta/Agent-Instructions.md`. Where that page disagrees with this section, this section wins.
+Work is tracked in GitHub Issues, in the repository whose code changes (Ryan, 28 Dec 2026). Linear is retired; old `BE-*` and `FE-*` numbers stay as references. The full rules are in the wiki page `00-Meta/Agent-Instructions.md`. Where that page disagrees with this section, this section wins.
 
-- Before starting, re-read the ticket's current status, assignee, and latest comments. Skip it if another agent has claimed it (In Progress with a claim comment), unless that claim is over 24 hours old with no activity. Comment before taking a stale claim over.
-- Claim it: move to In Progress and comment before coding. Name the agent. This Cursor project comments `Picked up by Cursor Project`.
-- Comment progress and blockers on the ticket.
-- When finished: put the feature live as its own small pull request into `main` (Ryan, 25 Dec 2026). Cut your branch from `main` and run every check first: lint, types, tests and build. When all of them pass, open the pull request and merge it yourself. No ticket number in its title, or Linear moves that ticket to Done. Comment the pull request and how it was verified, and move the ticket to In Review. In Review means it is live, waiting for Ryan to check it. Only Ryan moves a ticket to Done.
-- Ryan's yes comes first for a data change, a setting on a host, money or legal text. Push that work to `staging`, say on the ticket what waits for the yes, and put it into `main` only after it.
-- A merge into `main` goes live. Vercel builds at most 100 times a day for all our projects together, so put small housekeeping into one pull request, and merge `main` into `staging` once, at the end of your round. "Deployment rate limited" on a commit means that it is not live yet: the next merge that gets built takes it along.
-- Open a new ticket for new work found. Do not widen the ticket you are on.
+- Before starting, read the issue's labels, assignee and latest comments. Skip it if another agent has claimed it, unless that claim is over 24 hours old with no commits or comments. Comment before taking a stale claim over.
+- Claim it before coding: the label `status: in progress` and a comment `Picked up by <agent name>`.
+- One status label at a time: `status: in progress`, `status: blocked` or `status: in review`. None means to do, closed means done.
+- Comment progress and blockers on the issue. Questions for Ryan go there as well as in chat.
+- When finished: cut your branch from `main`, run every check (lint, types, tests and build), and open a pull request into `main` with the template in `.github/`: Summary, What Changed, Visual Preview, How to Test. Link it on the issue and set `status: in review`.
+- **Never merge a pull request, and never turn on auto-merge.** Ryan reviews and merges, and that closes the issue.
+- A merge into `main` goes live on Cloudflare Workers. When it needs a new contract, say which pull request in `apollo` has to be live before it.
+- Say in the pull request what Ryan has to do as well: a new setting on a host, a data change, money or legal text.
+- Open a new issue for new work found. Do not make the one you are on bigger.
 
 ## Web and Expo layout parity
 
-Platform mechanics may differ between web and Expo (native modals, gestures, haptics). UI/UX layout must be the same: same fields, order, sections, copy, steps, and primary actions. If a screen cannot match, ask Ryan in Linear before diverging.
+Platform mechanics may differ between web and Expo (native modals, gestures, haptics). UI/UX layout must be the same: same fields, order, sections, copy, steps, and primary actions. If a screen cannot match, ask Ryan on the issue before diverging.

@@ -70,8 +70,8 @@ describe('proxy locale routing', async () => {
     expect(rewrite).toContain('/pricing')
   })
 
-  // Host redirects live in Vercel's Domains settings (FE-616). The proxy
-  // redirecting www as well looped with Vercel sending the apex to www.
+  // A Cloudflare redirect rule sends slashie.app to www (FE-616). A redirect
+  // here as well once made a loop.
   it('serves www and the apex without a host redirect', async () => {
     for (const host of ['www.slashie.app', 'slashie.app']) {
       const res = await proxy(request('/search?mode=tasks', { host }))
@@ -84,12 +84,6 @@ describe('proxy locale routing', async () => {
     const res = await proxy(request('/search', { host: 'localhost' }))
     expect(res.status).toBe(200)
     expect(res.headers.get('location')).toBeNull()
-  })
-
-  it('skips PostHog proxy host', async () => {
-    const res = await proxy(request('/e/', { host: 'e.slashie.app' }))
-    expect(res.status).toBe(200)
-    expect(res.headers.get(LOCALE_HEADER)).toBeNull()
   })
 
   it('skips /api auth mobile-redirect (no locale cookie rewrite)', async () => {

@@ -56,7 +56,7 @@ Slashie is **map-focused**: **map search and browse** are first-class so people 
 
 | Goal | SMART sketch |
 |------|----------------|
-| **Primary** | Ship a stable web MVP on Render with core task and quote flows within the agreed programme milestone. |
+| **Primary** | Ship a stable web MVP with core task and quote flows within the agreed programme milestone. |
 | **Measurable** | Track task posts, quotes submitted, and sign-ups (e.g. via PostHog); define numeric targets *TBD*. |
 | **Achievable** | Scope is web-only, single API, no mobile app in this phase. |
 | **Relevant** | Supports validation of marketplace liquidity and UX before larger investment. |
@@ -120,12 +120,12 @@ Web app (Next.js, Chakra UI, Apollo Client) talking to **Handyman Apollo** Graph
 - **Discovery / alignment:** Requirements and API contract *TBD*
 - **MVP build:** Core pages + auth + dashboard *TBD*
 - **Hardening:** Accessibility, error handling, monitoring *TBD*
-- **Launch & learn:** Render production URLs, iterate on metrics *TBD*
+- **Launch & learn:** Live on `www.slashie.app`, iterate on metrics *TBD*
 
 ## 10. Dependencies
 
 - **Backend:** Apollo GraphQL service (schema, auth, rate limits).
-- **Infrastructure:** Render (web + Storybook); env vars and secrets configured per environment.
+- **Infrastructure:** Cloudflare Workers (web + Storybook); build variables per Worker ([docs/deploy.md](docs/deploy.md)).
 - **Tooling:** Bun for installs/scripts; GraphQL codegen for typed operations.
 - **Design / content:** Brand, copy, and illustration *as allocated*.
 
@@ -137,11 +137,14 @@ Web app (Next.js, Chakra UI, Apollo Client) talking to **Handyman Apollo** Graph
 
 ---
 
-## Deployments (Render)
+## Deployments (Cloudflare Workers)
 
-- **Web:** https://web-e7kl.onrender.com/
-- **Storybook:** https://storybook-3hlt.onrender.com/
-- **API (GraphQL):** https://handyman-apollo.onrender.com/graphql
+- **Web:** https://www.slashie.app, from `main`
+- **Web, staging:** https://beta.slashie.app, from `staging`, behind a login
+- **Storybook:** https://ui.slashie.app, from `staging`
+- **API (GraphQL):** https://api.slashie.app/graphql, on DigitalOcean
+
+Build commands, build variables and domains: [docs/deploy.md](docs/deploy.md).
 
 ## Requirements
 
@@ -155,7 +158,7 @@ bun install
 
 ## GraphQL codegen
 
-Types are generated from the remote schema (SDL) when you run codegen locally or in CI. **Production `bun run build` does not run codegen** (see `prebuild` in `package.json`); run `bun run codegen` when the API schema changes.
+Types are generated from the API's schema (SDL). `bun run build` does it first (`prebuild` in `package.json`), so a build needs both settings below. In between, run `bun run codegen` when the API schema changes.
 
 ```bash
 bun run codegen

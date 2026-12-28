@@ -1,7 +1,7 @@
 'use client'
 
 import { Box, HStack, Image, Stack, Text, Wrap, chakra } from '@chakra-ui/react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { LuImagePlus, LuX } from 'react-icons/lu'
 
 import { formatMessage } from '@/i18n/loadPageI11n'
@@ -47,6 +47,8 @@ export type CreateTaskVisualsSectionProps = {
   /** The optional description. Omit the change handler to hide the field. */
   description?: string
   onDescriptionChange?: (value: string) => void
+  /** Under the description: Ask AI in the create flow (FE-769). */
+  descriptionHelp?: ReactNode
 }
 
 const THUMB = '88px'
@@ -95,6 +97,7 @@ export function CreateTaskVisualsSection({
   helper = true,
   description = '',
   onDescriptionChange,
+  descriptionHelp,
 }: CreateTaskVisualsSectionProps) {
   const f = useI11n(bag).fields
   const [previewIndex, setPreviewIndex] = useState<number | null>(null)
@@ -155,6 +158,7 @@ export function CreateTaskVisualsSection({
           />
         </FormField>
       ) : null}
+      {descriptionHelp}
       {/* One field: its label, lead-in and tiles are `labelToControl` (8)
           apart, and a rejected file's reason hangs 4 under the tiles. */}
       <Stack gap="form.controlToHelper">

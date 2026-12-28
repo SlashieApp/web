@@ -19,13 +19,8 @@ describe('absoluteUrlFromEnv', () => {
     expect(absoluteUrlFromEnv('tasks/1')).toBe('https://slashie.app/tasks/1')
   })
 
-  it('falls back to the Vercel deployment, then to the path itself', () => {
+  it('returns the path itself without an app URL', () => {
     vi.stubEnv('NEXT_PUBLIC_APP_URL', '')
-    vi.stubEnv('VERCEL_URL', 'preview.vercel.app')
-    expect(absoluteUrlFromEnv('/tasks/1')).toBe(
-      'https://preview.vercel.app/tasks/1',
-    )
-    vi.stubEnv('VERCEL_URL', '')
     expect(absoluteUrlFromEnv('/tasks/1')).toBe('/tasks/1')
   })
 })
