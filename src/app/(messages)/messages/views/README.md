@@ -144,8 +144,8 @@ A row above the message box, in `thread.open` on a task thread
 drafts a reply. The draft goes into the message box, never straight to the
 other person; if it takes the place of typed text, a toast offers Undo. The
 API reads the latest messages itself, so this page sends only the question.
-Without Pro the button is locked with the Pro tag; while the API's
-`WEB_ASK_AI` is off the row isn't there. It gives way to the conversation
+Without Pro the button is locked with the Pro tag; while the API has no
+Anthropic key the row isn't there. It gives way to the conversation
 while someone types in a short thread, and in a very tight one.
 
 ### On phones and in short windows (`../helpers/messagesFrame.ts`)

@@ -48,8 +48,9 @@
       {
         "heading": "5. Who we share data with",
         "body": [
-          "We share data with service providers who help us run Slashie, under contract and only on our instructions: Stripe (subscription billing), Resend (email delivery), Twilio (SMS and phone verification), PostHog (product analytics, only if you consent), MongoDB Atlas (database hosting), Cloudflare (website hosting, storing and delivering photos, and protecting our forms from bots), DigitalOcean (hosting the service behind the website and the apps), Anthropic (the AI behind Ask AI, only when it is used), and Mapbox (maps and geocoding).",
+          "We share data with service providers who help us run Slashie, under contract and only on our instructions: Stripe (subscription billing), Resend (email delivery), Twilio (SMS and phone verification), PostHog (product analytics, only if you consent), MongoDB Atlas (database hosting), Cloudflare (website hosting, storing and delivering photos, and protecting our forms from bots), DigitalOcean (hosting the service behind the website and the apps), Anthropic (the AI behind Ask AI, only when it is used, and an AI assistant our team uses to look into accounts, tasks and reports), and Mapbox (maps and geocoding).",
           "If the person you are talking to asks Ask AI about your conversation, the latest messages in it, yours included, are sent to Anthropic too. Your name is not sent with them. Ask AI cannot post, send or book anything by itself.",
+          "When our team uses the AI assistant, what it looks up is sent to Anthropic. That can include your name, email address, phone number and the address of a task. It is never given your password, share code, tax number or date of birth.",
           "Worker checks: we enter your share code and date of birth into the Home Office online service to see your right to work. We report worker details and income to HMRC where the law requires it. When identity checks are switched on, the provider that runs them will receive the documents you give it, and we will name that provider here first.",
           "We do not sell your personal data. We may disclose data if the law requires it, or as part of a company sale or restructuring (in which case this policy continues to apply)."
         ]
@@ -64,7 +65,7 @@
         "heading": "7. How long we keep it",
         "body": [
           "Account data is kept while your account is active. Completed task and order records are retained so both parties keep a history of the work. When you delete your account it is switched off straight away, and you can restore it by signing in within 30 days. After 30 days we anonymise your personal data: past bookings and reviews stay for the other party but show \"Deleted user\". We keep some data where the law, billing, or safety requires it, for example subscription invoices (six years) or records connected to a safety report.",
-          "Ask AI: we do not keep your questions or its answers. They are gone when you close or reload the page, unless you put something it wrote in a task or a message.",
+          "Ask AI: we do not keep your questions or its answers. They are gone when you close or reload the page, unless you put something it wrote in a task or a message. Anthropic normally deletes what we send it, and its answers, within 30 days. It can keep them longer when the law or its rules against misuse require it.",
           "Worker check data: we delete your share code, and anything an identity check provider sends back to us, 14 days after the result of the check. We keep the result, the dates it covers, and your tax number while your account is open, and delete them when your account is deleted, unless the law requires us to keep a record for longer."
         ]
       },
@@ -155,8 +156,9 @@
       {
         "heading": "5. 我們與誰分享資料",
         "body": [
-          "我們會與協助營運 Slashie 的服務供應商分享資料，並只按合約和我們的指示處理：Stripe（訂閱帳單）、Resend（電郵傳送）、Twilio（SMS 和電話驗證）、PostHog（產品分析，只在你同意時）、MongoDB Atlas（資料庫託管）、Cloudflare（網站託管、儲存和傳送相片，以及防止機械人濫用表格）、DigitalOcean（託管網站和 app 背後的服務）、Anthropic（「問 AI」背後的 AI，只在有人使用時）以及 Mapbox（地圖和地理編碼）。",
+          "我們會與協助營運 Slashie 的服務供應商分享資料，並只按合約和我們的指示處理：Stripe（訂閱帳單）、Resend（電郵傳送）、Twilio（SMS 和電話驗證）、PostHog（產品分析，只在你同意時）、MongoDB Atlas（資料庫託管）、Cloudflare（網站託管、儲存和傳送相片，以及防止機械人濫用表格）、DigitalOcean（託管網站和 app 背後的服務）、Anthropic（「問 AI」背後的 AI，只在有人使用時；以及我們團隊用來查看帳戶、任務和舉報的 AI 助手）以及 Mapbox（地圖和地理編碼）。",
           "如果與你對話的人就你們的對話使用「問 AI」，當中最近的訊息（包括你的訊息）亦會傳送給 Anthropic，但不會附上你的姓名。「問 AI」不能自行發佈、傳送或預約任何內容。",
+          "我們的團隊使用 AI 助手時，它查看的內容會傳送給 Anthropic，當中可能包括你的姓名、電郵地址、電話號碼和任務地址。它絕不會取得你的密碼、分享碼、稅務號碼或出生日期。",
           "工作者核查：我們會把你的分享碼和出生日期輸入英國內政部的網上服務，以查看你的工作權利。在法律要求時，我們會向 HMRC 申報工作者的資料和收入。身份核查啟用後，負責核查的供應商會收到你提交的文件；我們會先在此列明該供應商的名稱。",
           "我們不會出售你的個人資料。如法律要求，或公司出售或重組時，我們可能披露資料（在該情況下，本政策仍然適用）。"
         ]
@@ -171,7 +173,7 @@
         "heading": "7. 我們保存資料多久",
         "body": [
           "帳戶資料會在帳戶有效期間保存。已完成的任務和訂單記錄會保留，讓雙方保有工作歷史。當你刪除帳戶時，帳戶會立即停用；你可在 30 天內登入以還原帳戶。30 天後，我們會將你的個人資料匿名化：過往預約和評價會為對方保留，但顯示為「已刪除的用戶」。在法律、帳單或安全需要時，我們會保留部分資料，例如訂閱發票（六年）或與安全報告相關的記錄。",
-          "問 AI：我們不會保存你的問題或它的回答。關閉或重新載入頁面後，內容便會消失，除非你把它寫的內容放進任務或訊息。",
+          "問 AI：我們不會保存你的問題或它的回答。關閉或重新載入頁面後，內容便會消失，除非你把它寫的內容放進任務或訊息。Anthropic 一般會在 30 天內刪除我們傳送的內容和它的回答；如法律或它防止濫用的規則要求，則可能保留更長時間。",
           "工作者核查資料：核查有結果後 14 天，我們會刪除你的分享碼，以及身份核查供應商傳回給我們的任何資料。核查結果、其有效日期和你的稅務號碼會在帳戶有效期間保留，並在帳戶刪除時一併刪除，除非法律要求我們保留記錄更長時間。"
         ]
       },

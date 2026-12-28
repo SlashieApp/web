@@ -91,8 +91,8 @@ Copy lives in `../i11n.json` (en + zh-HK); form errors are copy keys in
   description opens a panel that writes them. A draft goes into the form only
   when the poster taps it, with Undo. Only the title, description and
   categories are sent, never the address or photos. The chat lives as long as
-  the page. Without Pro the button is locked with the Pro tag; while the API's
-  `WEB_ASK_AI` is off it isn't there (`src/content/askAi/`).
+  the page. Without Pro the button is locked with the Pro tag; while the API has no
+  Anthropic key it isn't there (`src/content/askAi/`).
 - **Dates:** Before and On a date need a real day that is today or later in
   London (`dateRequired`, `dateInvalid`, `dateInPast`); the API's
   DATE_REQUIRED, INVALID_DATE and DATE_IN_PAST show `serverErrors` copy.
