@@ -1,0 +1,9 @@
+# Saves nothing: the poster puts a suggestion in the form themselves.
+mutation AskAiAboutTask($input: AskAiAboutTaskInput!) {
+  askAiAboutTask(input: $input) {
+    text
+    title
+    description
+    suggestions
+  }
+}

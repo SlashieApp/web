@@ -1,0 +1,111 @@
+{
+  "en": {
+    "name": "Ask AI",
+    "pro": "Pro",
+    "proLabel": "Slashie Pro",
+    "helper": {
+      "task": "Help with your title and description.",
+      "thread": "Help with this conversation."
+    },
+    "about": {
+      "task": "It helps you write your task. It can be wrong, so check what it writes before you use it.",
+      "thread": "It helps you with this conversation. It can be wrong, so check what it writes before you send it."
+    },
+    "privacy": {
+      "task": "Your question and your task’s title, description and categories go to Anthropic, the company that runs the AI.",
+      "thread": "Your question, the task and the latest messages here go to Anthropic, the company that runs the AI."
+    },
+    "privacyLink": "Privacy Policy",
+    "chatLabel": "Your chat with Ask AI",
+    "you": "You",
+    "thinking": "Thinking…",
+    "suggestionsLabel": "Ask next",
+    "questionLabel": "Your question",
+    "placeholder": "Ask a question",
+    "ask": "Ask",
+    "starters": {
+      "task": [
+        "Write a title for my task",
+        "What should I add to my task?",
+        "Write a description for me"
+      ],
+      "thread": [
+        "What should I reply?",
+        "Sum up this conversation",
+        "What should I ask next?"
+      ]
+    },
+    "drafts": {
+      "title": { "label": "Title", "use": "Use this title" },
+      "description": {
+        "label": "Description",
+        "use": "Use this description"
+      },
+      "message": { "label": "Message", "use": "Put in message box" }
+    },
+    "used": "Added to your task",
+    "undo": "Undo",
+    "messageReplaced": "What you had typed was replaced.",
+    "failed": "Ask AI didn’t answer. Try again.",
+    "errors": {
+      "ASK_AI_OFF": "Ask AI isn’t available right now.",
+      "PRO_REQUIRED": "Ask AI is part of Slashie Pro.",
+      "ASK_AI_QUESTION_REQUIRED": "Write a question first.",
+      "ASK_AI_QUESTION_TOO_LONG": "Keep your question under 1,000 characters.",
+      "ASK_AI_RATE_LIMITED": "That’s a lot of questions at once. Wait a minute, then try again.",
+      "ASK_AI_DAILY_LIMIT": "You’ve asked 100 questions today, the most for one day. Try again tomorrow.",
+      "ASK_AI_REFUSED": "Ask AI can’t help with that. Try asking something else.",
+      "ASK_AI_UNAVAILABLE": "Ask AI didn’t answer. Try again.",
+      "FORBIDDEN": "Ask AI can’t read this conversation."
+    }
+  },
+  "zh_hk": {
+    "name": "問 AI",
+    "pro": "Pro",
+    "proLabel": "Slashie Pro",
+    "helper": {
+      "task": "幫你寫標題和描述。",
+      "thread": "幫你處理這個對話。"
+    },
+    "about": {
+      "task": "它會幫你寫好任務。AI 可能出錯，使用前請先檢查內容。",
+      "thread": "它會幫你處理這個對話。AI 可能出錯，傳送前請先檢查內容。"
+    },
+    "privacy": {
+      "task": "你的問題，以及任務的標題、描述和類別，會傳送給營運這個 AI 的公司 Anthropic。",
+      "thread": "你的問題、任務內容和這裡最近的訊息，會傳送給營運這個 AI 的公司 Anthropic。"
+    },
+    "privacyLink": "私隱政策",
+    "chatLabel": "你和 AI 的對話",
+    "you": "你",
+    "thinking": "思考中…",
+    "suggestionsLabel": "接著可以問",
+    "questionLabel": "你的問題",
+    "placeholder": "輸入問題",
+    "ask": "發問",
+    "starters": {
+      "task": ["幫我的任務寫標題", "我的任務還欠甚麼資料？", "幫我寫描述"],
+      "thread": ["我應該怎樣回覆？", "總結這個對話", "接著應該問甚麼？"]
+    },
+    "drafts": {
+      "title": { "label": "標題", "use": "使用這個標題" },
+      "description": { "label": "描述", "use": "使用這段描述" },
+      "message": { "label": "訊息", "use": "放進訊息欄" }
+    },
+    "used": "已加到你的任務",
+    "undo": "復原",
+    "messageReplaced": "你原本輸入的內容已被取代。",
+    "failed": "AI 沒有回應，請再試一次。",
+    "errors": {
+      "ASK_AI_OFF": "暫時未能使用問 AI。",
+      "PRO_REQUIRED": "問 AI 是 Slashie Pro 的功能。",
+      "ASK_AI_QUESTION_REQUIRED": "請先輸入問題。",
+      "ASK_AI_QUESTION_TOO_LONG": "問題請少於 1,000 個字元。",
+      "ASK_AI_RATE_LIMITED": "你一下子問了很多問題。請等一分鐘，再試一次。",
+      "ASK_AI_DAILY_LIMIT": "你今天已問了 100 個問題，已達每日上限。請明天再試。",
+      "ASK_AI_REFUSED": "AI 無法協助這件事，請試試問其他問題。",
+      "ASK_AI_UNAVAILABLE": "AI 沒有回應，請再試一次。",
+      "FORBIDDEN": "AI 無法讀取這個對話。"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+# Whether Ask AI is switched on for the website (FE-769).
+query AskAiEnabled {
+  askAiEnabled
+}
