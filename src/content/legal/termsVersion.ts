@@ -5,7 +5,7 @@
  * `TERMS_VERSION_UNKNOWN`.
  *
  * When the Terms change: update the date on the Terms page
- * (`(marketing)/terms/i11n.json`, both languages), add the new date to the
+ * (`(marketing)/[locale]/terms/i11n.json`, both languages), add the new date to the
  * API's list and deploy it, then change this. `termsVersion.test.ts` fails
  * while this and the page disagree.
  */

@@ -9,6 +9,16 @@ const dirname =
     : path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  plugins: [
+    {
+      // A query is its text here: enough for a test that never sends it.
+      name: 'gql-as-text',
+      transform: (code, id) =>
+        id.endsWith('.gql')
+          ? `export default ${JSON.stringify(code)}`
+          : undefined,
+    },
+  ],
   resolve: {
     alias: {
       '@': path.join(dirname, 'src'),

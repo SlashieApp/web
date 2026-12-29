@@ -1,12 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
-import { getRequestLocale } from '@/i18n/getRequestLocale'
-import { loadPageI11n, metadataFromI11n } from '@/i18n/loadPageI11n'
-import { htmlLang } from '@/i18n/locales'
+import { HTML_LANG_SCRIPT } from '@/i18n/htmlLangScript'
+import { DEFAULT_LOCALE, htmlLang } from '@/i18n/locales'
 import { BRAND_PRIMARY } from '@/theme/brand'
-import { MARKETING_HOME } from '@/utils/appRoutes'
-import messages from './(marketing)/i11n.json'
 import { Providers } from './providers'
 
 // The variables go on <html>, not <body>: Chakra resolves its font tokens
@@ -21,27 +18,13 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-/**
- * What a link shows when its page sets nothing of its own (the 404 page): the
- * home page's card. No canonical, because such a page is not the home page.
- */
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getRequestLocale()
-  const { title, description, openGraph, twitter } = metadataFromI11n(
-    loadPageI11n(messages, locale).landing.metadata,
-    { locale, path: MARKETING_HOME },
-  )
-  return {
-    // Absolute base for canonical and share-picture URLs.
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
-        'https://www.slashie.app',
-    ),
-    title,
-    description,
-    openGraph,
-    twitter,
-  }
+// Absolute base for canonical and share-picture URLs. A page with no words of
+// its own is the 404 page, and `not-found.tsx` has them.
+export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
+      'https://www.slashie.app',
+  ),
 }
 
 // App Router requires themeColor in the viewport export (a metadata-export
@@ -57,20 +40,27 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 }
 
-export default async function RootLayout({
+/**
+ * Around every page, so it must read nothing from the request (no `headers()`,
+ * no `cookies()`, no `getRequestLocale`): that makes every page render again
+ * for every visitor, which ran the Worker out of CPU time (web#888).
+ */
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const locale = await getRequestLocale()
-
   return (
     <html
-      lang={htmlLang(locale)}
+      lang={htmlLang(DEFAULT_LOCALE)}
       className={`${geist.variable} ${geistMono.variable}`}
       suppressHydrationWarning
     >
       <body>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: our own constant, and it has to run before the page is drawn.
+          dangerouslySetInnerHTML={{ __html: HTML_LANG_SCRIPT }}
+        />
         <Providers>{children}</Providers>
       </body>
     </html>

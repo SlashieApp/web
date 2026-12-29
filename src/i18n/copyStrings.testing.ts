@@ -9,7 +9,7 @@ export type CopyString = { where: string; text: string }
  * Terms, Privacy and Cookies. Sign-ups are tied to their dated text, so a rule
  * about words or marks never reaches them.
  */
-const LEGAL = /^app\/\(marketing\)\/(terms|privacy|cookies)\//
+const LEGAL = /^app\/\(marketing\)\/\[locale\]\/(terms|privacy|cookies)\//
 
 /** Every line of web's copy files in one language, with where it lives. */
 export function copyStrings(

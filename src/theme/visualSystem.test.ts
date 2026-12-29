@@ -555,8 +555,8 @@ describe('page shells', () => {
   // The shells used `bg.subtle` while Chakra's gray.50 shadowed it (FE-469), so
   // they only looked like the canvas by accident.
   const SHELLS = [
-    'src/app/(auth)/layout.tsx',
-    'src/app/(marketing)/layout.tsx',
+    'src/app/(auth)/components/ui/AuthRouteShell.tsx',
+    'src/app/(marketing)/[locale]/layout.tsx',
     'src/app/(messages)/layout.tsx',
     'src/app/(stepflow)/layout.tsx',
     'src/app/(dashboard)/components/layout/AccountShell.tsx',
@@ -592,7 +592,7 @@ describe('decorative washes', () => {
     'src/ui/Card/Card.tsx',
     'src/app/(dashboard)/profile/components/ui/hero/ProfileIdentityHero.tsx',
     'src/app/(dashboard)/components/layout/DashboardSectionCard.tsx',
-    'src/app/(marketing)/pricing/components/ui/plan/PricingPlanCards.tsx',
+    'src/app/(marketing)/[locale]/pricing/components/ui/plan/PricingPlanCards.tsx',
     'src/app/(presence)/profile/[userId]/components/ui/PublicProfileHero.tsx',
     'src/app/(stepflow)/tasks/[slug]/quote/components/ui/shared/TaskQuoteSummaryCard.tsx',
     'src/app/(stepflow)/tasks/[slug]/quote/components/ui/shared/TaskQuoteVisibilityCallout.tsx',

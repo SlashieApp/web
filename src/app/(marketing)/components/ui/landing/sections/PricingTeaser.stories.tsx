@@ -1,13 +1,13 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
 
+import { storyPricing } from '@/app/(marketing)/[locale]/pricing/components/pricingStoryFixtures'
+import pricingBag from '@/app/(marketing)/[locale]/pricing/i11n.json'
 import {
   MarketingFrame,
   SectionRule,
 } from '@/app/(marketing)/components/layout/MarketingFrame'
 import messages from '@/app/(marketing)/i11n.json'
-import { storyPricing } from '@/app/(marketing)/pricing/components/pricingStoryFixtures'
-import pricingBag from '@/app/(marketing)/pricing/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
 
 import { PricingTeaser } from './PricingTeaser'

@@ -241,14 +241,14 @@ describe('the hooks the header watches', () => {
     expect(close.match(/data-page-green-action=""/g)).toHaveLength(1)
     // The pricing page's paid plan, whether it opens a link or Checkout.
     const plans = read(
-      'src/app/(marketing)/pricing/components/ui/plan/PricingPlanCards.tsx',
+      'src/app/(marketing)/[locale]/pricing/components/ui/plan/PricingPlanCards.tsx',
     )
     expect(plans).toContain(
       "data-page-green-action={featured ? '' : undefined}",
     )
     expect(plans).toContain("variant={featured ? 'primary' : 'secondary'}")
     const checkout = read(
-      'src/app/(marketing)/pricing/components/ui/plan/PricingCheckoutButton.tsx',
+      'src/app/(marketing)/[locale]/pricing/components/ui/plan/PricingCheckoutButton.tsx',
     )
     expect(checkout).toContain('data-page-green-action=""')
     expect(checkout).toContain('variant="primary"')

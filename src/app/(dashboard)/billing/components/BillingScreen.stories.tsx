@@ -17,8 +17,8 @@ import {
 import type { MeSnapshot } from '@/app/(auth)/store/user'
 import { DashboardPageLayout } from '@/app/(dashboard)/components/layout/DashboardPageLayout'
 import { expectColumnPage } from '@/app/(dashboard)/components/layout/pageRules.testing'
-import { storyPricing } from '@/app/(marketing)/pricing/components/pricingStoryFixtures'
-import Pricing from '@/app/(marketing)/pricing/graphql/Pricing.gql'
+import { storyPricing } from '@/app/(marketing)/[locale]/pricing/components/pricingStoryFixtures'
+import Pricing from '@/app/(marketing)/[locale]/pricing/graphql/Pricing.gql'
 import { LocaleProvider } from '@/i18n/LocaleProvider'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 

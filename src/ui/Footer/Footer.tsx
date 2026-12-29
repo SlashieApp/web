@@ -115,6 +115,8 @@ export function Footer({
 }: UiFooterProps) {
   const t = useI11n(messages)
   const resolvedTagline = tagline ?? t.tagline
+  // Shown with `suppressHydrationWarning`: a page made at build time in December
+  // is still read in January.
   const resolvedCopyright =
     copyright ?? formatMessage(t.copyright, { year: new Date().getFullYear() })
   const registrationLine = formatMessage(t.registration, {
@@ -269,7 +271,7 @@ export function Footer({
               fontSize="sm"
               color="text.muted"
             >
-              <Text>{resolvedCopyright}</Text>
+              <Text suppressHydrationWarning>{resolvedCopyright}</Text>
               {legalRow}
             </HStack>
             <Text fontSize="xs" color="text.muted">
@@ -388,7 +390,7 @@ export function Footer({
                 color="text.muted"
                 pt={5}
               >
-                <Text>{resolvedCopyright}</Text>
+                <Text suppressHydrationWarning>{resolvedCopyright}</Text>
                 <Text fontSize="xs" color="text.muted">
                   {registrationLine}
                 </Text>

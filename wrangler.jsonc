@@ -17,17 +17,65 @@
   "services": [
     { "binding": "WORKER_SELF_REFERENCE", "service": "slashie-web" }
   ],
+  // The pages made at build time, and the prices (open-next.config.ts). A deploy
+  // with `opennextjs-cloudflare deploy` creates the bucket if there is none.
+  "r2_buckets": [
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "slashie-web-opennext-cache"
+    }
+  ],
+  // Makes a page again once its `revalidate` is up.
+  "durable_objects": {
+    "bindings": [
+      { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+  // Room for a heavy page, not the fix for one: the fix is not making the page
+  // again for every visitor (`src/i18n/prerenderedPaths.ts`).
+  "limits": { "cpu_ms": 30000 },
   // No *.workers.dev address: it would be a second public copy of the site, and
   // for staging a way around Cloudflare Access.
   "workers_dev": false,
-  "preview_urls": false,
+  // Preview links for other branches, from `npx wrangler preview`. Not from
+  // `wrangler versions upload`: Cloudflare gives those no link when the Worker
+  // has a Durable Object.
+  "preview_urls": true,
+  // What a preview runs with: nothing above is inherited. It has staging's
+  // bucket, so a branch can never write into the live site's cache. It has no
+  // queue: a preview's queue would ask the live Worker for the new page.
+  "previews": {
+    "r2_buckets": [
+      {
+        "binding": "NEXT_INC_CACHE_R2_BUCKET",
+        "bucket_name": "slashie-web-staging-opennext-cache"
+      }
+    ],
+    "limits": { "cpu_ms": 30000 },
+    "observability": { "enabled": true }
+  },
   "observability": { "enabled": true },
   "env": {
     "staging": {
       "name": "slashie-web-staging",
+      // Bindings are not inherited from above.
       "services": [
         { "binding": "WORKER_SELF_REFERENCE", "service": "slashie-web-staging" }
-      ]
+      ],
+      "r2_buckets": [
+        {
+          "binding": "NEXT_INC_CACHE_R2_BUCKET",
+          "bucket_name": "slashie-web-staging-opennext-cache"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }
+        ]
+      },
+      // Staging is behind Cloudflare Access, and a preview link is not.
+      "preview_urls": false
     }
   }
 }

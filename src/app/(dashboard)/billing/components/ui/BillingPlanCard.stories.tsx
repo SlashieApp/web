@@ -5,7 +5,7 @@ import { storyMembership } from '@/app/(auth)/helpers/authStoryFixtures'
 import {
   storyPricing,
   storyQuarterlyPricing,
-} from '@/app/(marketing)/pricing/components/pricingStoryFixtures'
+} from '@/app/(marketing)/[locale]/pricing/components/pricingStoryFixtures'
 
 import { BILLING_VIEWS } from '../../views'
 import { BillingPlanCard } from './BillingPlanCard'

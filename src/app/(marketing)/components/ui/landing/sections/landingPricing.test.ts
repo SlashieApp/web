@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import type { PricingRecord } from '@/app/(marketing)/[locale]/pricing/helpers/getPricingForPage'
+import pricingBag from '@/app/(marketing)/[locale]/pricing/i11n.json'
 import messages from '@/app/(marketing)/i11n.json'
-import type { PricingRecord } from '@/app/(marketing)/pricing/helpers/getPricingForPage'
-import pricingBag from '@/app/(marketing)/pricing/i11n.json'
 
 import { landingPricing } from './landingPricing'
 

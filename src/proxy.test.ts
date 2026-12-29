@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LOCALE_COOKIE, LOCALE_HEADER } from '@/i18n/locales'
+import { PRERENDERED_PATHS } from '@/i18n/prerenderedPaths'
 import { proxy } from '@/proxy'
 import { AUTH_COOKIE_NAME } from '@/utils/authCookie'
 
@@ -62,12 +63,46 @@ describe('proxy locale routing', async () => {
   })
 
   it('rewrites /zh-hk/... and sets zh-hk locale', async () => {
-    const res = await proxy(request('/zh-hk/pricing'))
+    const res = await proxy(request('/zh-hk/search?mode=tasks'))
     expect(res.status).toBe(200)
     expect(res.headers.get(LOCALE_HEADER)).toBe('zh-hk')
-    // rewrite: x-middleware-rewrite
-    const rewrite = res.headers.get('x-middleware-rewrite')
-    expect(rewrite).toContain('/pricing')
+    expect(res.headers.get('x-middleware-rewrite')).toBe(
+      'https://slashie.app/search?mode=tasks',
+    )
+  })
+
+  // Each language has its own copy in the cache (web#888), so an English page
+  // can never answer a Chinese address.
+  it.each(PRERENDERED_PATHS)(
+    'serves %s from its English copy, and /zh-hk from its own',
+    async (path) => {
+      const en = await proxy(request(`${path}?utm=1`))
+      expect(en.status).toBe(200)
+      expect(en.headers.get('x-middleware-rewrite')).toBe(
+        `https://slashie.app/en${path}?utm=1`,
+      )
+      expect(en.headers.get(LOCALE_HEADER)).toBe('en')
+      expect(en.headers.get('set-cookie')).toContain(`${LOCALE_COOKIE}=en`)
+
+      const zh = await proxy(request(`/zh-hk${path}`))
+      expect(zh.status).toBe(200)
+      expect(zh.headers.get('x-middleware-rewrite')).toBeNull()
+      expect(zh.headers.get('x-middleware-next')).toBe('1')
+      expect(zh.headers.get(LOCALE_HEADER)).toBe('zh-hk')
+      expect(zh.headers.get('set-cookie')).toContain(`${LOCALE_COOKIE}=zh-hk`)
+    },
+  )
+
+  it('serves the same copies at an address that ends in a slash', async () => {
+    const en = await proxy(request('/home/'))
+    expect(en.headers.get('x-middleware-rewrite')).toBe(
+      'https://slashie.app/en/home',
+    )
+    const zh = await proxy(request('/zh-hk/home/'))
+    expect(zh.headers.get('x-middleware-rewrite')).toBe(
+      'https://slashie.app/zh-hk/home',
+    )
+    expect(zh.headers.get(LOCALE_HEADER)).toBe('zh-hk')
   })
 
   // A Cloudflare redirect rule sends slashie.app to www (FE-616). A redirect

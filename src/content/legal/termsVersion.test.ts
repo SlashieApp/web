@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import terms from '@/app/(marketing)/terms/i11n.json'
+import terms from '@/app/(marketing)/[locale]/terms/i11n.json'
 
 import { TERMS_VERSION, signUpConsent } from './termsVersion'
 

@@ -9,6 +9,7 @@ import {
   START_TITLE_MAX_LENGTH,
   createTaskPathWithTitle,
 } from '@/app/(stepflow)/tasks/create/helpers/createTaskStartTitle'
+import { useHasAuthSession } from '@/app/helpers/useHasAuthSession'
 import { useLocalizedHref } from '@/i18n/LocaleProvider'
 import { formControlShellInteraction } from '@/theme/styles'
 import { Button, Input } from '@ui'
@@ -21,8 +22,6 @@ type HeroTaskCtaProps = {
   placeholder: string
   submitLabel: string
   ariaLabel: string
-  /** A visitor with a session skips sign-up. Default: a guest. */
-  session?: LandingSession
 }
 
 /** Height of the hero's pill (tone refresh, train 2, hero). */
@@ -94,10 +93,10 @@ export function HeroTaskCta({
   placeholder,
   submitLabel,
   ariaLabel,
-  session = 'guest',
 }: HeroTaskCtaProps) {
   const router = useRouter()
   const localize = useLocalizedHref()
+  const session = useHasAuthSession() ? 'signedIn' : 'guest'
   const [typed, setTyped] = useState('')
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {

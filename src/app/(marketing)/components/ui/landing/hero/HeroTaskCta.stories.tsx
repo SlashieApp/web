@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { getRouter } from '@storybook/nextjs-vite/navigation.mock'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
+import { stubSession } from '@/app/(marketing)/[locale]/pricing/components/pricingStoryFixtures'
 import messages from '@/app/(marketing)/i11n.json'
 import { viewportAt } from '@/ui/PageContainer/pageLines.testing'
 
@@ -221,7 +222,7 @@ export const SubmitsToPostTask: Story = {
 
 /** With a session there is no sign-up: straight to Post a task, title and all. */
 export const SubmitsSignedIn: Story = {
-  args: { session: 'signedIn' },
+  beforeEach: () => stubSession('storybook-token', null),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.type(
