@@ -60,6 +60,7 @@ A push to a branch other than `main` gets a link of its own, from `npx wrangler 
 Cloudflare; Ryan, 29 Dec 2026). `npx wrangler versions upload` gives no link, because the Worker has a Durable Object.
 
 - **They are public, and they use the live API.** Put Cloudflare Access in front of them.
+- **They need staging's bucket to exist.** A preview does not create it, a deploy of staging does.
 - **Signing in may not work there.** Google, Apple and Turnstile only accept addresses they know, and each preview has a
   new one. For work behind sign-in use staging, or `bun run preview`.
 - **The first visit to a page makes it,** because a preview starts with an empty cache, and it stays as it is until the
