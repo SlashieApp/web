@@ -36,7 +36,7 @@ bun run build
 ## Architecture
 
 ```
-home/page.tsx                server shell: metadata, live pricing, section order
+[locale]/home/page.tsx       server shell: metadata, pricing, section order; made at build time
 components/ui/landing/
   LenisRoot.tsx              smooth scroll (skipped under reduced motion)
   Reveal.tsx · Magnetic.tsx  scroll reveal (fade, 8px rise, 400ms, once) · magnetic CTA
@@ -144,8 +144,9 @@ The one centred section (`hero/HeroSection.tsx`), built from tokens only:
   one line, at most 120 characters, a draft's own title wins). Empty goes to
   the same place with no title. A visitor who already has a session skips
   sign-up and goes straight to the form; so do the closing call's and the
-  floating pill's links (`sections/landingCtaPath.ts`, from the session
-  cookie the page reads, as `/pricing` does). The pill is the
+  floating pill's links (`sections/landingCtaPath.ts`). The page is one copy
+  for everyone, with a guest's links, and the browser changes them when it has
+  a session cookie (`useHasAuthSession`), as on `/pricing`. The pill is the
   hero's only green fill; the
   header's Get started stays secondary while it is on screen (the pill carries
   `data-page-green-action`, the header watches the button, not the hero, so
@@ -674,7 +675,7 @@ call's Post a task goes: register, then on to `/tasks/create`.
 
 ## Pricing page
 
-`/pricing` (`src/app/(marketing)/pricing/`) takes the same frame as the landing
+`/pricing` (`src/app/(marketing)/[locale]/pricing/`) takes the same frame as the landing
 (the spec: "the same frame, rules, eyebrows and type; the pricing cards follow
 the teaser"). `components/PricingPageView.tsx` assembles it (frame, page header,
 the plans section, the questions); `page.tsx` loads the data and adds the footer

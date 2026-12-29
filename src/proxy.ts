@@ -12,6 +12,7 @@ import {
   LOCALE_HEADER,
   isAppLocale,
 } from '@/i18n/locales'
+import { prerenderedRoute } from '@/i18n/prerenderedPaths'
 import { APP_HOME, MARKETING_HOME } from '@/utils/appRoutes'
 import { AUTH_COOKIE_NAME } from '@/utils/authCookie'
 
@@ -37,6 +38,13 @@ function entryDestination(
   request: NextRequest,
 ): typeof APP_HOME | typeof MARKETING_HOME {
   return hasAuthCookie(request) ? APP_HOME : MARKETING_HOME
+}
+
+/** A plain `URL`: `nextUrl` puts back the slash an address ended in. */
+function rewriteTo(request: NextRequest, pathname: string): NextResponse {
+  const url = new URL(request.url)
+  url.pathname = pathname
+  return NextResponse.rewrite(url)
 }
 
 function applyLocale(response: NextResponse, locale: AppLocale): NextResponse {
@@ -76,6 +84,8 @@ async function redirectLegacyWorker(
  * Locale slug routing (Next.js `proxy` — formerly `middleware`):
  * - Default locale (`en`) is unprefixed: `/search`, `/home`, …
  * - Non-default (`zh-hk`) keeps `/zh-hk/...` and rewrites to the bare path.
+ * - The prerendered pages have one copy per language: `/home` rewrites to
+ *   `/en/home`, and `/zh-hk/home` is served as it is (`PRERENDERED_PATHS`).
  * - Explicit `/en` and `/en/...` permanently redirect to the unprefixed path.
  * - `/` and `/zh-hk` are auth-aware: signed-in → `/search`, guest → `/home`.
  * - Legacy `/workers/[workerId]` URLs 301 to `/profile/[userId]`.
@@ -126,6 +136,13 @@ function localeProxy(request: NextRequest): NextResponse {
       return NextResponse.redirect(redirectUrl)
     }
 
+    const stored = prerenderedRoute(restPath, maybeLocale)
+    // This language's own copy, at this very address.
+    if (stored === pathname)
+      return applyLocale(NextResponse.next(), maybeLocale)
+
+    if (stored) return applyLocale(rewriteTo(request, stored), maybeLocale)
+
     const rewriteUrl = request.nextUrl.clone()
     rewriteUrl.pathname = restPath
 
@@ -139,6 +156,10 @@ function localeProxy(request: NextRequest): NextResponse {
     redirectUrl.pathname = entryDestination(request)
     return NextResponse.redirect(redirectUrl)
   }
+
+  // The English copy of a prerendered page. The address stays unprefixed.
+  const stored = prerenderedRoute(pathname, DEFAULT_LOCALE)
+  if (stored) return applyLocale(rewriteTo(request, stored), DEFAULT_LOCALE)
 
   // Unprefixed English path — set locale and continue (no redirect to `/en`).
   const response = NextResponse.next()

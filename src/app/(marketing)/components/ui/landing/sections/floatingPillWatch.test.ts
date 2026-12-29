@@ -267,9 +267,9 @@ describe('the hooks the pill watches', () => {
   })
 
   it('is on the home page, with the page post action', () => {
-    const home = read('src/app/(marketing)/home/page.tsx')
+    const home = read('src/app/(marketing)/[locale]/home/page.tsx')
     expect(home).toContain(
-      '<FloatingPostPill label={ctas.postTask} href={hrefs.postTask} />',
+      '<FloatingPostPill label={ctas.postTask} {...postTask} />',
     )
   })
 })

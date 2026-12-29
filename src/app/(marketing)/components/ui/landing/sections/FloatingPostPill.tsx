@@ -1,7 +1,6 @@
 'use client'
 
 import { Box, type SystemStyleObject } from '@chakra-ui/react'
-import NextLink from 'next/link'
 import { useCallback, useState, useSyncExternalStore } from 'react'
 import { LuArrowRight } from 'react-icons/lu'
 
@@ -10,11 +9,13 @@ import { sdlMotion } from '@/theme/styles'
 import { Button } from '@ui'
 
 import { useRailOnScreen } from '../story/storyState'
+import { LandingCtaLink } from './LandingCtaLink'
 import {
   FLOATING_PILL_HERO,
   FLOATING_PILL_HIDE_WHILE,
   watchFloatingPill,
 } from './floatingPillWatch'
+import type { LandingCtaLinks } from './landingCtaPath'
 
 /** How far the pill rises while it fades in (none under reduced motion). */
 export const FLOATING_PILL_RISE_PX = 16
@@ -89,11 +90,10 @@ function motionCss(reduced: boolean): SystemStyleObject {
   }
 }
 
-export type FloatingPostPillProps = {
+/** The links are where the page's post action goes (localized). */
+export type FloatingPostPillProps = LandingCtaLinks & {
   /** The label: today's "Post a task". */
   label: string
-  /** Where the page's post action goes (localized). */
-  href: string
   /** Selector of the hero; the pill shows once it has scrolled out of view. */
   hero?: string
   /** Selector list of the blocks that hide the pill while any is in view. */
@@ -119,6 +119,7 @@ export type FloatingPostPillProps = {
 export function FloatingPostPill({
   label,
   href,
+  signedInHref,
   hero = FLOATING_PILL_HERO,
   hideWhile = FLOATING_PILL_HIDE_WHILE,
 }: FloatingPostPillProps) {
@@ -165,10 +166,10 @@ export function FloatingPostPill({
         _hover={{ bg: 'text.muted' }}
         _active={{ bg: 'text.default' }}
       >
-        <NextLink href={href}>
+        <LandingCtaLink href={href} signedInHref={signedInHref}>
           {label}
           <LuArrowRight size={18} aria-hidden />
-        </NextLink>
+        </LandingCtaLink>
       </Button>
     </Box>
   )

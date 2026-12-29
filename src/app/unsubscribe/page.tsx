@@ -4,6 +4,10 @@ import { loadPageI11n, metadataFromI11n } from '@/i18n/loadPageI11n'
 import { UnsubscribeScreen } from './UnsubscribeScreen'
 import bag from './i11n.json'
 
+// The language is in the request (`getRequestLocale`): a copy made at build
+// time would be in English at `/zh-hk` too.
+export const dynamic = 'force-dynamic'
+
 export async function generateMetadata() {
   const locale = await getRequestLocale()
   const copy = loadPageI11n(bag, locale)

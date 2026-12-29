@@ -1,6 +1,8 @@
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare'
 import type { NextConfig } from 'next'
 
 import { COMPANY_SITE_HREF } from './src/content/legal/company'
+import { PRERENDERED_PATHS } from './src/i18n/prerenderedPaths'
 
 const nextConfig: NextConfig = {
   // An address that ends in a slash is answered as it is. The `/about/` rows in
@@ -9,7 +11,12 @@ const nextConfig: NextConfig = {
   // Next would write notes of its own into AGENTS.md each time `next dev` starts,
   // and stop an agent's first run to talk about updates. That file is ours.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Cloudflare builds from a clean copy each time, so a cache on disk only
+    // costs time to write.
+    turbopackFileSystemCacheForBuild: false,
+  },
   turbopack: {
     rules: {
       '*.gql': {
@@ -39,6 +46,23 @@ const nextConfig: NextConfig = {
           { key: 'Strict-Transport-Security', value: 'max-age=63072000' },
         ],
       },
+      // The pages that are the same for everyone: a browser may keep one, and
+      // asks each time whether it is still the current one. Without this
+      // OpenNext lets it show an old page for 30 days, which after a deploy
+      // points at files that are gone, and it does the same to any value with
+      // `s-maxage` in it. These paths only, because this would take `no-store`
+      // off pages with personal data.
+      ...PRERENDERED_PATHS.flatMap((path) => [path, `/zh-hk${path}`]).map(
+        (source) => ({
+          source,
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=0, must-revalidate',
+            },
+          ],
+        }),
+      ),
     ]
   },
   async redirects() {
@@ -215,3 +239,13 @@ const nextConfig: NextConfig = {
 }
 
 export default nextConfig
+
+// Gives `next dev` the Worker's bindings. It starts a Workers runtime, so not in
+// a build, nor in Storybook and its tests, which read this file as well.
+if (
+  process.env.NODE_ENV === 'development' &&
+  !process.env.STORYBOOK &&
+  !process.env.VITEST
+) {
+  initOpenNextCloudflareForDev()
+}

@@ -14,8 +14,8 @@ import type { WorkerMembershipSnapshot } from '@/app/(dashboard)/helpers/workerM
 import {
   pricingPriceLine,
   pricingTrialLength,
-} from '@/app/(marketing)/pricing/helpers/formatPricing'
-import type { PricingRecord } from '@/app/(marketing)/pricing/helpers/getPricingForPage'
+} from '@/app/(marketing)/[locale]/pricing/helpers/formatPricing'
+import type { PricingRecord } from '@/app/(marketing)/[locale]/pricing/helpers/getPricingForPage'
 import { formatMessage } from '@/i18n/loadPageI11n'
 import { useI11n } from '@/i18n/useI11n'
 import { sdlFigure } from '@/theme/styles'

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { getSafeNextPath } from '@/app/(auth)/helpers/authRedirect'
 
-import { landingCtaPath } from './landingCtaPath'
+import { landingCtaLinks, landingCtaPath } from './landingCtaPath'
 
 describe('landingCtaPath', () => {
   it('sends a guest to sign-up with the page as `next`', () => {
@@ -27,5 +27,18 @@ describe('landingCtaPath', () => {
     expect(landingCtaPath('/tasks/create?title=Fix+a+tap', 'signedIn')).toBe(
       '/tasks/create?title=Fix+a+tap',
     )
+  })
+})
+
+describe('landingCtaLinks', () => {
+  it('has a link for a guest and one for a session, in the page language', () => {
+    expect(landingCtaLinks('en', '/tasks/create')).toEqual({
+      href: '/register?next=%2Ftasks%2Fcreate',
+      signedInHref: '/tasks/create',
+    })
+    expect(landingCtaLinks('zh-hk', '/worker/setup')).toEqual({
+      href: '/zh-hk/register?next=%2Fworker%2Fsetup',
+      signedInHref: '/zh-hk/worker/setup',
+    })
   })
 })

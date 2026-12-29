@@ -15,13 +15,13 @@ files only.
 ## Set up in Cloudflare
 
 Workers & Pages, then each Worker, then Settings, then Build. Connect the repository `SlashieApp/web` with the root
-directory `/`, turn builds for other branches off, and set:
+directory `/`, and set:
 
-| Worker | Build command | Deploy command |
-| --- | --- | --- |
-| `slashie-web` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy` |
-| `slashie-web-staging` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy --env staging` |
-| `slashie-ui` | `bun run build-storybook` | `npx wrangler deploy -c storybook/wrangler.jsonc` |
+| Worker | Build command | Deploy command | Other branches |
+| --- | --- | --- | --- |
+| `slashie-web` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy` | on, with `npx wrangler preview` |
+| `slashie-web-staging` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare deploy --env staging` | off |
+| `slashie-ui` | `bun run build-storybook` | `npx wrangler deploy -c storybook/wrangler.jsonc` | off |
 
 - **The site needs the Workers Paid plan.** The Worker is about 4.8 MB compressed, and the free plan stops at 3 MB.
 - **Domains** are added in the dashboard, under the Worker's Domains & Routes. No Worker has a `*.workers.dev` address:
@@ -29,6 +29,42 @@ directory `/`, turn builds for other branches off, and set:
 - **`slashie.app` goes to `www.slashie.app`** with a Cloudflare Redirect Rule: status 308, path and query kept (FE-616).
 - **Cloudflare Access** covers `beta.slashie.app` as a self-hosted application.
 - **Deploy with `opennextjs-cloudflare deploy`,** not with `wrangler deploy`, which leaves out what was made at build time.
+  It also creates the R2 bucket of the cache when there is none yet. The build's API token needs "Workers R2 Storage:
+  Edit" for that, which the token Cloudflare makes for you has.
+
+## The cache
+
+The marketing pages (`src/i18n/prerenderedPaths.ts`) are made once per language at build time and served from a cache, so a
+visit costs the Worker almost nothing. Before that, each visit made the page again, and Cloudflare stopped some of them
+for using too much CPU time (error 1102, web#888).
+
+| Part | `slashie-web` | `slashie-web-staging` | Preview links |
+| --- | --- | --- | --- |
+| R2 bucket with the pages (`NEXT_INC_CACHE_R2_BUCKET`) | `slashie-web-opennext-cache` | `slashie-web-staging-opennext-cache` | staging's |
+| Durable Object that has an old page made again (`NEXT_CACHE_DO_QUEUE`) | yes | yes | no |
+
+- **Prices are kept for an hour** (`getPricingForPage.ts`), so a new price can take that long to show on `/home` and
+  `/pricing`. If the API gave none, the page tries again after a minute.
+- **Each build has its own pages.** After a deploy nobody gets a page of the one before. Old builds stay in the bucket and
+  can be deleted: nothing reads them.
+- **A page in the cache is the same for everyone.** It reads nothing from the request, not even through a layout or
+  `not-found.tsx`, which Next draws along with every page. What depends on the visitor is added in the browser
+  (`useHasAuthSession`). Check a new one in the output of the build: `●` is made at build time, `ƒ` is made on each visit.
+- **Browsers ask each time** (`Cache-Control` in `next.config.ts`) and get a short "not changed" answer.
+- **You cannot roll back in the dashboard to a version from before the Durable Object** (29 Dec 2026). Revert the commit
+  instead.
+
+## Preview links
+
+A push to a branch other than `main` gets a link of its own, from `npx wrangler preview` (Worker Previews, in beta at
+Cloudflare; Ryan, 29 Dec 2026). `npx wrangler versions upload` gives no link, because the Worker has a Durable Object.
+
+- **They are public, and they use the live API.** Put Cloudflare Access in front of them.
+- **They need staging's bucket to exist.** A preview does not create it, a deploy of staging does.
+- **Signing in may not work there.** Google, Apple and Turnstile only accept addresses they know, and each preview has a
+  new one. For work behind sign-in use staging, or `bun run preview`.
+- **The first visit to a page makes it,** because a preview starts with an empty cache, and it stays as it is until the
+  next push.
 
 ## Build variables
 
@@ -64,8 +100,6 @@ show English on `127.0.0.1`.
 
 ## What works differently here
 
-- **Pages made at build time change with a deploy only.** They come from the Worker's own files, a cache that cannot be
-  written to. Nothing may rely on `revalidate`. Prices are read from the API on each request (`getPricingForPage.ts`).
 - **Pictures are served as they are** (`images.unoptimized`). The API makes every photo a small JPEG before we show it.
 - **Cloudflare adds no headers by itself.** `next.config.ts` sets the HTTPS-only header on every page, and
   `public/_headers` lets browsers keep the files whose name changes with their content.

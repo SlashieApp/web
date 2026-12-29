@@ -1,10 +1,10 @@
-import type messages from '@/app/(marketing)/i11n.json'
 import {
   pricingPriceLine,
   pricingTrialLength,
-} from '@/app/(marketing)/pricing/helpers/formatPricing'
-import type { PricingRecord } from '@/app/(marketing)/pricing/helpers/getPricingForPage'
-import type pricingBag from '@/app/(marketing)/pricing/i11n.json'
+} from '@/app/(marketing)/[locale]/pricing/helpers/formatPricing'
+import type { PricingRecord } from '@/app/(marketing)/[locale]/pricing/helpers/getPricingForPage'
+import type pricingBag from '@/app/(marketing)/[locale]/pricing/i11n.json'
+import type messages from '@/app/(marketing)/i11n.json'
 import { formatMessage } from '@/i18n/loadPageI11n'
 
 import type { LandingPricing } from './PricingTeaser'

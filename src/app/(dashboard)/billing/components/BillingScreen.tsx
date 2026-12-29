@@ -8,7 +8,7 @@ import { useCallback } from 'react'
 
 import { useUserStore } from '@/app/(auth)/store/user'
 import { MembershipRefreshOnMount } from '@/app/(dashboard)/components/ui/membership/MembershipRefreshOnMount'
-import Pricing from '@/app/(marketing)/pricing/graphql/Pricing.gql'
+import Pricing from '@/app/(marketing)/[locale]/pricing/graphql/Pricing.gql'
 import { isWorkerSetupComplete } from '@/app/(stepflow)/worker/setup/helpers/workerSetupEligibility'
 import { workerSetupHref } from '@/app/(stepflow)/worker/setup/helpers/workerSetupHref'
 import { useLocale, useLocalizedHref } from '@/i18n/LocaleProvider'

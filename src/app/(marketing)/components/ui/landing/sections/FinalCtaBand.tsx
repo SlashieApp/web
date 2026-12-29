@@ -1,5 +1,4 @@
 import { Box, HStack, Heading, Stack, Text } from '@chakra-ui/react'
-import NextLink from 'next/link'
 
 import { Button } from '@ui'
 
@@ -8,8 +7,10 @@ import { PageContainer } from '@/ui/PageContainer'
 
 import { Magnetic } from '../Magnetic'
 import { Reveal } from '../Reveal'
+import { LandingCtaLink } from './LandingCtaLink'
+import type { LandingCtaLinks } from './landingCtaPath'
 
-type CtaLink = { label: string; href: string }
+type CtaLink = { label: string } & LandingCtaLinks
 
 /** The section heading's id, which names the landmark. */
 export const FINAL_CTA_HEADING_ID = 'landing-final-cta-heading'
@@ -83,11 +84,21 @@ export function FinalCtaBand({
                   variant="primary"
                   data-page-green-action=""
                 >
-                  <NextLink href={primary.href}>{primary.label}</NextLink>
+                  <LandingCtaLink
+                    href={primary.href}
+                    signedInHref={primary.signedInHref}
+                  >
+                    {primary.label}
+                  </LandingCtaLink>
                 </Button>
               </Magnetic>
               <Button asChild size="lg" variant="secondary">
-                <NextLink href={secondary.href}>{secondary.label}</NextLink>
+                <LandingCtaLink
+                  href={secondary.href}
+                  signedInHref={secondary.signedInHref}
+                >
+                  {secondary.label}
+                </LandingCtaLink>
               </Button>
             </HStack>
           </Reveal>
